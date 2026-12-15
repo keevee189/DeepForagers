@@ -34,6 +34,13 @@
 | `ts/render/episodes/pelagicHunters.ts` | `thresher_whip, swordfish_bullet_time, hammerhead_breath_hold, sailfish_invisible_sword` |
 | `ts/render/episodes/polarAbyssal.ts` | `brinicle, hydrothermal, whalefall, dvm, brine_pool` |
 | `ts/render/episodes/sensoryReef.ts` | `barreleye_thief, iguana_cold_dive, cuttlefish_hypnosis, mantis_shrimp_strike, manta_ricochet, electric_ray_battery` |
+| `ts/render/episodes/sensoryReef/barreleyeThief.ts` | `barreleye_thief` |
+| `ts/render/episodes/sensoryReef/iguanaColdDive.ts` | `iguana_cold_dive` |
+| `ts/render/episodes/sensoryReef/cuttlefishHypnosis.ts` | `cuttlefish_hypnosis` |
+| `ts/render/episodes/sensoryReef/mantisShrimpStrike.ts` | `mantis_shrimp_strike` |
+| `ts/render/episodes/sensoryReef/mantisShrimpStrikeCard.ts` | `mantis_shrimp_strike` |
+| `ts/render/episodes/sensoryReef/mantaRicochet.ts` | `manta_ricochet` |
+| `ts/render/episodes/sensoryReef/electricRayBattery.ts` | `electric_ray_battery` |
 | `ts/render/hudLayout.ts` | `tag:dense_xray_hud` |
 
 ## Global Churn Files (surfaced in Phase 0 banner; not added to per-pick T)

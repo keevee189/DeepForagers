@@ -225,7 +225,7 @@ Apply (b) and (c) after phase 1, and (d) after phase 4. This is in Qwen's pipeli
 | Phase | Branch / sha | Tests | Move check | Live smoke (8129) | `/check-code` (reviewer) | Notes / sizes after |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 0 | `20261215-refactor-plan-phase-0-3` | 507/507 (79 suites) | n/a | n/a | batched after P3 (Neon) | 18 files > 1,600 lines baselined (`92,993` total `ts/` lines); `episodes.ts` 13,281 · `sensoryReef.ts` 6,887 · `simEngine.ts` 6,612 · `renderer.ts` 6,249 · `cetaceanPack.ts` 6,216 · `app.ts` 5,188 |
-| 1 | | | | | | |
+| 1 | `20261215-refactor-plan-phase-0-3` | 507/507 (79 suites) | clean (only `export` on 2 helpers) | batched after P3 (Neon) | batched after P3 (Neon) | `sensoryReef.ts` 6,887 → 6; 8 files in `sensoryReef/` (max 1,462 in `mantisShrimpStrike.ts`; used `mantisShrimpStrikeCard.ts` fallback); `hero-inspect-zoom.test.ts` updated to recursive `readdirSync` |
 | 2 | | | | | | |
 | 3 | | | | | | |
 | 4 | | | | | | |
