@@ -8043,6 +8043,13 @@ dialog.overlay.complete-overlay:not([open]) {
     padding: 10px 12px;
     gap: 10px;
   }
+  .story-card.is-voice-active {
+    height: auto;
+    max-height: none;
+  }
+  .voice-qa-answer:empty {
+    display: none;
+  }
   .story-text {
     display: none;
   }
