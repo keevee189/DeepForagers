@@ -8,7 +8,7 @@
 | Fix Spec | Approved | 2026-12-15 | Vijay: "spec approved. but lets not build it yet. I want to clean up the branch of a few more things :)" |
 | 2a — Build & Polish | Approved | 2026-12-15 | "2a approved." (Vijay) |
 | 2b — Checkpoint & Review | Approved | 2026-12-15 | Commit (`feat(kame-hands-free-voice): implemented`): `5575a16` (fixes `ac25b37`, `06a1d4a`) |
-| Archived | Pending | | |
+| Archived | Approved | 2026-12-15 | "verified, archive it" (Vijay) |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Governing standards (if Track B):** `N/A — Track A only (DOM/CSS/WebSocket voice UX; no canvas, simulation, or science content changes).`
