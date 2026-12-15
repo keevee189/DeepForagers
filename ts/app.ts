@@ -261,6 +261,11 @@ export class DeepForagersApp {
   private lastGlobeLanded: boolean | null = null;
   /** Timestamp (`performance.now()`) until which subsequent `Escape` events are ignored while a prior dismiss settles. */
   private escLockUntilMs = 0;
+  /** True when `?test=true` was present on load so URL syncs preserve it for QA. */
+  private readonly preserveTestQuery =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('test') === 'true';
+
   /** Guards against re-entrant `pushState`/`replaceState` calls while applying a URL route. */
   private isApplyingRoute = false;
   private readonly carouselSnapshotCache = new Map<string, HTMLCanvasElement>();
@@ -3745,7 +3750,11 @@ export class DeepForagersApp {
   /** Syncs `window.location` with the current route without causing a reload or feedback loop. */
   private _syncUrl(mode: 'push' | 'replace' = 'push'): void {
     if (this.isApplyingRoute || typeof window === 'undefined' || !window.history) return;
-    const nextPath = serializeAppRoute(this._buildCurrentRoute());
+    let nextPath = serializeAppRoute(this._buildCurrentRoute());
+    if (this.preserveTestQuery) {
+      const sep = nextPath.includes('?') ? '&' : '?';
+      nextPath = `${nextPath}${sep}test=true`;
+    }
     const currentPath = `${window.location.pathname}${window.location.search}`;
     if (nextPath === currentPath) return;
     if (mode === 'push') {

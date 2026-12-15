@@ -403,11 +403,8 @@ export class VoiceDockController {
     }
 
     if (this.hooks.isGeminiEnabled()) {
-      const tip = voiceReady
-        ? 'Ask Kame (KAH-meh) · tap to chat, hold to start talking (K)'
-        : 'Ask Kame (KAH-meh) · a Gemini-powered chat (K)';
-      this.dom.kameBtn.setAttribute('data-tooltip', tip);
-      this.dom.kameBtn.title = tip;
+      this.dom.kameBtn.removeAttribute?.('data-tooltip');
+      this.dom.kameBtn.removeAttribute?.('title');
       this.dom.kameBtn.setAttribute(
         'aria-label',
         voiceReady
