@@ -31,6 +31,9 @@ Any other font, size, colour, position or layout value; other baseline entries.
 - The baseline does not list `9px` for `sensoryReef.ts`, or the line no longer matches.
 - The text is rotated −90° along the thermometer: if `TURN BACK` at 9.5 px would run past the thermometer tube, stop.
 
+## Builder notes
+- **C5 (font-weight constant):** Not fixed. The allowed files scope `sensoryReef.ts` to "only the font string(s) named here" (the 9px → 9.5px swap). Creating a new `FONT_WEIGHT_800` constant is outside that scope. If the `800` literal should be constantized, the allowed files need to be expanded to permit a new const declaration.
+
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
