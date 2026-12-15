@@ -78,6 +78,7 @@ flowchart TD
 - [audio.ts](ts/audio.ts) & [narrator.ts](ts/narrator.ts) — Web Audio synth (cached 2 s white-noise buffer + master SFX ducking bus) and hybrid Gemini TTS / Web Speech narrator.
 - [chatClient.ts](ts/chatClient.ts), [hitHistory.ts](ts/hitHistory.ts), [icons.ts](ts/icons.ts) — SSE `/api/chat` client, 1 s swept click-trail buffer, and inline SVG icon set.
 - [app.ts](ts/app.ts) — `DeepForagersApp` lifecycle coordinator binding DOM events, PWA updates, trip setup, wildlife spawning, `requestAnimationFrame` loop, and `SimEvent[]` dispatch.
+- [episodeChapterStory.ts](ts/ui/episodeChapterStory.ts) — Chapter-announcement story card, narration cue, SFX, and popup dispatcher (`announceEpisodeChapter`).
 
 ### Worker & Server
 - [sw.ts](ts/sw.ts) — Service Worker compiled independently to `dist/sw.js` (`WebWorker` lib).
