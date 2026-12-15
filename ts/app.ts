@@ -2714,6 +2714,8 @@ export class DeepForagersApp {
   private _announceEpisodeChapter(chapter: 0 | 1 | 2 | 3): void {
     announceEpisodeChapter(this._chapterStoryHost(), chapter);
   }
+
+  /** Spawns region-authentic polar ocean neighbors distributed across the planned dive depth range. */
   private _spawnWildlife(maxDiveDepth: number, seafloorDepth: number | null): CreatureInstance[] {
     const creatures: CreatureInstance[] = [];
     const w = this.renderer.width;
