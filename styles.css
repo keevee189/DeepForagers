@@ -8061,7 +8061,8 @@ dialog.overlay.complete-overlay:not([open]) {
     gap: 10px;
   }
   .story-card.is-voice-active,
-  .story-card.has-voice-limit-msg {
+  .story-card.has-voice-limit-msg,
+  .story-card:has(.story-voice-limit-msg:not(.hidden)) {
     height: auto;
     max-height: none;
   }
