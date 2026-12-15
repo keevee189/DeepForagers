@@ -304,11 +304,12 @@ export class VoiceDockController {
     this.cancelActiveTurn();
   }
 
-  /** Cancels any in-flight voice turn and restores the Story Dock / chat to idle. */
+  /** Cancels any in-flight voice turn or pending mic permission and restores the Story Dock / chat to idle. */
   public cancelActiveTurn(): void {
     this.holdTriggered = false;
     this.clearHoldGesture();
     this.clearKKeyHold();
+    this.client.cancelPendingStart();
     if (this.phase !== 'idle') {
       this.client.stopEarly();
     }
@@ -466,6 +467,7 @@ export class VoiceDockController {
 
       if (this.phase !== 'idle') {
         this.cancelActiveTurn();
+        this.kKeyHeld = true;
         this.kKeyHoldTriggered = true;
         return true;
       }
@@ -657,6 +659,11 @@ export class VoiceDockController {
 
     window.addEventListener('online', () => this.syncVisibility());
     window.addEventListener('offline', () => this.syncVisibility());
+    window.addEventListener('resize', () => {
+      if (window.innerWidth <= 768) {
+        this.unlockStoryCardHeight();
+      }
+    });
     window.addEventListener('blur', () => {
       if (this.kKeyHeld) {
         const wasHold = this.kKeyHoldTriggered;
@@ -684,6 +691,21 @@ export class VoiceDockController {
 
     btn.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || btn.disabled) return;
+      if (input.value.trim().length > 0 || !this.voiceFeatureActive()) return;
+      e.preventDefault();
+      if (this.phase !== 'idle') {
+        this.cancelActiveTurn();
+        return;
+      }
+      if (this.isBudgetExhausted()) {
+        this.showBudgetExhaustedNotice(mode);
+      } else {
+        void this.beginHandsFree(mode);
+      }
+    });
+
+    btn.addEventListener('click', (e) => {
+      if (e.detail !== 0 || btn.disabled) return;
       if (input.value.trim().length > 0 || !this.voiceFeatureActive()) return;
       e.preventDefault();
       if (this.phase !== 'idle') {

@@ -84,5 +84,5 @@ N/A — no canvas rendering, physics/simulation, or scientific content changes (
 | `npm run typecheck && npm run build && npm test` | PASS (507/507) | 2026-12-15 | 79 suites, 0 failures |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS (Vijay) | 2026-12-15 | Continuous audio & Story Dock height-lock verified live |
 | Local checkpoint commit (`feat(kame-hands-free-voice): implemented`) | | | Clean git tree before review |
-| `/check-code 20261215-refactor-plan plans/features/kame-hands-free-voice` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/features/kame-hands-free-voice 20261215-refactor-plan <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `/check-code 20261215 plans/features/kame-hands-free-voice` | PASS AFTER FIXES | 2026-12-15 | Reviewed 5575a16; Must-Fix: 2; deferred: none |
+| `/check-ui plans/features/kame-hands-free-voice 20261215 <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |

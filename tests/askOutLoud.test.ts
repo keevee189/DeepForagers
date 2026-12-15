@@ -192,6 +192,8 @@ describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
       inputTranscript: string;
       outputTranscript: string;
       modelTurnComplete: boolean;
+      ws: { readyState: number } | null;
+      setupComplete: boolean;
       handleServerMessage: (m: Record<string, unknown>) => void;
     };
     internal.phase = 'answering';
@@ -203,13 +205,23 @@ describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
     assert.equal(completed[0]?.interrupted, true);
     assert.equal(completed[0]?.question, 'Why tusks?');
 
+    // Open socket during answering -> returns to 'listening' for follow-ups
+    internal.ws = { readyState: 1 }; // WebSocket.OPEN
+    internal.setupComplete = true;
     internal.phase = 'answering';
     internal.modelTurnComplete = false;
     internal.handleServerMessage({ serverContent: { turnComplete: true } });
     assert.equal(latestPhase, 'listening');
     assert.equal(completed.length, 2);
-    client.stopEarly();
+
+    // Closed socket during answering -> exits cleanly to 'idle' (no dead-socket 'listening')
+    internal.ws = null;
+    internal.setupComplete = false;
+    internal.phase = 'answering';
+    internal.modelTurnComplete = false;
+    internal.handleServerMessage({ serverContent: { turnComplete: true } });
     assert.equal(latestPhase, 'idle');
+    assert.equal(completed.length, 3);
     assert.equal(completed[1]?.interrupted, false);
   });
 
@@ -309,7 +321,7 @@ describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
 });
 
 describe('kame-hold-to-talk: hold timing and life stages', () => {
-  it('defines 300ms hold threshold, 3s first-time hint, and hint storage key', () => {
+  it('defines 600ms latch threshold, 3s first-time hint, and hint storage key', () => {
     assert.equal(KAME_LATCH_THRESHOLD_MS, 600);
     assert.equal(KAME_HOLD_HINT_MS, 3000);
     assert.equal(VOICE_QA_STORAGE_KEYS.holdHintShown, 'deepforagers.kameHoldHintShown');
@@ -787,7 +799,7 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
     }
   });
 
-  it('enforces 300ms hold threshold on Kame & chat mic, exhausted notice, and a11y labels (S1, S3, R4, R7, R8)', async () => {
+  it('enforces 600ms latch threshold on Kame & chat mic, tap-to-exit, budget edge cases, and a11y labels (S1, S3, R4, R7, R8)', async () => {
     function makeClassList(initial: string[] = []) {
       const set = new Set(initial);
       return {
@@ -1016,7 +1028,10 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       const sysFact = (ctrl as unknown as { hooks: { getSystemInstruction: (m: VoiceTriggerMode) => string } }).hooks.getSystemInstruction('fact');
       assert.ok(sysFact.includes('Giant Squid'));
       const clientCallbacks = (fakeClient as unknown as {
-        callbacks: { onTurnComplete: (r: { question: string; answer: string; interrupted: boolean }) => void };
+        callbacks: {
+          onPhaseChange: (p: 'idle' | 'listening' | 'thinking' | 'answering') => void;
+          onTurnComplete: (r: { question: string; answer: string; interrupted: boolean }) => void;
+        };
       }).callbacks;
       clientCallbacks.onTurnComplete({ question: 'Why so big?', answer: 'Deep-sea gigantism!', interrupted: false });
       clientCallbacks.onTurnComplete({ question: 'What do they eat?', answer: 'Deep-sea fish!', interrupted: false });
@@ -1026,6 +1041,43 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
         { mode: 'fact', q: 'Why so big?', a: 'Deep-sea gigantism!' },
         { mode: 'fact', q: 'What do they eat?', a: 'Deep-sea fish!' },
       ]);
+
+      // Budget edge cases: empty/cancelled listening turn = 0; mid-answer interrupted turn = 1 (without recording QA)
+      budget.reset();
+      (ctrl as unknown as { conversationBudgetRecorded: boolean }).conversationBudgetRecorded = false;
+      const recordedCountBeforeEdge = recordedChat.length;
+      clientCallbacks.onTurnComplete({ question: 'Hello?', answer: '', interrupted: true });
+      assert.equal(budget.getCount('diver:whale'), 0);
+      clientCallbacks.onTurnComplete({ question: 'Why?', answer: 'Because', interrupted: true });
+      assert.equal(budget.getCount('diver:whale'), 1);
+      assert.equal(recordedChat.length, recordedCountBeforeEdge);
+
+      // Tap-to-exit while active: Kame pointerdown + trailing click, chat mic, K, and Esc all stop without opening chat
+      let stopEarlyCalls = 0;
+      fakeClient.stopEarly = () => {
+        stopEarlyCalls += 1;
+        clientCallbacks.onPhaseChange('idle');
+      };
+      const tapsBeforeActiveExits = tapCount;
+      clientCallbacks.onPhaseChange('listening');
+      kameBtn.dispatch('pointerdown');
+      kameBtn.dispatch('click');
+      assert.equal(stopEarlyCalls, 1);
+      assert.equal(tapCount, tapsBeforeActiveExits);
+
+      clientCallbacks.onPhaseChange('answering');
+      btnGeminiSend.dispatch('pointerdown');
+      assert.equal(stopEarlyCalls, 2);
+
+      clientCallbacks.onPhaseChange('listening');
+      assert.equal(ctrl.handleKeyDown({ key: 'k', ctrlKey: false, metaKey: false, altKey: false, repeat: false, preventDefault: () => {} } as unknown as KeyboardEvent), true);
+      assert.equal(ctrl.handleKeyUp({ key: 'k', preventDefault: () => {} } as unknown as KeyboardEvent), true);
+      assert.equal(stopEarlyCalls, 3);
+      assert.equal(tapCount, tapsBeforeActiveExits);
+
+      clientCallbacks.onPhaseChange('listening');
+      assert.equal(ctrl.handleKeyDown({ key: 'Escape', preventDefault: () => {} } as unknown as KeyboardEvent), true);
+      assert.equal(stopEarlyCalls, 4);
 
       // S3: Exhaust budget (4/4), then hold Kame past 600ms -> notice shown, chat NOT opened, no "Story resumes"
       budget.recordQuestion('diver:whale');
@@ -1056,6 +1108,37 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
         Object.defineProperty(globalThis, 'navigator', prevNavigatorDesc);
       }
     }
+  });
+
+  it('auto-exits to idle after 5s of silence and resets the timer on inputTranscription', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const phases: string[] = [];
+    const client = new LiveVoiceClient({
+      onPhaseChange: (p) => phases.push(p),
+    });
+    const internal = client as unknown as {
+      phase: string;
+      audioStreamingActive: boolean;
+      resetSilenceExitTimer: () => void;
+      handleServerMessage: (m: Record<string, unknown>) => void;
+    };
+    internal.phase = 'listening';
+    internal.audioStreamingActive = true;
+    internal.resetSilenceExitTimer();
+
+    t.mock.timers.tick(3_000);
+    assert.equal(client.getPhase(), 'listening');
+
+    // inputTranscription resets the 5s timer
+    internal.handleServerMessage({ serverContent: { inputTranscription: { text: 'Hi' } } });
+    t.mock.timers.tick(3_000);
+    assert.equal(client.getPhase(), 'listening');
+
+    // 2s more -> 5s since inputTranscription -> exits to idle
+    t.mock.timers.tick(2_000);
+    assert.equal(client.getPhase(), 'idle');
+    assert.deepEqual(phases, ['idle']);
+    client.dispose();
   });
 
   it('skips Kame flip animation under prefers-reduced-motion (R12)', () => {

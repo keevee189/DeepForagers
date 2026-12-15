@@ -141,7 +141,6 @@ export class LiveVoiceClient {
   private silenceExitTimer: ReturnType<typeof setTimeout> | null = null;
   private utteranceCapTimer: ReturnType<typeof setTimeout> | null = null;
   private conversationCapTimer: ReturnType<typeof setTimeout> | null = null;
-  private thinkingTimeoutTimer: number | null = null;
   private peakMicRms = 0;
   private inputTranscript = '';
   private outputTranscript = '';
@@ -278,7 +277,6 @@ export class LiveVoiceClient {
     this.pendingAudioChunks = [];
     this.cleanupListeningTimers();
     this.cleanupConversationTimer();
-    this.cleanupThinkingTimer();
     this.stopScheduledAudio();
 
     const hadContent = this.inputTranscript.trim().length > 0 || this.outputTranscript.trim().length > 0;
@@ -299,7 +297,6 @@ export class LiveVoiceClient {
     this.pendingAudioChunks = [];
     this.cleanupListeningTimers();
     this.cleanupConversationTimer();
-    this.cleanupThinkingTimer();
     this.stopScheduledAudio();
 
     if (this.processorNode) {
@@ -343,7 +340,6 @@ export class LiveVoiceClient {
     this.pendingAudioChunks = [];
     this.cleanupListeningTimers();
     this.cleanupConversationTimer();
-    this.cleanupThinkingTimer();
     this.inputTranscript = '';
     this.outputTranscript = '';
     this.setPhase('idle');
@@ -388,13 +384,6 @@ export class LiveVoiceClient {
     if (this.conversationCapTimer !== null) {
       globalThis.clearTimeout(this.conversationCapTimer);
       this.conversationCapTimer = null;
-    }
-  }
-
-  private cleanupThinkingTimer(): void {
-    if (this.thinkingTimeoutTimer !== null) {
-      globalThis.clearTimeout(this.thinkingTimeoutTimer);
-      this.thinkingTimeoutTimer = null;
     }
   }
 
@@ -515,7 +504,6 @@ export class LiveVoiceClient {
           this.audioStreamingActive = false;
           this.cleanupListeningTimers();
           this.cleanupConversationTimer();
-          this.cleanupThinkingTimer();
           this.setPhase('idle');
           this.callbacks.onNotice?.('network-error', 'Lost connection — check Wi-Fi');
         } else if (this.phase === 'answering') {
@@ -555,7 +543,6 @@ export class LiveVoiceClient {
           if (this.phase === 'listening' || this.phase === 'thinking') {
             this.audioStreamingActive = false;
             this.cleanupListeningTimers();
-            this.cleanupThinkingTimer();
             this.setPhase('answering');
           }
           if (this.phase === 'answering') {
@@ -575,7 +562,6 @@ export class LiveVoiceClient {
     if (!this.modelTurnComplete) return;
     if (this.scheduledSources.size > 0) return;
 
-    this.cleanupThinkingTimer();
     if (this.speakerLevelTimer !== null) {
       globalThis.clearInterval(this.speakerLevelTimer);
       this.speakerLevelTimer = null;
@@ -596,7 +582,8 @@ export class LiveVoiceClient {
       const capReached =
         this.turnCount >= MAX_TURNS_PER_CONVERSATION ||
         performance.now() - this.conversationStartedAtMs >= MAX_CONVERSATION_MS;
-      if (capReached) {
+      const socketOpen = Boolean(this.ws && this.ws.readyState === WebSocket.OPEN && this.setupComplete);
+      if (capReached || !socketOpen) {
         this.exitToIdle();
         return;
       }
