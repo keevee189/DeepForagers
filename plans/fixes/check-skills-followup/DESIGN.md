@@ -59,9 +59,13 @@ Wording below is the proposed text. Keep each rule this short in the skills.
 | `skills/check-ui/SKILL.md` | Add `N/A` for tests the user dropped (`N/A — dropped by user`) or that do not apply (`N/A — <reason>`); never for something that failed or could not be observed |
 | `skills/check-code/SKILL.md` | If the reviewed change lives in another repo (e.g. the agents repo), diff that repo too and name its commit in the row: `Reviewed <short-sha>, <repo>@<short-sha>` |
 | `skills/check-fixes/SKILL.md` §5 | Call `/check-ui … --interactive=false` |
-| `opencode/commands/check-code.md`, `check-ui.md` | Add `BLOCKED` to the verdict lists |
-| Global `AGENTS.md` §8 step 4 | Add: "`BLOCKED` is not a pass either: clear the blocker and re-check, or the user accepts the item." Apply the two-attempt limit to `/check-code` |
-| DeepForagers `AGENTS.md`, Archival Gate item 2 | The same two changes |
+| `opencode/commands/check-code.md` (rules 1, 5), `check-ui.md` (rule 7) | Change "PASS AFTER FIXES / FAIL" to "PASS AFTER FIXES / FAIL / BLOCKED". In `check-ui.md`, also add: "Pass `--interactive=false` unless the user is present to approve the plan." |
+| `$AGENT_HOME/agents/AGENTS.md` (global) §8 step 4 | Exact text below |
+| DeepForagers `AGENTS.md`, Archival Gate item 2 | Exact text below, with "Vijay" for "the user" |
+
+Exact text for both `AGENTS.md` files (everything else in those paragraphs stays, including the `/check-code` and `/check-ui` strings that `tests/standards-sync.test.ts` looks for):
+- Replace "(if the same Must-Fix fails twice, tell the user before a third fix)" with "(if the same Must-Fix fails twice, stop and report what was tried, what was observed and the cause, or "cause unknown"; the user decides on a third attempt)".
+- After the sentence about `PASS AFTER FIXES`, add: "`BLOCKED` is not a pass either: clear the blocker and re-check, or the user accepts the item."
 
 **Not in scope:** `check-weekly`, the scaffold templates, and `tests/standards-sync.test.ts`. That test already rejects a `BLOCKED` row, because it requires the result to start with `PASS`.
 
@@ -82,8 +86,11 @@ Reading the wording is not enough here, so the skills are also tried out:
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
-| Trial: `/check-code` on a small past diff | | | Plan printed before findings; every planned `C#` and all 7 areas have a row |
-| Trial: scripted re-check cases (one fixed, one still failing at 2/2, one blocked) | | | Verdict follows §2D; failed attempts and cause reported as in §2B |
+| Dry run 1 (§2A, §2C): `/check-code` on a small past diff | | | Plan printed before findings; every planned `C#` and all 7 areas have a row; any non-core mark has its reason in the plan |
+| Dry run 2 (§2B): re-check of a made-up Must-Fix failing at 2/2, in each skill | | | Stops; reports attempts, observations and cause or "cause unknown"; row reads `re-check 2/2; still failing: …` |
+| Dry run 3 (§2D): one item blocked, then one blocked plus one still failing | | | First gives `BLOCKED`, second keeps the Must-Fix verdict and lists the blocked item; a re-check after `BLOCKED` is accepted |
+| Dry run 4 (§2E): `/check-ui --interactive=false` with one test that does not apply | | | No pause; the row reads `N/A — <reason>` |
+| Review of this change names the agents commit (§2E) | | | Row contains `agents@<short-sha>` |
 | Same core / limit / verdict wording in all three skills | | | |
 | Live browser check | N/A — nothing shipped changed | | |
 | Local checkpoint commits (DeepForagers and agents) | | | Both trees clean before review |
