@@ -1,11 +1,11 @@
 # Fix Spec: Close the Review-Skill Gaps (`check-skills-followup`)
 
-> **Status:** `Exploring`. No shared skill, `AGENTS.md` or opencode command is edited until *"Fix spec approved"*. Follow-up to [`shipped/check-skills-update`](../shipped/check-skills-update/DESIGN.md).
+> **Status:** `Approved`. Follow-up to [`shipped/check-skills-update`](../shipped/check-skills-update/DESIGN.md).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-16 | Drafting agreed: *"yes please. we an do it inline in this branch."* |
+| Fix Spec | Approved | 2026-12-16 | User: *"Ok. lets do that. 1. Yes to your recommendation"* (with the blocked-item steps in §2D and both decisions below) |
 | 2a — Build & Polish | Pending | | |
 | 2b — Checkpoint & Review | Pending | | DeepForagers commit (`fix(check-skills-followup): implemented`) **and** agents commit: |
 | Archived | Pending | | |
@@ -46,10 +46,14 @@ Wording below is the proposed text. Keep each rule this short in the skills.
 - The count is per Must-Fix: a new Must-Fix found in a re-check starts at 0.
 
 ### C. All three skills: define "core"
-> **Core** = every item in List 1, unless the plan marked it `(non-core: <reason>)` before the run. Never reclassify an item after seeing its result. The only exception is the sensor limit already named (frame timing on a throttled rig, confirmed by the comparison sample).
+> **Core** = every item in List 1, unless the plan marked it `(non-core: <reason>)` before the run. Never reclassify an item after seeing its result. The only exceptions are those this skill's verdict rules already name.
+
+(Those are: frame timing on a throttled rig, confirmed by the comparison sample, in `check-ui` and `check-feature`; behavior deferred to `check-ui` in `check-code`.)
 
 ### D. All three skills: a way out of `BLOCKED`
 - Re-check mode applies "after `PASS AFTER FIXES` or `BLOCKED`". After `BLOCKED` it covers the blocked items plus anything changed since the reviewed commit.
+- **Before marking `BLOCKED`:**
+  > **Before `BLOCKED`:** make one honest try to clear the blocker (e.g. find the missing file, or another way to read or observe it) without weakening the check or swapping in an easier one. If that fails, mark it `BLOCKED`, finish every other check, and hand it to the user: what could not be checked, why, what you tried, and how to check it by hand.
 - Verdict order: `FAIL` / `PASS AFTER FIXES` (any open Must-Fix) → `BLOCKED` (no open Must-Fix, but a core item or Must-Fix repro unverified) → `PASS`. Blocked items are still listed under a Must-Fix verdict.
 - In `check-code` and `check-feature`, the user may verify or accept a blocked item by hand; the row then reads `PASS (<user> accepted: <items>)`. Only the user's explicit words count.
 
@@ -69,9 +73,9 @@ Exact text for both `AGENTS.md` files (everything else in those paragraphs stays
 
 **Not in scope:** `check-weekly`, the scaffold templates, and `tests/standards-sync.test.ts`. That test already rejects a `BLOCKED` row, because it requires the result to start with `PASS`.
 
-### Open decisions for Vijay
-1. **Batch runs:** should `check-fixes` run `/check-ui` without waiting for approval? Proposed: yes, since the cards were already approved.
-2. **Accepting blocked items in `check-code`:** allow `PASS (<user> accepted: …)`? Proposed: yes, as `check-ui` already does; otherwise an unreadable asset blocks archival for good.
+### Decisions (2026-12-16, Vijay)
+1. **Batch runs:** `check-fixes` runs `/check-ui` without waiting for approval, since the cards were already approved.
+2. **Blocked items:** the agent does not retry until `PASS`. It makes one honest try, tags the item `BLOCKED` and leaves it for Vijay, who may clear or accept it. Rejected: trying until it passes, which pressures the agent to lower the bar.
 
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
