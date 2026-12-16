@@ -8,9 +8,9 @@
 | Fix Spec | Approved | 2026-12-15 | "fix spec approved" (Vijay). Q1–Q5 were not answered one by one; resolved as in §4 (Q2, Q4, Q5 = recommended answers; Q1, Q3 = defaults applied at approval, reopen if Vijay wants otherwise). |
 | 2a — Build & Polish | Approved | 2026-12-16 | "2a approved" (Vijay). |
 | 2b — Checkpoint & Review | Approved | 2026-12-16 | Checkpoint `68127c6`; review fixes at `bc1f4d2`; `/check-code` & `/check-ui` both `PASS`. |
-| Archived | Pending | | |
+| Archived | Approved | 2026-12-16 | "lets archive it, move to daily and delete the dev branch" (Vijay). |
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Track:** `Track A — UI / Routing / State`
 - **Governing standards (if Track B):** N/A — no canvas, narration, X-Ray or callout change.
 - **Base branch:** `20261216` (day branch). Feature branch: `20261216-local-chat-history`.
