@@ -5,8 +5,8 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-16 | Ideation settled on `check-ui` (scope restricted to `check-ui` first; `check-weekly` deferred until this pattern is validated); awaiting *"Fix spec approved"* |
-| 2a — Build & Polish | Pending | | |
+| Fix Spec | Approved | 2026-12-16 | User: *"fix spec approved."* (scope: `check-ui`; `check-weekly` deferred) |
+| 2a — Build & Polish | Done | 2026-12-16 | Updated `$AGENT_HOME/agents/skills/check-ui/SKILL.md` and `AGENTS.md`; 510/510 tests pass (non-UI fix, proceeding straight to 2b) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(check-skills-update): implemented`): |
 | Archived | Pending | | |
 
@@ -140,8 +140,8 @@ Then list findings by tier:
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | Confirm `tests/standards-sync.test.ts` and full suite remain green |
-| Verify skill file & symlinks (`check-ui/SKILL.md` readable via Antigravity & Claude paths) | | | Confirm clean markdown, no broken mode cross-references, and orthogonal to `micro-issues` |
+| `npm run typecheck && npm run build && npm test` | Pass (510 / 510) | 2026-12-16 | All 79 suites pass, including `tests/standards-sync.test.ts` (8/8) |
+| Verify skill file & symlinks (`check-ui/SKILL.md` readable via Antigravity & Claude paths) | Pass | 2026-12-16 | Verified via `~/.gemini/config/skills/check-ui/SKILL.md` → `$AGENT_HOME/agents/skills/check-ui/SKILL.md` (106 lines; orthogonal to `micro-issues` footer) |
 | Live browser check (`1280×800` & `390×844`) | N/A — nothing shipped changed | | Process/tooling & docs only |
 | Local checkpoint commit (`fix(check-skills-update): implemented`) | | | Clean git tree before review |
 | `/check-code 20261216 plans/fixes/check-skills-update` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
