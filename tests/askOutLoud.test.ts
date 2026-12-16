@@ -1184,6 +1184,182 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
     assert.equal(isVoiceTestMode(undefined), false);
   });
 
+  it('exposes 0 and 1 limit options in ?test=true mode without persisting them to localStorage', () => {
+    const prevWindow = (globalThis as Record<string, unknown>).window;
+    const prevDocument = (globalThis as Record<string, unknown>).document;
+    const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const store = new Map<string, string>([[VOICE_QA_STORAGE_KEYS.enabled, 'true']]);
+    try {
+      Object.defineProperty(globalThis, 'navigator', {
+        value: { onLine: true },
+        configurable: true,
+      });
+      (globalThis as Record<string, unknown>).window = {
+        location: { search: '?diver=whale&test=true' },
+        localStorage: {
+          getItem: (k: string) => store.get(k) ?? null,
+          setItem: (k: string, v: string) => {
+            store.set(k, v);
+          },
+        },
+        addEventListener: () => {},
+        setTimeout: globalThis.setTimeout.bind(globalThis),
+        clearTimeout: globalThis.clearTimeout.bind(globalThis),
+      };
+      (globalThis as Record<string, unknown>).document = {
+        createElement: () => ({
+          value: '',
+          textContent: '',
+          dataset: {} as Record<string, string>,
+        }),
+      };
+
+      const makeClassList = (initial: string[] = []) => {
+        const set = new Set<string>(initial);
+        return {
+          add: (...cls: string[]) => cls.forEach((c) => set.add(c)),
+          remove: (...cls: string[]) => cls.forEach((c) => set.delete(c)),
+          toggle: (c: string, force?: boolean) => {
+            if (force === undefined) {
+              if (set.has(c)) {
+                set.delete(c);
+                return false;
+              }
+              set.add(c);
+              return true;
+            }
+            if (force) set.add(c);
+            else set.delete(c);
+            return force;
+          },
+          contains: (c: string) => set.has(c),
+        };
+      };
+      const makeEl = (extra: Record<string, unknown> = {}) => {
+        const listeners = new Map<string, Array<(ev?: unknown) => void>>();
+        const attrs = new Map<string, string>();
+        return {
+          classList: makeClassList(),
+          style: {} as Record<string, string>,
+          dataset: {} as Record<string, string>,
+          disabled: false,
+          value: '',
+          textContent: '',
+          title: '',
+          addEventListener: (t: string, fn: (ev?: unknown) => void) => {
+            const list = listeners.get(t) ?? [];
+            list.push(fn);
+            listeners.set(t, list);
+          },
+          dispatch: (t: string, ev?: unknown) => {
+            for (const fn of listeners.get(t) ?? []) fn(ev);
+          },
+          setAttribute: (k: string, v: string) => attrs.set(k, v),
+          getAttribute: (k: string) => attrs.get(k) ?? null,
+          removeAttribute: (k: string) => attrs.delete(k),
+          querySelector: () => null,
+          querySelectorAll: () => [],
+          ...extra,
+        };
+      };
+
+      const options: Array<{ value: string; textContent: string; dataset: Record<string, string> }> = [
+        { value: '4', textContent: '4 (Recommended)', dataset: {} },
+        { value: '6', textContent: '6', dataset: {} },
+        { value: '8', textContent: '8', dataset: {} },
+      ];
+      const settingsVoiceLimitSelect = makeEl({
+        options,
+        insertBefore: (
+          node: { value: string; textContent: string; dataset: Record<string, string> },
+          ref: unknown
+        ) => {
+          const idx = options.indexOf(ref as (typeof options)[number]);
+          if (idx >= 0) options.splice(idx, 0, node);
+          else options.unshift(node);
+        },
+      });
+      Object.defineProperty(settingsVoiceLimitSelect, 'firstChild', {
+        get: () => options[0] ?? null,
+      });
+      const storyVoiceLimitMsg = makeEl({ classList: makeClassList(['hidden']) });
+      const kameVoiceCount = makeEl({ classList: makeClassList(['hidden']) });
+
+      const ctrl = new VoiceDockController(
+        {
+          storyCard: makeEl(),
+          storyBody: makeEl(),
+          storyIcon: makeEl(),
+          kameBtn: makeEl(),
+          kameHoldRingArc: makeEl(),
+          kameMicBadge: makeEl({ classList: makeClassList(['hidden']) }),
+          kameVoiceCount,
+          kameHoldHint: makeEl({ classList: makeClassList(['hidden']) }),
+          storyVoiceLimitMsg,
+          qaPanel: makeEl({ classList: makeClassList(['hidden']) }),
+          qaBadge: makeEl(),
+          qaQuestion: makeEl(),
+          qaAnswer: makeEl(),
+          qaStatus: makeEl(),
+          qaBars: makeEl({ classList: makeClassList(['hidden']) }),
+          btnTypeInstead: makeEl(),
+          btnGeminiSend: makeEl(),
+          geminiChatInput: makeEl(),
+          geminiVoiceStatus: makeEl({ classList: makeClassList(['hidden']) }),
+          geminiVoiceQuestion: makeEl({ classList: makeClassList(['hidden']) }),
+          geminiVoiceAnswer: makeEl(),
+          btnFactAskSend: makeEl(),
+          factAskInput: makeEl(),
+          btnSettingsVoice: makeEl(),
+          settingsVoiceGate: makeEl(),
+          settingsVoiceChallenge: makeEl(),
+          settingsVoiceAnswer: makeEl(),
+          settingsVoiceConsent: makeEl(),
+          btnUnlockVoice: makeEl(),
+          settingsVoiceError: makeEl(),
+          settingsVoiceLimitRow: makeEl(),
+          settingsVoiceLimitSelect,
+        } as unknown as VoiceDockDom,
+        {
+          isDiveStarted: () => true,
+          isScreensaverActive: () => false,
+          isGeminiEnabled: () => true,
+          isGeminiDrawerOpen: () => false,
+          isChatStreaming: () => false,
+          getChapterKey: () => 'diver:whale',
+          getSystemInstruction: () => 'ctx',
+          onTapKame: () => {},
+          onOpenTypeInstead: () => {},
+          onOpenFactDrawerForVoice: () => {},
+          onRecordChatQa: () => {},
+          onSuspendStory: () => {},
+          onResumeStory: () => {},
+          onRecordQa: () => {},
+        }
+      );
+
+      assert.deepEqual(
+        options.map((o) => o.value),
+        ['0', '1', '4', '6', '8']
+      );
+      assert.equal(settingsVoiceLimitSelect.value, '1');
+      assert.equal(ctrl.isBudgetExhausted(), false);
+
+      settingsVoiceLimitSelect.value = '0';
+      settingsVoiceLimitSelect.dispatch('change');
+      assert.equal(ctrl.isBudgetExhausted(), true);
+      assert.equal(kameVoiceCount.textContent, '0/0');
+      assert.equal(storyVoiceLimitMsg.classList.contains('hidden'), false);
+      assert.equal(store.get(VOICE_QA_STORAGE_KEYS.limitPerChapter), undefined);
+    } finally {
+      (globalThis as Record<string, unknown>).window = prevWindow;
+      (globalThis as Record<string, unknown>).document = prevDocument;
+      if (prevNavigatorDesc) {
+        Object.defineProperty(globalThis, 'navigator', prevNavigatorDesc);
+      }
+    }
+  });
+
   it('persists spoken inputLanguage with en-US default and appends language hint to voice instruction', () => {
     const store = new Map<string, string>();
     const mockStorage = {

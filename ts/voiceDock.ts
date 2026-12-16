@@ -251,7 +251,8 @@ export interface VoiceDockHooks {
 /** Coordinates Kame tap-to-chat / hold-to-talk, shared chat mic/send, adult gate, and Gemini Live turns. */
 export class VoiceDockController {
   private settings: VoiceQaSettings;
-  private readonly testLimitOverride: number | null;
+  private readonly testMode: boolean;
+  private testLimitOverride: number | null;
   private budget = new ChapterQuestionBudget();
   private client: LiveVoiceClient;
   private phase: VoiceClientPhase = 'idle';
@@ -286,8 +287,9 @@ export class VoiceDockController {
     this.settings = loadVoiceQaSettings(
       typeof window !== 'undefined' ? window.localStorage : null
     );
-    this.testLimitOverride =
-      typeof window !== 'undefined' && isVoiceTestMode(window.location?.search) ? 1 : null;
+    this.testMode =
+      typeof window !== 'undefined' && isVoiceTestMode(window.location?.search);
+    this.testLimitOverride = this.testMode ? 1 : null;
     this.client = new LiveVoiceClient({
       onPhaseChange: (next) => this.handlePhaseChange(next),
       onInputTranscript: (text) => {
@@ -730,7 +732,13 @@ export class VoiceDockController {
 
     this.dom.settingsVoiceLimitSelect.addEventListener('change', () => {
       const val = Number(this.dom.settingsVoiceLimitSelect.value);
-      if (Number.isFinite(val) && val >= 0) {
+      if (!Number.isFinite(val) || val < 0) return;
+      if (this.testMode) {
+        this.testLimitOverride = val;
+        this.syncVisibility();
+        return;
+      }
+      if (val >= 1) {
         this.settings.limitPerChapter = val;
         saveVoiceQaSettings(window.localStorage, this.settings);
         this.syncVisibility();
@@ -1037,13 +1045,26 @@ export class VoiceDockController {
     this.dom.btnSettingsVoice.setAttribute('aria-checked', String(this.settings.enabled));
     this.dom.settingsVoiceChallenge.textContent = PARENTAL_CHALLENGE.prompt;
     this.dom.settingsVoiceLimitRow.classList.toggle('hidden', !this.settings.enabled);
-    const targetVal = String(this.settings.limitPerChapter);
-    const hasOption = Array.from(this.dom.settingsVoiceLimitSelect.options).some(
-      (opt) => opt.value === targetVal
-    );
-    this.dom.settingsVoiceLimitSelect.value = hasOption
-      ? targetVal
-      : String(DEFAULT_VOICE_LIMIT_PER_CHAPTER);
+    const select = this.dom.settingsVoiceLimitSelect;
+    if (this.testMode && typeof document !== 'undefined' && typeof select.insertBefore === 'function') {
+      const testOptions: ReadonlyArray<{ value: string; label: string }> = [
+        { value: '0', label: '0 (Test: Text only)' },
+        { value: '1', label: '1 (Test: 1 conversation)' },
+      ];
+      for (const item of [...testOptions].reverse()) {
+        const exists = Array.from(select.options).some((opt) => opt.value === item.value);
+        if (!exists) {
+          const opt = document.createElement('option');
+          opt.value = item.value;
+          opt.textContent = item.label;
+          opt.dataset.testOnly = 'true';
+          select.insertBefore(opt, select.firstChild);
+        }
+      }
+    }
+    const targetVal = String(this.getEffectiveLimit());
+    const hasOption = Array.from(select.options).some((opt) => opt.value === targetVal);
+    select.value = hasOption ? targetVal : String(DEFAULT_VOICE_LIMIT_PER_CHAPTER);
     if (this.dom.settingsVoiceLanguageRow) {
       this.dom.settingsVoiceLanguageRow.classList.toggle('hidden', !this.settings.enabled);
     }
