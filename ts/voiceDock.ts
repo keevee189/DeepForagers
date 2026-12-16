@@ -3,7 +3,7 @@
  * parental adult gate, and per-episode conversation budget for `kame-hands-free-voice`.
  */
 
-import { LiveVoiceClient, type VoiceClientPhase } from './liveVoiceClient.js';
+import { LiveVoiceClient, isMockVoiceTestMode, type VoiceClientPhase } from './liveVoiceClient.js';
 
 export const VOICE_QA_STORAGE_KEYS = {
   enabled: 'deepforagers.voiceQaEnabled',
@@ -291,6 +291,8 @@ export class VoiceDockController {
       typeof window !== 'undefined' && isVoiceTestMode(window.location?.search);
     this.testLimitOverride = this.testMode ? 1 : null;
     this.client = new LiveVoiceClient({
+      mockMode:
+        typeof window !== 'undefined' && isMockVoiceTestMode(window.location?.search),
       onPhaseChange: (next) => this.handlePhaseChange(next),
       onInputTranscript: (text) => {
         this.inputTranscript = text;

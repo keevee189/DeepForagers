@@ -25,6 +25,7 @@ export interface LiveVoiceTurnResult {
 }
 
 export interface LiveVoiceCallbacks {
+  mockMode?: boolean;
   onPhaseChange?: (phase: VoiceClientPhase) => void;
   onInputTranscript?: (text: string) => void;
   onOutputTranscript?: (text: string) => void;
@@ -34,6 +35,18 @@ export interface LiveVoiceCallbacks {
     kind: 'short-tap' | 'no-speech' | 'network-error' | 'mic-denied' | 'mic-ready',
     message: string
   ) => void;
+}
+
+/** Returns true when `?test=true` and `mockVoice=1|true` are both present in the URL query string. */
+export function isMockVoiceTestMode(search: string | undefined): boolean {
+  if (!search) return false;
+  try {
+    const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+    const mockVal = params.get('mockVoice');
+    return params.get('test') === 'true' && (mockVal === '1' || mockVal === 'true');
+  } catch {
+    return false;
+  }
 }
 
 export const SILENCE_EXIT_MS = 5_000;
@@ -151,6 +164,7 @@ export class LiveVoiceClient {
   private pendingAudioChunks: string[] = [];
   private static readonly MAX_PENDING_AUDIO_CHUNKS = 60;
   private endedWhileConnecting = false;
+  private mockTimers: Array<ReturnType<typeof globalThis.setTimeout>> = [];
   private connectedInputLanguageCode = 'en-US';
   private messageQueue: Promise<void> = Promise.resolve();
 
@@ -206,6 +220,10 @@ export class LiveVoiceClient {
     }
     if (this.phase === 'answering' || this.phase === 'thinking') {
       this.stopEarly();
+    }
+
+    if (this.callbacks.mockMode) {
+      return this.startMockHandsFree();
     }
 
     this.sessionStarting = true;
@@ -277,6 +295,7 @@ export class LiveVoiceClient {
 
   /** Stops the hands-free voice session (tap Kame, mic, `K`, or `Esc`) and returns to `idle`. */
   stopEarly(): void {
+    this.clearMockTimers();
     if (this.phase === 'listening' && !this.setupComplete) {
       this.endedWhileConnecting = true;
     }
@@ -300,6 +319,7 @@ export class LiveVoiceClient {
 
   /** Releases microphone, audio contexts, and WebSocket resources. */
   dispose(): void {
+    this.clearMockTimers();
     this.audioStreamingActive = false;
     this.pendingAudioChunks = [];
     this.cleanupListeningTimers();
@@ -334,6 +354,48 @@ export class LiveVoiceClient {
     }
     this.setupComplete = false;
     this.setPhase('idle');
+  }
+
+  private startMockHandsFree(): boolean {
+    this.clearMockTimers();
+    const question = 'Why do penguins dive deep?';
+    const answer = 'Emperor penguins dive deep to hunt fish and squid!';
+    this.turnCount = 0;
+    this.inputTranscript = question;
+    this.outputTranscript = '';
+    this.setPhase('listening');
+    this.callbacks.onInputTranscript?.(question);
+    this.callbacks.onAudioLevel?.(0.45, 'mic');
+
+    this.mockTimers.push(
+      globalThis.setTimeout(() => {
+        if (this.phase !== 'listening') return;
+        this.setPhase('thinking');
+      }, 450),
+      globalThis.setTimeout(() => {
+        if (this.phase !== 'thinking') return;
+        this.outputTranscript = answer;
+        this.setPhase('answering');
+        this.callbacks.onOutputTranscript?.(answer);
+      }, 750),
+      globalThis.setTimeout(() => {
+        if (this.phase !== 'answering') return;
+        this.clearMockTimers();
+        this.turnCount = 1;
+        this.inputTranscript = '';
+        this.outputTranscript = '';
+        this.setPhase('idle');
+        this.callbacks.onTurnComplete?.({ question, answer, interrupted: false });
+      }, 1250)
+    );
+    return true;
+  }
+
+  private clearMockTimers(): void {
+    for (const id of this.mockTimers) {
+      globalThis.clearTimeout(id);
+    }
+    this.mockTimers = [];
   }
 
   private setPhase(next: VoiceClientPhase): void {

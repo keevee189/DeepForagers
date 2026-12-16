@@ -265,6 +265,12 @@ export class DeepForagersApp {
   private readonly preserveTestQuery =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('test') === 'true';
+  private rafWindowStartMs = 0;
+  private rafLastPublishMs = 0;
+  private rafTotalMs = 0;
+  private rafSmoothMs = 0;
+  private rafMaxMs = 0;
+  private rafSamples = 0;
 
   /** Guards against re-entrant `pushState`/`replaceState` calls while applying a URL route. */
   private isApplyingRoute = false;
@@ -3240,9 +3246,38 @@ export class DeepForagersApp {
     }
   }
 
+  private _recordTestRafSample(now: number, frameMs: number): void {
+    if (this.rafWindowStartMs === 0 || now - this.rafWindowStartMs > 10_000) {
+      this.rafWindowStartMs = now;
+      this.rafLastPublishMs = now;
+      this.rafTotalMs = 0;
+      this.rafSmoothMs = 0;
+      this.rafMaxMs = 0;
+      this.rafSamples = 0;
+    }
+    this.rafTotalMs += frameMs;
+    if (frameMs <= 17) {
+      this.rafSmoothMs += frameMs;
+    }
+    if (frameMs > this.rafMaxMs) {
+      this.rafMaxMs = frameMs;
+    }
+    this.rafSamples += 1;
+    if (now - this.rafLastPublishMs >= 1000 && this.rafTotalMs > 0) {
+      this.rafLastPublishMs = now;
+      this.dom.appRoot.dataset.rafSmoothPct = ((this.rafSmoothMs / this.rafTotalMs) * 100).toFixed(1);
+      this.dom.appRoot.dataset.rafMaxMs = this.rafMaxMs.toFixed(1);
+      this.dom.appRoot.dataset.rafSamples = String(this.rafSamples);
+    }
+  }
+
   /** `requestAnimationFrame` driver that advances physics when unpaused and sleeps when paused and settled. */
   private _loop(now: number): void {
-    const rawDt = Math.min(0.05, (now - this.lastFrame) / 1000);
+    const frameMs = now - this.lastFrame;
+    if (this.preserveTestQuery && frameMs > 0 && frameMs < 5000) {
+      this._recordTestRafSample(now, frameMs);
+    }
+    const rawDt = Math.min(0.05, frameMs / 1000);
     this.lastFrame = now;
 
     const voiceHoldingClock = this.voiceDock.isBlockingChapterClock();

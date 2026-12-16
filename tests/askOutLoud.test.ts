@@ -12,6 +12,7 @@ import {
   buildLiveWebSocketUrl,
   bytesToBase64,
   downsampleTo16kPcm,
+  isMockVoiceTestMode,
 } from '../ts/liveVoiceClient.js';
 import {
   ChapterQuestionBudget,
@@ -1182,6 +1183,50 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
     assert.equal(isVoiceTestMode('?diver=whale&test=true'), true);
     assert.equal(isVoiceTestMode('?diver=whale'), false);
     assert.equal(isVoiceTestMode(undefined), false);
+  });
+
+  it('activates mock voice mode only when both ?test=true and mockVoice=1|true are set, and simulates a full turn or clean cancel', async (t) => {
+    assert.equal(isMockVoiceTestMode('?diver=whale&test=true&mockVoice=1'), true);
+    assert.equal(isMockVoiceTestMode('?test=true&mockVoice=true'), true);
+    assert.equal(isMockVoiceTestMode('?test=true'), false);
+    assert.equal(isMockVoiceTestMode('?mockVoice=1'), false);
+    assert.equal(isMockVoiceTestMode(undefined), false);
+
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const phases: string[] = [];
+    const turns: Array<{ question: string; answer: string; interrupted: boolean }> = [];
+    const client = new LiveVoiceClient({
+      mockMode: true,
+      onPhaseChange: (p) => phases.push(p),
+      onTurnComplete: (res) => turns.push(res),
+    });
+
+    const started = await client.startHandsFree('CTX');
+    assert.equal(started, true);
+    assert.equal(client.getPhase(), 'listening');
+
+    t.mock.timers.tick(450);
+    assert.equal(client.getPhase(), 'thinking');
+
+    t.mock.timers.tick(300);
+    assert.equal(client.getPhase(), 'answering');
+
+    t.mock.timers.tick(500);
+    assert.equal(client.getPhase(), 'idle');
+    assert.deepEqual(phases, ['listening', 'thinking', 'answering', 'idle']);
+    assert.equal(turns.length, 1);
+    assert.equal(turns[0].interrupted, false);
+
+    // Early cancellation clears mock timers and emits an interrupted turn with empty answer
+    await client.startHandsFree('CTX');
+    assert.equal(client.getPhase(), 'listening');
+    client.stopEarly();
+    assert.equal(client.getPhase(), 'idle');
+    t.mock.timers.tick(2000);
+    assert.equal(turns.length, 2);
+    assert.equal(turns[1].interrupted, true);
+    assert.equal(turns[1].answer, '');
+    client.dispose();
   });
 
   it('exposes 0 and 1 limit options in ?test=true mode without persisting them to localStorage', () => {
