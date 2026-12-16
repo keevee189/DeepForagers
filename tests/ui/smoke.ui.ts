@@ -378,7 +378,17 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
           document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? false
         );
 
-        await page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' });
+        await page.route('**/api/health', (route) =>
+          route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ ok: true, geminiEnabled: true, model: 'gemini-4-hydrogen' }),
+          })
+        );
+        await Promise.all([
+        page.waitForResponse('**/api/health'),
+        page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' }),
+      ]);
         await page.waitForFunction(() =>
           document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false
         );
@@ -481,7 +491,17 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
       const session = await createTrackedSession(DESKTOP_VIEWPORT);
       try {
         const { page } = session;
-        await page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' });
+        await page.route('**/api/health', (route) =>
+          route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ ok: true, geminiEnabled: true, model: 'gemini-4-hydrogen' }),
+          })
+        );
+        await Promise.all([
+        page.waitForResponse('**/api/health'),
+        page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' }),
+      ]);
         await page.waitForFunction(() => {
           const welcome = document.getElementById('welcome-overlay');
           const btn = document.getElementById('btn-story-archive') as HTMLButtonElement | null;
@@ -602,7 +622,17 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         assert.equal(firstStop.hiddenAncestor, false, 'First Tab target must not sit inside .hidden');
         assert.ok(firstStop.width > 0 && firstStop.height > 0, 'First Tab target must have visible geometry');
 
-        await page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' });
+        await page.route('**/api/health', (route) =>
+          route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ ok: true, geminiEnabled: true, model: 'gemini-4-hydrogen' }),
+          })
+        );
+        await Promise.all([
+        page.waitForResponse('**/api/health'),
+        page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' }),
+      ]);
         await page.waitForFunction(() => {
           const btn = document.getElementById('btn-story-archive') as HTMLButtonElement | null;
           return Boolean(btn && !btn.disabled);
@@ -629,6 +659,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
           'Tab from outside controls should not hijack focus into Gemini drawer'
         );
 
+        await page.locator('#gemini-chat-input').fill('test');
         await page.locator('#btn-gemini-send').focus();
         await page.keyboard.press('Tab');
         const wrappedId = await page.evaluate(() => document.activeElement?.id ?? '');
@@ -656,7 +687,17 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
       const session = await createTrackedSession(DESKTOP_VIEWPORT);
       try {
         const { page } = session;
-        await page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' });
+        await page.route('**/api/health', (route) =>
+          route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ ok: true, geminiEnabled: true, model: 'gemini-4-hydrogen' }),
+          })
+        );
+        await Promise.all([
+        page.waitForResponse('**/api/health'),
+        page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' }),
+      ]);
         await page.waitForFunction(() =>
           document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false
         );
@@ -1177,10 +1218,9 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
   });
 
   it('persists Kame chat history per experience across reload, supports delete/Start over, fits footnote on one line, and survives blocked storage', async () => {
-    assert.ok(browser, 'Playwright browser should be launched');
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const session = await createTrackedSession(DESKTOP_VIEWPORT);
     try {
-      const page = await context.newPage();
+      const { page } = session;
       let chatCalls = 0;
 
       await page.route('**/api/health', (route) =>
@@ -1203,33 +1243,37 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         });
       });
 
-      await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('#btn-atlas-explore', { timeout: 10_000 });
-      await page.click('#btn-atlas-explore');
+      await page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => document.getElementById('welcome-overlay')?.classList.contains('hidden'));
 
       // Open Story Log / Kame drawer and ask a question
       await page.waitForFunction(() => {
         const btn = document.getElementById('btn-story-archive') as HTMLButtonElement | null;
-        return Boolean(btn && !btn.disabled);
+        return Boolean(btn && !btn.disabled && !btn.classList.contains('is-offline'));
       });
       await page.click('#btn-story-archive');
       await page.waitForFunction(() => !document.getElementById('gemini-drawer')?.classList.contains('hidden'));
 
       await page.fill('#gemini-chat-input', 'How deep do sperm whales dive?');
       await page.click('#btn-gemini-send');
-      await page.waitForSelector('.gemini-qa-card[data-turn-id]');
+      await page.waitForFunction(() => {
+        const card = document.querySelector('.gemini-qa-card[data-turn-id]');
+        return Boolean(card && card.textContent?.includes('Saved answer #1'));
+      });
+      await page.waitForTimeout(150);
 
       // Reload page and verify history is restored
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('#btn-atlas-explore', { timeout: 10_000 });
-      await page.click('#btn-atlas-explore');
       await page.waitForFunction(() => {
         const btn = document.getElementById('btn-story-archive') as HTMLButtonElement | null;
-        return Boolean(btn && !btn.disabled);
+        return Boolean(btn && !btn.disabled && !btn.classList.contains('is-offline'));
       });
       await page.click('#btn-story-archive');
-      await page.waitForSelector('.gemini-qa-card[data-turn-id]');
+      await page.waitForFunction(() => {
+        const card = document.querySelector('.gemini-qa-card[data-turn-id]');
+        return Boolean(card && card.textContent?.includes('Saved answer #1'));
+      });
+      await page.waitForTimeout(150);
 
       const restoredText = await page.textContent('.gemini-qa-card[data-turn-id]');
       assert.ok(restoredText?.includes('How deep do sperm whales dive?'));
@@ -1266,17 +1310,25 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
       // Ask again, then Start over with inline confirm
       await page.fill('#gemini-chat-input', 'Second question');
       await page.click('#btn-gemini-send');
-      await page.waitForSelector('.gemini-qa-card[data-turn-id]');
+      await page.waitForFunction(() => {
+        const card = document.querySelector('.gemini-qa-card[data-turn-id]');
+        return Boolean(card && card.textContent?.includes('Saved answer #2'));
+      });
+      await page.waitForTimeout(150);
       await page.click('#btn-gemini-start-over');
       await page.waitForFunction(() => !document.getElementById('gemini-start-over-confirm')?.classList.contains('hidden'));
       await page.click('#btn-confirm-start-over');
       await page.waitForFunction(() => document.querySelectorAll('.gemini-qa-card[data-turn-id]').length === 0);
     } finally {
-      await context.close();
+      await session.context.close();
     }
 
     // Blocked indexedDB: chat still works via in-memory fallback
+    assert.ok(browser, 'Playwright browser should be launched');
     const blockedContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await blockedContext.addInitScript(() => {
+      Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true });
+    });
     try {
       const page = await blockedContext.newPage();
       await page.addInitScript(() => {
@@ -1300,17 +1352,19 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
           body: `event: delta\ndata: ${JSON.stringify({ text: 'Fallback answer' })}\n\nevent: done\ndata: {}\n\n`,
         })
       );
-      await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('#btn-atlas-explore', { timeout: 10_000 });
-      await page.click('#btn-atlas-explore');
+      await page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => {
         const btn = document.getElementById('btn-story-archive') as HTMLButtonElement | null;
-        return Boolean(btn && !btn.disabled);
+        return Boolean(btn && !btn.disabled && !btn.classList.contains('is-offline'));
       });
       await page.click('#btn-story-archive');
       await page.fill('#gemini-chat-input', 'Blocked storage test');
       await page.click('#btn-gemini-send');
-      await page.waitForSelector('.gemini-qa-card[data-turn-id]');
+      await page.waitForFunction(() => {
+        const card = document.querySelector('.gemini-qa-card[data-turn-id]');
+        return Boolean(card && card.textContent?.includes('Fallback answer'));
+      });
+      await page.waitForTimeout(150);
       const bodyText = await page.textContent('.gemini-qa-card[data-turn-id]');
       assert.ok(bodyText?.includes('Fallback answer'));
     } finally {

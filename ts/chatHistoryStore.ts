@@ -32,7 +32,12 @@ export class ChatHistoryStore {
 
   private async getDb(): Promise<IDBDatabase | null> {
     if (this.useMemoryFallback) return null;
-    if (typeof indexedDB === 'undefined') {
+    try {
+      if (typeof indexedDB === 'undefined') {
+        this.useMemoryFallback = true;
+        return null;
+      }
+    } catch {
       this.useMemoryFallback = true;
       return null;
     }
