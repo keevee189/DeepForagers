@@ -1,6 +1,6 @@
 # Fix Spec: Agent-Owned Review Plans, Truthful Evidence & Status Summaries for `check-ui`, `check-code`, and `check-feature` (`check-skills-update`)
 
-> **How to use:** Active process/tooling spec (`Status: Implemented` — awaiting explicit archival). Keep in `plans/fixes/check-skills-update/` until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/check-skills-update/`).
+> **Status:** `Implemented` — archived in `plans/fixes/shipped/check-skills-update/`.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -12,7 +12,7 @@
 | Fix Spec (`check-feature` addition) | Approved | 2026-12-16 | User: *"fix spec approved."* |
 | 2a — Build & Polish (`check-feature`) | Done | 2026-12-16 | Updated `$AGENT_HOME/agents/skills/check-feature/SKILL.md` (102 lines); `standards-sync` 8/8 pass (510/510 suite green) |
 | 2b — Checkpoint & Review (final) | Done | 2026-12-16 | Commit `c192cef` (all 3 skills: `check-ui`, `check-code`, `check-feature`); `/check-code` `PASS`; `/check-ui` `N/A — nothing shipped changed` |
-| Archived | Pending | | |
+| Archived | Archived | 2026-12-16 | User: *"verifed archive the fix."* Moved to `plans/fixes/shipped/check-skills-update/` |
 
 - **Track:** `Process / Tooling` (Track A & Track B both `N/A` — see §3)
 - **Governing standards (if Track B):** N/A — shared review-skill and process-doc update only (no rendered app behavior or shipped client bundle changes).
