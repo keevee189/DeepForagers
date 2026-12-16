@@ -77,6 +77,12 @@ The 6 `font-floor-*` cards are deliberately the same shape (one font string + on
 | [`barreleye-lens-compact`](./barreleye-lens-compact/DESIGN.md) | Emerald Lens inset r 74 → 56 on phones | Approved | local-ok |
 | [`barreleye-dome-label-clearance`](./barreleye-dome-label-clearance/DESIGN.md) | Gimbal badge clears `FLUID SHIELD DOME` | Approved | needs bigger model |
 
+### 2026-12-16 (cut from `20261216` @ `2774d02`)
+
+| Id | Goal | Status | Suitability |
+| :--- | :--- | :--- | :--- |
+| [`ask-out-loud-hint-tests`](./ask-out-loud-hint-tests/DESIGN.md) | Per-episode Kame hold-hint tests, remove dead `holdHintShown` key, clear active bubble in `resetTrip()` | Exploring | local-ok |
+
 Recommended order: `test-helpers` → the 6 `font-floor-*` (`canvas-type-scale-guard` landed in `5903d33`) → `barreleye-lens-compact`. Then [`dedupe-render-chrome`](../dedupe-render-chrome/DESIGN.md), a full fix spec for Claude or Gemini Neon, not a micro card; it lands before `split-giant-files`.
 
 ## Local agent playbook (opencode + Qwen 3.6 35B via Ollama)
