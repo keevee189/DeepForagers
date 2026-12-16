@@ -13,3 +13,4 @@ dist-server/
 .idea/
 .claude/settings.local.json
 .claude/worktrees/
+.gemini/worktrees/
