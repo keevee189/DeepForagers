@@ -1,8 +1,8 @@
 # Micro-Spec: Ask Out Loud Per-Episode Hint Tests, Dead Key Removal & `resetTrip()` Cleanup (`ask-out-loud-hint-tests`)
-- **Status:** Exploring
+- **Status:** Approved — Vijay, 2026-12-16: *"approve ask-out-loud-hint-tests"*
 - **Suitability:** local-ok — 2-line production edit in `ts/voiceDock.ts`, 1-line dead-key cleanup in `tests/ui/smoke.ui.ts`, and unit tests reusing the existing `VoiceDockController` mock harness in `tests/askOutLoud.test.ts`.
 - **Track:** A (UI / Routing / State)
-- **Source:** Dry Run 1 (`/check-code 15491df..9388f87`) recorded in [`check-skills-followup/DESIGN.md`](../../check-skills-followup/DESIGN.md) §4–§5.
+- **Source:** Dry Run 1 (`/check-code 15491df..9388f87`) recorded in [`check-skills-followup/DESIGN.md`](../../shipped/check-skills-followup/DESIGN.md) §4–§5.
 
 ## Goal
 Add unit tests for per-episode `shownHintChapters` hold-hint gating, remove the dead `VOICE_QA_STORAGE_KEYS.holdHintShown` key, and clear any active hold-hint bubble inside `VoiceDockController.resetTrip()`.

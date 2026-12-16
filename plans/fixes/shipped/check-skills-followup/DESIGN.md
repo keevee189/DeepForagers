@@ -1,6 +1,6 @@
 # Fix Spec: Close the Review-Skill Gaps (`check-skills-followup`)
 
-> **Status:** `Approved`. Follow-up to [`shipped/check-skills-update`](../shipped/check-skills-update/DESIGN.md).
+> **Status:** `Implemented`. Follow-up to [`shipped/check-skills-update`](../check-skills-update/DESIGN.md).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -8,12 +8,12 @@
 | Fix Spec | Approved | 2026-12-16 | User: *"Ok. lets do that. 1. Yes to your recommendation"* (with the blocked-item steps in §2D and both decisions below) |
 | 2a — Build & Polish | Done | 2026-12-16 | Wording edits made; 510/510 tests pass |
 | 2b — Checkpoint & Review | Done | 2026-12-16 | DeepForagers `07e5f96` / `13094d9`, agents `a6f665e` + `3d3a8a2` (both local, not pushed); all 4 dry runs & `/check-code` PASS |
-| Archived | Pending | | |
+| Archived | Approved | 2026-12-16 | Vijay: *"archive check-skills-followup"* |
 
 - **Track:** `Process / Tooling` (Tracks A and B `N/A`, see §3)
 - **Governing standards (if Track B):** N/A — skills and process docs only.
 - **Branches:** this spec goes on the day branch `20261216`. The skills live in the separate agents repo (`$AGENT_HOME/agents`), whose only branch is `main`; its changes get their own commit there.
-- **Coordination:** [`micro-issues`](../micro-issues/DESIGN.md) (`Exploring`) also plans edits to these skills, to `check-fixes`, and to `tests/standards-sync.test.ts`. This spec leaves its footer, batch and test changes alone. Whichever lands second re-reads the files first.
+- **Coordination:** [`micro-issues`](../../micro-issues/DESIGN.md) (`Exploring`) also plans edits to these skills, to `check-fixes`, and to `tests/standards-sync.test.ts`. This spec leaves its footer, batch and test changes alone. Whichever lands second re-reads the files first.
 
 ## 1. Problem & Root Cause
 Reviewed at agents `c12338d`. The goal was: commit to a list of checks, give a status for each, and report the truth, including fixes that still fail after two attempts.

@@ -81,7 +81,7 @@ The 6 `font-floor-*` cards are deliberately the same shape (one font string + on
 
 | Id | Goal | Status | Suitability |
 | :--- | :--- | :--- | :--- |
-| [`ask-out-loud-hint-tests`](./ask-out-loud-hint-tests/DESIGN.md) | Per-episode Kame hold-hint tests, remove dead `holdHintShown` key, clear active bubble in `resetTrip()` | Exploring | local-ok |
+| [`ask-out-loud-hint-tests`](./ask-out-loud-hint-tests/DESIGN.md) | Per-episode Kame hold-hint tests, remove dead `holdHintShown` key, clear active bubble in `resetTrip()` | Approved | local-ok |
 
 Recommended order: `test-helpers` → the 6 `font-floor-*` (`canvas-type-scale-guard` landed in `5903d33`) → `barreleye-lens-compact`. Then [`dedupe-render-chrome`](../dedupe-render-chrome/DESIGN.md), a full fix spec for Claude or Gemini Neon, not a micro card; it lands before `split-giant-files`.
 
