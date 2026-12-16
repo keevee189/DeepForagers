@@ -1,13 +1,13 @@
 # Fix Spec: Commit-to-Plan, Interactive Guardrail & Observed Test Summary for `check-ui` (`check-skills-update`)
 
-> **How to use:** Active process/tooling spec (`Status: Approved`). Keep in `plans/fixes/check-skills-update/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/check-skills-update/`).
+> **How to use:** Active process/tooling spec (`Status: Implemented` — awaiting explicit archival). Keep in `plans/fixes/check-skills-update/` until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/check-skills-update/`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-16 | User: *"fix spec approved."* (scope: `check-ui`; `check-weekly` deferred) |
 | 2a — Build & Polish | Done | 2026-12-16 | Updated `$AGENT_HOME/agents/skills/check-ui/SKILL.md` and `AGENTS.md`; 510/510 tests pass (non-UI fix, proceeding straight to 2b) |
-| 2b — Checkpoint & Review | In Progress | 2026-12-16 | Commit (`fix(check-skills-update): implemented`): `3d2e5bd`; resolving `/check-code` Must-Fix #1 + Should-Fix #1–3 |
+| 2b — Checkpoint & Review | Done | 2026-12-16 | Commit `3d2e5bd` → fixes verified at `732d4de`; `/check-code` `PASS`; `/check-ui` `N/A — nothing shipped changed` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (Track A & Track B both `N/A` — see §3)
@@ -146,8 +146,8 @@ End with a **Verdict** line:
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | Pass (510 / 510) | 2026-12-16 | All 79 suites pass, including `tests/standards-sync.test.ts` (8/8) |
-| Verify skill file & symlinks (`check-ui/SKILL.md` readable via Antigravity & Claude paths) | Pass | 2026-12-16 | Verified via `~/.gemini/config/skills/check-ui/SKILL.md` → `$AGENT_HOME/agents/skills/check-ui/SKILL.md` (106 lines; orthogonal to `micro-issues` footer) |
-| Live browser check (`1280×800` & `390×844`) | N/A — nothing shipped changed | | Process/tooling & docs only |
-| Local checkpoint commit (`fix(check-skills-update): implemented`) | Done | 2026-12-16 | `3d2e5bd` (clean git tree before review) |
-| `/check-code 20261216 plans/fixes/check-skills-update` | PASS AFTER FIXES | 2026-12-16 | Reviewed `3d2e5bd`; Must-Fix: 1 (`BLOCKED` vs `Verdict: PASS` contract in `check-ui/SKILL.md` & `DESIGN.md`); deferred: none |
-| `/check-ui plans/fixes/check-skills-update 20261216 <url>` | N/A — nothing shipped changed | | Process/tooling & docs only |
+| Verify skill file & symlinks (`check-ui/SKILL.md` readable via Antigravity & Claude paths) | Pass | 2026-12-16 | Verified via `~/.gemini/config/skills/check-ui/SKILL.md` → `$AGENT_HOME/agents/skills/check-ui/SKILL.md` (105 lines; orthogonal to `micro-issues` footer) |
+| Live browser check (`1280×800` & `390×844`) | N/A — nothing shipped changed | 2026-12-16 | Process/tooling & docs only |
+| Local checkpoint commit (`fix(check-skills-update): implemented`) | Done | 2026-12-16 | `3d2e5bd` (clean git tree before review); fixes at `732d4de` |
+| `/check-code 20261216 plans/fixes/check-skills-update` | PASS | 2026-12-16 | Reviewed 3d2e5bd, fixes verified at 732d4de; deferred: none |
+| `/check-ui plans/fixes/check-skills-update 20261216 <url>` | N/A — nothing shipped changed | 2026-12-16 | Process/tooling & docs only |
