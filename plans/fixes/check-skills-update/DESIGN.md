@@ -1,13 +1,13 @@
 # Fix Spec: Commit-to-Plan, Interactive Guardrail & Observed Test Summary for `check-ui` (`check-skills-update`)
 
-> **How to use:** Active process/tooling spec (`Status: Exploring`). Do not modify shared skills or repo docs until signed off (*"Fix spec approved"*). Keep in `plans/fixes/check-skills-update/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/check-skills-update/`).
+> **How to use:** Active process/tooling spec (`Status: Approved`). Keep in `plans/fixes/check-skills-update/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/check-skills-update/`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-16 | User: *"fix spec approved."* (scope: `check-ui`; `check-weekly` deferred) |
 | 2a — Build & Polish | Done | 2026-12-16 | Updated `$AGENT_HOME/agents/skills/check-ui/SKILL.md` and `AGENTS.md`; 510/510 tests pass (non-UI fix, proceeding straight to 2b) |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(check-skills-update): implemented`): |
+| 2b — Checkpoint & Review | In Progress | 2026-12-16 | Commit (`fix(check-skills-update): implemented`): `3d2e5bd`; resolving `/check-code` Must-Fix #1 + Should-Fix #1–3 |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (Track A & Track B both `N/A` — see §3)
@@ -34,7 +34,7 @@ Today, `$AGENT_HOME/agents/skills/check-ui/SKILL.md` launches directly from pre-
 - **Truthful observation eliminates false reporting:** `check-ui` is read-only — honest `FAIL` and `BLOCKED` results are successful reviews, never agent failures. Every row in the final summary must cite brief direct **Observed** evidence; no evidence, no `PASS`.
   - **`PASS`**: Ran and directly observed meeting the spec/standard (non-blocking Should-Fix / Nice-to-have notes stay `PASS` with `(Should-Fix: …)` in Observed and still appear under Should-Fix).
   - **`FAIL`**: Ran and directly observed a Must-Fix defect — the app didn't work, couldn't complete the flow, errored, or violated the spec/standard (even if it cannot be worked around). Never downgrade an app failure to `BLOCKED` or rationalize it into `PASS`.
-  - **`BLOCKED`**: Could not be executed or observed due to test-environment or sensor limits (e.g., rig-throttled rAF comparison, browser sandbox/hardware limit, ear-only *"Listen checks for you"*). Never mark as `PASS`; state the exact blocker for the user.
+  - **`BLOCKED`**: Could not be executed or observed due to test-environment or sensor limits (e.g., rig-throttled rAF confirmed by comparison sample, browser sandbox/hardware restriction). Never mark as `PASS`; state the exact blocker for the user. Ear-only subjective checks stay in *"Listen checks for you"* rather than a blocking gate. **Verdict rule:** `PASS` requires zero Must-Fix **and** zero `BLOCKED` core feature or Must-Fix repro tests (expected sensor-only `BLOCKED` rows like rig-throttled rAF may still `PASS` if explicitly noted in the review row; any `BLOCKED` core feature or repro test prevents an unqualified `PASS` and is handed to the user with manual repro steps).
 
 ### A. In `$AGENT_HOME/agents/skills/check-ui/SKILL.md`
 
@@ -46,11 +46,11 @@ Today, `$AGENT_HOME/agents/skills/check-ui/SKILL.md` launches directly from pre-
    - **Pre-flight (fast, diff-blind):**
      1. Clean tree (`git status --porcelain`) & record `git rev-parse --short HEAD`.
      2. Branch matches feature (names only, never content) — if no shipped file changed, report `"N/A — nothing shipped changed"` and stop.
-     3. Read `DESIGN.md`, `REQUIREMENTS.md`, `rules/standards/*.md`, and `text-review.md` (if present) for behavior only (stay strictly diff-blind).
+     3. Check that browser automation is available (stop early if none) and read `DESIGN.md`, `REQUIREMENTS.md` (plus `<feature-folder>/REQUIREMENTS.md` if present), `rules/standards/*.md`, and `text-review.md` (if present) for behavior only (stay strictly diff-blind).
    - **Test Plan (agent-owned — printed in BOTH interactive and non-interactive modes):**
      - State explicitly that the agent owns the test design from the spec docs and the 8 test objectives (Built to spec, Layout & rendering, 60 Hz Smoothness & performance, Errors, Controls parity, Metered sound, On-screen science & copy, Regression smoke pass) — never ask the user to invent tests.
-     - **Paragraph 1 — Features under test (numbered list, one feature per line):** `1.`, `2.`, … (referred to as `F1`, `F2`, …) summarizing every user-visible feature/behavior in scope from `DESIGN.md` (in `--merge` mode: one per merged feature + shared integration seams; in Re-check mode: only previously failed features/Must-Fix items + regression smoke).
-     - **Paragraph 2 — Planned UI tests (numbered list, referencing List 1 at the end of each line):** Compact, scenario-level list (`T1`, `T2`, …, typically ~6–15 concrete tests rather than micro-assertions), tagging viewport or heavy sampling inline where helpful (e.g., `(1280×800 + 390×844)`, `(60 Hz rAF)`, `(Audio meter)`), and ending every line with its Feature ID(s) from List 1 — e.g., `[F1, F2]` or `[Smoke / Baseline]` for shared checks (continuous console/network errors, comparison smoothness sample, regression smoke).
+     - **Paragraph 1 — Features under test (List 1, numbered list, one feature per line):** `1.`, `2.`, … (referred to as `F1`, `F2`, …) summarizing every user-visible feature/behavior in scope from `DESIGN.md` (in `--merge` mode: one per merged feature + shared integration seams; in Re-check mode: only previously failed features/Must-Fix items).
+     - **Paragraph 2 — Planned UI tests (List 2, numbered list, referencing List 1 at the end of each line):** Compact, scenario-level list (`T1`, `T2`, …, typically ~6–15 concrete tests rather than micro-assertions), tagging viewport or heavy sampling inline where helpful (e.g., `(1280×800 + 390×844)`, `(60 Hz rAF)`, `(Audio meter)`), and ending every line with its Feature ID(s) from List 1 — e.g., `[F1, F2]` or `[Smoke / Baseline]` for shared checks (continuous console/network errors, comparison smoothness sample, regression smoke).
    - **Interactive Approval Gate:**
      - If `--interactive=true` (default): **stop and wait for user approval** (user may say *"go"* or adjust/drop/add items) before building or opening the browser.
      - If `--interactive=false` (or `--no-interactive`): proceed immediately after printing List 1 and List 2.
@@ -71,12 +71,12 @@ Today, `$AGENT_HOME/agents/skills/check-ui/SKILL.md` launches directly from pre-
      | :--- | :--- | :--- | :--- | :--- |
      | T1 | ... | F1 | PASS / FAIL / BLOCKED | <concise direct observation / evidence> |
      ```
-   - Keep existing Findings tiers, Smoothness & Audio tables, *"Listen checks for you"*, Verdict (`PASS` / `PASS AFTER FIXES` / `FAIL`), and ready-to-paste `DESIGN.md` review row unchanged.
+   - Keep existing Findings tiers, Smoothness & Audio tables, *"Listen checks for you"*, Verdict (`PASS` / `PASS AFTER FIXES` / `FAIL`), and ready-to-paste `DESIGN.md` review row intact, adding the explicit `BLOCKED` verdict rule: `PASS` requires zero Must-Fix **and** zero `BLOCKED` core feature or Must-Fix repro tests (expected sensor-only limits like rig-throttled rAF may still `PASS` if noted in the review row; ear-only checks stay in *"Listen checks for you"*; any `BLOCKED` core feature or repro test is handed to the user instead of emitting `PASS`).
 
 5. **Re-check mode & Merge mode alignment:**
-   - State explicitly in both **Re-check mode** and **Merge mode** that they follow the exact same **List 1 → List 2 → `[--interactive gate]` → Fresh build & walk → Test Status Summary** flow:
-     - **Re-check mode:** List 1 = previously failed features/Must-Fix items (+ Smoke); List 2 = each Must-Fix repro test + regression smoke pass.
-     - **Merge mode:** List 1 = each merged feature (found by changed `DESIGN.md` names) + cross-feature integration seams; List 2 = smoke pass + per-feature walk/smoothness/audio tests + seam tests.
+   - State explicitly in both **Re-check mode** and **Merge mode** that they follow the exact same **List 1 → List 2 → `[--interactive gate]` → Fresh build & walk → Test Status Summary** flow (including re-reading any updated spec/copy docs in Re-check pre-flight, and refusing to count a `BLOCKED` Must-Fix repro as verified/`PASS`):
+     - **Re-check mode:** List 1 = previously failed features/Must-Fix items; List 2 = each Must-Fix repro test (`[F#]`) + regression smoke pass (`[Smoke / Baseline]`).
+     - **Merge mode:** List 1 = each merged feature (found by changed `DESIGN.md` names) + cross-feature integration seams; List 2 = smoke pass (`[Smoke / Baseline]`) + per-feature walk/smoothness/audio tests + seam tests (`[F#]`).
 
 #### Draft Wording for the New/Updated Sections in `skills/check-ui/SKILL.md`
 
@@ -91,12 +91,12 @@ Arguments, in order: `<feature-folder>` (e.g. `plans/episodes/<slug>`, `plans/fe
    - the feature folder changed on this branch: `<feature-folder>/DESIGN.md` appears in `git diff --name-only <base-branch>...HEAD`;
    - the commits are about this feature: `<slug>` appears in `git log --format=%s <base-branch>..HEAD`;
    - something shipped changed: at least one path in that name list is a file that ships to users (app code, HTML, CSS, audio, assets), not only plans, docs or tests. If none did, report "N/A — nothing shipped changed" and stop; that is a valid result.
-3. **Read the spec docs** (`DESIGN.md`, `REQUIREMENTS.md`, `rules/standards/*.md`, and `<feature-folder>/text-review.md` if present) for behavior only — stay strictly diff-blind.
+3. **Browser & spec docs:** Confirm browser automation is available (a built-in browser pane, browser extension, Playwright or similar — if none is available, stop and say so rather than reviewing from documents alone), then read `DESIGN.md`, `REQUIREMENTS.md` (plus `<feature-folder>/REQUIREMENTS.md` if present), `rules/standards/*.md`, and `<feature-folder>/text-review.md` (if present) for behavior only — stay strictly diff-blind.
 
 **Commit to the Test Plan (always printed — before building or opening the browser):**
 You own the QA plan. Using the spec docs and the 8 test objectives below, independently decide what features are in scope and what UI tests are needed to verify them thoroughly — never ask the user to invent tests for you. Output two concise lists before running any build or browser step:
-1. **Features under test:** A numbered list (`1.`, `2.`, …, referenced as `F1`, `F2`, …), one user-visible feature or behavior per line.
-2. **Planned UI tests:** A compact, scenario-level numbered list (`T1`, `T2`, …, typically ~6–15 tests covering both viewports, key flows, smoothness, metered audio, science/copy, errors, and regression smoke). Tag viewport or heavy sampling inline where helpful (e.g. `(1280×800 + 390×844)`, `(60 Hz rAF)`, `(Audio meter)`), and end every line with its Feature ID(s) from list 1 — e.g. `[F1, F2]` or `[Smoke / Baseline]`.
+1. **Features under test (List 1):** A numbered list (`1.`, `2.`, …, referenced as `F1`, `F2`, …), one user-visible feature or behavior per line.
+2. **Planned UI tests (List 2):** A compact, scenario-level numbered list (`T1`, `T2`, …, typically ~6–15 tests covering both viewports, key flows, smoothness, metered audio, science/copy, errors, and regression smoke). Tag viewport or heavy sampling inline where helpful (e.g. `(1280×800 + 390×844)`, `(60 Hz rAF)`, `(Audio meter)`), and end every line with its Feature ID(s) from List 1 — e.g. `[F1, F2]` or `[Smoke / Baseline]`.
 
 - **Interactive gate (`--interactive=true`, default):** Stop after printing both lists and wait for the user's approval. The user may simply say *"go"* or adjust scope/tests before you spend build or browser time.
 - **Non-interactive (`--interactive=false` / `--no-interactive`):** Print both lists so automation logs stay self-explanatory, then proceed immediately without waiting.
@@ -112,7 +112,7 @@ Run the project's build command (as documented in its `README.md` / `package.jso
 - **Honest `FAIL` and `BLOCKED` are good outcomes, not agent failures:** This review is read-only; your job is accurate diagnosis, never turning rows green.
   - **`PASS`:** Ran and directly observed meeting the spec/standard (non-blocking Should-Fix / Nice-to-have notes stay `PASS` with `(Should-Fix: …)` in Observed).
   - **`FAIL`:** Ran and directly observed a Must-Fix defect — the app didn't work, couldn't complete the flow, errored, or violated the spec/standard (even if it cannot be worked around). Never downgrade an app failure to `BLOCKED` or rationalize it into `PASS`.
-  - **`BLOCKED`:** Could not be executed or observed due to test-environment or sensor limits (e.g. rig-throttled rAF comparison, browser sandbox/hardware restriction, ear-only *"Listen checks for you"*). Never mark as `PASS`; state the exact blocker transparently for the user.
+  - **`BLOCKED`:** Could not be executed or observed due to test-environment or sensor limits (e.g. rig-throttled rAF confirmed by the comparison sample, browser sandbox/hardware restriction). Never mark as `PASS`; state the exact blocker transparently for the user. Ear-only subjective cues stay in *"Listen checks for you"* (Objective 6) rather than a blocking gate.
 ```
 
 ```markdown
@@ -123,11 +123,16 @@ Status is strictly `PASS`, `FAIL`, or `BLOCKED`, and `Observed` states concise d
 
 Then list findings by tier:
 - **Must-Fix:** ...
+
+End with a **Verdict** line:
+- `PASS` — zero Must-Fix and zero `BLOCKED` core feature or Must-Fix repro tests (expected sensor-only limits such as rig-throttled rAF may still `PASS` if explicitly noted in the review row, e.g. `blocked: T5 (rig-throttled rAF)`).
+- If any **core feature** or **Must-Fix repro** test is `BLOCKED`, do **not** emit an unqualified `PASS`: stop and hand each unverified `BLOCKED` test to the user (with the exact blocker and manual repro steps) to resolve the environment limit or verify/accept manually.
 ```
 
 ### B. In `DeepForagers` (this repo)
 1. **`plans/fixes/check-skills-update/DESIGN.md`** (this spec).
 2. **`AGENTS.md`:** Add a brief parenthetical note where `/check-ui` is described under the Archival Gate noting that `/check-ui` publishes its feature & test plan and pauses for approval by default (`--interactive=true`; pass `--interactive=false` for non-interactive scripts). Keep all existing invocation examples and `tests/standards-sync.test.ts` invariants intact.
+3. **`.gitignore`:** Add `.gemini/worktrees/` (mirroring `.claude/worktrees/`, requested by user when creating this branch's worktree; commit `0501522`).
 
 ## 3. Track Checklists
 
@@ -143,6 +148,6 @@ Then list findings by tier:
 | `npm run typecheck && npm run build && npm test` | Pass (510 / 510) | 2026-12-16 | All 79 suites pass, including `tests/standards-sync.test.ts` (8/8) |
 | Verify skill file & symlinks (`check-ui/SKILL.md` readable via Antigravity & Claude paths) | Pass | 2026-12-16 | Verified via `~/.gemini/config/skills/check-ui/SKILL.md` → `$AGENT_HOME/agents/skills/check-ui/SKILL.md` (106 lines; orthogonal to `micro-issues` footer) |
 | Live browser check (`1280×800` & `390×844`) | N/A — nothing shipped changed | | Process/tooling & docs only |
-| Local checkpoint commit (`fix(check-skills-update): implemented`) | | | Clean git tree before review |
-| `/check-code 20261216 plans/fixes/check-skills-update` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| Local checkpoint commit (`fix(check-skills-update): implemented`) | Done | 2026-12-16 | `3d2e5bd` (clean git tree before review) |
+| `/check-code 20261216 plans/fixes/check-skills-update` | PASS AFTER FIXES | 2026-12-16 | Reviewed `3d2e5bd`; Must-Fix: 1 (`BLOCKED` vs `Verdict: PASS` contract in `check-ui/SKILL.md` & `DESIGN.md`); deferred: none |
 | `/check-ui plans/fixes/check-skills-update 20261216 <url>` | N/A — nothing shipped changed | | Process/tooling & docs only |
