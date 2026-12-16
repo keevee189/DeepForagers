@@ -1,6 +1,6 @@
-# Fix Spec: Agent-Owned Review Plans, Truthful Evidence & Status Summaries for `check-ui` and `check-code` (`check-skills-update`)
+# Fix Spec: Agent-Owned Review Plans, Truthful Evidence & Status Summaries for `check-ui`, `check-code`, and `check-feature` (`check-skills-update`)
 
-> **How to use:** Active process/tooling spec (`Status: Implemented` — awaiting explicit archival). Keep in `plans/fixes/check-skills-update/` until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/check-skills-update/`).
+> **How to use:** Active process/tooling spec (`Status: Approved` — implementing `check-feature` addition; awaiting final 2b review). Keep in `plans/fixes/check-skills-update/` until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/check-skills-update/`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -8,20 +8,28 @@
 | Fix Spec (`check-ui`) | Approved | 2026-12-16 | User: *"fix spec approved."* (initial scope: `check-ui`; `check-weekly` deferred) |
 | 2a/2b (`check-ui`) | Done | 2026-12-16 | Updated `$AGENT_HOME/agents/skills/check-ui/SKILL.md` + `AGENTS.md`; `3d2e5bd` → `732d4de`; `/check-code` `PASS` |
 | Fix Spec (`check-code` addition) | Approved | 2026-12-16 | User: *"looks good. fix spec approved."* |
-| 2a — Build & Polish (`check-code`) | Done | 2026-12-16 | Updated `$AGENT_HOME/agents/skills/check-code/SKILL.md` (71 lines); `standards-sync` 8/8 pass (510/510 suite green) |
-| 2b — Checkpoint & Review (final) | Done | 2026-12-16 | Commit `da4662c` → fixes verified at `460d817`; `/check-code` `PASS`; `/check-ui` `N/A — nothing shipped changed` |
+| 2a/2b (`check-code` + `BLOCKED` verdict) | Done | 2026-12-16 | Updated `$AGENT_HOME/agents/skills/check-code/SKILL.md` + `check-ui/SKILL.md`; `da4662c` → `460d817`; `/check-code` `PASS` |
+| Fix Spec (`check-feature` addition) | Approved | 2026-12-16 | User: *"fix spec approved."* |
+| 2a — Build & Polish (`check-feature`) | Done | 2026-12-16 | Updated `$AGENT_HOME/agents/skills/check-feature/SKILL.md` (102 lines); `standards-sync` 8/8 pass (510/510 suite green) |
+| 2b — Checkpoint & Review (final) | In Progress | 2026-12-16 | Committing checkpoint & running final `/check-code` across all 3 updated skills |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (Track A & Track B both `N/A` — see §3)
 - **Governing standards (if Track B):** N/A — shared review-skill and process-doc update only (no rendered app behavior or shipped client bundle changes).
 - **Coordination notes:**
-  - **Scope:** Covers `check-ui` and `check-code`. `check-weekly` will adopt the validated pattern in a follow-up once exercised.
-  - **Orthogonal to `plans/fixes/micro-issues/DESIGN.md`:** `micro-issues` plans to append a `## Non-Blocking Candidates` footer to `check-code/SKILL.md` and `check-ui/SKILL.md`. This spec modifies Arguments/Pre-flight/Plan Gate (for `check-ui`), Execution truthfulness rules, and top-of-report summaries/verdicts, leaving the footer area untouched so both compose cleanly.
-  - **`AGENT_HOME`:** Shared skills live strictly at `$AGENT_HOME/agents/skills/check-ui/SKILL.md` and `$AGENT_HOME/agents/skills/check-code/SKILL.md` (never hardcode a host-specific path; if `AGENT_HOME` is unset at edit time, stop and ask the user to set it).
+  - **Scope:** Covers the core review triumvirate (`check-ui`, `check-code`, `check-feature`). `check-weekly` will adopt the validated pattern in a follow-up once exercised.
+  - **Orthogonal to `plans/fixes/micro-issues/DESIGN.md`:** `micro-issues` plans to append a `## Non-Blocking Candidates` footer to `check-code/SKILL.md`, `check-ui/SKILL.md`, and `check-feature/SKILL.md`. This spec modifies Arguments/Pre-flight/Plan Gate, Execution truthfulness rules, and top-of-report summaries/verdicts, leaving the footer area untouched so both compose cleanly.
+  - **`AGENT_HOME`:** Shared skills live strictly at `$AGENT_HOME/agents/skills/{check-ui,check-code,check-feature}/SKILL.md` (never hardcode a host-specific path; if `AGENT_HOME` is unset at edit time, stop and ask the user to set it).
 
 ## 1. Problem & Root Cause
 1. **`check-ui/SKILL.md`:** Previously launched directly from pre-flight + fresh build into a browser walk (*"From `DESIGN.md`, list what should be seen and done, then check each item"*), leading to opaque multi-minute runs, silent test omissions, false `PASS` pressure, and no `--interactive=true|false` toggle for scripts.
-2. **`check-code/SKILL.md`:** Currently jumps straight into Findings (`Must-Fix` / `Should-Fix` / `Nice-to-have`) and `Verdict`. When a run ends with `Must-Fix: none / Verdict: PASS`, the user cannot see *which* requirements from `DESIGN.md` / `REQUIREMENTS.md` the reviewer scoped, *which* code-review checks it chose to perform, or what `file:line` evidence backed each check. It also lacks explicit prompt guidance that the agent owns the check plan with full freedom to follow leads in the diff and that honest `FAIL` / `BLOCKED` / `N/A` results are the right final outcome (removing any pressure to force green).
+2. **`check-code/SKILL.md`:** Previously jumped straight into Findings and `Verdict` without listing scoped requirements, chosen code checks, `file:line` evidence per check, explicit agent-ownership/truthfulness rules, or an explicit `BLOCKED` verdict.
+3. **`check-feature/SKILL.md`:** Already builds a Requirement list (`R1..Rn`) and Confirm gate in Phase 0, and references `check-ui` (Phase 1) and `check-code` (Phase 2) — leaving 5 gaps now that `check-ui` and `check-code` are updated:
+   - **Double-pause collision:** Phase 1 invokes `check-ui/SKILL.md` by reference, which now pauses on `--interactive=true` — causing a redundant second interactive pause after Phase 0 #5 unless Phase 0 #5 is declared the single gate.
+   - **No Planned Tests/Checks (List 2) or `--interactive=true|false` flag:** Phase 0 #5 shows requirements and footprint, but not the concrete UI tests (`T1..Tm`) and code/drift checks (`C1..Ck`) tagged with `[R#]` before running, and has no `--interactive=false` flag for unattended runs.
+   - **Build & test/smoke before approval:** Phase 0 #1 runs the fresh build and test/smoke suite *before* the Confirm gate, wasting time if the user steers or narrows scope.
+   - **Missing explicit ownership, truthfulness & `BLOCKED` verdict:** Phase 1 allows time-boxed `unchecked` items and browser limits, yet Phase 4 Verdict still defines `PASS` solely as `no Must-Fix` (missing the explicit 4th `BLOCKED` verdict), and Phase 2's Spec Trace status list (`built / partial / missing / changed`) has no `blocked` / `unchecked` states.
+   - **Re-check mode omits List 1/List 2, `--interactive`, and `BLOCKED` verdict guards.**
 
 ## 2. Proposed Fix & Files Touched
 
@@ -189,9 +197,118 @@ End with a **Verdict** line:
 Otherwise keep the verdict, list what still fails, and stop. Re-check until `PASS`, since archival needs it; if the same Must-Fix fails twice, tell the user before trying a third fix.
 ```
 
-### C. In `DeepForagers` (this repo)
+### C. In `$AGENT_HOME/agents/skills/check-feature/SKILL.md`
+
+1. **Invocation (`--interactive` flag):**
+   - Keep existing invocation `/check-feature <feature-folder> <live-url> [--branch <ref>] [--minutes <M>]` and add optional `--interactive=true|false` (default **`true`**; `--no-interactive` shorthand), accepted anywhere without shifting positional args.
+2. **Stance (agent ownership, full agency, truthfulness):**
+   - Preserve existing read-only, code-blind Phase 1, and browser-availability rules, and add explicit ownership & truthfulness guidance matching `check-ui` and `check-code`:
+     - **You own the review plan:** Independently derive the requirements (`R1..Rn`) and the planned UI tests (`T1..Tm`) and code/drift checks (`C1..Ck`) from `DESIGN.md`, `REQUIREMENTS.md`, `rules/standards/*.md`, brief inputs, footprint file names, and later commit subjects — never ask the user to invent tests for you.
+     - **Full agency, no tunnel vision:** Your committed plan is a floor, not blinders. Investigate any unexpected anomaly seen in Phase 1 (`T<n+1> (discovered during T<k>)`) or spotted in Phase 2–3 (`C<n+1> (spotted in code)`); discovered items also feed Phase 3 Drift Hunt.
+     - **Truthful reporting — no evidence, no `PASS` / `built`:** Every `PASS` or `built` status requires direct observed evidence (screenshot/meter/DOM in Phase 1, `file:line` in Phase 2). Honest `FAIL`, `BLOCKED`, `unchecked`, and `N/A` results are good review outcomes, never agent failures.
+3. **Phase 0 reordered — Fast Pre-flight → Plan (List 1 & List 2) → Single Interactive Gate → Build & Automated Tests:**
+   - **Pre-flight (fast, before approval):** Clean tree check (`git status --porcelain`), `--branch` checkout if given, record `HEAD` short sha, confirm browser automation is available.
+   - **List 1 (Requirements `R1..Rn`) + Brief + Derived Footprint (names & commit subjects only — still code-blind for Phase 1!)** remain in Phase 0.
+   - **List 2 (Planned UI tests & code/drift checks):** Compact scenario-level list covering Phase 1 UI tests (`T1..Tm`, derived strictly from spec docs + acceptance scenes, tagged with viewport/sampling inline) and Phase 2–3 code/drift checks (`C1..Ck`, derived from `R1..Rn`, footprint file names, and later commit subjects), with every line ending in `[R#]` or `[Drift / Smoke / Baseline]`.
+   - **Single Confirm Gate (Phase 0 #5):** Always print List 1, List 2, brief, footprint, and later commits. If `--interactive=true` (default), stop and wait for approval; if `--interactive=false` / `--no-interactive`, proceed immediately. Explicitly state that **this is the sole interactive gate for the run** — Phase 1 inherits the approved `T1..Tm` list and does **not** pause again for `check-ui`'s interactive gate.
+   - **Fresh build + repo test & smoke commands (Phase 0 #6, moved right after approval):** Run fresh build, restart local server if server code changed, and run repo test + smoke commands right after approval (recording failures or test-rig notes without stopping the review).
+4. **Phase 1 & Phase 2 alignment:**
+   - **Phase 1 (Blind UI walk):** Execute every approved `T#` (plus any discovered `T<n+1>`) using `check-ui`'s walk, measurement, and truthfulness rules (skipping `check-ui`'s separate interactive pause). Distinguish `N/A — not walkable (traced in Phase 2)` (not a blocker) from genuine environment `BLOCKED` or `--minutes` timeout `unchecked` items.
+   - **Phase 2 (Spec trace):** Expand the Requirement Spec Trace statuses to `built / partial / missing / changed / blocked / unchecked`. Execute every approved `C#` (plus any `C<n+1> (spotted in code)`) using `check-code`'s checklist and truthfulness rules.
+5. **Phase 4 Report & Verdict (unified Status Summary + explicit 4th `BLOCKED` Verdict):**
+   - Start both `plans/code_reviews/<YYYYMMDD>_<slug>_feature_check/report.md` and the chat summary with one compact **Test & Check Status Summary** table covering every approved `T#` and `C#` plus discovered rows (`| ID | Test / Check | Req | Status | Evidence / Notes |`, statuses `PASS` / `FAIL` / `BLOCKED` / `N/A`), followed by the existing Brief, Footprint, Later-commit verdicts, Test/smoke results, `R1..Rn` Spec Trace table, Findings tiers, Test candidates, and Proposed spec corrections.
+   - Add **`BLOCKED`** as the explicit 4th Verdict token:
+     - `PASS` — zero Must-Fix **and** zero `BLOCKED` / `unchecked` core requirements or tests (expected sensor-only `BLOCKED` rows like rig-throttled rAF confirmed by comparison sample may still `PASS` if explicitly noted in the review row `[; blocked: <sensor-only items>]`; ear-only checks stay in *"Listen checks for you"*; `N/A — not walkable (traced in Phase 2)` and `N/A — not touched` do not block `PASS`).
+     - `PASS AFTER FIXES` — small, clear Must-Fix items (**not** a pass until re-checked to `PASS`).
+     - `FAIL` — Must-Fix items need rework or a spec change; run a full review again afterwards.
+     - `BLOCKED` — zero Must-Fix, but one or more core requirements/tests are `BLOCKED` or `unchecked` (e.g. environment/tooling limit or `--minutes` time-box overrun). **Not** a pass (never emit `PASS` or `PASS (blocked: …)` for unverified core items): list each unverified item with its blocker/repro so the user can re-run with a larger budget, fix the environment, or verify/accept manually.
+6. **Re-check mode alignment:**
+   - Follow the same lean flow: fast pre-flight → List 1 (open Must-Fix items) + List 2 (Must-Fix UI repros `T#` + code trace/diff checks `C#` + regression smoke `[Smoke / Baseline]`) → single `--interactive` gate → fresh build & verify → compact Status Summary + explicit `BLOCKED` verdict guard (a `BLOCKED` Must-Fix repro/trace never counts as verified / `PASS`).
+
+#### Draft Wording for the New/Updated Sections in `skills/check-feature/SKILL.md`
+
+```markdown
+**Invocation:** `/check-feature <feature-folder> <live-url> [--branch <ref>] [--minutes <M>] [--interactive=true|false]`
+- `<feature-folder>`: folder holding the feature's `DESIGN.md` (active, implemented or archived).
+- `<live-url>`: the running app to walk.
+- `--branch`: branch holding the latest code (default: current `HEAD`).
+- `--minutes`: budget ceiling (default **45**: Phase 0 ~5, Phase 1 ~15, Phase 2 ~15, Phase 3 ~7, Phase 4 ~3; scale phases proportionally).
+- `--interactive`: `true` by default (`--no-interactive` is shorthand for `--interactive=false`), accepted anywhere without shifting positional arguments.
+```
+
+```markdown
+## Stance
+- **You own the review plan:** You have complete freedom and responsibility to derive the requirements (`R1..Rn`), planned UI tests (`T1..Tm`), and planned code/drift checks (`C1..Ck`) from `DESIGN.md`, `REQUIREMENTS.md`, `rules/standards/*.md`, brief inputs, footprint file names, and later commit subjects — never ask the user to invent tests for you.
+- **Full agency, no tunnel vision:** Your approved test/check list is a floor, not blinders. Investigate any unexpected anomaly seen in Phase 1 (`T<n+1> (discovered during T<k>)`) or spotted in Phase 2–3 (`C<n+1> (spotted in code)`) — discovered items also feed Phase 3 Drift Hunt.
+- **Evidence for every requirement & check — no evidence, no `PASS` / `built`:** A screenshot/meter/DOM observation (Phase 1) or `file:line` (Phase 2) backs every status; "looks fine" is not evidence, and never infer `PASS` or `built` from `DESIGN.md`.
+- **Honest `FAIL`, `BLOCKED`, `unchecked`, and `N/A` are good outcomes, not agent failures:** This review is read-only; your job is accurate diagnosis, never turning rows green.
+  - **`PASS`:** Directly verified with screenshot/meter/DOM or `file:line` evidence (non-blocking Should-Fix / Nice-to-have notes stay `PASS` with `(Should-Fix: …)` in Evidence).
+  - **`FAIL`:** Directly observed a Must-Fix defect in UI, code, docs, or missing test coverage. Never rationalize a defect into `PASS` or downgrade it to `BLOCKED`.
+  - **`N/A`:** Genuinely untouched (`N/A — not touched`) or a UI check that cannot be triggered on screen and is traced in Phase 2 (`N/A — not walkable (traced in Phase 2)`).
+  - **`BLOCKED`:** Could not be executed or verified due to an environment/tooling limit or `--minutes` time-box overrun (`unchecked`). Never mark as `PASS`; state the exact blocker transparently. Ear-only subjective cues stay in *"Listen checks for you"* rather than a blocking gate.
+- **Read-only:** never fix anything, never edit the feature's `DESIGN.md`. Propose corrections; the user approves them.
+- **Separation by what you read:** Phase 1 is code-blind (no diff, source, tests or build files). Phase 0 uses file names and commit subjects only; code is read only from Phase 2 on.
+- Uses whatever browser automation the agent has. Confirm availability in Phase 0 pre-flight; if none is available, stop and say so.
+```
+
+```markdown
+## Phase 0: Brief, plan and footprint (~5 min)
+1. **Pre-flight (fast, before approval):** `git status --porcelain`. If dirty, warn the user and stop until they explicitly say go ahead. Check out `--branch` if given. Record `HEAD` short sha. Confirm browser automation is available (stop early if none).
+2. **Requirement list (List 1):** number every testable requirement in `DESIGN.md` as `R1`, `R2`, …: features, on-screen copy, timing tables, science or factual claims the feature may use, standards-compliance boxes, acceptance criteria, deferred items from its review rows.
+3. **Brief inputs** (from the user in chat, or `BRIEF.md` in the report folder): ...
+4. **Derived footprint** (names & commit subjects only — never read source contents yet; stands in for the missing diff): ...
+5. **Planned tests & checks (List 2) + Single confirm gate (always printed — before building or opening the browser):**
+   Build a compact, scenario-level list of the checks you plan to run:
+   - **Phase 1 UI tests (`T1`, `T2`, …):** derived strictly from spec docs + acceptance scenes (code-blind), tagging viewport or heavy sampling inline (e.g. `(1280×800 + 390×844)`, `(60 Hz rAF)`, `(Audio meter)`).
+   - **Phase 2–3 code & drift checks (`C1`, `C2`, …):** derived from `R1..Rn`, footprint file names, and later commit subjects.
+   End every line with its Requirement ID(s) from List 1 — e.g. `[R1, R2]` or `[Drift / Smoke / Baseline]`.
+   Show List 1, List 2, brief, footprint, and later commits:
+   - **Interactive (`--interactive=true`, default):** **Stop and wait** for the user to confirm or edit before building or starting Phase 1. This is the **sole** interactive gate for the run (Phase 1 inherits the approved `T1..Tm` list and does **not** pause again for `check-ui`'s gate).
+   - **Non-interactive (`--interactive=false` / `--no-interactive`):** Print all of the above so automation logs stay self-explanatory, then proceed immediately.
+6. **Build & automated baseline (right after approval):** Fresh build; restart the local server if server code changed (as `check-ui`). Run the repo's test command and smoke command (see `AGENTS.md` / project config) and record the results. Failures go in the report; they do not stop the review. If a command cannot run because of the machine (e.g. its browser is not installed), record that as a test-rig note, not a finding.
+```
+
+```markdown
+## Phase 1: Blind UI walk (~15 min, code-blind, follows `check-ui` rules)
+Execute every approved `T#` (plus any discovered `T<n+1>`) using `check-ui/SKILL.md`'s walk, smoothness sample, metered audio, identity/on-screen science, truthfulness, and finding rules — **skipping `check-ui`'s separate interactive pause** since Phase 0 #5 already approved the plan. ...
+```
+
+```markdown
+## Phase 2: Spec trace (~15 min, reads code, follows `check-code` rules)
+Execute every approved `C#` (plus any `C<n+1> (spotted in code)`) using `check-code/SKILL.md`'s checklist and truthfulness rules. Produce one row per requirement:
+
+| R# | Requirement (short) | Status | Evidence | Note |
+| :--- | :--- | :--- | :--- | :--- |
+| R4 | … | built / partial / missing / changed / blocked / unchecked | `path:line` + `shots/R4-phone.png` | |
+```
+
+```markdown
+## Phase 4: Verdict and record (~3 min)
+Write `plans/code_reviews/<YYYYMMDD>_<slug>_feature_check/report.md` (and include the Status Summary + Verdict in chat):
+- **Test & Check Status Summary (first):** one row for every approved `T#` and `C#` (none silently omitted) plus any discovered `T<n+1>` / `C<n+1>` rows:
+  `| ID | Test / Check | Req | Status | Evidence / Notes |`
+  Status is strictly `PASS`, `FAIL`, `BLOCKED`, or `N/A`, with concrete observed/`file:line` evidence.
+- **Verdict** (same 4 verdicts as `check-code` / `check-ui`):
+  - `PASS` — zero Must-Fix and zero `BLOCKED` / `unchecked` core requirements or tests (expected sensor-only `BLOCKED` rows like rig-throttled rAF confirmed by comparison sample may still `PASS` if explicitly noted in the review row, e.g. `blocked: T5 (rig-throttled rAF)`; `N/A — not walkable (traced in Phase 2)` and `N/A — not touched` do not block `PASS`).
+  - `PASS AFTER FIXES` — Must-Fix items small and clear (**not** a pass: archival/sign-off stays blocked until a re-check reads `PASS`).
+  - `FAIL` — Must-Fix items need rework or a spec change; run a full review again afterwards.
+  - `BLOCKED` — zero Must-Fix, but one or more core requirements/tests are `BLOCKED` or `unchecked` (environment/tooling limit or `--minutes` overrun). **Not** a pass (never emit `PASS` or `PASS (blocked: …)` for unverified core items): list each unverified item with its exact blocker or manual repro so the user can re-run with a larger budget, fix the environment, or verify/accept manually.
+- Brief, footprint, later-commit verdicts, test/smoke results, the requirement table (`R1..Rn`).
+...
+End the chat summary with a ready-to-paste review row for the feature's `DESIGN.md`:
+`| \`/check-feature <feature-folder> <live-url>\` | <verdict> | <date> | Reviewed <short-sha> on <branch>; Must-Fix: <n>; report: <path>; deferred: <items or none>[; blocked: <sensor-only items>] |`
+```
+
+```markdown
+## Re-check
+Only after `PASS AFTER FIXES`, when the user asks and names the reviewed commit. Not a full review: run fast pre-flight (clean tree, branch, browser availability), print List 1 (open Must-Fix items) and List 2 (Must-Fix UI repros `T#`, code trace/diff checks `C#` for `git diff <reviewed-sha>`, and regression smoke `[Smoke / Baseline]`), apply the single `--interactive` gate, then run the fresh build and verify each Must-Fix repro/trace and new-diff check using the same truthfulness rules. Report the compact **Test & Check Status Summary** first. A `BLOCKED` Must-Fix repro or trace does **not** count as verified / `PASS` (emit `Verdict: BLOCKED` and flag the blocker/repro). If all hold, give the updated row with both commits:
+`| \`/check-feature <feature-folder> <live-url>\` | PASS | <date> | Reviewed <reviewed-sha>, fixes verified at <new-sha>; report: <path>; deferred: <items or none>[; blocked: <sensor-only items>] |`
+If anything still fails: keep the verdict, list what still fails, and stop. After `FAIL`, run the whole review again.
+```
+
+### D. In `DeepForagers` (this repo)
 1. **`plans/fixes/check-skills-update/DESIGN.md`** (this spec).
-2. **`AGENTS.md`:** Add a brief parenthetical note where `/check-ui` is described under the Archival Gate noting that `/check-ui` publishes its feature & test plan and pauses for approval by default (`--interactive=true`; pass `--interactive=false` for non-interactive scripts). (`check-code` keeps identical invocation and flags, so no `AGENTS.md` syntax change is needed for it.) Keep all existing invocation examples and `tests/standards-sync.test.ts` invariants intact.
+2. **`AGENTS.md`:** Add a brief parenthetical note where `/check-ui` is described under the Archival Gate noting that `/check-ui` publishes its feature & test plan and pauses for approval by default (`--interactive=true`; pass `--interactive=false` for non-interactive scripts). (`check-code` and `check-feature` need no `AGENTS.md` syntax changes.) Keep all existing invocation examples and `tests/standards-sync.test.ts` invariants intact.
 3. **`.gitignore`:** Add `.gemini/worktrees/` (mirroring `.claude/worktrees/`, requested by user when creating this branch's worktree; commit `0501522`).
 
 ## 3. Track Checklists
@@ -206,7 +323,7 @@ Otherwise keep the verdict, list what still fails, and stop. Re-check until `PAS
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | Pass (510 / 510) | 2026-12-16 | All 79 suites pass, including `tests/standards-sync.test.ts` (8/8) |
-| Verify skill files & Antigravity symlink (`check-ui/SKILL.md` & `check-code/SKILL.md` in `$AGENT_HOME/agents/skills/`) | Pass | 2026-12-16 | Verified canonical files in `$AGENT_HOME/agents/skills/` and Antigravity symlink `~/.gemini/config/skills/` (`check-ui`: 105 lines, `check-code`: 71 lines; both orthogonal to `micro-issues` footer; `~/.claude/skills` not present in this environment) |
+| Verify skill files & Antigravity symlink (`check-ui`, `check-code`, `check-feature` `SKILL.md` in `$AGENT_HOME/agents/skills/`) | Pass | 2026-12-16 | Verified canonical files in `$AGENT_HOME/agents/skills/` and Antigravity symlink `~/.gemini/config/skills/` (`check-ui`: 105 lines, `check-code`: 71 lines, `check-feature`: 102 lines; all 3 orthogonal to `micro-issues` footer; `~/.claude/skills` not present in this environment) |
 | Live browser check (`1280×800` & `390×844`) | N/A — nothing shipped changed | 2026-12-16 | Process/tooling & docs only |
 | Local checkpoint commit (`fix(check-skills-update): implemented`) | Done | 2026-12-16 | Round 1 (`check-ui`): `3d2e5bd` → `732d4de`; Round 2 (`check-code` + `BLOCKED` verdict): `da4662c` → `460d817` |
 | `/check-code 20261216 plans/fixes/check-skills-update` | PASS | 2026-12-16 | Reviewed da4662c, fixes verified at 460d817 (round 1 check-ui passed 3d2e5bd→732d4de); deferred: none |
