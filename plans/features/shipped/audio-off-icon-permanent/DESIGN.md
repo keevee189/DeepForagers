@@ -8,7 +8,7 @@
 | Fix Spec | Approved | 2026-12-16 | "lets do the dev for this on branch 20261216-audio-off-icon-permanent. 1. yes please. static by default and pulses when someone is trying to long press Kame 2. both places. good find." + "no lets tackle both of these issues. My idea is to also test our new check-code and check-ui commands. So lets fix this and for all the fixes we did, we need to write a spec doc (we forgot :)). Lets first finish all this. that will be our passing criteria for stage 2a." |
 | 2a — Build & Polish | Done | 2026-12-16 | "2a approved." |
 | 2b — Checkpoint & Review | PASS | 2026-12-16 | Commit (`feat(audio-off-icon-permanent): support 0 voice limit`): d579e43 (from 2c10316) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-16 | "verified archive fix" → moved to `plans/features/shipped/audio-off-icon-permanent/` |
 
 - **Track:** `Track A — UI / Routing / State`
 
