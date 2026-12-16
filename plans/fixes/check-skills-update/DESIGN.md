@@ -1,6 +1,6 @@
 # Fix Spec: Agent-Owned Review Plans, Truthful Evidence & Status Summaries for `check-ui` and `check-code` (`check-skills-update`)
 
-> **How to use:** Active process/tooling spec (`Status: Approved` — implementing `check-code` addition; awaiting final 2b review). Keep in `plans/fixes/check-skills-update/` until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/check-skills-update/`).
+> **How to use:** Active process/tooling spec (`Status: Implemented` — awaiting explicit archival). Keep in `plans/fixes/check-skills-update/` until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/check-skills-update/`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -9,7 +9,7 @@
 | 2a/2b (`check-ui`) | Done | 2026-12-16 | Updated `$AGENT_HOME/agents/skills/check-ui/SKILL.md` + `AGENTS.md`; `3d2e5bd` → `732d4de`; `/check-code` `PASS` |
 | Fix Spec (`check-code` addition) | Approved | 2026-12-16 | User: *"looks good. fix spec approved."* |
 | 2a — Build & Polish (`check-code`) | Done | 2026-12-16 | Updated `$AGENT_HOME/agents/skills/check-code/SKILL.md` (71 lines); `standards-sync` 8/8 pass (510/510 suite green) |
-| 2b — Checkpoint & Review (final) | In Progress | 2026-12-16 | Committing checkpoint & running final `/check-code` (dogfooding new `check-code` format) |
+| 2b — Checkpoint & Review (final) | Done | 2026-12-16 | Commit `da4662c` → fixes verified at `460d817`; `/check-code` `PASS`; `/check-ui` `N/A — nothing shipped changed` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (Track A & Track B both `N/A` — see §3)
@@ -184,7 +184,7 @@ End with a **Verdict** line:
 ```
 
 ```markdown
-**Re-check mode (after `PASS AFTER FIXES`):** when the user asks for a re-check and names the reviewed commit, do not repeat the whole review. Check only the Must-Fix items, plus everything `git diff <reviewed-sha>` changed since the first review, applying the same truthfulness rules. Start the report with a compact **Requirements / Must-Fix items in scope (List 1)** and **Review Checks & Status Summary (List 2)** covering only those open Must-Fix items and new-diff checks with updated `file:line` evidence. A `BLOCKED` Must-Fix check does **not** count as verified / `PASS`. If every Must-Fix holds and nothing new broke, give the updated row with both commits:
+**Re-check mode (after `PASS AFTER FIXES`):** when the user asks for a re-check and names the reviewed commit, do not repeat the whole review. Check only the Must-Fix items, plus everything `git diff <reviewed-sha>` changed since the first review, applying the same truthfulness rules. Start the report with a compact **Requirements / Must-Fix items in scope (List 1)** and **Review Checks & Status Summary (List 2)** covering only those open Must-Fix items and new-diff checks with updated `file:line` evidence. A `BLOCKED` Must-Fix check does **not** count as verified / `PASS` (emit `Verdict: BLOCKED` and flag the blocker). If every Must-Fix holds and nothing new broke, give the updated row with both commits:
 `| \`/check-code <base-branch>\` | PASS | <date> | Reviewed <reviewed-sha>, fixes verified at <new-sha>; deferred: <items or none> |`
 Otherwise keep the verdict, list what still fails, and stop. Re-check until `PASS`, since archival needs it; if the same Must-Fix fails twice, tell the user before trying a third fix.
 ```
@@ -208,6 +208,6 @@ Otherwise keep the verdict, list what still fails, and stop. Re-check until `PAS
 | `npm run typecheck && npm run build && npm test` | Pass (510 / 510) | 2026-12-16 | All 79 suites pass, including `tests/standards-sync.test.ts` (8/8) |
 | Verify skill files & Antigravity symlink (`check-ui/SKILL.md` & `check-code/SKILL.md` in `$AGENT_HOME/agents/skills/`) | Pass | 2026-12-16 | Verified canonical files in `$AGENT_HOME/agents/skills/` and Antigravity symlink `~/.gemini/config/skills/` (`check-ui`: 105 lines, `check-code`: 71 lines; both orthogonal to `micro-issues` footer; `~/.claude/skills` not present in this environment) |
 | Live browser check (`1280×800` & `390×844`) | N/A — nothing shipped changed | 2026-12-16 | Process/tooling & docs only |
-| Local checkpoint commit (`fix(check-skills-update): implemented`) | Done | 2026-12-16 | Round 1 (`check-ui`): `3d2e5bd` → `732d4de`; Round 2 (`check-code` addition): `da4662c` (fixing M1/M2/S1/S2 next) |
-| `/check-code 20261216 plans/fixes/check-skills-update` | PASS AFTER FIXES | 2026-12-16 | Reviewed `da4662c` (round 1 `check-ui` passed `3d2e5bd`→`732d4de`); Must-Fix: 2 (`M1` explicit `BLOCKED` verdict, `M2` `N/A — deferred to check-ui` vs `BLOCKED` boundary); deferred: none |
+| Local checkpoint commit (`fix(check-skills-update): implemented`) | Done | 2026-12-16 | Round 1 (`check-ui`): `3d2e5bd` → `732d4de`; Round 2 (`check-code` + `BLOCKED` verdict): `da4662c` → `460d817` |
+| `/check-code 20261216 plans/fixes/check-skills-update` | PASS | 2026-12-16 | Reviewed da4662c, fixes verified at 460d817 (round 1 check-ui passed 3d2e5bd→732d4de); deferred: none |
 | `/check-ui plans/fixes/check-skills-update 20261216 <url>` | N/A — nothing shipped changed | 2026-12-16 | Process/tooling & docs only |
