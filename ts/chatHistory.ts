@@ -100,7 +100,15 @@ export function groupIntoPairs(messages: readonly ChatHistoryMessage[]): ChatHis
   const byTurn = new Map<string, { user?: ChatHistoryMessage; gemini?: ChatHistoryMessage }>();
 
   for (const msg of messages) {
-    if (!msg || typeof msg.turn_id !== 'string' || !msg.turn_id) continue;
+    if (
+      !msg ||
+      typeof msg.turn_id !== 'string' ||
+      !msg.turn_id ||
+      typeof msg.content !== 'string' ||
+      typeof msg.created_at !== 'string'
+    ) {
+      continue;
+    }
     let bucket = byTurn.get(msg.turn_id);
     if (!bucket) {
       bucket = {};

@@ -4441,7 +4441,7 @@ dialog.overlay.complete-overlay:not([open]) {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 16px 112px 12px 14px;
+  padding: 16px 148px 12px 14px;
   background: var(--gd-header);
   border-radius: 16.5px 16.5px 0 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.16);
@@ -4449,7 +4449,7 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 .gemini-drawer.is-expanded .gemini-header {
-  padding: 14px 118px 14px 18px;
+  padding: 14px 152px 14px 18px;
   gap: 13px;
 }
 
@@ -8475,13 +8475,13 @@ dialog.overlay.complete-overlay:not([open]) {
 .gemini-qa-subject {
   display: inline-block;
   margin-left: 6px;
-  padding: 1px 6px;
+  padding: 1px 7px;
   border-radius: 999px;
-  background: rgba(114, 212, 255, 0.14);
-  border: 1px solid rgba(114, 212, 255, 0.28);
-  color: rgba(206, 240, 255, 0.9);
+  background: rgba(14, 116, 144, 0.12);
+  border: 1px solid rgba(14, 116, 144, 0.28);
+  color: #0b3a53;
   font-size: 0.66rem;
-  font-weight: 600;
+  font-weight: 700;
   vertical-align: middle;
 }
 
@@ -8613,6 +8613,10 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 @media (max-width: 767px), (max-height: 600px) {
+  .gemini-drawer {
+    max-height: calc(100dvh - 16px);
+  }
+
   .gemini-window-controls .gemini-start-over-btn {
     display: none;
   }

@@ -1003,5 +1003,15 @@ describe('Story Log as One Story & Bright Ocean Gemini Drawer (story-log-one-sto
       assert.ok(instr.includes('Explorer: How deep?'));
       assert.ok(instr.includes('Kame: About 900 m here.'));
     }
+
+    const clamped = validateChatRequest({
+      question: 'Cap test?',
+      snapshot: baseSnapshot,
+      recentTurns: [{ role: 'user', text: 'x'.repeat(700) }],
+    });
+    assert.equal(clamped.ok, true);
+    if (clamped.ok) {
+      assert.equal(clamped.data.recentTurns?.[0]?.text.length, 600);
+    }
   });
 });

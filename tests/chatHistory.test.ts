@@ -127,5 +127,14 @@ describe('local chat history pure core', () => {
 
     await store.clearExperience('episode:sailfish_baitball');
     assert.equal((await store.load('episode:sailfish_baitball')).length, 0);
+
+    await store.savePair({
+      experienceKey: 'diver:whale',
+      question: 'Whale Q',
+      answer: 'Whale A',
+      mode: 'text',
+    });
+    await store.clearAll();
+    assert.equal((await store.load('diver:whale')).length, 0);
   });
 });
