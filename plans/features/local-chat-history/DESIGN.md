@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-15 | "fix spec approved" (Vijay). Q1–Q5 were not answered one by one; resolved as in §4 (Q2, Q4, Q5 = recommended answers; Q1, Q3 = defaults applied at approval, reopen if Vijay wants otherwise). |
 | 2a — Build & Polish | Approved | 2026-12-16 | "2a approved" (Vijay). |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(local-chat-history): implemented`): |
+| 2b — Checkpoint & Review | Approved | 2026-12-16 | Checkpoint `68127c6`; review fixes at `bc1f4d2`; `/check-code` & `/check-ui` both `PASS`. |
 | Archived | Pending | | |
 
 - **Status:** Approved
@@ -159,6 +159,6 @@ N/A — DOM drawer only; no canvas rendering, narration, X-Ray, callout or telem
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (519/519, 80 suites) | 2026-12-16 | |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | Ask, reload, history restored; delete pair; Start over; DevTools "block storage" → chat still works |
-| Local checkpoint commit (`feat(local-chat-history): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/local-chat-history` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/features/local-chat-history <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS`; footnote is one line with no ellipsis at `360×740` portrait, phone landscape (`740×360`), `390×844` and `1280×800`, using the short fallback where the full line would wrap |
+| Local checkpoint commit (`feat(local-chat-history): implemented`) | `68127c6` (fixes at `bc1f4d2`) | 2026-12-16 | Clean git tree before review |
+| `/check-code <base-branch> plans/features/local-chat-history` | PASS | 2026-12-16 | Reviewed `68127c6` (Should-Fix items addressed at `bc1f4d2`); Must-Fix: 0; deferred: none |
+| `/check-ui plans/features/local-chat-history <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | PASS | 2026-12-16 | Reviewed `68127c6`, fixes verified at `bc1f4d2` on `http://localhost:8123` (`1280×800`, `390×844`, `360×740`, `740×360`); Must-Fix: 0; deferred: none |
