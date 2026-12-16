@@ -51,8 +51,8 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS (510/510) | 2026-12-16 | Clean typecheck, build, and full test suite (at `d579e43`) |
+| `npm run typecheck && npm run build && npm test` | PASS (511/511) | 2026-12-16 | Clean typecheck, build, and full test suite (at `f6b89fe`) |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-16 | Verified via `/check-ui` on `http://localhost:8123/` |
-| Local checkpoint commit (`feat(audio-off-icon-permanent): support 0 voice limit`) | PASS | 2026-12-16 | `d579e43` (clean git tree before review) |
-| `/check-code 20261216 plans/features/audio-off-icon-permanent` | PASS | 2026-12-16 | Reviewed `2c10316`, re-checked at `d579e43`; Must-Fix: 0; deferred: none |
+| Local checkpoint commit (`feat(audio-off-icon-permanent): gate 0 and 1 voice limit options to ?test=true`) | PASS | 2026-12-16 | `f6b89fe` (clean git tree before review) |
+| `/check-code 20261216 plans/features/audio-off-icon-permanent` | PASS | 2026-12-16 | Reviewed `2c10316`, `d579e43`, and `f6b89fe`; Must-Fix: 0; deferred: none |
 | `/check-ui plans/features/audio-off-icon-permanent 20261216 http://localhost:8123/` | PASS | 2026-12-16 | Built from `d579e43`; T1–T4, T6 PASS, T5 errors/network PASS; Must-Fix: 0; blocked: T5 rAF sampler (webview_browser worker has no page.evaluate) |
