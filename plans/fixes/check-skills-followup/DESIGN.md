@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-16 | User: *"Ok. lets do that. 1. Yes to your recommendation"* (with the blocked-item steps in §2D and both decisions below) |
-| 2a — Build & Polish | Pending | | |
-| 2b — Checkpoint & Review | Pending | | DeepForagers commit (`fix(check-skills-followup): implemented`) **and** agents commit: |
+| 2a — Build & Polish | Done | 2026-12-16 | Wording edits made; 510/510 tests pass |
+| 2b — Checkpoint & Review | In progress | 2026-12-16 | DeepForagers `07e5f96`, agents `a6f665e` (both local, not pushed); review handed to Antigravity |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (Tracks A and B `N/A`, see §3)
@@ -89,14 +89,29 @@ Reading the wording is not enough here, so the skills are also tried out:
 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | Pass (510 / 510) | 2026-12-16 | |
 | Dry run 1 (§2A, §2C): `/check-code` on a small past diff | | | Plan printed before findings; every planned `C#` and all 7 areas have a row; any non-core mark has its reason in the plan |
 | Dry run 2 (§2B): re-check of a made-up Must-Fix failing at 2/2, in each skill | | | Stops; reports attempts, observations and cause or "cause unknown"; row reads `re-check 2/2; still failing: …` |
 | Dry run 3 (§2D): one item blocked, then one blocked plus one still failing | | | First gives `BLOCKED`, second keeps the Must-Fix verdict and lists the blocked item; a re-check after `BLOCKED` is accepted |
 | Dry run 4 (§2E): `/check-ui --interactive=false` with one test that does not apply | | | No pause; the row reads `N/A — <reason>` |
 | Review of this change names the agents commit (§2E) | | | Row contains `agents@<short-sha>` |
-| Same core / limit / verdict wording in all three skills | | | |
+| Same core / limit / verdict wording in all three skills | Pass | 2026-12-16 | Compared by script, along with the "Before `BLOCKED`" rule |
 | Live browser check | N/A — nothing shipped changed | | |
-| Local checkpoint commits (DeepForagers and agents) | | | Both trees clean before review |
+| Local checkpoint commits (DeepForagers `07e5f96`, agents `a6f665e`) | Done | 2026-12-16 | Both trees clean before review |
 | `/check-code <base-branch> plans/fixes/check-skills-followup` | | | Must name the agents commit |
 | `/check-ui plans/fixes/check-skills-followup <base-branch> <url>` | N/A — nothing shipped changed | | |
+
+## 5. Handoff to Antigravity
+**Done (local commits, not pushed):** all edits in §2: agents `main` `a6f665e`, DeepForagers `20261216` `07e5f96`.
+
+**Left to do**
+1. Dry runs 1–4 in §4. Claude started 1 and 4 but finished neither, so run both again:
+   - **Run 1** (`/check-code` on `15491df..9388f87`): the plan was printed before the diff was read; no report or verdict was written. Seen on the way: no unit test covers "hint once per episode", and the storage key `holdHintShown` in `ts/voiceDock.ts` is no longer read by the app.
+   - **Run 4** (`/check-ui … --interactive=false`): it did not pause, but the final table with its `N/A` row was not written. On a second episode URL the Kame hint was not showing after 0.8 s. **Unconfirmed:** the episode id used (`peacock_mantis_shrimp`) was a guess and may be invalid. Repeat with a valid id before calling it a bug.
+2. `/check-code main plans/fixes/check-skills-followup`. `main` also brings in the earlier `check-skills-update` work. Diff the agents repo too (`c12338d..a6f665e`) and name that commit in the row.
+3. Fill in the rest of the §4 table, then ask Vijay about pushing and archiving.
+
+**Caveats**
+- The skills folder Claude uses points at the agents repo's working copy, so these edits are already live on this machine.
+- The approved rule is **one** honest try before `BLOCKED`. A later coordinator note said two; it was not applied, because Vijay was shown one.
+- Playwright's bundled Chromium is missing here. `/usr/bin/google-chrome-stable` works through `executablePath`.
