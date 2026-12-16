@@ -83,9 +83,10 @@ export function loadVoiceQaSettings(storage: Pick<Storage, 'getItem'> | null): V
   }
   try {
     const enabled = storage.getItem(VOICE_QA_STORAGE_KEYS.enabled) === 'true';
-    const rawLimit = Number(storage.getItem(VOICE_QA_STORAGE_KEYS.limitPerChapter));
+    const rawItem = storage.getItem(VOICE_QA_STORAGE_KEYS.limitPerChapter);
+    const rawLimit = rawItem !== null && rawItem.trim() !== '' ? Number(rawItem) : NaN;
     const limitPerChapter =
-      Number.isFinite(rawLimit) && rawLimit >= 1 && rawLimit <= 20
+      Number.isFinite(rawLimit) && rawLimit >= 0 && rawLimit <= 20
         ? Math.floor(rawLimit)
         : DEFAULT_VOICE_LIMIT_PER_CHAPTER;
     const rawLang = storage.getItem(VOICE_QA_STORAGE_KEYS.inputLanguage);
@@ -156,7 +157,7 @@ export class ChapterQuestionBudget {
 
   /** Returns true when `chapterKey` has reached `limitPerChapter`. */
   isAtLimit(chapterKey: string, limitPerChapter: number): boolean {
-    if (limitPerChapter <= 0) return false;
+    if (limitPerChapter < 0) return false;
     return this.getCount(chapterKey) >= limitPerChapter;
   }
 
@@ -179,11 +180,13 @@ export function computeVoiceBudgetRing(used: number, limit: number): {
   dashOffset: number;
   exhausted: boolean;
 } {
-  const safeLimit = Math.max(1, limit);
-  const ratio = Math.max(0, Math.min(1, used / safeLimit));
+  if (limit <= 0) {
+    return { pct: 100, dashOffset: 0, exhausted: true };
+  }
+  const ratio = Math.max(0, Math.min(1, used / limit));
   const pct = Math.round(ratio * 100);
   const dashOffset = VOICE_RING_CIRCUMFERENCE * (1 - ratio);
-  return { pct, dashOffset, exhausted: used >= safeLimit };
+  return { pct, dashOffset, exhausted: used >= limit };
 }
 
 export type VoiceTriggerMode = 'dock' | 'chat' | 'fact';
@@ -390,7 +393,7 @@ export class VoiceDockController {
     const used = this.budget.getCount(this.hooks.getChapterKey());
     const limit = this.getEffectiveLimit();
     const ring = computeVoiceBudgetRing(used, limit);
-    const showBudget = voiceFeatureActive && used > 0;
+    const showBudget = voiceFeatureActive && (used > 0 || limit <= 0);
 
     const exhausted = voiceFeatureActive && ring.exhausted;
 
@@ -727,9 +730,10 @@ export class VoiceDockController {
 
     this.dom.settingsVoiceLimitSelect.addEventListener('change', () => {
       const val = Number(this.dom.settingsVoiceLimitSelect.value);
-      if (Number.isFinite(val) && val >= 1) {
+      if (Number.isFinite(val) && val >= 0) {
         this.settings.limitPerChapter = val;
         saveVoiceQaSettings(window.localStorage, this.settings);
+        this.syncVisibility();
       }
     });
 

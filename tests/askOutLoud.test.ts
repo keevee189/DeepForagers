@@ -232,6 +232,9 @@ describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
     assert.equal(DEFAULT_VOICE_LIMIT_PER_CHAPTER, 4);
     assert.equal(computeVoiceBudgetRing(0, 4).pct, 0);
     assert.equal(computeVoiceBudgetRing(0, 4).exhausted, false);
+    assert.equal(computeVoiceBudgetRing(0, 0).pct, 100);
+    assert.equal(computeVoiceBudgetRing(0, 0).exhausted, true);
+    assert.equal(budget.isAtLimit('episode:narwhal_tusk_scan', 0), true);
 
     budget.recordQuestion('episode:narwhal_tusk_scan');
     assert.equal(computeVoiceBudgetRing(budget.getCount('episode:narwhal_tusk_scan'), 4).pct, 25);

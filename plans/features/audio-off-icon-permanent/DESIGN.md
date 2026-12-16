@@ -20,6 +20,7 @@
 
 ## 2. Proposed Fix & Files Touched
 1. **`ts/voiceDock.ts`:**
+   - Support `0` (`0 (Text only)`) in `#settings-voice-limit-select`, `loadVoiceQaSettings()`, `isAtLimit()`, `computeVoiceBudgetRing()`, and `syncVisibility()` so voice can start already exhausted (`0/0`) from the get-go (disabling long-press and showing the red mic-off icon immediately).
    - In `syncVisibility()`: when `voiceFeatureActive && ring.exhausted`, permanently show `storyVoiceLimitMsg` (removing `.hidden` and keeping it static by default) instead of hiding it after 2.6 s; hide it when quota is not exhausted or voice is inactive.
    - In `bindEvents()` (`pointerdown`) and `handleKeyDown()` (`K`): when `this.isBudgetExhausted()` is true, **do not** start the 600 ms hold ring (`startFillRing()`). Instead, start a short tap-guard timer (~200 ms) so quick taps to open text chat don't flash the icon; if held past ~200 ms (or when `pointerup` / `pointercancel` / `keyup` clears it), trigger a pulse/on-off animation class (`.is-pulsing`) on `storyVoiceLimitMsg` for ~1.1 s (and clear any prior timer cleanly). Also handle `this.isBudgetExhausted()` in the chat/fact mic button click handler if ever triggered.
 2. **`index.html`:**
