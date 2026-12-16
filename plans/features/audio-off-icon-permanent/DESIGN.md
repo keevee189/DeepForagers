@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-16 | "lets do the dev for this on branch 20261216-audio-off-icon-permanent. 1. yes please. static by default and pulses when someone is trying to long press Kame 2. both places. good find." + "no lets tackle both of these issues. My idea is to also test our new check-code and check-ui commands. So lets fix this and for all the fixes we did, we need to write a spec doc (we forgot :)). Lets first finish all this. that will be our passing criteria for stage 2a." |
 | 2a — Build & Polish | Done | 2026-12-16 | "2a approved." |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(audio-off-icon-permanent): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-16 | Commit (`feat(audio-off-icon-permanent): support 0 voice limit`): d579e43 (from 2c10316) |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -50,8 +50,8 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS (510/510) | 2026-12-16 | Clean typecheck, build, and full test suite |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
-| Local checkpoint commit (`feat(audio-off-icon-permanent): implemented`) | | | Clean git tree before review |
-| `/check-code 20261216 plans/features/audio-off-icon-permanent` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/features/audio-off-icon-permanent 20261216 <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS (510/510) | 2026-12-16 | Clean typecheck, build, and full test suite (at `d579e43`) |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-16 | Verified via `/check-ui` on `http://localhost:8123/` |
+| Local checkpoint commit (`feat(audio-off-icon-permanent): support 0 voice limit`) | PASS | 2026-12-16 | `d579e43` (clean git tree before review) |
+| `/check-code 20261216 plans/features/audio-off-icon-permanent` | PASS | 2026-12-16 | Reviewed `2c10316`, re-checked at `d579e43`; Must-Fix: 0; deferred: none |
+| `/check-ui plans/features/audio-off-icon-permanent 20261216 http://localhost:8123/` | PASS | 2026-12-16 | Built from `d579e43`; T1–T4, T6 PASS, T5 errors/network PASS; Must-Fix: 0; blocked: T5 rAF sampler (webview_browser worker has no page.evaluate) |
