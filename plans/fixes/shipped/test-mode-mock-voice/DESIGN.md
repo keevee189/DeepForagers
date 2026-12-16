@@ -8,7 +8,7 @@
 | Fix Spec | Approved | 2026-12-16 | "fix spec approved." |
 | 2a — Build & Polish | Done | 2026-12-16 | "fix spec approved." |
 | 2b — Checkpoint & Review | PASS | 2026-12-16 | Commit (`fix(test-mode-mock-voice): implemented`): 289a628 |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-16 | "verified archive the fix" → moved to `plans/fixes/shipped/test-mode-mock-voice/` |
 
 - **Track:** `Track A — UI / Routing / State`
 
