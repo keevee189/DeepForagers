@@ -32,7 +32,7 @@
 - **Truthful observation eliminates false reporting:** `check-ui` is read-only — honest `FAIL` and `BLOCKED` results are successful reviews, never agent failures. Every row in the final summary must cite brief direct **Observed** evidence; no evidence, no `PASS`.
   - **`PASS`**: Ran and directly observed meeting the spec/standard (non-blocking Should-Fix / Nice-to-have notes stay `PASS` with `(Should-Fix: …)` in Observed and still appear under Should-Fix).
   - **`FAIL`**: Ran and directly observed a Must-Fix defect — the app didn't work, couldn't complete the flow, errored, or violated the spec/standard (even if it cannot be worked around). Never downgrade an app failure to `BLOCKED` or rationalize it into `PASS`.
-  - **`BLOCKED`**: Could not be executed or observed due to test-environment or sensor limits (e.g., rig-throttled rAF confirmed by comparison sample, browser sandbox/hardware restriction). Never mark as `PASS`; state the exact blocker for the user. Ear-only subjective checks stay in *"Listen checks for you"* rather than a blocking gate. **Verdict rule:** `PASS` requires zero Must-Fix **and** zero `BLOCKED` core feature or Must-Fix repro tests (expected sensor-only `BLOCKED` rows like rig-throttled rAF may still `PASS` if explicitly noted in the review row; any `BLOCKED` core feature or repro test prevents an unqualified `PASS` and is handed to the user with manual repro steps).
+  - **`BLOCKED`**: Could not be executed or observed due to test-environment or sensor limits (e.g., rig-throttled rAF confirmed by comparison sample, browser sandbox/hardware restriction). Never mark as `PASS`; state the exact blocker for the user. Ear-only subjective checks stay in *"Listen checks for you"* rather than a blocking gate. **Verdict rule:** `PASS` requires zero Must-Fix **and** zero `BLOCKED` core feature or Must-Fix repro tests (expected sensor-only `BLOCKED` rows like rig-throttled rAF may still `PASS` if explicitly noted in the review row; any `BLOCKED` core feature or repro test yields `Verdict: BLOCKED` — never `PASS` or `PASS (blocked: …)` — and is handed to the user with manual repro steps).
 
 ### A. In `$AGENT_HOME/agents/skills/check-ui/SKILL.md`
 
@@ -69,7 +69,7 @@
      | :--- | :--- | :--- | :--- | :--- |
      | T1 | ... | F1 | PASS / FAIL / BLOCKED | <concise direct observation / evidence> |
      ```
-   - Keep existing Findings tiers, Smoothness & Audio tables, *"Listen checks for you"*, Verdict (`PASS` / `PASS AFTER FIXES` / `FAIL`), and ready-to-paste `DESIGN.md` review row intact, adding the explicit `BLOCKED` verdict rule: `PASS` requires zero Must-Fix **and** zero `BLOCKED` core feature or Must-Fix repro tests (expected sensor-only limits like rig-throttled rAF may still `PASS` if noted in the review row; ear-only checks stay in *"Listen checks for you"*; any `BLOCKED` core feature or repro test is handed to the user instead of emitting `PASS`).
+   - Keep existing Findings tiers, Smoothness & Audio tables, *"Listen checks for you"*, Verdict (`PASS` / `PASS AFTER FIXES` / `FAIL`, plus explicit 4th Verdict **`BLOCKED`**), and ready-to-paste `DESIGN.md` review row (with optional `[; blocked: …]` note for sensor-only limits) intact: `PASS` requires zero Must-Fix **and** zero `BLOCKED` core feature or Must-Fix repro tests; any `BLOCKED` core feature or repro test emits `Verdict: BLOCKED` (never `PASS` or `PASS (blocked: …)`) and hands off to the user.
 
 5. **Re-check mode & Merge mode alignment:**
    - State explicitly in both **Re-check mode** and **Merge mode** that they follow the exact same **List 1 → List 2 → `[--interactive gate]` → Fresh build & walk → Test Status Summary** flow (including re-reading any updated spec/copy docs in Re-check pre-flight, and refusing to count a `BLOCKED` Must-Fix repro as verified/`PASS`):
@@ -123,8 +123,10 @@ Then list findings by tier:
 - **Must-Fix:** ...
 
 End with a **Verdict** line:
-- `PASS` — zero Must-Fix and zero `BLOCKED` core feature or Must-Fix repro tests (expected sensor-only limits such as rig-throttled rAF may still `PASS` if explicitly noted in the review row, e.g. `blocked: T5 (rig-throttled rAF)`).
-- If any **core feature** or **Must-Fix repro** test is `BLOCKED`, do **not** emit an unqualified `PASS`: stop and hand each unverified `BLOCKED` test to the user (with the exact blocker and manual repro steps) to resolve the environment limit or verify/accept manually.
+- `PASS` — zero Must-Fix and zero `BLOCKED` core feature or Must-Fix repro tests (expected sensor-only limits such as rig-throttled rAF confirmed by the comparison sample may still `PASS` if explicitly noted in the review row, e.g. `blocked: T5 (rig-throttled rAF)`).
+- `PASS AFTER FIXES` — Must-Fix items exist but are small and clear. This is **not** a pass: archival stays blocked until a re-check turns it into `PASS`.
+- `FAIL` — Must-Fix items need rework or a spec change; run a full review again afterwards.
+- `BLOCKED` — zero Must-Fix, but one or more **core feature** or **Must-Fix repro** tests are `BLOCKED` by an environment or tooling limit. This is **not** a pass (never emit `PASS` or `PASS (blocked: …)` for a core/repro test): stop and hand each unverified test to the user (with the exact blocker and manual repro steps); once verified or accepted per the Re-check limit hand-off, record `PASS (<user> accepted: …; see plans/fixes/ui-issues/<YYYYMMDD>)`.
 ```
 
 ### B. In `$AGENT_HOME/agents/skills/check-code/SKILL.md` (Non-Interactive)
@@ -137,15 +139,15 @@ End with a **Verdict** line:
    - **Statuses:**
      - **`PASS`:** Directly verified in the diff/files, citing concise `file:line` or test evidence (non-blocking Should-Fix / Nice-to-have notes stay `PASS` with `(Should-Fix: …)` in Evidence).
      - **`FAIL`:** Found a Must-Fix defect (code bug, spec/standard violation, or missing unit test for a risky logic/state path). Never rationalize a defect into `PASS` or downgrade it to `BLOCKED`.
-     - **`N/A`:** Genuinely not touched (`N/A — not touched`) or visual/audio/runtime feel belonging to `check-ui` (`N/A — deferred to check-ui`, never marked `PASS` by `check-code`).
-     - **`BLOCKED`:** Could not be verified statically (e.g. opaque binary/generated asset or runtime-only check outside static code reading). Never mark as `PASS`; state the exact blocker transparently.
+     - **`N/A`:** Genuinely not touched (`N/A — not touched`) or visual/audio/interactive runtime behavior whose verification belongs to `check-ui` (`N/A — deferred to check-ui`, never marked `PASS` by `check-code`, and does not block `check-code`'s `PASS`).
+     - **`BLOCKED`:** A code, config, or asset requirement that belongs to `check-code` (or has no `check-ui` path) but cannot be read or verified statically (e.g. opaque binary/generated asset, missing external file, or truncated unreadable artifact). Never mark as `PASS`; emit `Verdict: BLOCKED` and state the exact blocker transparently.
 3. **Top-of-Report Scope & Status Summary (before Findings & Verdict):**
    - **1. Requirements in scope (List 1):** Compact numbered list (`1.`, `2.`, …, referenced as `R1`, `R2`, …; typically ~2–8 items, one per line) of what this branch is supposed to deliver or preserve — drawn from `<feature-folder>/DESIGN.md` and only the **relevant** sections of `REQUIREMENTS.md` (never dumping the entire repo-root `REQUIREMENTS.md`).
-   - **2. Review Checks & Status Summary (List 2):** Table with one row for every check the reviewer chose to run across `R1..Rn` and the 7 review areas (plus any `C<n+1> (spotted in diff)` row):
+   - **2. Review Checks & Status Summary (List 2):** Table (`C1`, `C2`, …) with one row for every check the reviewer chose to run across `R1..Rn` and the 7 review areas (plus any `C<n+1> (spotted in diff)` row):
      `| Check ID | Check | Req | Status | Evidence / Notes |`
      where `Req` cites `[R#]` (or `[Standards / Tests / Security]`), `Status` is strictly `PASS`, `FAIL`, `N/A`, or `BLOCKED`, and `Evidence / Notes` gives direct `file:line` / test proof (or the exact defect / blocker / reason for `N/A`).
 4. **Verdict rule alignment with `BLOCKED`:**
-   - `PASS` requires zero Must-Fix **and** zero `BLOCKED` core requirements (checks explicitly `N/A — deferred to check-ui` or `N/A — not touched` do not block `PASS`). If a core code/spec requirement is `BLOCKED` from static verification, do not emit an unqualified `PASS`: flag the blocker transparently for the user.
+   - Add **`BLOCKED`** as the 4th Verdict token: `PASS` requires zero Must-Fix **and** zero `BLOCKED` core requirements (`N/A — not touched` and `N/A — deferred to check-ui` do not block `PASS`). If any core requirement is `BLOCKED` from static verification, emit `Verdict: BLOCKED` (never `PASS` or `PASS (blocked: …)`): archival stays blocked until the blocker is resolved.
 5. **Re-check mode alignment:**
    - Re-check mode stays lean: List 1 = only the open Must-Fix items (+ any new scope in `git diff <reviewed-sha>`); List 2 = one row per Must-Fix re-check + new-diff check, with `PASS` / `FAIL` / `BLOCKED` and updated `file:line` evidence. A `BLOCKED` Must-Fix check does not count as verified / `PASS`.
 
@@ -159,15 +161,15 @@ End with a **Verdict** line:
 - **Honest `FAIL`, `BLOCKED`, and `N/A` are good outcomes, not agent failures:** This review is read-only; your job is accurate diagnosis, never turning rows green.
   - **`PASS`:** Directly verified in the diff/files, citing concise `file:line` or test evidence (non-blocking Should-Fix / Nice-to-have notes stay `PASS` with `(Should-Fix: …)` in Evidence).
   - **`FAIL`:** Found a Must-Fix defect (code bug, spec/standard violation, or missing unit test for a risky logic/state path). Never rationalize a defect into `PASS` or downgrade it to `BLOCKED`.
-  - **`N/A`:** Genuinely not touched (`N/A — not touched`) or visual/audio/runtime feel belonging to `check-ui` (`N/A — deferred to check-ui`; never mark a UI-only check as `PASS` here).
-  - **`BLOCKED`:** Could not be verified statically (e.g. opaque binary/generated asset or runtime-only behavior outside static code reading). Never mark as `PASS`; state the exact blocker transparently.
+  - **`N/A`:** Genuinely not touched (`N/A — not touched`) or visual/audio/interactive runtime behavior whose verification belongs to `check-ui` (`N/A — deferred to check-ui`; never mark as `PASS` here, and does not block `check-code`'s `PASS`).
+  - **`BLOCKED`:** A code, config, or asset requirement that belongs to `check-code` (or has no `check-ui` path) but cannot be read or verified statically (e.g. opaque binary/generated asset, missing external file, or truncated unreadable artifact). Never mark as `PASS`; state the exact blocker transparently.
 ```
 
 ```markdown
 **Report format (shared with `check-ui`, with `check-code` Scope & Check Status Summary first):**
 Start the report with two concise sections:
 1. **Requirements in scope (List 1):** A compact numbered list (`1.`, `2.`, …, referenced as `R1`, `R2`, …; typically ~2–8 items, one per line) of what this branch is supposed to deliver or preserve — drawn from `<feature-folder>/DESIGN.md` and only the relevant sections of `REQUIREMENTS.md` (do not dump unrelated repo requirements).
-2. **Review Checks & Status Summary (List 2):** A table containing one row for every check you chose to perform across `R1..Rn` and the 7 review areas (plus any `C<n+1> (spotted in diff)` rows):
+2. **Review Checks & Status Summary (List 2):** A table (`C1`, `C2`, …) containing one row for every check you chose to perform across `R1..Rn` and the 7 review areas (plus any `C<n+1> (spotted in diff)` rows):
 `| Check ID | Check | Req | Status | Evidence / Notes |`
 `Req` references `[R#]` (or `[Standards / Tests / Security]`), `Status` is strictly `PASS`, `FAIL`, `N/A`, or `BLOCKED`, and `Evidence / Notes` cites concrete `file:line` / test evidence (or the exact defect, blocker, or `N/A` reason).
 
@@ -178,7 +180,7 @@ End with a **Verdict** line:
 - `PASS` — zero Must-Fix and zero `BLOCKED` core requirements (`N/A — not touched` and `N/A — deferred to check-ui` do not block `PASS`).
 - `PASS AFTER FIXES` — Must-Fix items exist but are small and clear. This is **not** a pass: archival stays blocked until a re-check turns it into `PASS`.
 - `FAIL` — Must-Fix items need rework or a spec change; run a full review again afterwards.
-- **Blocked core requirements:** if any core requirement is `BLOCKED` from static verification, do **not** emit an unqualified `PASS`: stop and flag the exact blocker for the user (or hand off to `check-ui` if runtime-only).
+- `BLOCKED` — zero Must-Fix, but one or more core requirements cannot be verified statically. This is **not** a pass (never emit `PASS` or `PASS (blocked: …)`): archival stays blocked until the blocker is resolved.
 ```
 
 ```markdown
@@ -204,8 +206,8 @@ Otherwise keep the verdict, list what still fails, and stop. Re-check until `PAS
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | Pass (510 / 510) | 2026-12-16 | All 79 suites pass, including `tests/standards-sync.test.ts` (8/8) |
-| Verify skill files & symlinks (`check-ui/SKILL.md` & `check-code/SKILL.md` readable via Antigravity & Claude paths) | Pass | 2026-12-16 | Verified via `~/.gemini/config/skills/` → `$AGENT_HOME/agents/skills/` (`check-ui`: 105 lines, `check-code`: 71 lines; both orthogonal to `micro-issues` footer) |
+| Verify skill files & Antigravity symlink (`check-ui/SKILL.md` & `check-code/SKILL.md` in `$AGENT_HOME/agents/skills/`) | Pass | 2026-12-16 | Verified canonical files in `$AGENT_HOME/agents/skills/` and Antigravity symlink `~/.gemini/config/skills/` (`check-ui`: 105 lines, `check-code`: 71 lines; both orthogonal to `micro-issues` footer; `~/.claude/skills` not present in this environment) |
 | Live browser check (`1280×800` & `390×844`) | N/A — nothing shipped changed | 2026-12-16 | Process/tooling & docs only |
-| Local checkpoint commit (`fix(check-skills-update): implemented`) | Done | 2026-12-16 | `3d2e5bd` (clean git tree before review); fixes at `732d4de` |
-| `/check-code 20261216 plans/fixes/check-skills-update` | PASS | 2026-12-16 | Reviewed 3d2e5bd, fixes verified at 732d4de; deferred: none |
+| Local checkpoint commit (`fix(check-skills-update): implemented`) | Done | 2026-12-16 | Round 1 (`check-ui`): `3d2e5bd` → `732d4de`; Round 2 (`check-code` addition): `da4662c` (fixing M1/M2/S1/S2 next) |
+| `/check-code 20261216 plans/fixes/check-skills-update` | PASS AFTER FIXES | 2026-12-16 | Reviewed `da4662c` (round 1 `check-ui` passed `3d2e5bd`→`732d4de`); Must-Fix: 2 (`M1` explicit `BLOCKED` verdict, `M2` `N/A — deferred to check-ui` vs `BLOCKED` boundary); deferred: none |
 | `/check-ui plans/fixes/check-skills-update 20261216 <url>` | N/A — nothing shipped changed | 2026-12-16 | Process/tooling & docs only |
