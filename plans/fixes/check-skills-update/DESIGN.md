@@ -1,6 +1,6 @@
 # Fix Spec: Agent-Owned Review Plans, Truthful Evidence & Status Summaries for `check-ui`, `check-code`, and `check-feature` (`check-skills-update`)
 
-> **How to use:** Active process/tooling spec (`Status: Approved` — implementing `check-feature` addition; awaiting final 2b review). Keep in `plans/fixes/check-skills-update/` until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/check-skills-update/`).
+> **How to use:** Active process/tooling spec (`Status: Implemented` — awaiting explicit archival). Keep in `plans/fixes/check-skills-update/` until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/check-skills-update/`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -11,7 +11,7 @@
 | 2a/2b (`check-code` + `BLOCKED` verdict) | Done | 2026-12-16 | Updated `$AGENT_HOME/agents/skills/check-code/SKILL.md` + `check-ui/SKILL.md`; `da4662c` → `460d817`; `/check-code` `PASS` |
 | Fix Spec (`check-feature` addition) | Approved | 2026-12-16 | User: *"fix spec approved."* |
 | 2a — Build & Polish (`check-feature`) | Done | 2026-12-16 | Updated `$AGENT_HOME/agents/skills/check-feature/SKILL.md` (102 lines); `standards-sync` 8/8 pass (510/510 suite green) |
-| 2b — Checkpoint & Review (final) | In Progress | 2026-12-16 | Committing checkpoint & running final `/check-code` across all 3 updated skills |
+| 2b — Checkpoint & Review (final) | Done | 2026-12-16 | Commit `c192cef` (all 3 skills: `check-ui`, `check-code`, `check-feature`); `/check-code` `PASS`; `/check-ui` `N/A — nothing shipped changed` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (Track A & Track B both `N/A` — see §3)
@@ -325,6 +325,6 @@ If anything still fails: keep the verdict, list what still fails, and stop. Afte
 | `npm run typecheck && npm run build && npm test` | Pass (510 / 510) | 2026-12-16 | All 79 suites pass, including `tests/standards-sync.test.ts` (8/8) |
 | Verify skill files & Antigravity symlink (`check-ui`, `check-code`, `check-feature` `SKILL.md` in `$AGENT_HOME/agents/skills/`) | Pass | 2026-12-16 | Verified canonical files in `$AGENT_HOME/agents/skills/` and Antigravity symlink `~/.gemini/config/skills/` (`check-ui`: 105 lines, `check-code`: 71 lines, `check-feature`: 102 lines; all 3 orthogonal to `micro-issues` footer; `~/.claude/skills` not present in this environment) |
 | Live browser check (`1280×800` & `390×844`) | N/A — nothing shipped changed | 2026-12-16 | Process/tooling & docs only |
-| Local checkpoint commit (`fix(check-skills-update): implemented`) | Done | 2026-12-16 | Round 1 (`check-ui`): `3d2e5bd` → `732d4de`; Round 2 (`check-code` + `BLOCKED` verdict): `da4662c` → `460d817` |
-| `/check-code 20261216 plans/fixes/check-skills-update` | PASS | 2026-12-16 | Reviewed da4662c, fixes verified at 460d817 (round 1 check-ui passed 3d2e5bd→732d4de); deferred: none |
+| Local checkpoint commit (`fix(check-skills-update): implemented`) | Done | 2026-12-16 | Round 1 (`check-ui`): `3d2e5bd` → `732d4de`; Round 2 (`check-code` + `BLOCKED` verdict): `da4662c` → `460d817`; Round 3 (`check-feature`): `c192cef` |
+| `/check-code 20261216 plans/fixes/check-skills-update` | PASS | 2026-12-16 | Reviewed c192cef (all 3 skills: check-ui, check-code, check-feature); Must-Fix: 0; deferred: S1 (Re-check after BLOCKED), S2 (name-only diff before UI repros in check-feature Re-check), S3 (reject BLOCKED in standards-sync.test.ts:174) |
 | `/check-ui plans/fixes/check-skills-update 20261216 <url>` | N/A — nothing shipped changed | 2026-12-16 | Process/tooling & docs only |
