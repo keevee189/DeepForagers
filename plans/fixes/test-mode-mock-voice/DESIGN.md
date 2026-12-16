@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-16 | "fix spec approved." |
 | 2a — Build & Polish | Done | 2026-12-16 | "fix spec approved." |
-| 2b — Checkpoint & Review | Pending | 2026-12-16 | Commit (`fix(test-mode-mock-voice): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-16 | Commit (`fix(test-mode-mock-voice): implemented`): 289a628 |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -45,6 +45,6 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (512/512) | 2026-12-16 | Clean typecheck, build, and full test suite |
 | Live browser check (`1280×800` & `390×844`; `?test=true&mockVoice=1` hold-to-talk → `1/1` exhausted) | | | |
-| Local checkpoint commit (`fix(test-mode-mock-voice): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/test-mode-mock-voice` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/test-mode-mock-voice <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(test-mode-mock-voice): implemented`) | PASS | 2026-12-16 | `289a628` (clean git tree before review) |
+| `/check-code 20261216 plans/fixes/test-mode-mock-voice` | PASS | 2026-12-16 | Reviewed `289a628`; Must-Fix: 0; deferred: none |
+| `/check-ui plans/fixes/test-mode-mock-voice 20261216 <url>` | N/A — skipped per user | 2026-12-16 | User requested `/check-code` only ("just run check-code on it. no need for check-ui") |
