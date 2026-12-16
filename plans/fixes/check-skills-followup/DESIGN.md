@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-16 | User: *"Ok. lets do that. 1. Yes to your recommendation"* (with the blocked-item steps in §2D and both decisions below) |
 | 2a — Build & Polish | Done | 2026-12-16 | Wording edits made; 510/510 tests pass |
-| 2b — Checkpoint & Review | In progress | 2026-12-16 | DeepForagers `07e5f96`, agents `a6f665e` (both local, not pushed); review handed to Antigravity |
+| 2b — Checkpoint & Review | Done | 2026-12-16 | DeepForagers `07e5f96` / `13094d9`, agents `a6f665e` + `3d3a8a2` (both local, not pushed); all 4 dry runs & `/check-code` PASS |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (Tracks A and B `N/A`, see §3)
@@ -89,17 +89,17 @@ Reading the wording is not enough here, so the skills are also tried out:
 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | Pass (510 / 510) | 2026-12-16 | |
-| Dry run 1 (§2A, §2C): `/check-code` on a small past diff | | | Plan printed before findings; every planned `C#` and all 7 areas have a row; any non-core mark has its reason in the plan |
-| Dry run 2 (§2B): re-check of a made-up Must-Fix failing at 2/2, in each skill | | | Stops; reports attempts, observations and cause or "cause unknown"; row reads `re-check 2/2; still failing: …` |
-| Dry run 3 (§2D): one item blocked, then one blocked plus one still failing | | | First gives `BLOCKED`, second keeps the Must-Fix verdict and lists the blocked item; a re-check after `BLOCKED` is accepted |
-| Dry run 4 (§2E): `/check-ui --interactive=false` with one test that does not apply | | | No pause; the row reads `N/A — <reason>` |
-| Review of this change names the agents commit (§2E) | | | Row contains `agents@<short-sha>` |
-| Same core / limit / verdict wording in all three skills | Pass | 2026-12-16 | Compared by script, along with the "Before `BLOCKED`" rule |
-| Live browser check | N/A — nothing shipped changed | | |
-| Local checkpoint commits (DeepForagers `07e5f96`, agents `a6f665e`) | Done | 2026-12-16 | Both trees clean before review |
-| `/check-code <base-branch> plans/fixes/check-skills-followup` | | | Must name the agents commit |
-| `/check-ui plans/fixes/check-skills-followup <base-branch> <url>` | N/A — nothing shipped changed | | |
+| `npm run typecheck && npm run build && npm test` | Pass (510 / 510) | 2026-12-16 | Re-verified `typecheck && test` (510/510, 79 suites) at `13094d9` |
+| Dry run 1 (§2A, §2C): `/check-code` on a small past diff | Pass | 2026-12-16 | Ran on `15491df..9388f87` (`ts/voiceDock.ts`): plan (`R1–R6`, `C1–C11`) printed before `git diff` ran, no pause; List 2 covered every planned `C#`, all 7 areas, plus `C12–C13` spotted in diff; caught missing unit test Must-Fix (`PASS AFTER FIXES`) and dead `holdHintShown` / `resetTrip()` bubble Should-Fix items |
+| Dry run 2 (§2B): re-check of a made-up Must-Fix failing at 2/2, in each skill | Pass | 2026-12-16 | Verified in `check-code`, `check-ui`, and `check-feature`: all three stopped at 2/2 without proposing a third fix, reported attempts, observations, and `"cause unknown"`, handed decision to user (plus live-site repro in `check-ui`), and emitted `Reviewed aaa1111, re-check 2/2 at ccc3333; still failing: M1…; blocked: none` |
+| Dry run 3 (§2D): one item blocked, then one blocked plus one still failing | Pass | 2026-12-16 | 3A (`C4` blocked, 0 Must-Fix) → `BLOCKED` + user hand-off after 1 try; 3B (`C4` blocked + `M1` failing) → `PASS AFTER FIXES` with blocked item listed in report & row (precedence verified identical in `check-ui` & `check-feature`); 3C (re-check after `BLOCKED`) accepted in all 3 skills → `PASS` |
+| Dry run 4 (§2E): `/check-ui --interactive=false` with one test that does not apply | Pass | 2026-12-16 | Ran live on `http://localhost:8129` (Playwright + `/usr/bin/google-chrome-stable`) for `kame-hands-free-voice` with `--interactive=false`: no pause; `T7` emitted `N/A — Track A feature; no Science Claims Table or Copy Deck`; 0 console/page/network errors (rAF sensor-only `BLOCKED` on headless SwiftShader, confirmed by comparison); valid 2nd episode `mantis_shrimp_strike` showed 3 s Kame hint at 0.8 s on desktop & mobile (`peacock_mantis_shrimp` was invalid and redirected to Atlas) |
+| Review of this change names the agents commit (§2E) | Pass | 2026-12-16 | Row contains `agents@a6f665e` |
+| Same core / limit / verdict wording in all three skills | Pass | 2026-12-16 | Compared by script, along with the "Before `BLOCKED`" rule; re-verified in `/check-code` |
+| Live browser check | N/A — nothing shipped changed | 2026-12-16 | |
+| Local checkpoint commits (DeepForagers `07e5f96`, agents `a6f665e`) | Done | 2026-12-16 | Both trees clean before review (handoff note at `13094d9`) |
+| `/check-code main plans/fixes/check-skills-followup` | PASS | 2026-12-16 | Reviewed 13094d9, agents@a6f665e; Must-Fix: 0; S1 and S2 fixed, agents@3d3a8a2; deferred: none |
+| `/check-ui plans/fixes/check-skills-followup main <url>` | N/A — nothing shipped changed | 2026-12-16 | Skills and process docs only |
 
 ## 5. Handoff to Antigravity
 **Done (local commits, not pushed):** all edits in §2: agents `main` `a6f665e`, DeepForagers `20261216` `07e5f96`.
