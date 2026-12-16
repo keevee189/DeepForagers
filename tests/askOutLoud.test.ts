@@ -16,6 +16,7 @@ import {
 import {
   ChapterQuestionBudget,
   DEFAULT_VOICE_LIMIT_PER_CHAPTER,
+  KAME_EXHAUSTED_HOLD_THRESHOLD_MS,
   KAME_HOLD_HINT_MS,
   KAME_LATCH_THRESHOLD_MS,
   LOCKED_VOICE_TOAST_MESSAGE,
@@ -1095,30 +1096,44 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       assert.equal(stopEarlyCalls, 4);
 
       // S3: Exhaust budget (4/4) -> chat & fact card switch fully to text Send mode with red "Talk quota reached"
+      // and Kame's red mic-off icon becomes permanently visible (static, not pulsing yet).
       budget.recordQuestion('diver:whale');
       budget.recordQuestion('diver:whale');
       budget.recordQuestion('diver:whale');
       ctrl.syncVisibility();
       assert.equal(geminiVoiceQuota.classList.contains('hidden'), false);
       assert.equal(factVoiceQuota.classList.contains('hidden'), false);
+      assert.equal(storyVoiceLimitMsg.classList.contains('hidden'), false);
+      assert.equal(storyVoiceLimitMsg.classList.contains('is-pulsing'), false);
+      assert.equal(storyVoiceLimitMsg.getAttribute('aria-label'), 'Voice limit reached');
       assert.equal(btnGeminiSend.classList.contains('is-mic-mode'), false);
       assert.equal(btnGeminiSend.type, 'submit');
       assert.equal(btnGeminiSend.disabled, true);
 
-      // Hold Kame past 600ms at 4/4 -> stays in story mode (no panel swap, no pause), shows red "Voice limit reached"
+      // Quick tap at 4/4 still opens chat without pulsing the mic-off icon.
+      const tapsBeforeQuickTap = tapCount;
+      kameBtn.dispatch('pointerdown');
+      kameBtn.dispatch('pointerup');
+      assert.equal(tapCount, tapsBeforeQuickTap + 1);
+      assert.equal(storyVoiceLimitMsg.classList.contains('is-pulsing'), false);
+      assert.equal(kameBtn.classList.contains('is-pressing'), false);
+
+      // Hold Kame past 200ms at 4/4 -> no hold ring, stays in story mode, pulses red mic-off icon
       const tapsBeforeExhaustedHold = tapCount;
       kameBtn.dispatch('pointerdown');
-      await new Promise((r) => setTimeout(r, KAME_LATCH_THRESHOLD_MS + 40));
+      assert.equal(kameBtn.classList.contains('is-pressing'), false);
+      await new Promise((r) => setTimeout(r, KAME_EXHAUSTED_HOLD_THRESHOLD_MS + 40));
+      assert.equal(storyVoiceLimitMsg.classList.contains('is-pulsing'), true);
       kameBtn.dispatch('pointerup');
       assert.equal(tapCount, tapsBeforeExhaustedHold);
       assert.equal(storyCard.classList.contains('is-voice-active'), false);
       assert.equal(storyBody.classList.contains('hidden'), false);
       assert.equal(storyVoiceLimitMsg.classList.contains('hidden'), false);
-      assert.equal(storyVoiceLimitMsg.getAttribute('aria-label'), 'Voice limit reached');
 
-      // a11y label when voice is disabled
+      // a11y label & hidden mic-off icon when voice is disabled
       (ctrl as unknown as { settings: { enabled: boolean } }).settings.enabled = false;
       ctrl.syncVisibility();
+      assert.equal(storyVoiceLimitMsg.classList.contains('hidden'), true);
       assert.equal(kameBtn.getAttribute('aria-label'), 'Ask Kame, a Gemini-powered chat');
       ctrl.cancelActiveTurn();
     } finally {

@@ -29,6 +29,7 @@ const VALID_INPUT_LANGUAGE_CODES = new Set(VOICE_INPUT_LANGUAGES.map((l) => l.co
 export const VOICE_RING_CIRCUMFERENCE = 2 * Math.PI * 29;
 export const KAME_HOLD_RING_CIRCUMFERENCE = 2 * Math.PI * 27;
 export const KAME_LATCH_THRESHOLD_MS = 600;
+export const KAME_EXHAUSTED_HOLD_THRESHOLD_MS = 200;
 export const KAME_HOLD_HINT_MS = 3000;
 export const KAME_HOLD_NUDGE_MS = 2400;
 export const KAME_SHORT_TAP_WINDOW_MS = 5000;
@@ -391,15 +392,24 @@ export class VoiceDockController {
     const ring = computeVoiceBudgetRing(used, limit);
     const showBudget = voiceFeatureActive && used > 0;
 
+    const exhausted = voiceFeatureActive && ring.exhausted;
+
     // 0/4 shows the cyan mic badge; 1/4..4/4 replaces it in the same bottom-left spot.
     this.dom.kameBtn.dataset.voiceReady = voiceReady ? 'true' : 'false';
     this.dom.kameMicBadge.classList.toggle('hidden', !voiceReady || used > 0);
     this.dom.kameBtn.classList.toggle('has-voice-budget', showBudget);
-    this.dom.kameBtn.classList.toggle('is-voice-exhausted', voiceFeatureActive && ring.exhausted);
+    this.dom.kameBtn.classList.toggle('is-voice-exhausted', exhausted);
     this.dom.kameVoiceCount.classList.toggle('hidden', !showBudget);
-    this.dom.kameVoiceCount.classList.toggle('is-exhausted', voiceFeatureActive && ring.exhausted);
+    this.dom.kameVoiceCount.classList.toggle('is-exhausted', exhausted);
     if (showBudget) {
       this.dom.kameVoiceCount.textContent = `${used}/${limit}`;
+    }
+    if (this.dom.storyVoiceLimitMsg) {
+      this.dom.storyVoiceLimitMsg.setAttribute('aria-label', 'Voice limit reached');
+      this.dom.storyVoiceLimitMsg.classList.toggle('hidden', !exhausted);
+      if (!exhausted) {
+        this.clearStoryVoiceLimitNotice();
+      }
     }
 
     if (this.hooks.isGeminiEnabled()) {
@@ -535,17 +545,18 @@ export class VoiceDockController {
       }
 
       if (this.voiceFeatureActive()) {
+        const exhausted = this.isBudgetExhausted();
         this.kKeyHoldTimer = window.setTimeout(() => {
           this.kKeyHoldTimer = null;
           if (!this.kKeyHeld) return;
           this.kKeyHoldTriggered = true;
           const mode: VoiceTriggerMode = this.hooks.isGeminiDrawerOpen() ? 'chat' : 'dock';
-          if (this.isBudgetExhausted()) {
+          if (exhausted) {
             this.showBudgetExhaustedNotice(mode);
           } else {
             void this.beginHandsFree(mode);
           }
-        }, KAME_LATCH_THRESHOLD_MS);
+        }, exhausted ? KAME_EXHAUSTED_HOLD_THRESHOLD_MS : KAME_LATCH_THRESHOLD_MS);
       }
       return true;
     }
@@ -609,21 +620,24 @@ export class VoiceDockController {
       } catch {
         // Ignore pointer capture errors
       }
-      this.startFillRing();
+      const exhausted = this.isBudgetExhausted();
+      if (!exhausted) {
+        this.startFillRing();
+      }
       this.holdTimer = window.setTimeout(() => {
         this.holdTimer = null;
         if (!this.pointerDown) return;
         this.holdTriggered = true;
-        this.resetFillRing();
-        if (this.isBudgetExhausted()) {
-          this.showBudgetExhaustedNotice('dock');
+        if (exhausted) {
+          this.pulseStoryVoiceLimitNotice();
         } else {
+          this.resetFillRing();
           if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
             navigator.vibrate(15);
           }
           void this.beginHandsFree('dock');
         }
-      }, KAME_LATCH_THRESHOLD_MS);
+      }, exhausted ? KAME_EXHAUSTED_HOLD_THRESHOLD_MS : KAME_LATCH_THRESHOLD_MS);
     });
 
     const releaseKamePointer = (isCancel: boolean) => {
@@ -792,25 +806,30 @@ export class VoiceDockController {
 
   private showBudgetExhaustedNotice(mode: VoiceTriggerMode): void {
     if (mode === 'dock') {
-      this.showStoryVoiceLimitNotice();
+      this.pulseStoryVoiceLimitNotice();
       return;
     }
     this.activeMode = mode === 'fact' && !this.hooks.isGeminiDrawerOpen() ? 'dock' : mode;
     if (this.activeMode === 'dock') {
-      this.showStoryVoiceLimitNotice();
+      this.pulseStoryVoiceLimitNotice();
       return;
     }
     this.showNotice('Talk quota reached', 2600);
   }
 
-  private showStoryVoiceLimitNotice(): void {
+  private pulseStoryVoiceLimitNotice(): void {
     this.clearStoryVoiceLimitNotice();
-    if (!this.dom.storyVoiceLimitMsg) return;
-    this.dom.storyVoiceLimitMsg.setAttribute('aria-label', 'Voice limit reached');
-    this.dom.storyVoiceLimitMsg.classList.remove('hidden');
+    const el = this.dom.storyVoiceLimitMsg;
+    if (!el) return;
+    el.setAttribute('aria-label', 'Voice limit reached');
+    el.classList.remove('hidden');
+    el.classList.remove('is-pulsing');
+    void el.getBoundingClientRect?.();
+    el.classList.add('is-pulsing');
     this.storyLimitTimer = globalThis.setTimeout(() => {
-      this.clearStoryVoiceLimitNotice();
-    }, 2600);
+      el.classList.remove('is-pulsing');
+      this.storyLimitTimer = null;
+    }, 1100);
   }
 
   private clearStoryVoiceLimitNotice(): void {
@@ -819,7 +838,7 @@ export class VoiceDockController {
       this.storyLimitTimer = null;
     }
     if (this.dom.storyVoiceLimitMsg) {
-      this.dom.storyVoiceLimitMsg.classList.add('hidden');
+      this.dom.storyVoiceLimitMsg.classList.remove('is-pulsing');
     }
   }
 
