@@ -211,10 +211,12 @@ export interface VoiceDockDom {
   geminiChatInput: HTMLInputElement;
   btnGeminiSend: HTMLButtonElement;
   geminiVoiceStatus: HTMLElement;
+  geminiVoiceBars?: HTMLElement;
   geminiVoiceQuestion: HTMLElement;
   geminiVoiceAnswer: HTMLElement;
   geminiVoiceQuota?: HTMLElement;
   factAskInput: HTMLInputElement;
+  factVoiceBars?: HTMLElement;
   btnFactAskSend: HTMLButtonElement;
   factVoiceQuota?: HTMLElement;
   btnSettingsVoice: HTMLButtonElement;
@@ -246,6 +248,7 @@ export interface VoiceDockHooks {
   onOpenTypeInstead: () => void;
   onOpenFactDrawerForVoice: () => void;
   onKameVoiceIdle?: () => void;
+  onLiveVoiceTurnUpdate?: (state: { phase: 'listening' | 'thinking' | 'answering'; question: string; answer: string } | null) => void;
 }
 
 /** Coordinates Kame tap-to-chat / hold-to-talk, shared chat mic/send, adult gate, and Gemini Live turns. */
@@ -279,6 +282,8 @@ export class VoiceDockController {
   private completedTurnsInSession = 0;
   private lockedStoryCardHeight: number | null = null;
   private readonly qaBarSpans: HTMLElement[];
+  private readonly geminiBarSpans: HTMLElement[];
+  private readonly factBarSpans: HTMLElement[];
 
   constructor(
     private readonly dom: VoiceDockDom,
@@ -332,6 +337,12 @@ export class VoiceDockController {
     });
 
     this.qaBarSpans = Array.from(this.dom.qaBars.querySelectorAll<HTMLElement>('span'));
+    this.geminiBarSpans = this.dom.geminiVoiceBars
+      ? Array.from(this.dom.geminiVoiceBars.querySelectorAll<HTMLElement>('span'))
+      : [];
+    this.factBarSpans = this.dom.factVoiceBars
+      ? Array.from(this.dom.factVoiceBars.querySelectorAll<HTMLElement>('span'))
+      : [];
     this.bindEvents();
     this.syncSettingsUi();
     this.syncVisibility();
@@ -1036,10 +1047,16 @@ export class VoiceDockController {
   private applyAudioLevel(level: number): void {
     const clamped = Math.max(0, Math.min(1, level));
     this.dom.kameBtn.style.setProperty('--voice-level', clamped.toFixed(3));
-    this.qaBarSpans.forEach((bar, idx) => {
-      const wave = 0.25 + clamped * (0.65 + 0.35 * Math.sin(performance.now() * 0.014 + idx * 1.1));
-      bar.style.transform = `scaleY(${Math.max(0.18, Math.min(1.2, wave)).toFixed(2)})`;
-    });
+    const now = performance.now();
+    const animateBars = (spans: readonly HTMLElement[]): void => {
+      spans.forEach((bar, idx) => {
+        const wave = 0.25 + clamped * (0.65 + 0.35 * Math.sin(now * 0.014 + idx * 1.1));
+        bar.style.transform = `scaleY(${Math.max(0.18, Math.min(1.2, wave)).toFixed(2)})`;
+      });
+    };
+    animateBars(this.qaBarSpans);
+    animateBars(this.geminiBarSpans);
+    animateBars(this.factBarSpans);
   }
 
   private syncSettingsUi(): void {
@@ -1106,39 +1123,43 @@ export class VoiceDockController {
     this.dom.btnFactAskSend.classList.toggle('is-thinking', this.activeMode === 'fact' && this.phase === 'thinking');
     this.dom.btnFactAskSend.classList.toggle('is-answering', this.activeMode === 'fact' && this.phase === 'answering');
 
+    const showFactBars =
+      this.activeMode === 'fact' &&
+      (this.phase === 'listening' || this.phase === 'answering') &&
+      !this.noticeText;
+    this.dom.factVoiceBars?.classList.toggle('hidden', !showFactBars);
+
+    const showGeminiBars =
+      inChat &&
+      (this.phase === 'listening' || this.phase === 'answering') &&
+      !this.noticeText;
+    this.dom.geminiVoiceBars?.classList.toggle('hidden', !showGeminiBars);
+
     if (inChat && (this.phase !== 'idle' || this.noticeText.length > 0)) {
       this.dom.geminiChatInput.classList.add('hidden');
       this.dom.geminiVoiceStatus.classList.remove('hidden');
+      this.dom.geminiVoiceQuestion.classList.add('hidden');
       if (this.noticeText) {
-        this.dom.geminiVoiceQuestion.classList.add('hidden');
+        this.dom.geminiVoiceAnswer.classList.remove('hidden');
         this.dom.geminiVoiceAnswer.textContent = this.noticeText;
         this.dom.geminiVoiceAnswer.scrollLeft = 0;
-      } else if (this.phase === 'listening') {
-        this.dom.geminiVoiceQuestion.classList.add('hidden');
-        this.dom.geminiVoiceAnswer.textContent = this.inputTranscript
-          ? this.inputTranscript
-          : 'Kame is listening… tap mic to stop';
-        this.dom.geminiVoiceAnswer.scrollLeft = 0;
-      } else if (this.phase === 'thinking') {
-        this.dom.geminiVoiceQuestion.classList.add('hidden');
-        this.dom.geminiVoiceAnswer.textContent = 'Kame is thinking…';
-        this.dom.geminiVoiceAnswer.scrollLeft = 0;
-      } else if (this.phase === 'answering') {
-        this.dom.geminiVoiceQuestion.classList.remove('hidden');
-        this.dom.geminiVoiceQuestion.textContent = this.inputTranscript
-          ? `You asked: ${this.inputTranscript}`
-          : 'You asked: …';
-        this.dom.geminiVoiceAnswer.textContent = this.outputTranscript || 'Kame is speaking…';
-        this.dom.geminiVoiceAnswer.scrollLeft = Math.max(
-          0,
-          this.dom.geminiVoiceAnswer.scrollWidth - this.dom.geminiVoiceAnswer.clientWidth
-        );
+        this.hooks.onLiveVoiceTurnUpdate?.(null);
+      } else {
+        this.dom.geminiVoiceAnswer.classList.add('hidden');
+        this.dom.geminiVoiceAnswer.textContent = '';
+        this.hooks.onLiveVoiceTurnUpdate?.({
+          phase: this.phase as 'listening' | 'thinking' | 'answering',
+          question: this.inputTranscript,
+          answer: this.outputTranscript,
+        });
       }
       return;
     } else {
+      this.hooks.onLiveVoiceTurnUpdate?.(null);
       this.dom.geminiChatInput.classList.remove('hidden');
       this.dom.geminiVoiceStatus.classList.add('hidden');
       this.dom.geminiVoiceQuestion.classList.add('hidden');
+      this.dom.geminiVoiceAnswer.classList.remove('hidden');
       this.dom.geminiVoiceQuestion.textContent = '';
       this.dom.geminiVoiceAnswer.textContent = '';
     }

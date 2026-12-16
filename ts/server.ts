@@ -584,7 +584,8 @@ async function handleChat(
 
   const systemInstruction = buildSystemInstruction(
     validated.data.snapshot,
-    validated.data.storyLog
+    validated.data.storyLog,
+    validated.data.recentTurns
   );
   const hasFallback = Boolean(ctx.fallbackModel && ctx.fallbackModel !== ctx.model);
   const candidates =

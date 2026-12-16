@@ -245,6 +245,27 @@
       </div>
 
       <div class="settings-section">
+        <div class="settings-section-label"><span>Chat History</span></div>
+        <button type="button" id="btn-clear-all-chats" class="settings-row-btn">
+          <span class="settings-row-main">
+            <span>Clear all chats</span>
+          </span>
+        </button>
+        <div
+          class="chat-confirm-banner hidden"
+          id="settings-clear-chats-confirm"
+          role="alertdialog"
+          aria-label="Clear all saved Kame chats on this device?"
+        >
+          <span class="chat-confirm-text">Clear all saved Kame chats on this device?</span>
+          <div class="chat-confirm-actions">
+            <button type="button" class="btn-secondary-xs" id="btn-cancel-clear-all-chats">Cancel</button>
+            <button type="button" class="btn-danger-xs" id="btn-confirm-clear-all-chats">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
         <div class="settings-section-label"><span>View &amp; Utilities</span></div>
         <button type="button" id="btn-cinema" class="settings-row-btn" aria-pressed="false">
           <span class="settings-row-main">
@@ -776,6 +797,9 @@
             placeholder="Ask Kame about this creature..."
             autocomplete="off"
           />
+          <div class="voice-qa-bars fact-voice-bars hidden" id="fact-voice-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
           <button type="submit" id="btn-fact-ask-send" class="kame-action-btn" aria-label="Send question" disabled>
             <svg class="kame-send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="12" y1="19" x2="12" y2="5" />
@@ -818,6 +842,16 @@
       </button>
       <div class="fact-zone-bar" id="gemini-zone-bar" aria-hidden="true"></div>
       <div class="gemini-window-controls">
+        <button
+          type="button"
+          class="gemini-window-btn gemini-start-over-btn hidden"
+          id="btn-gemini-start-over"
+          aria-label="Start over"
+          title="Start over"
+        >
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <span class="gemini-start-over-label">Start over</span>
+        </button>
         <button
           type="button"
           class="gemini-window-btn gemini-font-toggle"
@@ -867,6 +901,33 @@
         <span id="gemini-fact-summary" class="gemini-fact-summary-text"></span>
       </div>
       <div class="gemini-messages" id="gemini-messages" aria-live="polite"></div>
+      <div
+        class="chat-confirm-banner gemini-start-over-confirm hidden"
+        id="gemini-start-over-confirm"
+        role="alertdialog"
+        aria-label="Clear all of Kame's chat for this dive?"
+      >
+        <span class="chat-confirm-text">Clear all of Kame&apos;s chat for this dive?</span>
+        <div class="chat-confirm-actions">
+          <button type="button" class="btn-secondary-xs" id="btn-cancel-start-over">Cancel</button>
+          <button type="button" class="btn-danger-xs" id="btn-confirm-start-over">Clear</button>
+        </div>
+      </div>
+      <div class="gemini-history-bar" id="gemini-history-bar">
+        <button
+          type="button"
+          class="gemini-start-over-btn-bottom hidden"
+          id="btn-gemini-start-over-bottom"
+          aria-label="Start over"
+          title="Start over"
+        >
+          Start over
+        </button>
+        <span class="gemini-history-footnote" id="gemini-history-footnote"></span>
+      </div>
+      <div class="gemini-offline-notice hidden" id="gemini-offline-notice" role="status">
+        Gemini is not currently available for chat.
+      </div>
       <div class="gemini-starter-chips" id="gemini-starter-chips" role="group" aria-label="Quick starter questions"></div>
       <form class="gemini-chat-form" id="gemini-chat-form">
         <div class="gemini-chat-input-slot" id="gemini-chat-input-slot">
@@ -878,6 +939,9 @@
             autocomplete="off"
           />
           <div class="gemini-voice-status hidden" id="gemini-voice-status" aria-live="polite">
+            <div class="voice-qa-bars gemini-voice-bars hidden" id="gemini-voice-bars" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
             <div class="gemini-voice-question hidden" id="gemini-voice-question"></div>
             <div class="gemini-voice-answer" id="gemini-voice-answer"></div>
           </div>

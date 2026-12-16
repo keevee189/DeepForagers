@@ -7,6 +7,14 @@
  */
 
 import { streamChatQuestion } from '../chatClient.js';
+import { recentTurnsForContext } from '../chatHistory.js';
+import type { ChatHistoryStore } from '../chatHistoryStore.js';
+import {
+  buildUnifiedQaCardDom,
+  ChatHistoryDrawerHelper,
+  findNextDeleteFocusTarget,
+  updateQaCardQuestionLabel,
+} from './chatHistoryUi.js';
 import {
   chatWaterTempText,
   formatStoryEntryMeta,
@@ -199,6 +207,14 @@ export interface DomRefs {
   btnExpandGemini: HTMLButtonElement;
   btnCloseGemini: HTMLButtonElement;
   btnGeminiSend: HTMLButtonElement;
+  btnGeminiStartOver: HTMLButtonElement;
+  btnGeminiStartOverBottom: HTMLButtonElement;
+  geminiStartOverConfirm: HTMLElement;
+  btnCancelStartOver: HTMLButtonElement;
+  btnConfirmStartOver: HTMLButtonElement;
+  geminiHistoryBar: HTMLElement;
+  geminiHistoryFootnote: HTMLElement;
+  geminiOfflineNotice: HTMLElement;
   guideOverlay: HTMLElement;
   guideContent: HTMLElement;
   guideFilters: HTMLElement;
@@ -328,6 +344,8 @@ export interface OverlaysHost {
   scheduleAppReload(): void;
   getKameStage(): KameLifeStage;
   onSyncVoiceButtons(): void;
+  getExperienceKey(): string;
+  chatHistory: ChatHistoryStore;
 }
 
 /** Renders plain text with lightweight `**bold**` highlights safely via DOM nodes (no `innerHTML`). */
@@ -1375,11 +1393,47 @@ export class OverlaysController {
   private starterChips: readonly string[] = [];
   private activeStarterChipIndex = 0;
   private askedStarterChipIndices = new Set<number>();
+  private readonly historyHelper: ChatHistoryDrawerHelper;
+  private liveVoiceCard: {
+    root: HTMLElement;
+    answerWrap: HTMLElement;
+    answerBody: HTMLElement;
+    footer: HTMLDivElement;
+    speakBtn: HTMLButtonElement;
+  } | null = null;
 
   constructor(
     private readonly dom: DomRefs,
     private readonly host: OverlaysHost
-  ) {}
+  ) {
+    this.historyHelper = new ChatHistoryDrawerHelper(dom, host.chatHistory, {
+      getExperienceKey: () => this.host.getExperienceKey(),
+      isGeminiOpen: () => this.isGeminiOpen(),
+      isGeminiEnabled: () => this.host.isGeminiEnabled(),
+      stopGeminiSpeech: () => this.stopGeminiSpeech(),
+      resetInteractionId: () => {
+        this.activeInteractionId = null;
+      },
+      renderRestoredPair: (pair, readOnly) => {
+        const card = this._createUnifiedQaCard(pair.question.content, {
+          isVoice: pair.mode === 'voice',
+          isStreaming: false,
+          turnId: pair.turnId,
+          subjectName: pair.subjectName,
+          readOnly,
+        });
+        appendFormattedChatText(card.answerBody, pair.answer.content);
+        if (this._isBrowserSpeechSupported() && pair.answer.content.trim()) {
+          card.footer.classList.remove('hidden');
+          const spoken = pair.answer.content;
+          card.speakBtn.addEventListener('click', () => {
+            this._toggleSpeakGeminiReply(card.speakBtn, spoken);
+          });
+        }
+        return card.root;
+      },
+    });
+  }
 
   /** Returns the active Fact Card data when a creature card or its Kame drawer is open. */
   public getActiveFactData(): FactPopupData | null {
@@ -1531,6 +1585,7 @@ export class OverlaysController {
    */
   public closeFactPopup(userDismissed = false): void {
     this.dom.factPopup.classList.add('hidden');
+    this.activeFactData = null;
     if (this.pausedByFactPopup) {
       this.pausedByFactPopup = false;
       if (!(userDismissed && this.host.holdHeroInspectAfterCard())) {
@@ -1721,8 +1776,11 @@ export class OverlaysController {
     const data = sceneFactData ?? this.activeFactData;
     if (!this.host.isGeminiEnabled() || !data) return;
 
+    this.activeFactData = data;
+
     const snapshot = this._buildChatSnapshot(data);
     this.activeChatSnapshot = snapshot;
+    this.activeFactData = null;
     this.activeChatScreenshot = this.host.captureSceneScreenshot?.() ?? null;
     this.activeStoryLog = null;
     this.activeInteractionId = null;
@@ -1747,6 +1805,9 @@ export class OverlaysController {
     this.dom.geminiStarterChips.classList.remove('hidden');
     this.dom.geminiChatForm.classList.remove('hidden');
     this.dom.geminiFooter.classList.remove('hidden');
+    this.dom.geminiOfflineNotice.classList.add('hidden');
+    this.dom.geminiHistoryBar.classList.remove('hidden');
+    this.closeStartOverConfirm(false);
     this.dom.geminiChatInput.placeholder = 'Ask Kame a follow-up question...';
 
     this._applyGeminiZoneTheme();
@@ -1777,6 +1838,7 @@ export class OverlaysController {
     this.host.onSyncVoiceButtons();
 
     if (initialQuestion && initialQuestion.trim().length > 0) {
+      void this.historyHelper.loadAndRender(false, true);
       void this.submitGeminiQuestion(initialQuestion.trim());
     } else {
       const hint = document.createElement('div');
@@ -1790,6 +1852,7 @@ export class OverlaysController {
       ) {
         document.activeElement.blur();
       }
+      void this.historyHelper.loadAndRender(false, false);
     }
   }
 
@@ -1804,6 +1867,7 @@ export class OverlaysController {
 
     const snapshot = this._buildChatSnapshot(sceneFactData);
     this.activeChatSnapshot = snapshot;
+    this.activeFactData = null;
     this.activeChatScreenshot = this.host.isGeminiEnabled() ? (this.host.captureSceneScreenshot?.() ?? null) : null;
     this.activeStoryLog = entries;
     this.activeInteractionId = null;
@@ -1878,6 +1942,9 @@ export class OverlaysController {
     this.dom.geminiStarterChips.classList.toggle('hidden', !geminiOnline);
     this.dom.geminiChatForm.classList.toggle('hidden', !geminiOnline);
     this.dom.geminiFooter.classList.toggle('hidden', !geminiOnline);
+    this.dom.geminiOfflineNotice.classList.toggle('hidden', geminiOnline);
+    this.dom.geminiHistoryBar.classList.remove('hidden');
+    this.closeStartOverConfirm(false);
     this.dom.geminiChatInput.value = '';
     this.dom.geminiChatInput.placeholder = 'Ask Kame about this story...';
     this.host.onSyncVoiceButtons();
@@ -1904,7 +1971,6 @@ export class OverlaysController {
     timeline.setAttribute('aria-label', 'Turn-by-turn dive story timeline');
 
     const storyEntries = entries.filter((entry) => entry.phase !== 'GEMINI VOICE Q&A');
-    const voiceEntries = entries.filter((entry) => entry.phase === 'GEMINI VOICE Q&A');
 
     // In compact mode, keep <= 2 beats expanded by default; collapse earlier beats when 3+ beats exist.
     const collapseEarlierInCompact = storyEntries.length >= 3;
@@ -2034,39 +2100,14 @@ export class OverlaysController {
 
     this.dom.geminiMessages.appendChild(paperCard);
 
-    if (voiceEntries.length > 0) {
-      const voiceSection = document.createElement('section');
-      voiceSection.className = 'story-voice-qa-card';
-      voiceSection.setAttribute('aria-label', 'Your voice questions');
-
-      const voiceHeading = document.createElement('div');
-      voiceHeading.className = 'story-voice-qa-heading';
-      voiceHeading.textContent = '🎙️ YOUR VOICE QUESTIONS';
-      voiceSection.appendChild(voiceHeading);
-
-      for (const vEntry of voiceEntries) {
-        const qaItem = document.createElement('div');
-        qaItem.className = 'story-voice-qa-item';
-        const qEl = document.createElement('div');
-        qEl.className = 'story-voice-qa-q';
-        qEl.textContent = vEntry.title;
-        const aEl = document.createElement('div');
-        aEl.className = 'story-voice-qa-a';
-        aEl.textContent = vEntry.text;
-        qaItem.appendChild(qEl);
-        qaItem.appendChild(aEl);
-        voiceSection.appendChild(qaItem);
-      }
-
-      this.dom.geminiMessages.appendChild(voiceSection);
-    }
-
     if (
       document.activeElement instanceof HTMLElement &&
       this.dom.geminiDrawer.contains(document.activeElement)
     ) {
       document.activeElement.blur();
     }
+
+    void this.historyHelper.loadAndRender(true, false);
 
     // Gentle scroll-to-NOW: only scroll when NOW sits below the fold, leaving ~28px of prior context peeking above.
     this.dom.geminiMessages.scrollTop = 0;
@@ -2089,9 +2130,14 @@ export class OverlaysController {
   public closeGeminiDrawer(resumeIfPaused: boolean): void {
     this.chatAbortController?.abort();
     this.chatAbortController = null;
+    this.historyHelper.cancelPendingLoads();
+    this.liveVoiceCard?.root.remove();
+    this.liveVoiceCard = null;
     this.stopGeminiSpeech();
     this.dom.btnMeetKame.classList.remove('is-glowing');
     this.closeMeetKameCard({ restoreFocus: false });
+    this.closeStartOverConfirm(false);
+    this.dom.geminiOfflineNotice.classList.add('hidden');
     this._setChatStreaming(false);
     this.setGeminiExpanded(false);
     const wasStoryLog = this.dom.geminiDrawer.classList.contains('is-story-log');
@@ -2109,6 +2155,7 @@ export class OverlaysController {
     this.dom.appRoot.classList.remove('gemini-open');
     this.activeChatScreenshot = null;
     this.activeStoryLog = null;
+    this.activeFactData = null;
     if ((wasFocusInDrawer || wasStoryLog) && this.host.isStarted() && !this.dom.btnStoryArchive.disabled) {
       this.dom.btnStoryArchive.focus();
     }
@@ -2128,19 +2175,65 @@ export class OverlaysController {
     return this.chatStreaming;
   }
 
+  public isStartOverConfirmOpen(): boolean { return this.historyHelper.isStartOverConfirmOpen(); }
+  public openStartOverConfirm(): void { this.historyHelper.openStartOverConfirm(); }
+  public closeStartOverConfirm(restoreFocus: boolean): void { this.historyHelper.closeStartOverConfirm(restoreFocus); }
+  public async confirmStartOver(): Promise<void> { await this.historyHelper.confirmStartOver(); }
+  public async clearAllSavedChats(): Promise<void> { await this.historyHelper.clearAllSavedChats(); }
+  public updateHistoryLayout(): void { this.historyHelper.updateLayout(); }
+
+  public updateLiveVoiceTurn(
+    state: { phase: 'listening' | 'thinking' | 'answering'; question: string; answer: string } | null
+  ): void {
+    if (!state || !this.isGeminiOpen()) {
+      this.liveVoiceCard?.root.remove();
+      this.liveVoiceCard = null;
+      return;
+    }
+    this.dom.geminiMessages.querySelector('.gemini-empty-hint')?.remove();
+    const cleanQ = state.question.trim() || 'Listening…';
+    if (!this.liveVoiceCard || !this.liveVoiceCard.root.isConnected) {
+      this.liveVoiceCard = this._createUnifiedQaCard(cleanQ, {
+        isVoice: true,
+        isStreaming: true,
+        subjectName: this.activeChatSnapshot?.name,
+        readOnly: !this.host.isGeminiEnabled(),
+      });
+      this.dom.geminiMessages.appendChild(this.liveVoiceCard.root);
+    } else {
+      updateQaCardQuestionLabel(this.liveVoiceCard.root, cleanQ, true);
+    }
+    const cleanA = state.answer.trim();
+    this.liveVoiceCard.answerWrap.classList.toggle('is-streaming', state.phase !== 'answering' || !cleanA);
+    if (state.phase === 'answering' && cleanA) {
+      appendFormattedChatText(this.liveVoiceCard.answerBody, cleanA);
+    } else {
+      this.liveVoiceCard.answerBody.textContent = state.phase === 'thinking' ? 'Kame is thinking…' : '';
+    }
+    this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
+  }
+
   /** Appends a completed voice Q&A turn into the open Kame chat drawer as a unified Q&A card. */
   public appendVoiceTurnToDrawer(question: string, answer: string): void {
     const cleanQ = question.trim();
     const cleanA = answer.trim();
     if (!cleanQ && !cleanA) return;
-    const emptyHint = this.dom.geminiMessages.querySelector('.gemini-empty-hint');
-    if (emptyHint) {
-      emptyHint.remove();
-    }
-    const card = this._createUnifiedQaCard(cleanQ || 'Voice question', {
-      isVoice: true,
-      isStreaming: false,
-    });
+    this.dom.geminiMessages.querySelector('.gemini-empty-hint')?.remove();
+    const turnId = crypto.randomUUID();
+    const liveCard = this.liveVoiceCard;
+    this.liveVoiceCard = null;
+    const card = liveCard && liveCard.root.isConnected
+      ? liveCard
+      : this._createUnifiedQaCard(cleanQ || 'Voice question', {
+          isVoice: true,
+          isStreaming: false,
+          turnId,
+          subjectName: this.activeChatSnapshot?.name,
+          readOnly: !this.host.isGeminiEnabled(),
+        });
+    card.root.dataset.turnId = turnId;
+    card.answerWrap.classList.remove('is-streaming');
+    updateQaCardQuestionLabel(card.root, cleanQ || 'Voice question', true);
     if (cleanA) {
       appendFormattedChatText(card.answerBody, cleanA);
       if (this._isBrowserSpeechSupported()) {
@@ -2149,6 +2242,22 @@ export class OverlaysController {
           this._toggleSpeakGeminiReply(card.speakBtn, cleanA);
         });
       }
+      const experienceKey = this.host.getExperienceKey();
+      const subjectName = this.activeChatSnapshot?.name;
+      void this.host.chatHistory
+        .savePair({
+          experienceKey,
+          question: cleanQ || 'Voice question',
+          answer: cleanA,
+          mode: 'voice',
+          subjectName,
+          turnId,
+        })
+        .then((saved) => {
+          if (saved) {
+            this.historyHelper.recordSavedPair(saved);
+          }
+        });
     }
     this.dom.geminiMessages.appendChild(card.root);
     this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
@@ -2192,7 +2301,17 @@ export class OverlaysController {
       emptyHint.remove();
     }
 
-    const card = this._createUnifiedQaCard(cleanQ, { isStreaming: true });
+    const replayTurnId = replayTurn?.dataset.turnId;
+    const turnId = replayTurnId || crypto.randomUUID();
+    const experienceKey = this.host.getExperienceKey();
+    const subjectName = this.activeChatSnapshot.name;
+
+    const card = this._createUnifiedQaCard(cleanQ, {
+      isStreaming: true,
+      turnId,
+      subjectName,
+      readOnly: !this.host.isGeminiEnabled(),
+    });
     if (replayTurn && replayTurn.isConnected) {
       if (this.activeSpeakBtn && replayTurn.contains(this.activeSpeakBtn)) {
         this.stopGeminiSpeech();
@@ -2220,6 +2339,18 @@ export class OverlaysController {
     };
 
     try {
+      let recentTurns = undefined;
+      if (!this.activeInteractionId) {
+        const storedMessages = await this.host.chatHistory.loadMessages(experienceKey);
+        const filteredMessages = replayTurnId
+          ? storedMessages.filter((m) => m.turn_id !== replayTurnId)
+          : storedMessages;
+        const slice = recentTurnsForContext(filteredMessages);
+        if (slice.length > 0) {
+          recentTurns = slice;
+        }
+      }
+
       await streamChatQuestion({
         question: cleanQ,
         snapshot: this.activeChatSnapshot,
@@ -2232,6 +2363,7 @@ export class OverlaysController {
           !this.activeInteractionId && this.activeStoryLog && this.activeStoryLog.length > 0
             ? this.activeStoryLog
             : undefined,
+        recentTurns,
         signal: controller.signal,
         onDelta: (delta) => {
           fullText += delta;
@@ -2250,6 +2382,22 @@ export class OverlaysController {
             enableSpeakButton(quietMsg);
           } else {
             enableSpeakButton(fullText);
+            if (!hadError && fullText.trim().length > 0) {
+              void this.host.chatHistory
+                .savePair({
+                  experienceKey,
+                  question: cleanQ,
+                  answer: fullText,
+                  mode: 'text',
+                  subjectName,
+                  turnId,
+                })
+                .then((saved) => {
+                  if (saved) {
+                    this.historyHelper.recordSavedPair(saved);
+                  }
+                });
+            }
           }
           requestAnimationFrame(() => {
             this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
@@ -2521,7 +2669,13 @@ export class OverlaysController {
 
   private _createUnifiedQaCard(
     questionText: string,
-    options?: { isStreaming?: boolean; isVoice?: boolean }
+    options?: {
+      isStreaming?: boolean;
+      isVoice?: boolean;
+      turnId?: string;
+      subjectName?: string;
+      readOnly?: boolean;
+    }
   ): {
     root: HTMLElement;
     answerWrap: HTMLElement;
@@ -2529,83 +2683,36 @@ export class OverlaysController {
     footer: HTMLDivElement;
     speakBtn: HTMLButtonElement;
   } {
-    const card = document.createElement('section');
-    card.className = 'gemini-qa-card';
-
-    const item = document.createElement('div');
-    item.className = 'gemini-qa-item';
-
-    const header = document.createElement('div');
-    header.className = 'gemini-qa-header';
-
-    const qEl = document.createElement('div');
-    qEl.className = 'gemini-qa-q';
-    qEl.textContent = options?.isVoice ? `🎙️ Asked: ${questionText}` : `Asked: ${questionText}`;
-    header.appendChild(qEl);
-
-    const actions = document.createElement('div');
-    actions.className = 'gemini-msg-actions';
-
-    const copyBtn = document.createElement('button');
-    copyBtn.type = 'button';
-    copyBtn.className = 'gemini-msg-action-btn gemini-qa-action-btn';
-    copyBtn.dataset.action = 'copy';
-    copyBtn.title = 'Copy question';
-    copyBtn.setAttribute('aria-label', 'Copy question');
-    copyBtn.innerHTML = iconHtml('copy', 'icon-2xs');
-    let copyTimer: number | null = null;
-    copyBtn.addEventListener('click', () => {
-      void this._copyTextToClipboard(questionText).then((copied) => {
-        if (!copied) return;
-        if (copyTimer !== null) window.clearTimeout(copyTimer);
-        copyBtn.classList.add('is-copied');
-        copyBtn.title = 'Copied!';
-        copyBtn.innerHTML = iconHtml('check', 'icon-2xs');
-        copyTimer = window.setTimeout(() => {
-          copyBtn.classList.remove('is-copied');
-          copyBtn.title = 'Copy question';
-          copyBtn.innerHTML = iconHtml('copy', 'icon-2xs');
-          copyTimer = null;
-        }, 1400);
-      });
+    return buildUnifiedQaCardDom(questionText, {
+      ...options,
+      replayDisabled: this.chatStreaming,
+      speakFooter: this._createSpeakButtonFooter(),
+      onCopy: () => this._copyTextToClipboard(questionText),
+      onReplay: (card) => {
+        if (this.chatStreaming) return;
+        this.dom.geminiChatInput.value = questionText;
+        this.dom.geminiChatInput.focus();
+        void this.submitGeminiQuestion(questionText, card);
+      },
+      onDelete: (card) => {
+        const nextTarget = findNextDeleteFocusTarget(this.dom.geminiMessages, card);
+        if (this.activeSpeakBtn && card.contains(this.activeSpeakBtn)) {
+          this.stopGeminiSpeech();
+        }
+        const turnId = card.dataset.turnId;
+        card.remove();
+        if (turnId) {
+          this.historyHelper.removeTurnId(turnId);
+        } else {
+          this.historyHelper.updateStartOverVisibility();
+        }
+        if (nextTarget && nextTarget.isConnected) {
+          nextTarget.focus();
+        } else if (!this.dom.geminiChatForm.classList.contains('hidden')) {
+          this.dom.geminiChatInput.focus();
+        }
+      },
     });
-
-    const replayBtn = document.createElement('button');
-    replayBtn.type = 'button';
-    replayBtn.className = 'gemini-msg-action-btn gemini-qa-action-btn';
-    replayBtn.dataset.action = 'replay';
-    replayBtn.title = 'Replay question';
-    replayBtn.setAttribute('aria-label', 'Replay question');
-    replayBtn.innerHTML = iconHtml('rotateCcw', 'icon-2xs');
-    replayBtn.disabled = this.chatStreaming;
-    replayBtn.addEventListener('click', () => {
-      if (this.chatStreaming) return;
-      this.dom.geminiChatInput.value = questionText;
-      this.dom.geminiChatInput.focus();
-      void this.submitGeminiQuestion(questionText, card);
-    });
-
-    actions.appendChild(copyBtn);
-    actions.appendChild(replayBtn);
-    header.appendChild(actions);
-    item.appendChild(header);
-
-    const answerWrap = document.createElement('div');
-    answerWrap.className = options?.isStreaming
-      ? 'gemini-qa-answer is-streaming'
-      : 'gemini-qa-answer';
-
-    const answerBody = document.createElement('div');
-    answerBody.className = 'gemini-msg-body';
-    answerWrap.appendChild(answerBody);
-
-    const { footer, speakBtn } = this._createSpeakButtonFooter();
-    answerWrap.appendChild(footer);
-
-    item.appendChild(answerWrap);
-    card.appendChild(item);
-
-    return { root: card, answerWrap, answerBody, footer, speakBtn };
   }
 
   private _createSpeakButtonFooter(): {

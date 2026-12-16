@@ -39,6 +39,7 @@ Rate-limited Server-Sent Events (SSE) streaming proxy to Google's Gemini Interac
 | `message` | `string` | *(required)* | User question or prompt text. |
 | `snapshot` | `object` | *(required)* | Live `ChatEntitySnapshot` (active diver/episode, depth, pressure, temp, X-Ray state). |
 | `storyLog` | `array` | `[]` | Optional array of `StoryLogEntry` items for debrief context. |
+| `recentTurns` | `array` | `undefined` | Optional array of up to 10 `{ role: 'user' \| 'gemini', text }` turns (max 600 chars each, 6,000 chars total) from local history for the first question after opening a drawer. |
 | `previousInteractionId` | `string` | `undefined` | Optional prior interaction ID for multi-turn continuity. |
 | `screenshot` | `object` | `undefined` | Optional `{ data, mimeType }` canvas frame for visual Q&A. |
 

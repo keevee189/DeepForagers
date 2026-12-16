@@ -136,6 +136,9 @@ export class LiveVoiceClient {
   private ws: WebSocket | null = null;
   private setupComplete = false;
   private connectPromise: Promise<void> | null = null;
+  private connectedSystemInstruction = '';
+  private connectingSystemInstruction = '';
+  private connectingInputLanguageCode = '';
 
   private captureCtx: AudioContext | null = null;
   private micStream: MediaStream | null = null;
@@ -184,19 +187,29 @@ export class LiveVoiceClient {
       this.ws &&
       this.ws.readyState === WebSocket.OPEN &&
       this.setupComplete &&
-      this.connectedInputLanguageCode === normalizedLang
+      this.connectedInputLanguageCode === normalizedLang &&
+      this.connectedSystemInstruction === systemInstruction
     ) {
       return;
     }
 
-    if (this.connectPromise) {
+    if (
+      this.connectPromise &&
+      this.connectingInputLanguageCode === normalizedLang &&
+      this.connectingSystemInstruction === systemInstruction
+    ) {
       return this.connectPromise;
     }
 
-    this.connectPromise = this.connectFresh(systemInstruction, normalizedLang).finally(() => {
-      this.connectPromise = null;
+    this.connectingInputLanguageCode = normalizedLang;
+    this.connectingSystemInstruction = systemInstruction;
+    const promise = this.connectFresh(systemInstruction, normalizedLang).finally(() => {
+      if (this.connectPromise === promise) {
+        this.connectPromise = null;
+      }
     });
-    return this.connectPromise;
+    this.connectPromise = promise;
+    return promise;
   }
 
   /** Returns the number of completed turns in the current hands-free conversation. */
@@ -353,6 +366,7 @@ export class LiveVoiceClient {
       this.ws = null;
     }
     this.setupComplete = false;
+    this.connectedSystemInstruction = '';
     this.setPhase('idle');
   }
 
@@ -466,6 +480,7 @@ export class LiveVoiceClient {
       }
       this.ws = null;
       this.setupComplete = false;
+      this.connectedSystemInstruction = '';
     }
 
     const tokenRes = await fetch('/api/live-token', {
@@ -494,6 +509,7 @@ export class LiveVoiceClient {
       }, 10_000);
 
       ws.onopen = () => {
+        this.connectedSystemInstruction = systemInstruction;
         ws.send(
           JSON.stringify({
             setup: {
@@ -567,6 +583,7 @@ export class LiveVoiceClient {
       ws.onclose = () => {
         this.ws = null;
         this.setupComplete = false;
+        this.connectedSystemInstruction = '';
         if (!settled) {
           settled = true;
           window.clearTimeout(timeoutId);

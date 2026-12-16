@@ -5,6 +5,7 @@
  */
 
 import type { ChatEntitySnapshot, ChatScreenshot, StoryLogEntry } from './chatContext.js';
+import type { RecentChatTurn } from './chatHistory.js';
 
 export interface ChatHealthResponse {
   ok: boolean;
@@ -19,6 +20,7 @@ export interface StreamChatOptions {
   previousInteractionId?: string;
   screenshot?: ChatScreenshot;
   storyLog?: readonly StoryLogEntry[];
+  recentTurns?: readonly RecentChatTurn[];
   signal?: AbortSignal;
   onDelta: (text: string) => void;
   onDone: (interactionId: string | null) => void;
@@ -119,6 +121,7 @@ export async function streamChatQuestion(options: StreamChatOptions): Promise<vo
     previousInteractionId,
     screenshot,
     storyLog,
+    recentTurns,
     signal,
     onDelta,
     onDone,
@@ -139,6 +142,7 @@ export async function streamChatQuestion(options: StreamChatOptions): Promise<vo
         ...(previousInteractionId ? { previousInteractionId } : {}),
         ...(screenshot ? { screenshot } : {}),
         ...(storyLog && storyLog.length > 0 ? { storyLog } : {}),
+        ...(recentTurns && recentTurns.length > 0 ? { recentTurns } : {}),
       }),
       signal,
     });

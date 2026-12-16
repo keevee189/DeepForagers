@@ -1175,4 +1175,146 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
       }
     });
   });
+
+  it('persists Kame chat history per experience across reload, supports delete/Start over, fits footnote on one line, and survives blocked storage', async () => {
+    assert.ok(browser, 'Playwright browser should be launched');
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let chatCalls = 0;
+
+      await page.route('**/api/health', (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, geminiEnabled: true, model: 'gemini-4-hydrogen' }),
+        })
+      );
+
+      await page.route('**/api/chat', (route) => {
+        chatCalls++;
+        const sse =
+          `event: delta\ndata: ${JSON.stringify({ text: `Saved answer #${chatCalls}` })}\n\n` +
+          `event: done\ndata: ${JSON.stringify({ interactionId: `int-${chatCalls}` })}\n\n`;
+        return route.fulfill({
+          status: 200,
+          contentType: 'text/event-stream; charset=utf-8',
+          body: sse,
+        });
+      });
+
+      await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#btn-atlas-explore', { timeout: 10_000 });
+      await page.click('#btn-atlas-explore');
+      await page.waitForFunction(() => document.getElementById('welcome-overlay')?.classList.contains('hidden'));
+
+      // Open Story Log / Kame drawer and ask a question
+      await page.waitForFunction(() => {
+        const btn = document.getElementById('btn-story-archive') as HTMLButtonElement | null;
+        return Boolean(btn && !btn.disabled);
+      });
+      await page.click('#btn-story-archive');
+      await page.waitForFunction(() => !document.getElementById('gemini-drawer')?.classList.contains('hidden'));
+
+      await page.fill('#gemini-chat-input', 'How deep do sperm whales dive?');
+      await page.click('#btn-gemini-send');
+      await page.waitForSelector('.gemini-qa-card[data-turn-id]');
+
+      // Reload page and verify history is restored
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#btn-atlas-explore', { timeout: 10_000 });
+      await page.click('#btn-atlas-explore');
+      await page.waitForFunction(() => {
+        const btn = document.getElementById('btn-story-archive') as HTMLButtonElement | null;
+        return Boolean(btn && !btn.disabled);
+      });
+      await page.click('#btn-story-archive');
+      await page.waitForSelector('.gemini-qa-card[data-turn-id]');
+
+      const restoredText = await page.textContent('.gemini-qa-card[data-turn-id]');
+      assert.ok(restoredText?.includes('How deep do sperm whales dive?'));
+      assert.ok(restoredText?.includes('Saved answer #1'));
+
+      // Verify footnote fits on one line without clipping across viewports
+      for (const vp of [
+        { width: 1280, height: 800 },
+        { width: 390, height: 844 },
+        { width: 360, height: 740 },
+        { width: 740, height: 360 },
+      ]) {
+        await page.setViewportSize(vp);
+        await page.waitForTimeout(50);
+        const fnCheck = await page.evaluate(() => {
+          const fn = document.getElementById('gemini-history-footnote');
+          if (!fn) return { ok: false, reason: 'missing footnote' };
+          const style = getComputedStyle(fn);
+          return {
+            ok: fn.scrollWidth <= fn.clientWidth + 1 && style.whiteSpace === 'nowrap',
+            scrollWidth: fn.scrollWidth,
+            clientWidth: fn.clientWidth,
+            text: fn.textContent,
+          };
+        });
+        assert.equal(fnCheck.ok, true, `Footnote check failed at ${vp.width}x${vp.height}: ${JSON.stringify(fnCheck)}`);
+      }
+      await page.setViewportSize({ width: 1280, height: 800 });
+
+      // Delete pair via trash button
+      await page.click('.gemini-qa-action-btn[data-action="delete"]');
+      await page.waitForFunction(() => document.querySelectorAll('.gemini-qa-card[data-turn-id]').length === 0);
+
+      // Ask again, then Start over with inline confirm
+      await page.fill('#gemini-chat-input', 'Second question');
+      await page.click('#btn-gemini-send');
+      await page.waitForSelector('.gemini-qa-card[data-turn-id]');
+      await page.click('#btn-gemini-start-over');
+      await page.waitForFunction(() => !document.getElementById('gemini-start-over-confirm')?.classList.contains('hidden'));
+      await page.click('#btn-confirm-start-over');
+      await page.waitForFunction(() => document.querySelectorAll('.gemini-qa-card[data-turn-id]').length === 0);
+    } finally {
+      await context.close();
+    }
+
+    // Blocked indexedDB: chat still works via in-memory fallback
+    const blockedContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    try {
+      const page = await blockedContext.newPage();
+      await page.addInitScript(() => {
+        Object.defineProperty(window, 'indexedDB', {
+          get() {
+            throw new DOMException('Blocked', 'SecurityError');
+          },
+        });
+      });
+      await page.route('**/api/health', (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, geminiEnabled: true, model: 'gemini-4-hydrogen' }),
+        })
+      );
+      await page.route('**/api/chat', (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'text/event-stream; charset=utf-8',
+          body: `event: delta\ndata: ${JSON.stringify({ text: 'Fallback answer' })}\n\nevent: done\ndata: {}\n\n`,
+        })
+      );
+      await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#btn-atlas-explore', { timeout: 10_000 });
+      await page.click('#btn-atlas-explore');
+      await page.waitForFunction(() => {
+        const btn = document.getElementById('btn-story-archive') as HTMLButtonElement | null;
+        return Boolean(btn && !btn.disabled);
+      });
+      await page.click('#btn-story-archive');
+      await page.fill('#gemini-chat-input', 'Blocked storage test');
+      await page.click('#btn-gemini-send');
+      await page.waitForSelector('.gemini-qa-card[data-turn-id]');
+      const bodyText = await page.textContent('.gemini-qa-card[data-turn-id]');
+      assert.ok(bodyText?.includes('Fallback answer'));
+    } finally {
+      await blockedContext.close();
+    }
+  });
 });

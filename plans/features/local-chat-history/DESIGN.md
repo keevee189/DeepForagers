@@ -6,15 +6,15 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-15 | "fix spec approved" (Vijay). Q1–Q5 were not answered one by one; resolved as in §4 (Q2, Q4, Q5 = recommended answers; Q1, Q3 = defaults applied at approval, reopen if Vijay wants otherwise). |
-| 2a — Build & Polish | Pending | | |
+| 2a — Build & Polish | Approved | 2026-12-16 | "2a approved" (Vijay). |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(local-chat-history): implemented`): |
 | Archived | Pending | | |
 
 - **Status:** Approved
 - **Track:** `Track A — UI / Routing / State`
 - **Governing standards (if Track B):** N/A — no canvas, narration, X-Ray or callout change.
-- **Base branch:** `20261215` (day branch). Spec branch: `20261215-local-chat-history`.
-- **Paths are provisional.** The giant-file split refactor (`plans/fixes/split-giant-files/DESIGN.md` on the refactor branches; phase 5 in progress on `20261215-refactor-plan-phase-5`) is moving code out of `ts/app.ts`, `ts/ui/controllers.ts` and friends. All `file:line` citations below are from `20261215` @ `40fe7a7`; re-resolve them against the post-split tree before 2a.
+- **Base branch:** `20261216` (day branch). Feature branch: `20261216-local-chat-history`.
+- **Resolved paths:** `ts/app.ts` and `ts/ui/controllers.ts` remain unsplit on `20261216`; building directly against the current tree (`index.html:820` for `.gemini-window-controls`).
 
 ### Decision Log
 | Date | Decision | Rejected alternatives | Why |
@@ -31,7 +31,9 @@
 | 2026-12-15 | Q2: when Gemini is offline or locked, saved chats show **read-only**; trash and Start over still work. | Hide history. | Recommended answer, accepted at approval. |
 | 2026-12-15 | Q3: below 768 px wide or at `max-height: 600px`, **"Start over" moves to the bottom of the chat, beside the footnote**; header on wider screens. | Header on all sizes. | Default applied at approval; the phone header is already tight (`styles.css:5836`). |
 | 2026-12-15 | Q4: **drawer chats only**. Voice questions asked during story playback (Story Archive) are out of scope. | Also save story-playback voice Q&A. | Recommended answer, accepted at approval. |
+| 2026-12-16 | Reopened Q4 during 2a: **all voice Q&A** (both drawer voice and story-playback voice via Kame) are saved to `chatHistory` so audio turns never vanish on refresh; Story Log renders them from `chatHistory` without duplicating `story-voice-qa-card`. | Keep story-playback voice in-memory only. | User tested audio Q&A and observed it vanished on refresh. |
 | 2026-12-15 | Q5: spec lives in **`plans/features/local-chat-history/`** (new user-facing capability, per AGENTS.md). | `plans/fixes/`. | AGENTS.md folder rule. |
+| 2026-12-16 | Build now on `20261216-local-chat-history` (current unsplit tree); offline read-only uses Story Log drawer with Replay hidden/disabled and `"Gemini is not currently available for chat."` at the bottom; inline confirm banners for Start over and Settings › "Clear all chats" (`Esc` dismisses confirm before drawer). | Wait for split refactor; `window.confirm()`; modal `<dialog>`. | Settled in pre-2a `/grill-me`; inline confirm respects `Esc` hierarchy and works cleanly in automated/touch UI. |
 
 ## 1. Problem & Root Cause
 Every Kame conversation is thrown away as soon as the drawer reopens, the subject changes or the page reloads, so a child who comes back to an episode starts from zero and Kame forgets what was just asked.
@@ -80,8 +82,9 @@ Split into a pure core (Node-testable) and a thin IndexedDB adapter:
 ### 2.5 Restoring and showing history
 - On `openGeminiDrawer` / `openStoryLogDrawer`, after the existing reset, load the experience's pairs and render them with `_createUnifiedQaCard` (`:2522`) above the empty hint / starter chips (Story Log: below the story-paper card). Restored voice pairs keep the 🎙️ voice styling; Read Aloud works on restored answers.
 - Each card gets a small trash button (`aria-label="Delete this question and answer"`). Deleting removes both records by `turn_id` and the card; focus moves to the next card's trash button, else the chat input.
-- Header gets **"Start over"** (icon button in `.gemini-window-controls`, `index.html:787`), shown only when the experience has history. Below 768 px or at `max-height: 600px` it moves to the bottom of the chat beside the footnote (§4 Q3). One confirm ("Clear all of Kame's chat for this dive?"), then `clearExperience(key)`, empty the thread, reset `activeInteractionId`.
-- Optional: Settings › "Clear all chats" row (`index.html:154` settings popover) with one confirm.
+- Header gets **"Start over"** (icon button in `.gemini-window-controls`, `index.html:820`), shown only when the experience has history. Below 768 px or at `max-height: 600px` it moves to the bottom of the chat beside the footnote (§4 Q3). Clicking it opens an inline confirm banner inside the drawer ("Clear all of Kame's chat for this dive?" + Cancel / Clear; `Esc` closes the confirm before closing the drawer), then `clearExperience(key)`, empty the thread, reset `activeInteractionId`.
+- Settings › **"Clear all chats"** row (`index.html:154` settings popover) with an inline confirm banner, clearing all experiences via `clearAll()`.
+- When Gemini is offline/locked in Story Log, restored cards hide/disable Replay, and the bottom of the drawer displays **"Gemini is not currently available for chat."**
 - The Story Archive badge count is unchanged (it counts story beats, not chats).
 
 ### 2.6 Sending recent context to Gemini
@@ -116,7 +119,9 @@ The fix template does not require one. If Vijay wants a visual check before 2a, 
 | Trash icon `aria-label` / tooltip | Delete this question and answer |
 | Header button | Start over |
 | Start over confirm | Clear all of Kame's chat for this dive? |
-| Settings row (optional) | Clear all chats |
+| Offline read-only notice | Gemini is not currently available for chat. |
+| Settings row | Clear all chats |
+| Clear all chats confirm | Clear all saved Kame chats on this device? |
 
 ### 2.10 Files touched (provisional paths, see header)
 | File | Change |
@@ -135,24 +140,24 @@ The fix template does not require one. If Vijay wants a visual check before 2a, 
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Missing `recentTurns` on the wire = no history block (old clients keep working). A failed or missing IndexedDB never clears or overwrites stored chats; it only falls back to memory. Opening the drawer never deletes history; only the trash icon, Start over and Clear all do.
-- [ ] **Idempotency & Re-Entry:** Reopening the drawer for the same experience re-renders the same history once (no duplicate cards); a second open while a save is in flight does not lose that pair. Retry replaces the pair by `turn_id` instead of adding one. Two tabs on the same experience: each save+trim is one transaction, so the cap holds.
-- [ ] **History & Focus Hygiene:** Delete, Start over and its confirm push no browser history entries; `Esc` closes the confirm first, then the drawer (existing hierarchy). After a delete, focus moves to the next trash button or the input; after Start over, to the input.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** Missing `recentTurns` on the wire = no history block (old clients keep working). A failed or missing IndexedDB never clears or overwrites stored chats; it only falls back to memory. Opening the drawer never deletes history; only the trash icon, Start over and Clear all do.
+- [x] **Idempotency & Re-Entry:** Reopening the drawer for the same experience re-renders the same history once (no duplicate cards); a second open while a save is in flight does not lose that pair. Retry replaces the pair by `turn_id` instead of adding one. Two tabs on the same experience: each save+trim is one transaction, so the cap holds.
+- [x] **History & Focus Hygiene:** Delete, Start over and its confirm push no browser history entries; `Esc` closes the confirm first, then the drawer (existing hierarchy). After a delete, focus moves to the next trash button or the input; after Start over, to the input.
 
 ### Track B — Visual, Simulation & Standards Retrofit
 N/A — DOM drawer only; no canvas rendering, narration, X-Ray, callout or telemetry change, and no new on-screen science claims.
 
 ## 4. Resolved Questions (2026-12-15, at "fix spec approved")
 1. **Thread scope:** whole experience history in every drawer, each card labelled with its subject.
-2. **Gemini offline or locked:** saved chats shown read-only; delete and Start over still work; input and starter chips stay hidden as today.
+2. **Gemini offline or locked:** Story Log drawer opens read-only when offline (`openGeminiDrawer` stays gated as today); saved chats are shown read-only with Replay hidden/disabled, delete and Start over still work, input and starter chips stay hidden, and **"Gemini is not currently available for chat."** is shown at the bottom.
 3. **Phones & landscape:** below 768 px or at `max-height: 600px`, "Start over" sits at the bottom of the chat next to the footnote; header elsewhere. They share a line only if the footnote still fits on one line (short fallback first); otherwise the button sits on its own line above the footnote.
-4. **Story-playback voice Q&A:** out of scope; only drawer chats (typed and in-drawer voice) are saved.
+4. **Story-playback voice Q&A:** also saved to `chatHistory` (`mode: 'voice'`); Story Log renders all saved pairs from `chatHistory` without duplicating an in-memory voice section.
 5. **Folder:** moved to `plans/features/local-chat-history/`.
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS (519/519, 80 suites) | 2026-12-16 | |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | Ask, reload, history restored; delete pair; Start over; DevTools "block storage" → chat still works |
 | Local checkpoint commit (`feat(local-chat-history): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/features/local-chat-history` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |

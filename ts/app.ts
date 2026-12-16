@@ -22,6 +22,8 @@ import {
   pickRandomTrip,
 } from './data.js';
 import { DIVER_ORDER, DIVER_SPECS, getDiverSpec } from './divers.js';
+import { ChatHistoryStore } from './chatHistoryStore.js';
+import { bindChatHistoryDomEvents } from './ui/chatHistoryUi.js';
 import { OceanAudio } from './audio.js';
 import {
   DocumentaryNarrator,
@@ -250,6 +252,7 @@ export class DeepForagersApp {
   private readonly state: SimulationState;
   private readonly hud: HudController;
   private readonly overlays: OverlaysController;
+  private readonly chatHistory = new ChatHistoryStore();
   private readonly atlas: ExpeditionAtlasController;
   private readonly voiceDock: VoiceDockController;
   private readonly geoGlobe: GeoGlobeState = createGeoGlobeState();
@@ -413,6 +416,11 @@ export class DeepForagersApp {
       scheduleAppReload: () => this._scheduleAppReload(),
       getKameStage: () => this.hud.getKameStage(),
       onSyncVoiceButtons: () => this.voiceDock.syncActionButtons(),
+      getExperienceKey: () => {
+        const ep = this.state.episode;
+        return ep ? `episode:${ep.kind}` : `diver:${this.state.diver}`;
+      },
+      chatHistory: this.chatHistory,
     });
     this.atlas = new ExpeditionAtlasController(this.dom, {
       onLaunchDiver: (diver) => {
@@ -452,10 +460,12 @@ export class DeepForagersApp {
         geminiChatInput: this.dom.geminiChatInput,
         btnGeminiSend: this.dom.btnGeminiSend,
         geminiVoiceStatus: this.dom.geminiVoiceStatus,
+        geminiVoiceBars: requireElement<HTMLElement>('gemini-voice-bars'),
         geminiVoiceQuestion: requireElement('gemini-voice-question'),
         geminiVoiceAnswer: requireElement('gemini-voice-answer'),
         geminiVoiceQuota: requireElement<HTMLElement>('gemini-voice-quota'),
         factAskInput: this.dom.factAskInput,
+        factVoiceBars: requireElement<HTMLElement>('fact-voice-bars'),
         btnFactAskSend: this.dom.btnFactAskSend,
         factVoiceQuota: requireElement<HTMLElement>('fact-voice-quota'),
         btnSettingsVoice: requireElement<HTMLButtonElement>('btn-settings-voice'),
@@ -500,6 +510,22 @@ export class DeepForagersApp {
         },
         onRecordQa: (question, answer) => {
           this.hud.appendVoiceQaToStoryLog(question, answer);
+          const cleanQ = question.trim();
+          const cleanA = answer.trim();
+          if (cleanA) {
+            const ep = this.state.episode;
+            const experienceKey = ep ? `episode:${ep.kind}` : `diver:${this.state.diver}`;
+            const subjectName = ep
+              ? EPISODE_CATALOG[ep.kind].featureFact.name
+              : getDiverSpec(this.state.diver).chatLabel;
+            void this.chatHistory.savePair({
+              experienceKey,
+              question: cleanQ || 'Voice question',
+              answer: cleanA,
+              mode: 'voice',
+              subjectName,
+            });
+          }
         },
         onRecordChatQa: (mode, question, answer) => {
           if (mode === 'fact' && !this.overlays.isGeminiOpen()) {
@@ -522,6 +548,9 @@ export class DeepForagersApp {
           if (!this.overlays.isGeminiOpen()) {
             this.overlays.openGeminiDrawer(undefined);
           }
+        },
+        onLiveVoiceTurnUpdate: (state) => {
+          this.overlays.updateLiveVoiceTurn(state);
         },
         onKameVoiceIdle: () => {
           this.hud.flushPendingKameStage();
@@ -821,6 +850,14 @@ export class DeepForagersApp {
       btnExpandGemini: requireElement<HTMLButtonElement>('btn-expand-gemini'),
       btnCloseGemini: requireElement<HTMLButtonElement>('btn-close-gemini'),
       btnGeminiSend: requireElement<HTMLButtonElement>('btn-gemini-send'),
+      btnGeminiStartOver: requireElement<HTMLButtonElement>('btn-gemini-start-over'),
+      btnGeminiStartOverBottom: requireElement<HTMLButtonElement>('btn-gemini-start-over-bottom'),
+      geminiStartOverConfirm: requireElement('gemini-start-over-confirm'),
+      btnCancelStartOver: requireElement<HTMLButtonElement>('btn-cancel-start-over'),
+      btnConfirmStartOver: requireElement<HTMLButtonElement>('btn-confirm-start-over'),
+      geminiHistoryBar: requireElement('gemini-history-bar'),
+      geminiHistoryFootnote: requireElement('gemini-history-footnote'),
+      geminiOfflineNotice: requireElement('gemini-offline-notice'),
       guideOverlay: requireElement('guide-overlay'),
       guideContent: requireElement('guide-content'),
       guideFilters: requireElement('guide-filters'),
@@ -1104,6 +1141,9 @@ export class DeepForagersApp {
       this._syncGlobeCanvasSize();
       if (!this.dom.welcomeOverlay.classList.contains('hidden')) {
         this.atlas.syncLayout(false);
+      }
+      if (this.overlays.isGeminiOpen()) {
+        this.overlays.updateHistoryLayout();
       }
       this._markDirty(false);
     });
@@ -1476,6 +1516,8 @@ export class DeepForagersApp {
       this.overlays.closeGeminiDrawer(true);
     });
 
+    bindChatHistoryDomEvents(this.dom, this.overlays);
+
     this.dom.btnMeetKame.addEventListener('click', () => {
       if (this.overlays.isMeetKameOpen()) {
         this.overlays.closeMeetKameCard({ restoreFocus: true });
@@ -1695,6 +1737,8 @@ export class DeepForagersApp {
           this._closeExperienceModals();
         } else if (this.overlays.isMeetKameOpen()) {
           this.overlays.closeMeetKameCard({ restoreFocus: true });
+        } else if (this.overlays.isStartOverConfirmOpen()) {
+          this.overlays.closeStartOverConfirm(true);
         } else if (this.overlays.isGeminiOpen()) {
           this.overlays.closeGeminiDrawer(true);
         } else if (this.overlays.isFactOpen()) {
