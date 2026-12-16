@@ -1,0 +1,91 @@
+# Fix Spec: Close the Review-Skill Gaps (`check-skills-followup`)
+
+> **Status:** `Exploring`. No shared skill, `AGENTS.md` or opencode command is edited until *"Fix spec approved"*. Follow-up to [`shipped/check-skills-update`](../shipped/check-skills-update/DESIGN.md).
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | 2026-12-16 | Drafting agreed: *"yes please. we an do it inline in this branch."* |
+| 2a — Build & Polish | Pending | | |
+| 2b — Checkpoint & Review | Pending | | DeepForagers commit (`fix(check-skills-followup): implemented`) **and** agents commit: |
+| Archived | Pending | | |
+
+- **Track:** `Process / Tooling` (Tracks A and B `N/A`, see §3)
+- **Governing standards (if Track B):** N/A — skills and process docs only.
+- **Branches:** this spec goes on the day branch `20261216`. The skills live in the separate agents repo (`$AGENT_HOME/agents`), whose only branch is `main`; its changes get their own commit there.
+- **Coordination:** [`micro-issues`](../micro-issues/DESIGN.md) (`Exploring`) also plans edits to these skills, to `check-fixes`, and to `tests/standards-sync.test.ts`. This spec leaves its footer, batch and test changes alone. Whichever lands second re-reads the files first.
+
+## 1. Problem & Root Cause
+Reviewed at agents `c12338d`. The goal was: commit to a list of checks, give a status for each, and report the truth, including fixes that still fail after two attempts.
+
+1. **`check-code` does not commit up front.** It reports "scope and results together at the end", with rows only for checks "you chose to perform". A planned check that was skipped can disappear.
+2. **The two-failure rule is uneven.** `check-feature` has no limit. `check-code` tells the user before a third fix, and `check-ui` stops after two re-checks, but no review row records the attempt count, so a fresh session cannot apply the limit.
+3. **"Core" is undefined.** Only a `BLOCKED` *core* item prevents `PASS`, so an awkward item can be called non-core after the fact.
+4. **`BLOCKED` has no clear exit.** Re-check mode is defined only after `PASS AFTER FIXES`. In a re-check, "emit `BLOCKED`" also conflicts with "keep the verdict" when one Must-Fix is blocked and another still fails.
+5. **Smaller gaps:**
+   - A `/check-code` row for a skill change can name a DeepForagers commit that holds no skill text (`c192cef` did).
+   - `opencode/commands/check-code.md` and `check-ui.md` list three verdicts; global `AGENTS.md` §8 does not mention `BLOCKED`.
+   - `check-fixes` §5 calls `/check-ui` without `--interactive=false`, so a batch now waits for approval.
+   - `check-ui` has no status for a planned test the user dropped or that does not apply.
+
+## 2. Proposed Fix & Files Touched
+Wording below is the proposed text. Keep each rule this short in the skills.
+
+### A. `skills/check-code/SKILL.md`: commit first, no pause
+- Replace the "(No interactive pause: …)" sentence with:
+  > **Commit to the plan first:** after reading the spec docs and the changed-file names, and before reviewing the diff's content, print List 1 (`R#`) and the planned checks (`C#`, each tagged `[R#]` or its review area). Do not pause; continue straight into the review.
+- In List 2, replace "one row for every check you chose to perform" with:
+  > one row for every planned `C#` and at least one for each of the 7 review areas (none silently omitted; an area that does not apply is `N/A — <reason>`).
+
+### B. All three skills: one rule for fixes that keep failing
+- Replace `check-code`'s and `check-ui`'s current limits, and add to `check-feature`:
+  > **Two-attempt limit:** if the same Must-Fix still fails after two fix attempts, stop. Do not propose a third fix as if it were known to work. Report what was tried, what was observed after each attempt, and the cause; if the cause is not known, say "cause unknown". The user decides: another attempt, defer or accept.
+- `check-ui` keeps its live-site repro hand-off and `plans/fixes/ui-issues/` record.
+- Re-check rows that are not `PASS` use this note, so a later session can count:
+  `Reviewed <reviewed-sha>, re-check <n>/2 at <new-sha>; still failing: <items>; blocked: <items or none>`
+- The count is per Must-Fix: a new Must-Fix found in a re-check starts at 0.
+
+### C. All three skills: define "core"
+> **Core** = every item in List 1, unless the plan marked it `(non-core: <reason>)` before the run. Never reclassify an item after seeing its result. The only exception is the sensor limit already named (frame timing on a throttled rig, confirmed by the comparison sample).
+
+### D. All three skills: a way out of `BLOCKED`
+- Re-check mode applies "after `PASS AFTER FIXES` or `BLOCKED`". After `BLOCKED` it covers the blocked items plus anything changed since the reviewed commit.
+- Verdict order: `FAIL` / `PASS AFTER FIXES` (any open Must-Fix) → `BLOCKED` (no open Must-Fix, but a core item or Must-Fix repro unverified) → `PASS`. Blocked items are still listed under a Must-Fix verdict.
+- In `check-code` and `check-feature`, the user may verify or accept a blocked item by hand; the row then reads `PASS (<user> accepted: <items>)`. Only the user's explicit words count.
+
+### E. Smaller fixes
+| File | Change |
+| :--- | :--- |
+| `skills/check-ui/SKILL.md` | Add `N/A` for tests the user dropped (`N/A — dropped by user`) or that do not apply (`N/A — <reason>`); never for something that failed or could not be observed |
+| `skills/check-code/SKILL.md` | If the reviewed change lives in another repo (e.g. the agents repo), diff that repo too and name its commit in the row: `Reviewed <short-sha>, <repo>@<short-sha>` |
+| `skills/check-fixes/SKILL.md` §5 | Call `/check-ui … --interactive=false` |
+| `opencode/commands/check-code.md`, `check-ui.md` | Add `BLOCKED` to the verdict lists |
+| Global `AGENTS.md` §8 step 4 | Add: "`BLOCKED` is not a pass either: clear the blocker and re-check, or the user accepts the item." Apply the two-attempt limit to `/check-code` |
+| DeepForagers `AGENTS.md`, Archival Gate item 2 | The same two changes |
+
+**Not in scope:** `check-weekly`, the scaffold templates, and `tests/standards-sync.test.ts`. That test already rejects a `BLOCKED` row, because it requires the result to start with `PASS`.
+
+### Open decisions for Vijay
+1. **Batch runs:** should `check-fixes` run `/check-ui` without waiting for approval? Proposed: yes, since the cards were already approved.
+2. **Accepting blocked items in `check-code`:** allow `PASS (<user> accepted: …)`? Proposed: yes, as `check-ui` already does; otherwise an unreadable asset blocks archival for good.
+
+## 3. Track Checklists
+### Track A — UI, Routing & State Edge Cases
+`N/A — no app UI, routing or runtime state is modified.`
+
+### Track B — Visual, Simulation & Standards Retrofit
+`N/A — no rendering, simulation, audio or science claims are modified.`
+
+## 4. Verification & Review Record
+Reading the wording is not enough here, so the skills are also tried out:
+
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Trial: `/check-code` on a small past diff | | | Plan printed before findings; every planned `C#` and all 7 areas have a row |
+| Trial: scripted re-check cases (one fixed, one still failing at 2/2, one blocked) | | | Verdict follows §2D; failed attempts and cause reported as in §2B |
+| Same core / limit / verdict wording in all three skills | | | |
+| Live browser check | N/A — nothing shipped changed | | |
+| Local checkpoint commits (DeepForagers and agents) | | | Both trees clean before review |
+| `/check-code <base-branch> plans/fixes/check-skills-followup` | | | Must name the agents commit |
+| `/check-ui plans/fixes/check-skills-followup <base-branch> <url>` | N/A — nothing shipped changed | | |
