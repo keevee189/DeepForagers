@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-16 | "spec approved" — unified across drawer header, fact card, and chat coins |
 | 2a — Build & Polish | Approved | 2026-12-16 | "2a approved." — unified `data.emoji` in ocean-blue white-rimmed badges |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(creature-coin-icons): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-17 | Checkpoint `27b1e08`; `/check-code` PASS, `/check-ui` PASS |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State` *(emoji coin & header badge rendering in chat UI; no simulation physics, 3D scene, or narration timeline changes)*
@@ -55,7 +55,7 @@
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-16 | 524/524 passing across 80 suites |
-| Live browser check (`1280×800` & `390×844`; verify Sperm Whale, Penguin, & wildlife coins) | | | |
-| Local checkpoint commit (`feat(creature-coin-icons): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/creature-coin-icons` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/features/creature-coin-icons <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Live browser check (`1280×800` & `390×844`; verify Sperm Whale, Penguin, & wildlife coins) | PASS | 2026-12-17 | Verified whale (`🐋`) & elephant seal (`🦭`) across header, coin, & fact card |
+| Local checkpoint commit (`feat(creature-coin-icons): implemented`) | PASS | 2026-12-17 | `ae7a4a4` → `27b1e08` (clean git tree) |
+| `/check-code ac66fe8 plans/features/creature-coin-icons` | PASS | 2026-12-17 | Reviewed ae7a4a4, fixes verified at 27b1e08; deferred: none |
+| `/check-ui plans/features/creature-coin-icons ac66fe8 http://localhost:8123` | PASS | 2026-12-17 | Reviewed 27b1e08 (built from 27b1e08); Must-Fix: 0; deferred: none; blocked: T5 (rig-throttled rAF) |
