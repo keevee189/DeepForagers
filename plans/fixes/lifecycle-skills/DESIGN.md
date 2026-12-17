@@ -43,19 +43,17 @@ Every rule lives in **exactly one** layer. Lower layers never copy-paste higher 
 | :--- | :--- | :--- | :--- |
 | **L1 — Global Always-On Rules** | Universal guardrails (Default to Ideation + casual-mention ask rule, **Confirm Before Modifying Files** replacing the old loose Direct-Task Exemption), project defaults (§1–§4), standard layout & `AGENT_HOME`, daily branch naming rhythm, commit attribution, 4-skill router, explicit-override rule | `≤ 7 KB` (down from 15.1 KB) | `$AGENT_HOME/agents/AGENTS.md` |
 | **L2 — Global Lifecycle Skills** | Project-agnostic step-by-step runbooks (`ideate`, `build`, `verify-build`, `ship`) + updated `scaffold-project`. Each starts with Step 0: *"If `rules/skills/<skill-name>.md` exists in the repo, read it and apply its project-specific rules."* | On-demand only | `$AGENT_HOME/agents/skills/{ideate,build,verify-build,ship}/` |
-| **L3 — Project Always-On Rules** | DeepForagers-only always-on rules: thin guardrail pointer, 4-skill + micro-card router, `rules/standards/` index + Living Directory Rule, Local Servers (`8124`/`8129`/`8123`/`8125` + explicit `npm run stop` override), Browser Testing Rules (`?test=true&mockVoice=1` explicit override, long-press, `data-raf-*`), pointers to `rules/skills/*.md` | `≤ 8 KB` (down from 31.7 KB) | `DeepForagers/AGENTS.md` |
+| **L3 — Project Always-On Rules** | DeepForagers-only always-on rules: thin guardrail pointer, 4-skill + micro-card router, `rules/standards/` index + Living Directory Rule, Local Servers (`8124`/`8129`/`8123`/`8125` + explicit `npm run stop` override), Browser Testing Rules (aligned with `check-ui/SKILL.md` fake-media recipe + `?test=true&mockVoice=1`, long-press, `data-raf-*`), pointers to `rules/skills/*.md` | `≤ 8 KB` (down from 31.7 KB) | `DeepForagers/AGENTS.md` |
 | **L4 — Project Skill Addenda** | DeepForagers-only stage rules loaded **only** when the corresponding global skill runs (`ideate.md`, `build.md`, `verify-build.md`, `ship.md`) | On-demand only | `DeepForagers/rules/skills/*.md` |
 
 ### 2.2 Global Guardrail Additions & Explicit-Override Convention
 
 #### Confirm Before Modifying Files (L1 Global Rule — replaces old Direct-Task Exemption)
-> Before creating, editing, or deleting any file, briefly state what you plan to change and wait for the user's agreement — **except** during an already-authorized file-writing step of an active skill:
-> - `build` (once started via *"Start implementation"* / `/build`),
-> - `ideate` (only after an explicit *"store as exploration"*, *"write the spec"*, or gate sign-off),
-> - `verify-build` (review-row updates and Must-Fix fixes during an active 2b run),
-> - `ship` (after *"Verified, archive it"* — still asks before deleting the dev branch).
+> Before creating, editing, or deleting any file, state what you plan to change and wait for agreement — **except**:
+> - a direct, specific request to edit a named file (e.g. *"fix the typo in `README.md` line 12"*), which counts as agreement (do it and state what changed), or
+> - an authorized write step of an active skill: `build` (after *"Start implementation"* / *"Implement `<slug>`"* / `/build`), `ideate` (after *"store as exploration"*, *"write the spec"*, or gate sign-off), `verify-build` (2b Must-Fix / review-row edits), or `ship` (after *"Verified, archive it"* / *"Verified, archive the fix"* — still asks before deleting the dev branch).
 >
-> Never treat half-formed, exploratory, or conversational remarks as permission to modify files.
+> Never treat half-formed, ambiguous, or exploratory remarks as permission to write a spec or edit files.
 
 #### Conflict & Explicit-Override Convention (Enforced in L1 & Checked in Harmony Review)
 - No layer may silently contradict another layer.
@@ -75,11 +73,11 @@ Every rule lives in **exactly one** layer. Lower layers never copy-paste higher 
 - **Step 0:** If `rules/skills/ideate.md` exists in the repo, read it.
 - **Four natural modes inside one continuous conversation (user never repeats `/ideate`):**
   1. **Spar (chat-only, zero files created):** Act as a science/engineering sparring partner (strongest counter-argument, myths/distortions, complexity pushback, edge cases). Read codebase read-only if helpful.
-  2. **Store as exploration** (triggered by *"store our current idea as an exploration"* / *"park this"*): Write a concise `plans/<tree>/<slug>/EXPLORATION.md` (idea summary, settled decisions, rejected paths, open questions). **Zero tests or heavy compliance checks.** Commit cleanly on the **day branch** (`YYYYMMDD`, never on an unrelated urgent fix branch) with `explore(<slug>): park notes` (if currently on an unrelated branch, warn and switch or confirm with the user first).
+  2. **Store as exploration** (triggered by *"store our current idea as an exploration"* / *"park this"*): Cut `<YYYYMMDD>-<slug>-spec` from the day branch (`YYYYMMDD`) if not already on it (warn if on an unrelated dev branch). Write a concise `plans/<tree>/<slug>/EXPLORATION.md` (idea summary, settled decisions, rejected paths, open questions). **Zero tests or heavy compliance checks.** Commit `explore(<slug>): park notes` on `<YYYYMMDD>-<slug>-spec`, merge into the day branch (stop on conflict), and ask before `git branch -d`.
   3. **Resume** (triggered by *"pick up `<slug>`"* or *"read yesterday's session logs and catch up"*):
      - *Tier 1 (preferred):* Check `plans/<tree>/<slug>/EXPLORATION.md` or in-progress `DESIGN.md` and resume from it.
      - *Tier 2 (fallback when nothing was parked):* Locate the recent session transcript (Antigravity `ListConversations` + `brain/<id>/.system_generated/logs/transcript.jsonl`; Claude `~/.claude/projects/...`), summarize settled decisions & open questions in ~5 bullets, confirm it's the right thread, and continue.
-  4. **Crystallize to spec** (triggered by *"let's put this in writing for `<tree>/<slug>`"*): Load the matching reference (`references/fix-feature-spec.md` or `references/episode-spec.md`, plus `rules/skills/ideate.md` episode rules if targeting `plans/episodes/`). Route cleanly across `episodes/` (3 gated sub-steps `1a → 1b → 1c`, hard-stop at each gate), `features/` / `fixes/` (single gate from `FIX_TEMPLATE.md` with Track A/B checklists), or `fixes/micro/` (micro card format). Fold in & remove `EXPLORATION.md` if one existed. On *"Spec approved"*, mark `Implementation Ready` / `Approved`, commit locally (`spec(<id>): approved` or `<slug>: 1c approved`), summarize finalized Phase 1 docs, and **stop** — handing off to `/build` (or `/dispatch-fixes` for micro cards) when the user is ready.
+  4. **Crystallize to spec** (triggered by *"let's put this in writing for `<tree>/<slug>`"*): Cut `<YYYYMMDD>-<slug>-spec` from the day branch (`YYYYMMDD`) if not already on it (unless the user explicitly names another branch). Load the matching reference (`references/fix-feature-spec.md` or `references/episode-spec.md`, plus `rules/skills/ideate.md` episode rules if targeting `plans/episodes/`). Route cleanly across `episodes/` (3 gated sub-steps `1a → 1b → 1c`, hard-stop at each gate), `features/` / `fixes/` (single gate from `FIX_TEMPLATE.md` with Track A/B checklists), or `fixes/micro/` (micro card format). Fold in & remove `EXPLORATION.md` if one existed. On *"Spec approved"*, mark `Implementation Ready` / `Approved`, commit locally (`spec(<id>): approved` or `<slug>: 1c approved`), if on `<YYYYMMDD>-<slug>-spec` merge into the day branch (stop on conflict; if on a user-named branch, stay on it and skip merge/delete), ask before `git branch -d`, summarize finalized Phase 1 docs, and **stop** — handing off to `/build` (or `/dispatch-fixes` for micro cards) when the user is ready.
 
 #### 2. `build` (`$AGENT_HOME/agents/skills/build/`)
 - **Files:** `SKILL.md`
@@ -87,10 +85,11 @@ Every rule lives in **exactly one** layer. Lower layers never copy-paste higher 
   - Read `rules/skills/build.md` if present.
   - Verify the target `DESIGN.md` exists and is **fully complete & signed off** (`Approved` / `Implementation Ready`, with `spec(<id>): approved` or `<slug>: 1c approved` recorded). If only `EXPLORATION.md` or an `Exploring` draft exists, **refuse and stop** — direct the user back to `/ideate`.
   - If the target is under `plans/fixes/micro/<id>/`, **refuse and redirect** to `/dispatch-fixes` (never spend big-model build turns on a micro card).
+  - **Build Branch:** If not already on `<YYYYMMDD>-<slug>`, cut `<YYYYMMDD>-<slug>` from the current day branch (`YYYYMMDD`) even in the same session after a spec merge (merge an unmerged final `-spec` branch first, or refuse if not final; if the user explicitly names another branch, confirm and use it).
 - **Phase 2a — Build & Live Polish:**
   - Implement per `DESIGN.md` (zero silent deviations; update `REQUIREMENTS.md` and `plans/episodes/ideas.md` where applicable).
   - Run `npm run typecheck && npm run build && npm test` plus any project-specific checks in `rules/skills/build.md` (e.g., `npm run text-review`, `tests/ui/smoke.ui.ts` Beat 1 contract cases).
-  - Live polish loop with the user: on requested tweaks, **update `DESIGN.md` first** (zero spec drift), rebuild, and re-test.
+  - Live polish loop with the user: on requested tweaks, **update `DESIGN.md` first and log the change in the Decision Log (date, decision, why)** (zero spec drift), rebuild, and re-test.
   - **Hard boundary:** Do **not** create the final checkpoint commit or run `/check-code` / `/check-ui` inside `build`.
   - Handoff: for non-visual/low-UI fixes, offer immediate handoff into `/verify-build`; for features/episodes/UI fixes, wait for *"2a approved"* or *"Ready for review"* → then invoke `/verify-build`.
 
@@ -151,22 +150,24 @@ Every rule lives in **exactly one** layer. Lower layers never copy-paste higher 
 ### 2.5 Exact Files Touched
 
 **Repo 1 — `$AGENT_HOME/agents` (`/data/agent-home/agents`):**
-- Modify: `AGENTS.md` (slim from 15.1 KB → `≤ 7 KB`, remove duplicated runbooks, add casual-mention ideation rule, **Confirm Before Modifying Files** replacing Direct-Task Exemption, 4-skill router, and explicit-override convention)
+- Modify: `AGENTS.md` (slim from 15.1 KB → `≤ 7 KB`, remove duplicated runbooks, add casual-mention ideation + sparring rule, **Confirm Before Modifying Files** with narrow named-file clause, Approvals guardrail, session-start `AGENTS.md`/`CLAUDE.md` rule, 4-skill router, `<YYYYMMDD>-<slug>-spec` / `<YYYYMMDD>-<slug>` branch rhythm, and explicit-override convention)
 - Create: `skills/ideate/SKILL.md`, `skills/ideate/references/fix-feature-spec.md`, `skills/ideate/references/episode-spec.md`
 - Create: `skills/build/SKILL.md`
 - Create: `skills/verify-build/SKILL.md`
 - Create: `skills/ship/SKILL.md`
-- Modify: `skills/scaffold-project/SKILL.md` and `skills/scaffold-project/templates/AGENTS.md` (slim template to match L3 pattern; verify `scaffold-project/templates/tests/standards-sync.test.ts` stays green)
+- Modify: `skills/check-code/SKILL.md`, `skills/check-feature/SKILL.md`, `skills/check-fixes/SKILL.md`, `skills/check-weekly/SKILL.md` (add 1-line `rules/skills/*.md` enforcement rule per Addendum A S1)
+- Modify/Create: `skills/scaffold-project/SKILL.md`, `skills/scaffold-project/templates/AGENTS.md`, `skills/scaffold-project/templates/CLAUDE.md` (`@AGENTS.md`), and `skills/scaffold-project/templates/plans/episodes/preview-base.html` (slim template to match L3 pattern; verify `scaffold-project/templates/tests/standards-sync.test.ts` stays green)
 
-**Repo 2 — `DeepForagers` (`/home/agent-home/DeepForagers`):**
-- Modify: `AGENTS.md` (slim from 31.7 KB → `≤ 8 KB`; keep `rules/standards/*`, `/check-code`, `/check-ui`, `plans/fixes/FIX_TEMPLATE.md`, Local Servers with explicit override tag, `rules/skills/*.md` index)
+**Repo 2 — `DeepForagers` (`$AGENT_HOME/DeepForagers`):**
+- Modify: `AGENTS.md` (slim from 31.7 KB → `≤ 8 KB`; keep `rules/standards/*`, `/check-code`, `/check-ui`, `plans/fixes/FIX_TEMPLATE.md`, Local Servers with explicit override tag, Browser Testing Rules aligned with `check-ui/SKILL.md`, `rules/skills/*.md` index)
+- Create: `CLAUDE.md` (`@AGENTS.md` native import for Claude Code per Addendum A M6)
 - Create: `rules/skills/ideate.md`
 - Create: `rules/skills/build.md`
 - Create: `rules/skills/verify-build.md`
 - Create: `rules/skills/ship.md`
 - Modify: `tests/standards-sync.test.ts`:
   - Update the pinned-exemplar check (L181–L191) to verify the 3 exemplars in `rules/skills/ideate.md` (instead of `AGENTS.md`).
-  - Add a guard test asserting `AGENTS.md` stays `≤ 12,000` bytes (well below the ~24 KB truncation cliff so silent rule truncation can never recur) and that all 4 `rules/skills/*.md` files referenced in `AGENTS.md` exist.
+  - Add guards asserting `AGENTS.md` stays `≤ 12,000` bytes (well below the ~24 KB truncation cliff), dynamically scanning all `rules/skills/*.md` files & `AGENTS.md` links, and verifying `CLAUDE.md` imports `@AGENTS.md`.
 
 ---
 
@@ -197,10 +198,10 @@ Because this change restructures rules across two repos and 4 layers, Phase 2a/2
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Harmony Audit (dedup + conflict/override + size budget) | PASS | 2026-12-17 | Independent subagent audit + re-check: 0 Must-Fix, 0 silent conflicts, 2 explicit overrides tagged, all budgets green |
-| `DeepForagers`: `npm run typecheck && npm run build && npm test` | PASS | 2026-12-17 | 525/525 tests passing (0 fail), incl. `AGENTS.md ≤ 12 KB` & `rules/skills/*.md` guards |
-| `scaffold-project`: fresh scaffold smoke test in `/tmp` | PASS | 2026-12-17 | 8/8 tests passing (cleaned up `/tmp/scaffold-smoke-test`) |
-| Local checkpoint commits (both repos) | | | Clean git trees before review |
+| Harmony Audit (dedup + conflict/override + size budget) | PASS | 2026-12-17 | Independent subagent audit + re-check: 0 Must-Fix, 0 silent conflicts, 1 explicit override tagged (after Addendum A M1 dropped voice override), all budgets green |
+| `DeepForagers`: `npm run typecheck && npm run build && npm test` | PASS | 2026-12-17 | 525/525 tests passing (0 fail), incl. `AGENTS.md ≤ 12 KB`, dynamic `rules/skills/*.md`, and `CLAUDE.md` guards |
+| `scaffold-project`: fresh scaffold smoke test in `/tmp` | PASS | 2026-12-17 | Post-Addendum A run: 26 files incl. `CLAUDE.md`, 8/8 tests passing (cleaned up `/tmp/scaffold-smoke-test`) |
+| Local checkpoint commits (both repos) | PASS | 2026-12-17 | DeepForagers `8e057c0` + `agents@ea2a9d7` (clean git trees) |
 | `/check-code 20261217 plans/fixes/lifecycle-skills` | | | Reviewed sha; Must-Fix resolved to `PASS` |
 | `/check-ui` | `N/A — nothing shipped changed` | | Docs/skills/tests only |
 | Addendum A: M1–M6 applied (or closed by G-check evidence) | PASS | 2026-12-17 | M1, M2, M6 applied; M3 closed by G3, M4 closed by ship/SKILL.md, M5 closed by G9 |

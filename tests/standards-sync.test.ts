@@ -191,17 +191,32 @@ describe('Process & technical standards stay in sync', () => {
     }
   });
 
-  it('keeps AGENTS.md slim below truncation limits and linked to all rules/skills/*.md addenda', () => {
+  it('keeps AGENTS.md slim below truncation limits, linked to all rules/skills/*.md addenda, and imported by CLAUDE.md', () => {
     const agentsBytes = Buffer.byteLength(agentsMd, 'utf8');
     assert.ok(
       agentsBytes <= 12_000,
       `AGENTS.md is ${agentsBytes} bytes (max 12,000 B so it stays well below rule-loader truncation limits)`,
     );
-    for (const skill of ['ideate', 'build', 'verify-build', 'ship']) {
-      const relPath = `rules/skills/${skill}.md`;
-      assert.ok(agentsMd.includes(relPath), `AGENTS.md must reference ${relPath}`);
-      assert.ok(fs.existsSync(path.join(REPO_ROOT, relPath)), `${relPath} is missing`);
+    const skillFiles = fs
+      .readdirSync(path.join(REPO_ROOT, 'rules', 'skills'))
+      .filter((f) => f.endsWith('.md'))
+      .sort();
+    assert.ok(skillFiles.length >= 4, `expected at least 4 rules/skills/*.md files, found ${skillFiles.length}`);
+    for (const file of skillFiles) {
+      assert.ok(agentsMd.includes(`rules/skills/${file}`), `AGENTS.md must reference rules/skills/${file}`);
     }
+    const linkedSkills = [...agentsMd.matchAll(/rules\/skills\/([a-z0-9-]+\.md)/g)].map((m) => m[1]);
+    assert.ok(linkedSkills.length >= skillFiles.length, 'AGENTS.md should link all rules/skills/*.md addenda');
+    for (const file of linkedSkills) {
+      assert.ok(
+        skillFiles.includes(file),
+        `AGENTS.md links non-existent rules/skills/${file}`,
+      );
+    }
+    const claudePath = path.join(REPO_ROOT, 'CLAUDE.md');
+    assert.ok(fs.existsSync(claudePath), 'CLAUDE.md must exist at repo root for Claude Code auto-loading');
+    const claudeMd = fs.readFileSync(claudePath, 'utf8');
+    assert.match(claudeMd, /^@AGENTS\.md$/m, 'CLAUDE.md must import @AGENTS.md');
   });
 
   it('keeps plans/fixes/FIX_TEMPLATE.md aligned with AGENTS.md and review skills', () => {
