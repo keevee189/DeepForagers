@@ -8,7 +8,7 @@
 | Fix Spec | Approved | 2026-12-16 | "fix spec approved" — `34px` gold Kame-like coin straddling bottom-right (`z-index: 1`); hover tooltip + tap opens Fact Card (`openedFromChat`) |
 | 2a — Build & Polish | Done | 2026-12-16 | "2a approved" |
 | 2b — Checkpoint & Review | Done | 2026-12-16 | Commit `6f5649c`, fixes at `ea5bdac`; `/check-code` PASS, `/check-ui` PASS |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-16 | "verified archive the fix" → moved to `plans/features/shipped/animal-card-kame-loop/` |
 
 - **Track:** `Track A — UI / Routing / State` *(pure DOM/CSS/overlay UX & chat-card presentation; no 3D/X-Ray/simulation physics changes)*
 - **Governing standards (if Track B):** `N/A — Track A only (no canvas rendering, X-Ray, or narration timeline changes; reuses existing renderEntityPortrait())`
