@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-17 | "spec approved." |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Done | 2026-12-17 | "all good. :) /verify-build" |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(compact-animal-card): implemented`): |
 | Archived | Pending | | |
 
@@ -17,6 +17,7 @@
 - **2026-12-17 (Mode 1):** Remove the yellow `.fact-interaction` block and `#fact-depth` subline from the card (keep `interaction` and `depthLabel` in `FactPopupData` / `ts/chatContext.ts` so Kame's Gemini context stays complete). *Why:* Player already sees depth/zone on the HUD, and removing both cuts ~45–50% of card height and eliminates "TMI" clutter.
 - **2026-12-17 (Mode 1):** Style `#fact-popup` as a single compact white card (`~272px` wide, down from `352px`) with no outer teal/navy frame or header bar, a top-right `×` close button, and a centered animal icon medallion straddling the top edge (matching `.gemini-kame-medallion`).
 - **2026-12-17 (Mode 1):** Move `#btn-fact-kame` inside the white card, centered at the bottom with explicit top and bottom breathing room (`~14px`).
+- **2026-12-17 (Phase 2a Live Polish):** (1) Give `#fact-emoji` the deep ocean blue medallion background from `.gemini-portrait-ring` (`linear-gradient(145deg, #0f4c75 0%, #072642 100%)`) so icons pop cleanly; (2) Convert `#btn-fact-kame` to an icon-only `36×36px` Kame gold coin button tucked inside the bottom-right corner (`position: absolute; bottom: 10px; right: 12px`) with `48px` bottom padding on `.fact-paper`; (3) Soften card background to the muted off-white story-log paper tone (`linear-gradient(160deg, #eef7fa 0%, #e4f2f6 100%)`); (4) Use a `3px dashed` postcard/answer-bubble border with `background-clip: padding-box` (`rgba(15, 76, 117, 0.78)` matching the medallion blue in sunlight, light-tinted in twilight/midnight).
 
 ## 1. Problem & Root Cause
 The creature fact popup (`#fact-popup` in `index.html:762-794`, `styles.css:4001-4240`) is oversized and visually heavy:
@@ -29,12 +30,12 @@ The creature fact popup (`#fact-popup` in `index.html:762-794`, `styles.css:4001
    - Remove `.fact-zone-bar`, `.fact-header` wrapper, `#fact-depth`, and `.fact-interaction` (`#fact-diver-icon`, `#fact-interaction-label`, `#fact-interaction-text`).
    - Place `#fact-emoji` as a centered top-edge medallion (analogous to `.gemini-kame-medallion` in `.gemini-drawer`).
    - Place `#btn-close-fact` (`×`) at the top-right inside the white card.
-   - Render `#fact-name` as the single-row centered/top heading inside the white card, followed by `#fact-desc`, and `#btn-fact-kame` centered at the bottom inside the white card.
+   - Render `#fact-name` as the single-row centered/top heading inside the white card, followed by `#fact-desc`, and `#btn-fact-kame` as an icon-only Kame coin button straddling the bottom-right edge of `#fact-popup`.
 2. **`styles.css` (`#fact-popup` & children, lines 4001–4240 + responsive overrides):**
-   - Restyle `#fact-popup` as a compact white card (`width: min(272px, calc(100vw - 32px))`, `overflow: visible`, crisp border & shadow, subtle top padding to clear the straddling medallion and `×` button).
-   - Style `#fact-emoji` as a centered straddling circular badge (`position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%)`) with a clean white/ocean ring and drop shadow.
-   - Update `.fact-popup .close-btn` for high contrast on a white surface (dark slate ink, subtle hover/focus ring).
-   - Center `.fact-kame-btn` (`margin: 14px auto 2px` or flex-centered inside the card) with balanced top and bottom breathing room, keeping the gold coin pill aesthetic.
+   - Restyle `#fact-popup` as a compact off-white card (`width: min(272px, calc(100vw - 32px))`, `overflow: visible`, muted story-log paper background `linear-gradient(160deg, #eef7fa 0%, #e4f2f6 100%)`, crisp border & shadow).
+   - Style `#fact-emoji` as a centered straddling circular badge (`position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%)`) with the `.gemini-portrait-ring` deep ocean blue gradient (`#0f4c75 → #072642`) and white ring.
+   - Update `.fact-popup .close-btn` for high contrast on the off-white surface (dark slate ink, subtle hover/focus ring).
+   - Style `.fact-kame-btn` as a `36×36px` circular Kame gold coin tucked inside the bottom-right corner (`position: absolute; bottom: 10px; right: 12px; z-index: 4;`), matching `.gemini-kame-medallion` with `3px dashed` zone-tinted card border.
 3. **`ts/app.ts` & `ts/ui/controllers.ts` (`showFactPopup` ~lines 1522–1553):**
    - Remove DOM lookups and writes for the removed elements (`factZoneBar`, `factDepth`, `factDiverIcon`, `factInteractionLabel`, `factInteractionText`).
    - Keep `data.interaction` and `data.depthLabel` in `FactPopupData` and `ts/chatContext.ts` untouched so Kame's Gemini follow-up context retains full detail.
@@ -57,8 +58,8 @@ The creature fact popup (`#fact-popup` in `index.html:762-794`, `styles.css:4001
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; animal click + chat coin click + `Ask Kame` handoff + `Esc`) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-17 | 525/525 unit tests passed; `npm run test:ui` 45/45 passed |
+| Live browser check (`1280×800` & `390×844`; animal click + chat coin click + `Ask Kame` handoff + `Esc`) | PASS | 2026-12-17 | Live-polished with user on `http://localhost:8129` |
 | Local checkpoint commit (`fix(compact-animal-card): implemented`) | | | Clean git tree before review |
 | `/check-code 20261217 plans/fixes/compact-animal-card` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/compact-animal-card 20261217 http://localhost:8129` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |

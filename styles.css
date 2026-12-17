@@ -3999,48 +3999,36 @@ dialog.overlay.complete-overlay:not([open]) {
 
 /* ==================== FACT POPUP ==================== */
 .fact-popup {
-  --gd-frame: linear-gradient(180deg, #14708f 0%, #0b4866 100%);
-  --gd-header: linear-gradient(125deg, #127996 0%, #1a9188 100%);
-  --gd-border: rgba(127, 227, 255, 0.48);
-  --gd-paper: rgba(242, 252, 255, 0.96);
-  --gd-paper-border: rgba(155, 228, 245, 0.68);
-  --gd-pill-ink: #0a5469;
+  --gd-border: rgba(15, 76, 117, 0.78);
+  --gd-paper: linear-gradient(160deg, #eef7fa 0%, #e4f2f6 100%);
   position: fixed;
   right: 18px;
   bottom: 18px;
-  width: min(352px, calc(100vw - 32px));
-  max-height: calc(100vh - 92px);
-  background: var(--gd-frame);
-  border: 1.5px solid var(--gd-border);
+  width: min(272px, calc(100vw - 32px));
+  max-height: calc(100vh - 116px);
+  background: var(--gd-paper);
+  background-clip: padding-box;
+  border: 3px dashed var(--gd-border);
   box-shadow:
-    0 22px 54px rgba(2, 14, 28, 0.64),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  contain: layout paint;
+    0 18px 42px rgba(2, 14, 28, 0.44),
+    0 2px 8px rgba(4, 24, 42, 0.16);
   border-radius: 18px;
   padding: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: visible;
   z-index: 54;
   animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .fact-popup[data-zone="twilight"] {
-  --gd-frame: linear-gradient(180deg, #1d3f7a 0%, #122a55 100%);
-  --gd-header: linear-gradient(125deg, #27539e 0%, #374a98 100%);
-  --gd-border: rgba(140, 184, 255, 0.48);
-  --gd-paper: rgba(243, 247, 255, 0.96);
-  --gd-paper-border: rgba(173, 202, 255, 0.68);
-  --gd-pill-ink: #1a3d78;
+  --gd-border: rgba(155, 195, 255, 0.72);
+  --gd-paper: linear-gradient(160deg, #eef3fc 0%, #e4ebf8 100%);
 }
 
 .fact-popup[data-zone="midnight"] {
-  --gd-frame: linear-gradient(180deg, #222c68 0%, #161d4a 100%);
-  --gd-header: linear-gradient(125deg, #3a469c 0%, #583da8 100%);
-  --gd-border: rgba(158, 184, 255, 0.5);
-  --gd-paper: rgba(245, 243, 255, 0.96);
-  --gd-paper-border: rgba(188, 178, 255, 0.68);
-  --gd-pill-ink: #342c7e;
+  --gd-border: rgba(180, 170, 255, 0.72);
+  --gd-paper: linear-gradient(160deg, #f0eefc 0%, #e7e3f8 100%);
 }
 
 .fact-zone-bar {
@@ -4054,39 +4042,43 @@ dialog.overlay.complete-overlay:not([open]) {
 @media (min-width: 640px) {
   .fact-popup.is-near-animal {
     left: var(--fact-left, 18px);
-    top: var(--fact-top, 76px);
+    top: var(--fact-top, 98px);
     right: auto;
     bottom: auto;
   }
 }
 
 .fact-kame-btn {
-  margin: 0 14px 12px auto;
-  padding: 5px 12px 5px 6px;
-  border-radius: 999px;
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  z-index: 4;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
   border: 2px solid #c68419;
   background: linear-gradient(140deg, #fff6df 0%, #f6c458 100%);
   box-shadow:
-    0 6px 16px rgba(2, 14, 28, 0.34),
+    0 5px 14px rgba(2, 14, 28, 0.28),
+    0 0 10px rgba(245, 185, 66, 0.18),
     inset 0 1.5px 2px rgba(255, 250, 232, 0.9);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
   cursor: pointer;
   color: #3c2503;
-  font-family: 'Outfit', 'Nunito', system-ui, sans-serif;
-  font-size: 0.78rem;
-  font-weight: 800;
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .fact-kame-btn:hover,
 .fact-kame-btn:focus-visible {
-  transform: translateY(-1px) scale(1.03);
+  transform: scale(1.07);
   border-color: #ffe28a;
   box-shadow:
-    0 8px 20px rgba(2, 14, 28, 0.42),
-    0 0 12px rgba(246, 196, 88, 0.42);
+    0 7px 18px rgba(2, 14, 28, 0.36),
+    0 0 14px rgba(246, 196, 88, 0.48);
   outline: none;
 }
 
@@ -4136,73 +4128,66 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 .fact-popup .close-btn {
-  top: 12px;
-  right: 12px;
-  width: 28px;
-  height: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.38);
-  background: rgba(6, 26, 46, 0.34);
-  color: #ffffff;
+  top: 10px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  z-index: 3;
+  border: 1px solid rgba(11, 42, 61, 0.16);
+  background: rgba(11, 42, 61, 0.07);
+  color: #2f556b;
 }
 
 .fact-popup .close-btn:hover,
 .fact-popup .close-btn:focus-visible {
-  background: rgba(6, 26, 46, 0.56);
-  border-color: rgba(255, 255, 255, 0.78);
-  color: #ffffff;
+  background: rgba(11, 42, 61, 0.16);
+  border-color: rgba(11, 42, 61, 0.35);
+  color: #0b2a3d;
   outline: none;
 }
 
-.fact-header {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 13px 46px 12px 14px;
-  background: var(--gd-header);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-}
-
 .fact-emoji {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.9);
-  background: rgba(6, 26, 46, 0.42);
-  box-shadow: 0 3px 10px rgba(4, 18, 36, 0.28);
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(145deg, #0f4c75 0%, #072642 100%);
+  box-shadow:
+    0 4px 12px rgba(4, 18, 36, 0.34),
+    0 0 0 1px rgba(155, 228, 245, 0.45);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.35rem;
+  font-size: 1.45rem;
   line-height: 1;
-}
-
-.fact-header h3 {
-  font-family: var(--font-display);
-  font-size: 1.04rem;
-  font-weight: 800;
-  color: #ffffff;
-  line-height: 1.22;
-}
-
-.fact-sub {
-  font-size: 0.72rem;
-  color: rgba(224, 247, 255, 0.92);
-  font-weight: 600;
-  margin-top: 2px;
+  pointer-events: none;
 }
 
 .fact-paper {
-  margin: 12px 12px 0;
-  padding: 12px 13px;
+  margin: 0;
+  padding: 26px 16px 48px;
   flex: 1 1 auto;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
-  background: var(--gd-paper);
-  border: 1px solid var(--gd-paper-border);
-  border-radius: 14px;
-  box-shadow: 0 4px 14px rgba(2, 16, 30, 0.18);
+  border-radius: 18px;
   color: #0b2a3d;
+}
+
+.fact-paper h3 {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0b2a3d;
+  line-height: 1.25;
+  text-align: center;
+  margin: 0 20px 8px;
 }
 
 .fact-popup.hidden .fact-paper {
@@ -4210,37 +4195,10 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 #fact-desc {
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: #123346;
-  margin-bottom: 10px;
-}
-
-.fact-interaction {
-  background: rgba(255, 243, 209, 0.88);
-  border: 1px solid rgba(217, 138, 22, 0.36);
-  border-radius: 11px;
-  padding: 9px 11px;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: #3b2706;
-}
-
-.fact-interaction-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 3px;
-}
-
-.fact-diver-icon {
-  display: inline-flex;
-  align-items: center;
-  color: #9a5500;
-}
-
-.fact-interaction strong {
-  color: #9a5500;
+  font-size: 0.83rem;
+  line-height: 1.48;
+  color: #163a4f;
+  margin: 0;
 }
 
 /* Docked "Ask Gemini" Bar inside #fact-popup */
@@ -8300,15 +8258,10 @@ dialog.overlay.complete-overlay:not([open]) {
 @media (max-height: 600px) {
   .fact-popup {
     bottom: 10px;
-    max-height: calc(100vh - 76px);
+    max-height: calc(100vh - 96px);
   }
   .fact-paper {
-    margin: 8px 10px 0;
-    padding: 9px 11px;
-  }
-  .fact-ask-bar {
-    padding: 8px 10px 10px;
-    gap: 6px;
+    padding: 24px 13px 12px;
   }
 }
 

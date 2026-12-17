@@ -11,7 +11,7 @@ export function applyFactPopupAnchor(
   mode: 'animal' | 'coin' = 'animal'
 ): void {
   const pos = clampFactPopupPosition(anchorX, anchorY, window.innerWidth, window.innerHeight, {
-    cardHeight: factPopup.offsetHeight || 320,
+    cardHeight: factPopup.offsetHeight || 200,
     mode,
   });
   factPopup.classList.toggle('is-near-animal', Boolean(pos));

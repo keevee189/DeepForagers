@@ -99,13 +99,13 @@ test('clampFactPopupPosition returns null on mobile or missing anchor and clamps
   const normal = clampFactPopupPosition(300, 260, 1280, 800);
   assert.ok(normal);
   assert.equal(normal.left, 328);
-  assert.ok(normal.top >= 76 && normal.top <= 800 - 320 - 96);
+  assert.ok(normal.top >= 98 && normal.top <= 800 - 200 - 96);
 
   // Near right-side Gemini drawer in coin mode: anchors directly above/aligned with the coin
   const nearCoin = clampFactPopupPosition(1210, 500, 1280, 800, { mode: 'coin' });
   assert.ok(nearCoin);
-  assert.equal(nearCoin.left, 1210 - 352 + 24);
-  assert.equal(nearCoin.top, 500 - 320 - 12);
+  assert.equal(nearCoin.left, 1210 - 272 + 24);
+  assert.equal(nearCoin.top, 500 - 200 - 12);
 });
 
 test('buildUnifiedQaCardDom renders bottom-right animal coin without inline subject pill', () => {

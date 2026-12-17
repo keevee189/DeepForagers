@@ -92,7 +92,6 @@ export interface DomRefs {
   brandTitle: HTMLElement;
   brandSubtitle: HTMLElement;
   labelSense: HTMLElement;
-  factInteractionLabel: HTMLElement;
   zonePill: HTMLElement;
   zoneDot: HTMLElement;
   zoneName: HTMLElement;
@@ -172,13 +171,9 @@ export interface DomRefs {
   sumPrey: HTMLElement;
   sumSpotted: HTMLElement;
   factPopup: HTMLElement;
-  factZoneBar: HTMLElement;
-  factDiverIcon: HTMLElement;
   factEmoji: HTMLElement;
   factName: HTMLElement;
-  factDepth: HTMLElement;
   factDesc: HTMLElement;
-  factInteractionText: HTMLElement;
   btnFactKame: HTMLButtonElement;
   factKameIcon: HTMLElement;
   geminiDrawer: HTMLElement;
@@ -1520,26 +1515,9 @@ export class OverlaysController {
       }
     }
     this.dom.factPopup.dataset.zone = resolveSceneZoneTheme(s);
-    const lowerDepth = data.depthLabel.toLowerCase();
-    const zoneColor = lowerDepth.includes('midnight')
-      ? '#a78bfa'
-      : lowerDepth.includes('twilight')
-        ? '#4d8cff'
-        : '#38e8ff';
-    this.dom.factZoneBar.style.background = `linear-gradient(90deg, ${zoneColor}, transparent)`;
-    // Episode feature cards give "how to explore" tips, not a hero-diver interaction, so label them accordingly.
-    const isEpisodeFeature = data.entityKind === 'episode_feature';
-    this.dom.factDiverIcon.innerHTML = isEpisodeFeature
-      ? iconHtml('sparkles', 'icon-2xs')
-      : diverSilhouetteSvg(s.diver, 'diver-svg-xs');
-    this.dom.factInteractionLabel.textContent = isEpisodeFeature
-      ? 'Try This:'
-      : getDiverSpec(s.diver).interactionLabel;
     this.dom.factEmoji.textContent = data.emoji;
     this.dom.factName.textContent = data.name;
-    this.dom.factDepth.textContent = data.depthLabel;
     this.dom.factDesc.textContent = data.desc;
-    this.dom.factInteractionText.textContent = data.interaction;
     this.dom.factKameIcon.innerHTML = kameIconSvg('kame-icon-svg icon-2xs', {
       stage: this.host.getKameStage(),
     });

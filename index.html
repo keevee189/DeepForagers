@@ -760,26 +760,13 @@
 
     <!-- Creature Fact Popup -->
     <div class="fact-popup hidden" id="fact-popup" role="dialog" aria-modal="false" aria-labelledby="fact-name">
-      <div class="fact-zone-bar" id="fact-zone-bar" aria-hidden="true"></div>
+      <span class="fact-emoji" id="fact-emoji" aria-hidden="true">🐧</span>
       <button class="close-btn" id="btn-close-fact" aria-label="Close fact card">
         <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
-      <div class="fact-header">
-        <span class="fact-emoji" id="fact-emoji">🐧</span>
-        <div>
-          <h3 id="fact-name">Emperor Penguin</h3>
-          <div class="fact-sub" id="fact-depth">Sunlight Zone • 0–200m</div>
-        </div>
-      </div>
       <div class="fact-paper">
+        <h3 id="fact-name">Emperor Penguin</h3>
         <p id="fact-desc"></p>
-        <div class="fact-interaction">
-          <div class="fact-interaction-head">
-            <span class="fact-diver-icon" id="fact-diver-icon" aria-hidden="true"></span>
-            <strong id="fact-interaction-label">Diver Interaction:</strong>
-          </div>
-          <span id="fact-interaction-text"></span>
-        </div>
       </div>
       <button
         type="button"
@@ -789,7 +776,6 @@
         title="Ask Kame"
       >
         <span class="fact-kame-icon" id="fact-kame-icon" aria-hidden="true"></span>
-        <span class="fact-kame-label">Ask Kame</span>
       </button>
     </div>
 

@@ -89,12 +89,13 @@ export function clampFactPopupPosition(
   ) {
     return null;
   }
-  const cardW = opts.cardWidth ?? 352;
-  const cardH = opts.cardHeight ?? 320;
+  const cardW = opts.cardWidth ?? 272;
+  const cardH = opts.cardHeight ?? 200;
   const avoidRight = opts.avoidRightPx ?? 18;
   const minLeft = 18;
   const maxLeft = Math.max(minLeft, viewportW - cardW - avoidRight);
-  const minTop = 76;
+  // Reserve ~22px extra top clearance for the straddling top-center animal medallion.
+  const minTop = 98;
   const maxTop = Math.max(minTop, viewportH - cardH - (opts.mode === 'coin' ? 24 : 96));
 
   if (opts.mode === 'coin') {
