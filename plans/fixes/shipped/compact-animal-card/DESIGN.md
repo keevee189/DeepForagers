@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2026-12-17 | "spec approved." |
 | 2a — Build & Polish | Done | 2026-12-17 | "all good. :) /verify-build" |
 | 2b — Checkpoint & Review | PASS | 2026-12-17 | Commit (`fix(compact-animal-card): implemented`): `9e20bd6` (fixes verified at `61300e7`) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-17 | Archived to `plans/fixes/shipped/compact-animal-card` via `/ship` |
 
 - **Track:** `Track A — UI / Routing / State` (and visual layout polish)
 - **Governing standards (if Track B):** N/A — DOM/CSS creature fact popup only; canvas callout exclusions (`#fact-popup` selector in `ts/ui/controllers.ts`) remain intact automatically.
