@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2026-12-17 | "spec approved" — committed as `spec(lifecycle-skills): approved` |
 | 2a — Build & Polish | Complete | 2026-12-17 | Implemented across both repos; Harmony Audit PASS; 525/525 DF tests + 8/8 scaffold smoke tests PASS |
 | Addendum A | Approved & Applied | 2026-12-17 | Claude post-2a review; Decisions 1–3 locked (`Option A` × 3); "yes please" |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(lifecycle-skills): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-17 | Checkpoints: `8e057c0` (`agents@ea2a9d7`); fixes verified at `aefc98e` (`agents@90842ca`); `/check-code` PASS, `/check-ui` N/A |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (`Track A` and `Track B` both `N/A — process, skills, rules, and sync tests only; nothing shipped to the browser changes`)
@@ -202,8 +202,8 @@ Because this change restructures rules across two repos and 4 layers, Phase 2a/2
 | `DeepForagers`: `npm run typecheck && npm run build && npm test` | PASS | 2026-12-17 | 525/525 tests passing (0 fail), incl. `AGENTS.md ≤ 12 KB`, dynamic `rules/skills/*.md`, and `CLAUDE.md` guards |
 | `scaffold-project`: fresh scaffold smoke test in `/tmp` | PASS | 2026-12-17 | Post-Addendum A run: 26 files incl. `CLAUDE.md`, 8/8 tests passing (cleaned up `/tmp/scaffold-smoke-test`) |
 | Local checkpoint commits (both repos) | PASS | 2026-12-17 | DeepForagers `8e057c0` + `agents@ea2a9d7` (clean git trees) |
-| `/check-code 20261217 plans/fixes/lifecycle-skills` | | | Reviewed sha; Must-Fix resolved to `PASS` |
-| `/check-ui` | `N/A — nothing shipped changed` | | Docs/skills/tests only |
+| `/check-code 20261217 plans/fixes/lifecycle-skills` | PASS | 2026-12-17 | Reviewed 8e057c0, agents@ea2a9d7; fixes verified at aefc98e, agents@90842ca; deferred: none |
+| `/check-ui` | `N/A — nothing shipped changed` | 2026-12-17 | Docs/skills/tests only |
 | Addendum A: M1–M6 applied (or closed by G-check evidence) | PASS | 2026-12-17 | M1, M2, M6 applied; M3 closed by G3, M4 closed by ship/SKILL.md, M5 closed by G9 |
 | Addendum A: S1–S5 + GS1–GS8 applied or logged | PASS | 2026-12-17 | S1, S2, GS1–GS4, GS6–GS8 applied; S3/S4/GS5 verified closed; S5 (`plans/tooling/`) logged as follow-up |
 | Addendum A: G1–G9 grep output recorded | PASS | 2026-12-17 | Recorded verbatim in §6 below |
