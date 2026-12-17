@@ -5,8 +5,15 @@
  * No DOM access here.
  */
 import { mapOceanZoneIdToDrawerTheme, type ChatEntityKind, type ChatEntitySnapshot, type GeminiZoneTheme } from '../chatContext.js';
-import { computeHydrostaticPressure, computeOceanTemperature, getZoneForDepth } from '../data.js';
-import { getDiverSpec } from '../divers.js';
+import {
+  computeHydrostaticPressure,
+  computeOceanTemperature,
+  getDiverInteraction,
+  getZoneForDepth,
+  PREY_CATALOG,
+  WILDLIFE_CATALOG,
+} from '../data.js';
+import { DIVER_SPECS, getDiverSpec } from '../divers.js';
 import { EPISODE_CATALOG, getEpisodeSurfaceZoneName, getEpisodeTelemetry } from '../episodes.js';
 import type { PortraitTarget } from '../renderer.js';
 import type { EpisodeFeatureId, RareEpisodeId, SimulationState } from '../types.js';
@@ -54,6 +61,134 @@ export interface FactPopupData {
    * latches the 2× X-Ray Inspect Zoom around the tapped point (`plans/fixes/hero-inspect-zoom`).
    */
   inspectHero?: boolean;
+  /** True when peeked from a Q&A animal coin inside the open Gemini drawer (hides Kame button & keeps drawer open). */
+  openedFromChat?: boolean;
+  /** Optional viewport coordinates of the animal/click to position the Fact Card nearby on desktop. */
+  anchorX?: number;
+  anchorY?: number;
+}
+
+/**
+ * Computes clamped viewport `(left, top)` for `#fact-popup` near an animal on desktop (`>= 640px`),
+ * clearing the top bar, left margin, bottom Story Dock, and optional right-side Gemini drawer.
+ */
+export function clampFactPopupPosition(
+  anchorX: number | undefined,
+  anchorY: number | undefined,
+  viewportW: number,
+  viewportH: number,
+  opts: { cardWidth?: number; cardHeight?: number; avoidRightPx?: number; mode?: 'animal' | 'coin' } = {}
+): { left: number; top: number } | null {
+  if (
+    anchorX === undefined ||
+    anchorY === undefined ||
+    !Number.isFinite(anchorX) ||
+    !Number.isFinite(anchorY) ||
+    viewportW < 640
+  ) {
+    return null;
+  }
+  const cardW = opts.cardWidth ?? 352;
+  const cardH = opts.cardHeight ?? 320;
+  const avoidRight = opts.avoidRightPx ?? 18;
+  const minLeft = 18;
+  const maxLeft = Math.max(minLeft, viewportW - cardW - avoidRight);
+  const minTop = 76;
+  const maxTop = Math.max(minTop, viewportH - cardH - (opts.mode === 'coin' ? 24 : 96));
+
+  if (opts.mode === 'coin') {
+    const left = Math.round(Math.min(maxLeft, Math.max(minLeft, anchorX - cardW + 24)));
+    const aboveTop = anchorY - cardH - 12;
+    const preferredTop = aboveTop >= minTop ? aboveTop : anchorY + 20;
+    const top = Math.round(Math.min(maxTop, Math.max(minTop, preferredTop)));
+    return { left, top };
+  }
+
+  const rightCandidate = anchorX + 28;
+  const preferredLeft = rightCandidate <= maxLeft ? rightCandidate : anchorX - cardW - 28;
+  const left = Math.round(Math.min(maxLeft, Math.max(minLeft, preferredLeft)));
+  const top = Math.round(Math.min(maxTop, Math.max(minTop, anchorY - cardH * 0.45)));
+  return { left, top };
+}
+
+/** Resolves a Q&A turn `subjectName` to its live `FactPopupData` in the active experience. */
+export function resolveSubjectFactData(
+  s: SimulationState,
+  subjectName: string,
+  screenCoords?: {
+    width: number;
+    height: number;
+    depthToY: (depth: number) => number;
+  }
+): FactPopupData | undefined {
+  const norm = (v: string) => v.replace(/\s*\([^)]*\)\s*$/, '').trim().toLowerCase();
+  const targetNorm = norm(subjectName);
+  if (!targetNorm) return undefined;
+
+  const bio = DIVER_SPECS[s.diver].bioCard;
+  if (norm(bio.name) === targetNorm || norm(s.diver) === targetNorm) {
+    const currentDepth = Math.max(0, Math.round(s.whale.depth));
+    return {
+      entityKind: 'diver',
+      entityId: s.diver,
+      emoji: bio.emoji,
+      name: bio.name,
+      depthLabel: `${bio.subtitle} • Currently ${currentDepth} m`,
+      desc: bio.description,
+      interaction: bio.interaction,
+      portraitTarget: { kind: 'diver', diver: s.diver },
+      anchorX: screenCoords ? s.whale.x - s.cameraX : undefined,
+      anchorY: screenCoords ? screenCoords.depthToY(s.whale.depth) : undefined,
+    };
+  }
+
+  if (s.episode) {
+    const epFact = buildLiveSceneFactData(s);
+    if (norm(epFact.name) === targetNorm) {
+      return {
+        ...epFact,
+        anchorX: screenCoords ? screenCoords.width * 0.42 : undefined,
+        anchorY: screenCoords ? screenCoords.height * 0.45 : undefined,
+      };
+    }
+  }
+
+  const prey = PREY_CATALOG.find((p) => norm(p.name) === targetNorm);
+  if (prey) {
+    const livePrey = s.prey?.data.id === prey.id && s.prey.visible ? s.prey : null;
+    return {
+      entityKind: 'prey',
+      entityId: prey.id,
+      emoji: prey.emoji,
+      name: prey.name,
+      depthLabel: `Target Prey • ${prey.minDepth}–${prey.maxDepth}m`,
+      desc: prey.description,
+      interaction: getDiverInteraction(prey, s.diver),
+      huntFact: prey.huntFact,
+      portraitTarget: { kind: 'prey', preyId: prey.id },
+      anchorX: livePrey && screenCoords ? livePrey.x - s.cameraX : undefined,
+      anchorY: livePrey && screenCoords ? screenCoords.depthToY(livePrey.depth) : undefined,
+    };
+  }
+
+  const wildlife = WILDLIFE_CATALOG.find((w) => norm(w.name) === targetNorm);
+  if (wildlife) {
+    const liveCreature = s.creatures.find((c) => c.data.id === wildlife.id);
+    return {
+      entityKind: 'creature',
+      entityId: wildlife.id,
+      emoji: wildlife.emoji,
+      name: wildlife.name,
+      depthLabel: wildlife.zoneLabel,
+      desc: wildlife.description,
+      interaction: getDiverInteraction(wildlife, s.diver),
+      portraitTarget: { kind: 'creature', creatureId: wildlife.id },
+      anchorX: liveCreature && screenCoords ? liveCreature.x - s.cameraX : undefined,
+      anchorY: liveCreature && screenCoords ? screenCoords.depthToY(liveCreature.depth) : undefined,
+    };
+  }
+
+  return undefined;
 }
 
 /** Builds the live-scene `FactPopupData` for the bottom-right Gemini button. */

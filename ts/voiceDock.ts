@@ -215,9 +215,9 @@ export interface VoiceDockDom {
   geminiVoiceQuestion: HTMLElement;
   geminiVoiceAnswer: HTMLElement;
   geminiVoiceQuota?: HTMLElement;
-  factAskInput: HTMLInputElement;
+  factAskInput?: HTMLInputElement;
   factVoiceBars?: HTMLElement;
-  btnFactAskSend: HTMLButtonElement;
+  btnFactAskSend?: HTMLButtonElement;
   factVoiceQuota?: HTMLElement;
   btnSettingsVoice: HTMLButtonElement;
   settingsVoiceGate: HTMLElement;
@@ -472,16 +472,18 @@ export class VoiceDockController {
       limit,
       streaming
     );
-    this.syncOneActionButton(
-      this.dom.btnFactAskSend,
-      this.dom.factAskInput,
-      this.dom.factVoiceQuota,
-      voiceReady,
-      voiceFeatureActive,
-      used,
-      limit,
-      false
-    );
+    if (this.dom.btnFactAskSend && this.dom.factAskInput) {
+      this.syncOneActionButton(
+        this.dom.btnFactAskSend,
+        this.dom.factAskInput,
+        this.dom.factVoiceQuota,
+        voiceReady,
+        voiceFeatureActive,
+        used,
+        limit,
+        false
+      );
+    }
   }
 
   private syncOneActionButton(
@@ -696,10 +698,12 @@ export class VoiceDockController {
     });
 
     this.bindChatMicButton(this.dom.btnGeminiSend, this.dom.geminiChatInput, 'chat');
-    this.bindChatMicButton(this.dom.btnFactAskSend, this.dom.factAskInput, 'fact');
+    if (this.dom.btnFactAskSend && this.dom.factAskInput) {
+      this.bindChatMicButton(this.dom.btnFactAskSend, this.dom.factAskInput, 'fact');
+    }
 
     this.dom.geminiChatInput.addEventListener('input', () => this.syncActionButtons());
-    this.dom.factAskInput.addEventListener('input', () => this.syncActionButtons());
+    this.dom.factAskInput?.addEventListener('input', () => this.syncActionButtons());
 
     this.dom.btnTypeInstead.addEventListener('click', () => {
       this.cancelActiveTurn();
@@ -1119,9 +1123,9 @@ export class VoiceDockController {
     this.dom.btnGeminiSend.classList.toggle('is-thinking', this.activeMode === 'chat' && this.phase === 'thinking');
     this.dom.btnGeminiSend.classList.toggle('is-answering', this.activeMode === 'chat' && this.phase === 'answering');
 
-    this.dom.btnFactAskSend.classList.toggle('is-listening', this.activeMode === 'fact' && this.phase === 'listening');
-    this.dom.btnFactAskSend.classList.toggle('is-thinking', this.activeMode === 'fact' && this.phase === 'thinking');
-    this.dom.btnFactAskSend.classList.toggle('is-answering', this.activeMode === 'fact' && this.phase === 'answering');
+    this.dom.btnFactAskSend?.classList.toggle('is-listening', this.activeMode === 'fact' && this.phase === 'listening');
+    this.dom.btnFactAskSend?.classList.toggle('is-thinking', this.activeMode === 'fact' && this.phase === 'thinking');
+    this.dom.btnFactAskSend?.classList.toggle('is-answering', this.activeMode === 'fact' && this.phase === 'answering');
 
     const showFactBars =
       this.activeMode === 'fact' &&

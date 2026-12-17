@@ -4021,7 +4021,7 @@ dialog.overlay.complete-overlay:not([open]) {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  z-index: 40;
+  z-index: 54;
   animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -4049,6 +4049,62 @@ dialog.overlay.complete-overlay:not([open]) {
 
 .fact-popup.hidden {
   display: none;
+}
+
+@media (min-width: 640px) {
+  .fact-popup.is-near-animal {
+    left: var(--fact-left, 18px);
+    top: var(--fact-top, 76px);
+    right: auto;
+    bottom: auto;
+  }
+}
+
+.fact-kame-btn {
+  margin: 0 14px 12px auto;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  border: 2px solid #c68419;
+  background: linear-gradient(140deg, #fff6df 0%, #f6c458 100%);
+  box-shadow:
+    0 6px 16px rgba(2, 14, 28, 0.34),
+    inset 0 1.5px 2px rgba(255, 250, 232, 0.9);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  color: #3c2503;
+  font-family: 'Outfit', 'Nunito', system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.fact-kame-btn:hover,
+.fact-kame-btn:focus-visible {
+  transform: translateY(-1px) scale(1.03);
+  border-color: #ffe28a;
+  box-shadow:
+    0 8px 20px rgba(2, 14, 28, 0.42),
+    0 0 12px rgba(246, 196, 88, 0.42);
+  outline: none;
+}
+
+.fact-kame-btn.hidden {
+  display: none;
+}
+
+.fact-kame-btn .fact-kame-icon {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fact-kame-btn .kame-icon-svg {
+  width: 24px;
+  height: 24px;
 }
 
 @keyframes popIn {
@@ -7844,12 +7900,104 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 .gemini-qa-card {
+  position: relative;
   padding: 10px 11px;
   border-radius: 14px;
   background: var(--gd-paper);
   border: 1px solid var(--gd-paper-border);
   box-shadow: 0 6px 20px rgba(4, 18, 36, 0.2);
   color: #0b2a3d;
+  margin-bottom: 10px;
+}
+
+.gemini-qa-card .gemini-qa-answer {
+  padding-right: 42px;
+}
+
+.gemini-qa-coin {
+  position: absolute;
+  right: 12px;
+  bottom: -12px;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #c68419;
+  background: linear-gradient(140deg, #fff6df 0%, #f6c458 100%);
+  box-shadow:
+    0 4px 12px rgba(2, 14, 28, 0.34),
+    inset 0 1px 2px rgba(255, 250, 232, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.gemini-qa-coin:hover,
+.gemini-qa-coin:focus-visible {
+  transform: translateY(-2px) scale(1.07);
+  border-color: #ffe28a;
+  box-shadow:
+    0 6px 16px rgba(2, 14, 28, 0.44),
+    0 0 10px rgba(246, 196, 88, 0.45);
+  outline: none;
+}
+
+.gemini-qa-coin-clip {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 35% 30%, #1d6f99 0%, #0a344f 100%);
+}
+
+.gemini-qa-coin-canvas {
+  width: 45px;
+  height: 30px;
+  flex-shrink: 0;
+  display: block;
+  transform: scale(1.28);
+  filter: brightness(1.24) contrast(1.1);
+}
+
+.gemini-qa-coin-fallback {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #0b3a53;
+  line-height: 1;
+}
+
+.gemini-qa-coin[data-species-label]::after {
+  content: attr(data-species-label);
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 7px);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(6, 30, 48, 0.94);
+  border: 1px solid rgba(145, 222, 245, 0.45);
+  color: #f0fbff;
+  font-family: 'Outfit', 'Nunito', system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(2, 12, 24, 0.42);
+  opacity: 0;
+  transform: translateY(3px);
+  pointer-events: none;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.gemini-qa-coin[data-species-label]:hover::after,
+.gemini-qa-coin[data-species-label]:focus-visible::after {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .gemini-qa-item {

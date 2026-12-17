@@ -73,7 +73,12 @@ import {
 } from '../atlasMap.js';
 import { formatGeoCoordinates } from '../geoMap.js';
 import { buildHudIdentityText } from './hudText.js';
-import { buildChatSnapshot, resolveSceneZoneTheme, type FactPopupData } from './sceneText.js';
+import {
+  buildChatSnapshot,
+  resolveSceneZoneTheme,
+  type FactPopupData,
+} from './sceneText.js';
+import { appendFormattedChatText, applyFactPopupAnchor } from './chatHistoryUi.js';
 import { diverSilhouetteSvg, getKameLifeStage, iconHtml, kameIconSvg, kameVentralIconSvg, type KameLifeStage } from '../icons.js';
 import { pickReadAloudVoice } from '../narrator.js';
 import type { PortraitTarget } from '../renderer.js';
@@ -174,12 +179,8 @@ export interface DomRefs {
   factDepth: HTMLElement;
   factDesc: HTMLElement;
   factInteractionText: HTMLElement;
-  factAskBar: HTMLElement;
+  btnFactKame: HTMLButtonElement;
   factKameIcon: HTMLElement;
-  factAskForm: HTMLFormElement;
-  factAskInput: HTMLInputElement;
-  btnFactOpenDrawer: HTMLButtonElement;
-  btnFactAskSend: HTMLButtonElement;
   geminiDrawer: HTMLElement;
   geminiZoneBar: HTMLElement;
   geminiPortrait: HTMLCanvasElement;
@@ -321,6 +322,7 @@ export type { FactPopupData } from './sceneText.js';
 export interface OverlaysHost {
   getState(): SimulationState;
   renderEntityPortrait(canvas: HTMLCanvasElement, target: PortraitTarget): void;
+  resolveSubjectFactData?(subjectName: string): FactPopupData | undefined;
   isStarted(): boolean;
   isPaused(): boolean;
   setPaused(flag: boolean): void;
@@ -346,21 +348,6 @@ export interface OverlaysHost {
   onSyncVoiceButtons(): void;
   getExperienceKey(): string;
   chatHistory: ChatHistoryStore;
-}
-
-/** Renders plain text with lightweight `**bold**` highlights safely via DOM nodes (no `innerHTML`). */
-export function appendFormattedChatText(container: HTMLElement, text: string): void {
-  container.textContent = '';
-  const parts = text.split(/(\*\*[^*\n]+\*\*)/g);
-  for (const part of parts) {
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-      const strong = document.createElement('strong');
-      strong.textContent = part.slice(2, -2);
-      container.appendChild(strong);
-    } else if (part.length > 0) {
-      container.appendChild(document.createTextNode(part));
-    }
-  }
 }
 
 // ==================== HUD TELEMETRY & STORY DOCK CONTROLLER ====================
@@ -1378,6 +1365,8 @@ export class OverlaysController {
   private pausedByFactPopup = false;
   private pausedByGeminiDrawer = false;
   private activeFactData: FactPopupData | null = null;
+  private factOpenedFromChat = false;
+  private factReturnFocusEl: HTMLElement | null = null;
   private activeChatSnapshot: ChatEntitySnapshot | null = null;
   private activeChatScreenshot: ChatScreenshot | null = null;
   private activeStoryLog: readonly StoryLogEntry[] | null = null;
@@ -1517,12 +1506,17 @@ export class OverlaysController {
   public showFactPopup(data: FactPopupData): void {
     const s = this.host.getState();
     this.activeFactData = data;
-    if (this.isGeminiOpen()) {
-      // Preserve existing overlay pause lock when transitioning directly from Gemini drawer -> Fact Card.
-      const wasPausedByDrawer = this.pausedByGeminiDrawer;
-      this.closeGeminiDrawer(false);
-      if (wasPausedByDrawer) {
-        this.pausedByFactPopup = true;
+    const fromChat = Boolean(data.openedFromChat);
+    this.factOpenedFromChat = fromChat;
+    if (!fromChat) {
+      this.factReturnFocusEl = null;
+      if (this.isGeminiOpen()) {
+        // Preserve existing overlay pause lock when transitioning directly from Gemini drawer -> Fact Card.
+        const wasPausedByDrawer = this.pausedByGeminiDrawer;
+        this.closeGeminiDrawer(false);
+        if (wasPausedByDrawer) {
+          this.pausedByFactPopup = true;
+        }
       }
     }
     this.dom.factPopup.dataset.zone = resolveSceneZoneTheme(s);
@@ -1549,22 +1543,22 @@ export class OverlaysController {
     this.dom.factKameIcon.innerHTML = kameIconSvg('kame-icon-svg icon-2xs', {
       stage: this.host.getKameStage(),
     });
-    this.dom.factAskInput.value = '';
-    const cleanName = data.name.replace(/\s*\([^)]*\)\s*$/, '');
-    this.dom.factAskInput.placeholder = `Ask Kame about the ${cleanName}…`;
-    this.dom.factAskBar.classList.toggle('hidden', !this.host.isGeminiEnabled());
-    this.host.onSyncVoiceButtons();
+    const showKameBtn = !fromChat && this.host.isGeminiEnabled();
+    this.dom.btnFactKame.classList.toggle('hidden', !showKameBtn);
     if (!this.host.isGeminiEnabled()) {
       this.host.refreshGeminiAvailability();
     }
+    applyFactPopupAnchor(this.dom.factPopup, data.anchorX, data.anchorY, fromChat ? 'coin' : 'animal');
     this.dom.factPopup.classList.remove('hidden');
     this.dom.btnCloseFact.focus();
-    if (this.host.isPausedByHeroHover()) {
-      this.pausedByFactPopup = true;
-      this.host.setPausedByHeroHover(false);
-    } else if (this.host.isStarted() && !this.host.isPaused()) {
-      this.host.setPaused(true);
-      this.pausedByFactPopup = true;
+    if (!fromChat) {
+      if (this.host.isPausedByHeroHover()) {
+        this.pausedByFactPopup = true;
+        this.host.setPausedByHeroHover(false);
+      } else if (this.host.isStarted() && !this.host.isPaused()) {
+        this.host.setPaused(true);
+        this.pausedByFactPopup = true;
+      }
     }
     const prevLatched = this.host.isHeroInspectLatched();
     const isHeroCard = isHeroInspectCard(data.entityKind, data.entityId, data.inspectHero, s.episode?.kind ?? null);
@@ -1578,14 +1572,21 @@ export class OverlaysController {
     }
   }
 
-  /** Hides the Fact Card and resumes the simulation if it was paused solely for reading. */
   /**
    * Hides the fact card. `userDismissed` (✕, `Esc`, tap outside) lets a touch-only screen keep the hero at
    * 2× instead of resuming; programmatic closes (chapter jump, new trip, home) always resume.
    */
   public closeFactPopup(userDismissed = false): void {
+    const returnEl = this.factOpenedFromChat ? this.factReturnFocusEl : null;
     this.dom.factPopup.classList.add('hidden');
+    this.dom.factPopup.classList.remove('is-near-animal');
     this.activeFactData = null;
+    this.factOpenedFromChat = false;
+    this.factReturnFocusEl = null;
+    if (returnEl && returnEl.isConnected && this.isGeminiOpen()) {
+      returnEl.focus();
+      return;
+    }
     if (this.pausedByFactPopup) {
       this.pausedByFactPopup = false;
       if (!(userDismissed && this.host.holdHeroInspectAfterCard())) {
@@ -1834,7 +1835,6 @@ export class OverlaysController {
 
     this.dom.geminiMessages.innerHTML = '';
     this.dom.geminiChatInput.value = '';
-    this.dom.factAskInput.value = '';
     this.host.onSyncVoiceButtons();
 
     if (initialQuestion && initialQuestion.trim().length > 0) {
@@ -2669,24 +2669,28 @@ export class OverlaysController {
 
   private _createUnifiedQaCard(
     questionText: string,
-    options?: {
-      isStreaming?: boolean;
-      isVoice?: boolean;
-      turnId?: string;
-      subjectName?: string;
-      readOnly?: boolean;
-    }
-  ): {
-    root: HTMLElement;
-    answerWrap: HTMLElement;
-    answerBody: HTMLElement;
-    footer: HTMLDivElement;
-    speakBtn: HTMLButtonElement;
-  } {
+    options?: { isStreaming?: boolean; isVoice?: boolean; turnId?: string; subjectName?: string; readOnly?: boolean }
+  ): ReturnType<typeof buildUnifiedQaCardDom> {
+    const subjectName = options?.subjectName;
+    const subjectTarget = subjectName ? this.host.resolveSubjectFactData?.(subjectName)?.portraitTarget : undefined;
     return buildUnifiedQaCardDom(questionText, {
       ...options,
+      subjectTarget,
       replayDisabled: this.chatStreaming,
       speakFooter: this._createSpeakButtonFooter(),
+      onRenderPortrait: (canvas, target) => this.host.renderEntityPortrait(canvas, target),
+      onSubjectClick: (coinBtn) => {
+        const factData = subjectName ? this.host.resolveSubjectFactData?.(subjectName) : undefined;
+        if (!factData) return;
+        const rect = coinBtn.getBoundingClientRect();
+        this.factReturnFocusEl = coinBtn;
+        this.showFactPopup({
+          ...factData,
+          openedFromChat: true,
+          anchorX: rect.left + rect.width / 2,
+          anchorY: rect.top + rect.height / 2,
+        });
+      },
       onCopy: () => this._copyTextToClipboard(questionText),
       onReplay: (card) => {
         if (this.chatStreaming) return;

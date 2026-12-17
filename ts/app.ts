@@ -63,7 +63,7 @@ import {
 import { shouldReloadForBuildVersion } from './pwa.js';
 import { buildBrandText } from './ui/hudText.js';
 import { announceEpisodeChapter, type ChapterStoryHost } from './ui/episodeChapterStory.js';
-import { buildChatSnapshot, buildLiveSceneFactData, type FactPopupData } from './ui/sceneText.js';
+import { buildChatSnapshot, buildLiveSceneFactData, resolveSubjectFactData, type FactPopupData } from './ui/sceneText.js';
 import { VoiceDockController } from './voiceDock.js';
 import {
   coerceHeroRouteMode,
@@ -382,6 +382,7 @@ export class DeepForagersApp {
     this.overlays = new OverlaysController(this.dom, {
       getState: () => this.state,
       renderEntityPortrait: (canvas, target) => this.renderer.renderEntityPortrait(canvas, target),
+      resolveSubjectFactData: (subjectName) => this._resolveSubjectFactData(subjectName),
       isStarted: () => this.started,
       isPaused: () => this.paused,
       setPaused: (flag) => this._setPaused(flag),
@@ -464,10 +465,6 @@ export class DeepForagersApp {
         geminiVoiceQuestion: requireElement('gemini-voice-question'),
         geminiVoiceAnswer: requireElement('gemini-voice-answer'),
         geminiVoiceQuota: requireElement<HTMLElement>('gemini-voice-quota'),
-        factAskInput: this.dom.factAskInput,
-        factVoiceBars: requireElement<HTMLElement>('fact-voice-bars'),
-        btnFactAskSend: this.dom.btnFactAskSend,
-        factVoiceQuota: requireElement<HTMLElement>('fact-voice-quota'),
         btnSettingsVoice: requireElement<HTMLButtonElement>('btn-settings-voice'),
         settingsVoiceGate: requireElement('settings-voice-gate'),
         settingsVoiceChallenge: requireElement('settings-voice-challenge'),
@@ -817,12 +814,8 @@ export class DeepForagersApp {
       factDepth: requireElement('fact-depth'),
       factDesc: requireElement('fact-desc'),
       factInteractionText: requireElement('fact-interaction-text'),
-      factAskBar: requireElement('fact-ask-bar'),
+      btnFactKame: requireElement<HTMLButtonElement>('btn-fact-kame'),
       factKameIcon: requireElement('fact-kame-icon'),
-      factAskForm: requireElement<HTMLFormElement>('fact-ask-form'),
-      factAskInput: requireElement<HTMLInputElement>('fact-ask-input'),
-      btnFactOpenDrawer: requireElement<HTMLButtonElement>('btn-fact-open-drawer'),
-      btnFactAskSend: requireElement<HTMLButtonElement>('btn-fact-ask-send'),
       geminiDrawer: requireElement('gemini-drawer'),
       geminiZoneBar: requireElement('gemini-zone-bar'),
       geminiPortrait: requireElement<HTMLCanvasElement>('gemini-portrait'),
@@ -1029,7 +1022,7 @@ export class DeepForagersApp {
       this.geminiEnabled = false;
       this._syncKameStoryButton();
       if (this.overlays.isFactOpen()) {
-        this.dom.factAskBar.classList.add('hidden');
+        this.dom.btnFactKame.classList.add('hidden');
       }
       this.voiceDock.syncVisibility();
       return;
@@ -1038,8 +1031,10 @@ export class DeepForagersApp {
     void fetchChatHealth().then((health) => {
       this.geminiEnabled = health.ok && health.geminiEnabled;
       this._syncKameStoryButton();
-      if (this.overlays.isFactOpen()) {
-        this.dom.factAskBar.classList.toggle('hidden', !this.geminiEnabled);
+      if (this.overlays.isFactOpen() && !this.dom.geminiDrawer.classList.contains('hidden')) {
+        // Keep Kame hidden while peeked from chat.
+      } else if (this.overlays.isFactOpen()) {
+        this.dom.btnFactKame.classList.toggle('hidden', !this.geminiEnabled);
       }
       this.voiceDock.syncVisibility();
       if (health.ok && health.buildVersion) {
@@ -1493,15 +1488,8 @@ export class DeepForagersApp {
       this.overlays.closeFactPopup(true);
     });
 
-    this.dom.factAskForm.addEventListener('submit', (e: SubmitEvent) => {
-      e.preventDefault();
-      const q = this.dom.factAskInput.value.trim();
-      this.overlays.openGeminiDrawer(q.length > 0 ? q : undefined);
-    });
-
-    this.dom.btnFactOpenDrawer.addEventListener('click', () => {
-      const q = this.dom.factAskInput.value.trim();
-      this.overlays.openGeminiDrawer(q.length > 0 ? q : undefined);
+    this.dom.btnFactKame.addEventListener('click', () => {
+      this.overlays.openGeminiDrawer();
     });
 
     this.dom.btnGeminiFontToggle.addEventListener('click', () => {
@@ -1739,10 +1727,10 @@ export class DeepForagersApp {
           this.overlays.closeMeetKameCard({ restoreFocus: true });
         } else if (this.overlays.isStartOverConfirmOpen()) {
           this.overlays.closeStartOverConfirm(true);
-        } else if (this.overlays.isGeminiOpen()) {
-          this.overlays.closeGeminiDrawer(true);
         } else if (this.overlays.isFactOpen()) {
           this.overlays.closeFactPopup(true);
+        } else if (this.overlays.isGeminiOpen()) {
+          this.overlays.closeGeminiDrawer(true);
         } else if (this.voiceDock.isActive()) {
           this.voiceDock.cancelActiveTurn();
         } else if (this.cinemaMode) {
@@ -1848,10 +1836,9 @@ export class DeepForagersApp {
           if (this.overlays.isGeminiOpen()) {
             e.preventDefault();
             this.overlays.setGeminiExpanded(!this.overlays.isGeminiExpanded());
-          } else if (this.overlays.isFactOpen() && this.geminiEnabled) {
+          } else if (this.overlays.isFactOpen() && this.geminiEnabled && !this.overlays.isGeminiOpen()) {
             e.preventDefault();
-            const q = this.dom.factAskInput.value.trim();
-            this.overlays.openGeminiDrawer(q.length > 0 ? q : undefined);
+            this.overlays.openGeminiDrawer();
             this.overlays.setGeminiExpanded(true);
           }
         }
@@ -3130,7 +3117,7 @@ export class DeepForagersApp {
   }
 
   /** Opens the Fact Card for `preyData`, logs it as discovered in the Field Guide, and plays a chime. */
-  private _openPreyFact(preyData: PreyItem): void {
+  private _openPreyFact(preyData: PreyItem, anchorX?: number, anchorY?: number): void {
     const s = this.state;
     this.overlays.showFactPopup({
       entityKind: 'prey',
@@ -3142,6 +3129,8 @@ export class DeepForagersApp {
       interaction: getDiverInteraction(preyData, s.diver),
       huntFact: preyData.huntFact,
       portraitTarget: { kind: 'prey', preyId: preyData.id },
+      anchorX,
+      anchorY,
     });
     this.discoveredPrey.add(preyData.id);
     this.overlays.updateSpottedBadge();
@@ -3149,7 +3138,12 @@ export class DeepForagersApp {
   }
 
   /** Opens the Fact Card for `creature`, flashes sparkles, logs the sighting, and plays a discovery chime. */
-  private _openCreatureFact(creature: CreatureInstance, clickWorldX?: number): void {
+  private _openCreatureFact(
+    creature: CreatureInstance,
+    clickWorldX?: number,
+    anchorX?: number,
+    anchorY?: number
+  ): void {
     const s = this.state;
     creature.flashTimer = 1.0;
     this.discoveredWildlife.add(creature.data.id);
@@ -3170,8 +3164,19 @@ export class DeepForagersApp {
       desc: creature.data.description,
       interaction: getDiverInteraction(creature.data, s.diver),
       portraitTarget: { kind: 'creature', creatureId: creature.data.id },
+      anchorX: anchorX ?? (onScreen ? sx : undefined),
+      anchorY: anchorY ?? this.renderer.depthToY(creature.depth, s.cameraDepth, this.pxPerMeter),
     });
     this.audio.playChime();
+  }
+
+  /** Resolves a Q&A turn `subjectName` to its live `FactPopupData` in the active experience. */
+  private _resolveSubjectFactData(subjectName: string): FactPopupData | undefined {
+    return resolveSubjectFactData(this.state, subjectName, {
+      width: this.renderer.width,
+      height: this.renderer.height,
+      depthToY: (depth) => this.renderer.depthToY(depth, this.state.cameraDepth, this.pxPerMeter),
+    });
   }
 
   /** Resolves a canvas click via live hit-testing, falling back to the 1-second `ClickTrailBuffer` before dismissing popups. */
@@ -3205,15 +3210,15 @@ export class DeepForagersApp {
       const trailHit = this.clickTrail.findRecentHit(cx, cy, performance.now());
       if (!trailHit) return;
       if (trailHit.payload.kind === 'prey') {
-        this._openPreyFact(trailHit.payload.data);
+        this._openPreyFact(trailHit.payload.data, cx, cy);
         return;
       }
-      this._openCreatureFact(trailHit.payload.instance, cx + s.cameraX);
+      this._openCreatureFact(trailHit.payload.instance, cx + s.cameraX, cx, cy);
       return;
     }
 
     if (hit.kind === 'prey' && s.prey && s.prey.visible) {
-      this._openPreyFact(s.prey.data);
+      this._openPreyFact(s.prey.data, cx, cy);
       return;
     }
 
@@ -3231,7 +3236,7 @@ export class DeepForagersApp {
         }
       }
       if (bestCreature) {
-        this._openCreatureFact(bestCreature);
+        this._openCreatureFact(bestCreature, undefined, cx, cy);
         return;
       }
     }
@@ -3253,6 +3258,8 @@ export class DeepForagersApp {
         interaction: feat.interaction,
         portraitTarget: { kind: 'episode_feature', featureId: hit.featureId },
         inspectHero: isInspectHeroTarget(s.episode.kind, hit),
+        anchorX: cx,
+        anchorY: cy,
       });
       this.audio.playChime();
       return;
@@ -3269,6 +3276,8 @@ export class DeepForagersApp {
       desc: bio.description,
       interaction: bio.interaction,
       portraitTarget: { kind: 'diver', diver: s.diver },
+      anchorX: cx,
+      anchorY: cy,
     });
     this.audio.playChime();
   }

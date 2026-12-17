@@ -1,6 +1,49 @@
 import { CHAT_HISTORY_PAIR_CAP, type ChatHistoryPair } from '../chatHistory.js';
 import type { ChatHistoryStore } from '../chatHistoryStore.js';
 import { iconHtml } from '../icons.js';
+import type { PortraitTarget } from '../render/portrait.js';
+import { clampFactPopupPosition } from './sceneText.js';
+
+/** Applies or clears near-animal viewport positioning on `#fact-popup`. */
+export function applyFactPopupAnchor(
+  factPopup: HTMLElement,
+  anchorX: number | undefined,
+  anchorY: number | undefined,
+  mode: 'animal' | 'coin' = 'animal'
+): void {
+  const pos = clampFactPopupPosition(anchorX, anchorY, window.innerWidth, window.innerHeight, {
+    mode,
+  });
+  factPopup.classList.toggle('is-near-animal', Boolean(pos));
+  if (pos) {
+    factPopup.style.setProperty('--fact-left', `${pos.left}px`);
+    factPopup.style.setProperty('--fact-top', `${pos.top}px`);
+  } else {
+    factPopup.style.removeProperty('--fact-left');
+    factPopup.style.removeProperty('--fact-top');
+  }
+}
+
+/** Renders plain text with lightweight `**bold**` highlights safely via DOM nodes (no `innerHTML`). */
+export function appendFormattedChatText(container: HTMLElement, text: string): void {
+  container.textContent = '';
+  const parts = text.split(/(\*\*[^*\n]+\*\*)/g);
+  for (const part of parts) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      container.appendChild(strong);
+    } else if (part.length > 0) {
+      container.appendChild(document.createTextNode(part));
+    }
+  }
+}
+
+/** Formats a subject name for the QA coin hover tooltip by trimming parenthetical Latin taxonomy. */
+export function formatSpeciesCoinLabel(subjectName: string): string {
+  const cleaned = subjectName.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  return cleaned || subjectName.trim();
+}
 
 export interface ChatHistoryUiElements {
   geminiDrawer: HTMLElement;
@@ -88,9 +131,12 @@ export interface QaCardDomOptions {
   isVoice?: boolean;
   turnId?: string;
   subjectName?: string;
+  subjectTarget?: PortraitTarget;
   readOnly?: boolean;
   replayDisabled: boolean;
   speakFooter: { footer: HTMLDivElement; speakBtn: HTMLButtonElement };
+  onRenderPortrait?: (canvas: HTMLCanvasElement, target: PortraitTarget) => void;
+  onSubjectClick?: (coinBtn: HTMLButtonElement) => void;
   onCopy: () => Promise<boolean>;
   onReplay: (card: HTMLElement) => void;
   onDelete: (card: HTMLElement) => void;
@@ -116,12 +162,6 @@ export function buildUnifiedQaCardDom(questionText: string, opts: QaCardDomOptio
   const qEl = document.createElement('div');
   qEl.className = 'gemini-qa-q';
   qEl.textContent = opts.isVoice ? `🎙️ Asked: ${questionText}` : `Asked: ${questionText}`;
-  if (opts.subjectName) {
-    const subjectBadge = document.createElement('span');
-    subjectBadge.className = 'gemini-qa-subject';
-    subjectBadge.textContent = opts.subjectName;
-    qEl.appendChild(subjectBadge);
-  }
   header.appendChild(qEl);
 
   const actions = document.createElement('div');
@@ -186,6 +226,39 @@ export function buildUnifiedQaCardDom(questionText: string, opts: QaCardDomOptio
 
   item.appendChild(answerWrap);
   card.appendChild(item);
+
+  if (opts.subjectName || opts.subjectTarget) {
+    const displayLabel = opts.subjectName ? formatSpeciesCoinLabel(opts.subjectName) : 'Creature Info';
+    const coinBtn = document.createElement('button');
+    coinBtn.type = 'button';
+    coinBtn.className = 'gemini-qa-coin';
+    coinBtn.dataset.speciesLabel = displayLabel;
+    coinBtn.title = displayLabel;
+    coinBtn.setAttribute('aria-label', `View info card for ${displayLabel}`);
+
+    if (opts.subjectTarget && opts.onRenderPortrait) {
+      const clip = document.createElement('span');
+      clip.className = 'gemini-qa-coin-clip';
+      clip.setAttribute('aria-hidden', 'true');
+      const canvas = document.createElement('canvas');
+      canvas.className = 'gemini-qa-coin-canvas';
+      opts.onRenderPortrait(canvas, opts.subjectTarget);
+      clip.appendChild(canvas);
+      coinBtn.appendChild(clip);
+    } else {
+      const fallback = document.createElement('span');
+      fallback.className = 'gemini-qa-coin-fallback';
+      fallback.setAttribute('aria-hidden', 'true');
+      fallback.textContent = displayLabel.charAt(0).toUpperCase() || '?';
+      coinBtn.appendChild(fallback);
+    }
+
+    if (opts.onSubjectClick) {
+      coinBtn.addEventListener('click', () => opts.onSubjectClick?.(coinBtn));
+    }
+    card.appendChild(coinBtn);
+  }
+
   return {
     root: card,
     answerWrap,
@@ -239,9 +312,7 @@ export function bindChatHistoryDomEvents(
 export function updateQaCardQuestionLabel(cardRoot: HTMLElement, questionText: string, isVoice = true): void {
   const qEl = cardRoot.querySelector('.gemini-qa-q');
   if (!qEl) return;
-  const badge = qEl.querySelector('.gemini-qa-subject');
   qEl.textContent = isVoice ? `🎙️ Asked: ${questionText}` : `Asked: ${questionText}`;
-  if (badge) qEl.appendChild(badge);
 }
 
 export class ChatHistoryDrawerHelper {
