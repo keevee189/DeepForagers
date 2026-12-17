@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Creature Coin Icons — 8-per-Row Inspection Sheet (77 Unique Icons)</title>
+<style>
+  :root {
+    --bg: #07192b;
+    --panel: #0c253d;
+    --border: rgba(148, 210, 235, 0.18);
+    --text: #eaf4fb;
+    --muted: #8db3cc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 28px 40px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .sub {
+    margin: 4px 0 0;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  button {
+    background: #133859;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.active {
+    background: #f6c458;
+    color: #0b2239;
+    border-color: #c68419;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(110px, 1fr));
+    gap: 10px;
+  }
+  .cell {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 8px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 7px;
+  }
+  .cell:hover {
+    border-color: rgba(246, 196, 88, 0.55);
+  }
+  .coin {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 2.5px solid #c68419;
+    background: linear-gradient(155deg, #fff6df 0%, #f6c458 100%);
+    box-shadow: 0 3px 10px rgba(4, 15, 29, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: width 140ms ease, height 140ms ease;
+  }
+  body.size-36 .coin {
+    width: 36px;
+    height: 36px;
+    border-width: 2px;
+  }
+  body.dark-coin .coin {
+    background: linear-gradient(155deg, #163d61 0%, #091d33 100%);
+    border-color: #4aa3d8;
+  }
+  .coin svg {
+    width: 52px;
+    height: 52px;
+    display: block;
+    transition: width 140ms ease, height 140ms ease;
+  }
+  body.size-36 .coin svg {
+    width: 30px;
+    height: 30px;
+  }
+  .name {
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--text);
+  }
+  .meta {
+    font-size: 0.62rem;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    line-height: 1.15;
+  }
+  .badge {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.56rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 1px;
+  }
+  .b-diver { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+  .b-prey { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; }
+  .b-wildlife { background: rgba(251, 191, 36, 0.18); color: #fcd34d; }
+  .b-episode { background: rgba(192, 132, 252, 0.18); color: #d8b4fe; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Creature Coin Icon Map — 77 Unique Icons (8 per Row)</h1>
+      <p class="sub">1 icon per species across Divers (8), Prey (22), Wildlife (23 net after 6 shared species), and Episodes (24). Shown at 64×64 for inspection.</p>
+    </div>
+    <div class="controls">
+      <button id="btn-64" class="active" type="button">Inspect (64×64)</button>
+      <button id="btn-36" type="button">Actual (36×36)</button>
+    </div>
+  </header>
+
+  <main id="grid" class="grid"></main>
+
+<script>
+// Shared palette for crisp high-contrast silhouettes on warm gold (#fff6df -> #f6c458)
+const INK = "#0b2840";
+const MID = "#1c4e73";
+const TEAL = "#0f766e";
+const CORAL = "#c2410c";
+const RED = "#b91c1c";
+const GOLD = "#b45309";
+const HI = "#f8fafc";
+
+const ICONS = [
+  // === DIVERS (8) ===
+  { cat: "diver", id: "whale", name: "Bull Sperm Whale", svg: `<path d="M4 13c0-3 2-5 6-5h11c3 0 5 2 5 5v3c0 2-2 3-5 3H11l-4 4-1-4c-1.3-.5-2-2-2-4v-2z" fill="${INK}"/><path d="M25 14l4-4v8l-4-4z" fill="${INK}"/><circle cx="9" cy="14" r="1.2" fill="${HI}"/><path d="M12 17c2 0 4 .5 6 .5" stroke="${HI}" stroke-width="1.2" stroke-linecap="round"/>` },
+  { cat: "diver", id: "seal", name: "Elephant Seal", svg: `<path d="M5 18c1-4 4-7 8-7 3 0 5 1 6 3 2 1 5 2 7 5l2 2-4 1-2-1c-3 1-7 1-11 0l-3 2-2-2c-1.5-.3-2-1.5-1-3z" fill="${INK}"/><path d="M4 16c-1.2 0-1.8 1-1.2 2 .5.8 1.7.8 2.2 0" fill="${MID}"/><circle cx="8" cy="14.5" r="1.1" fill="${HI}"/>` },
+  { cat: "diver", id: "weddell", name: "Weddell Seal", svg: `<path d="M6 17c1-4 4-6 8-6 4 0 7 2 10 5l4 2-3 2-3-1c-3 1-7 1-11 0l-3 2-2-2z" fill="${MID}"/><circle cx="14" cy="15" r="1.2" fill="${INK}" opacity=".5"/><circle cx="17" cy="14" r="1" fill="${INK}" opacity=".5"/><circle cx="9" cy="14" r="1.1" fill="${HI}"/>` },
+  { cat: "diver", id: "narwhal", name: "Narwhal", svg: `<path d="M11 16c0-3 3-5 7-5 3 0 6 2 8 4l3-2v6l-3-2c-2 2-5 3-8 3-4 0-7-1.5-7-4z" fill="${INK}"/><path d="M11 15l-8-2.5 8 1.2z" fill="${GOLD}"/><circle cx="14" cy="14.8" r="1" fill="${HI}"/>` },
+  { cat: "diver", id: "penguin", name: "Emperor Penguin", svg: `<ellipse cx="16" cy="17" rx="5.5" ry="9" fill="${INK}"/><ellipse cx="16.5" cy="18" rx="3.2" ry="6.2" fill="${HI}"/><path d="M13 9c0-2.5 2-4 4-4s3 1.5 3 4l-3 1-4-1z" fill="${INK}"/><path d="M20 7.5l4 1-4 1.2z" fill="${CORAL}"/><path d="M12 14l-3 4 3 1z" fill="${MID}"/>` },
+  { cat: "diver", id: "leatherback", name: "Leatherback Turtle", svg: `<ellipse cx="16" cy="16" rx="7.5" ry="5.5" fill="${INK}"/><path d="M11 14h10M10 16h12M11 18h10" stroke="${HI}" stroke-width="1" opacity=".7"/><circle cx="25" cy="16" r="2.3" fill="${MID}"/><path d="M18 11l4-5 2 5zM18 21l4 5 2-5zM9 13l-4-2 2 4zM9 19l-4 2 2-4z" fill="${MID}"/>` },
+  { cat: "diver", id: "beaked_whale", name: "Cuvier's Beaked Whale", svg: `<path d="M4 16c2-1 4-4 9-4 5 0 9 2 12 4l4-3v6l-4-3c-3 2-7 3-12 3-4 0-7-1-9-3z" fill="${MID}"/><path d="M4 16l3-.8 2 1.2z" fill="${INK}"/><circle cx="9.5" cy="14.6" r="1" fill="${HI}"/>` },
+  { cat: "diver", id: "bluefin_tuna", name: "Bluefin Tuna", svg: `<path d="M5 16c4-5 11-5 16-2l6-4-2 6 2 6-6-4c-5 3-12 3-16-2z" fill="${INK}"/><path d="M15 11l2-4 2 4zM15 21l2 4 2-4z" fill="${TEAL}"/><circle cx="9.5" cy="15" r="1" fill="${HI}"/>` },
+
+  // === PREY (22) ===
+  { cat: "prey", id: "halibut", name: "Greenland Halibut", svg: `<ellipse cx="16" cy="16" rx="9" ry="6" fill="${MID}"/><path d="M24 16l5-4v8l-5-4z" fill="${INK}"/><circle cx="10" cy="14" r="1" fill="${HI}"/><circle cx="11.5" cy="16.5" r="1" fill="${HI}"/>` },
+  { cat: "prey", id: "arctic_cod", name: "Arctic Cod", svg: `<path d="M5 16c3-3.5 9-4 15-1.5l6-3.5-1.5 5 1.5 5-6-3.5C14 20 8 19.5 5 16z" fill="${INK}"/><path d="M13 12l2-3 2 3z" fill="${MID}"/><circle cx="9" cy="15" r="1" fill="${HI}"/>` },
+  { cat: "prey", id: "armhook_squid", name: "Armhook Squid", svg: `<path d="M16 4l5 10c0 3-2 5-5 5s-5-2-5-5l5-10z" fill="${CORAL}"/><path d="M13 19l-2 8M15 19l-.5 9M17 19l.5 9M19 19l2 8" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/><circle cx="14" cy="15" r="1" fill="${HI}"/><circle cx="18" cy="15" r="1" fill="${HI}"/>` },
+  { cat: "prey", id: "silverfish", name: "Antarctic Silverfish", svg: `<path d="M4 16c4-3 11-3 17-1l6-3-1.5 4 1.5 4-6-3c-6 2-13 2-17-1z" fill="${MID}"/><path d="M7 16h13" stroke="${HI}" stroke-width="1.3" stroke-linecap="round"/><circle cx="8" cy="15.2" r=".9" fill="${INK}"/>` },
+  { cat: "prey", id: "antarctic_krill", name: "Antarctic Krill", svg: `<path d="M7 16c3-4 9-4 14-1l4 2-3 2-4-1c-4 1-8 0-11-2z" fill="${CORAL}"/><path d="M7 15l-4-2M7 16l-4 1M12 18l-1 4M15 18l-1 4M18 18l-1 4" stroke="${RED}" stroke-width="1.2" stroke-linecap="round"/><circle cx="9" cy="14.5" r="1" fill="${INK}"/>` },
+  { cat: "prey", id: "toothfish", name: "Antarctic Toothfish", svg: `<path d="M4 16c3-4 10-4.5 16-2l6-4-1 6 1 6-6-4c-6 2.5-13 2-16-2z" fill="${INK}"/><path d="M5 16h4" stroke="${HI}" stroke-width="1.2"/><circle cx="9" cy="14.5" r="1" fill="${HI}"/>` },
+  { cat: "prey", id: "warty_squid", name: "Giant Warty Squid", svg: `<path d="M16 4l6 11c0 3-3 4-6 4s-6-1-6-4L16 4z" fill="${RED}"/><circle cx="15" cy="10" r="1" fill="${HI}" opacity=".6"/><circle cx="17.5" cy="12" r="1" fill="${HI}" opacity=".6"/><path d="M12 19l-2 8M15 19v9M17 19v9M20 19l2 8" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>` },
+  { cat: "prey", id: "glass_squid", name: "Glacial Glass Squid", svg: `<path d="M16 5c4 0 5 5 5 9 0 3-2 5-5 5s-5-2-5-5c0-4 1-9 5-9z" fill="none" stroke="${TEAL}" stroke-width="2"/><path d="M16 8v8" stroke="${MID}" stroke-width="2" stroke-linecap="round"/><path d="M13 19l-1 7M16 19v8M19 19l1 7" stroke="${TEAL}" stroke-width="1.4" stroke-linecap="round"/>` },
+  { cat: "prey", id: "antarctic_lanternfish", name: "Lanternfish", svg: `<path d="M6 16c3-4 9-4 14-1.5l5-3-1 4.5 1 4.5-5-3C15 20 9 20 6 16z" fill="${INK}"/><circle cx="11" cy="18" r="1" fill="#fde047"/><circle cx="14" cy="18.3" r="1" fill="#fde047"/><circle cx="17" cy="18" r="1" fill="#fde047"/><circle cx="9.5" cy="14.8" r="1.4" fill="${HI}"/>` },
+  { cat: "prey", id: "lions_mane_jelly", name: "Lion's Mane Jelly", svg: `<path d="M7 14c0-5 4-8 9-8s9 3 9 8c-3 1-15 1-18 0z" fill="${CORAL}"/><path d="M9 15c-1 4 1 8-1 11M12 15c0 4-1 8 0 12M16 15c1 4-1 8 0 12M20 15c0 4 1 8 0 12M23 15c1 4-1 8 1 11" stroke="${RED}" stroke-width="1.3" fill="none" stroke-linecap="round"/>` },
+  { cat: "prey", id: "moon_jelly", name: "Moon Jellyfish", svg: `<path d="M7 15c0-5 4-8 9-8s9 3 9 8H7z" fill="${MID}" opacity=".85"/><circle cx="14" cy="12" r="1.5" fill="none" stroke="${HI}" stroke-width="1.2"/><circle cx="18" cy="12" r="1.5" fill="none" stroke="${HI}" stroke-width="1.2"/><path d="M11 16v8M14 16v9M18 16v9M21 16v8" stroke="${TEAL}" stroke-width="1.2" stroke-linecap="round"/>` },
+  { cat: "prey", id: "pyrosome", name: "Pelagic Pyrosome", svg: `<rect x="6" y="12" width="20" height="8" rx="4" fill="${TEAL}"/><circle cx="10" cy="15" r="1" fill="${HI}"/><circle cx="14" cy="17" r="1" fill="${HI}"/><circle cx="18" cy="14.5" r="1" fill="${HI}"/><circle cx="22" cy="16.5" r="1" fill="${HI}"/>` },
+  { cat: "prey", id: "hatteras_squid", name: "Deep-Sea Squid", svg: `<path d="M16 5l4 10-4 3-4-3 4-10z" fill="${INK}"/><path d="M12 9l4-4 4 4z" fill="${MID}"/><path d="M13 18l-2 9M16 18v9M19 18l2 9" stroke="${CORAL}" stroke-width="1.5" stroke-linecap="round"/>` },
+  { cat: "prey", id: "abyssal_grenadier", name: "Deep-Sea Fish", svg: `<path d="M5 14c3-4 8-4 12-1l10 4-10 2c-4 2-9 1-12-5z" fill="${INK}"/><circle cx="9.5" cy="13.5" r="1.6" fill="${HI}"/><circle cx="9.5" cy="13.5" r=".7" fill="${INK}"/>` },
+  { cat: "prey", id: "japanese_anchovy", name: "Japanese Anchovy", svg: `<path d="M4 16c4-2.5 11-2.5 17-.8l6-2.7-1.2 3.5 1.2 3.5-6-2.7C15 18.5 8 18.5 4 16z" fill="${TEAL}"/><circle cx="8" cy="15.3" r=".9" fill="${HI}"/>` },
+  { cat: "prey", id: "japanese_sardine", name: "Japanese Sardine", svg: `<path d="M5 16c3.5-3 10.5-3 16-1l6-3-1.5 4 1.5 4-6-3c-5.5 2-12.5 2-16-1z" fill="${MID}"/><circle cx="12" cy="15" r=".8" fill="${INK}"/><circle cx="15" cy="15" r=".8" fill="${INK}"/><circle cx="18" cy="15" r=".8" fill="${INK}"/><circle cx="8.5" cy="15.2" r=".9" fill="${HI}"/>` },
+  { cat: "prey", id: "chub_mackerel", name: "Chub Mackerel", svg: `<path d="M4 16c4-3.5 11-3.5 17-1l6-3.5-1.5 4.5 1.5 4.5-6-3.5C15 19.5 8 19.5 4 16z" fill="${INK}"/><path d="M12 13l1 2M15 13l1 2M18 13.5l1 1.8" stroke="${HI}" stroke-width="1.2" stroke-linecap="round"/><circle cx="8.5" cy="15.2" r=".9" fill="${HI}"/>` },
+  { cat: "prey", id: "japanese_flying_squid", name: "Japanese Flying Squid", svg: `<path d="M16 4l5 9-5 5-5-5 5-9z" fill="${CORAL}"/><path d="M10 10l6-6 6 6z" fill="${RED}"/><path d="M13 18l-2 9M16 18v9M19 18l2 9" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>` },
+  { cat: "prey", id: "starry_skate", name: "Antarctic Starry Skate", svg: `<path d="M16 5l9 10-7 5-2 7-2-7-7-5 9-10z" fill="${MID}"/><circle cx="13" cy="13" r="1" fill="${HI}"/><circle cx="19" cy="13" r="1" fill="${HI}"/><circle cx="16" cy="16" r="1" fill="${HI}"/>` },
+  { cat: "prey", id: "grenadier", name: "Whiptail Grenadier", svg: `<path d="M5 14c3-3 7-3 11 0l12 3-12 2c-4 2-8 1-11-5z" fill="${MID}"/><path d="M16 17l12 0" stroke="${INK}" stroke-width="1.5"/><circle cx="9" cy="13.5" r="1.3" fill="${HI}"/>` },
+  { cat: "prey", id: "deep_octopus", name: "Deep-Sea Octopus", svg: `<circle cx="16" cy="12" r="5.5" fill="${CORAL}"/><path d="M12 16c-2 3-4 6-3 9M14.5 17c-1 3-1 6 0 9M17.5 17c1 3 1 6 0 9M20 16c2 3 4 6 3 9" stroke="${INK}" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="14" cy="12.5" r="1" fill="${HI}"/><circle cx="18" cy="12.5" r="1" fill="${HI}"/>` },
+  { cat: "prey", id: "colossal_squid", name: "Colossal Squid", svg: `<path d="M16 3l6 11-6 4-6-4 6-11z" fill="${RED}"/><path d="M13 18l-3 10M15 18l-1 10M17 18l1 10M19 18l3 10" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/><circle cx="13.5" cy="14" r="1.3" fill="${HI}"/><circle cx="18.5" cy="14" r="1.3" fill="${HI}"/>` },
+
+  // === WILDLIFE (23 net new — 6 shared species deduped) ===
+  { cat: "wildlife", id: "crabeater_seal", name: "Crabeater Seal", svg: `<path d="M5 17c1-3.5 4-5.5 8-5.5 4 0 7 2 10 4.5l4 2-3 2-3-1c-3 1-7 1-11 0l-3 2-2-2z" fill="${TEAL}"/><circle cx="9" cy="14.2" r="1.1" fill="${HI}"/>` },
+  { cat: "wildlife", id: "leopard_seal", name: "Leopard Seal", svg: `<path d="M4 16c1-3 4-5 8-5 4 0 8 2 11 5l4 2-3 2-3-1c-3 1-7 1-11 0l-4 1-2-4z" fill="${INK}"/><path d="M5 16l4 1" stroke="${HI}" stroke-width="1.1"/><circle cx="8.5" cy="13.8" r="1" fill="${HI}"/>` },
+  { cat: "wildlife", id: "orca", name: "Antarctic Orca", svg: `<path d="M5 17c2-4 7-6 12-5l1-6 3 6c3 1 5 3 6 5l3-2v5l-3-2c-3 2-8 3-13 3-4 0-7-1.5-9-4z" fill="${INK}"/><ellipse cx="11" cy="15.5" rx="2.2" ry="1.1" fill="${HI}"/><circle cx="8.5" cy="15.8" r=".8" fill="${HI}"/>` },
+  { cat: "wildlife", id: "comb_jelly", name: "Rainbow Comb Jelly", svg: `<ellipse cx="16" cy="16" rx="6.5" ry="9" fill="none" stroke="${TEAL}" stroke-width="2"/><path d="M12 10v12M16 8v16M20 10v12" stroke="${CORAL}" stroke-width="1.4" stroke-dasharray="2 2"/>` },
+  { cat: "wildlife", id: "icefish", name: "Crocodile Icefish", svg: `<path d="M4 16l5-2c3-2 8-2 12 0l6-3-1.5 5 1.5 5-6-3c-4 2-9 2-12 0l-5-2z" fill="none" stroke="${INK}" stroke-width="1.8"/><path d="M10 16h9" stroke="${MID}" stroke-width="1.2"/><circle cx="9.5" cy="14.8" r="1" fill="${INK}"/>` },
+  { cat: "wildlife", id: "bottlenose_whale", name: "Bottlenose Whale", svg: `<path d="M5 16c2-1 4-5 9-5 5 0 9 2 11 5l4-3v6l-4-3c-2 2-6 3-11 3-4 0-7-1-9-3z" fill="${MID}"/><circle cx="10" cy="14.5" r="1" fill="${HI}"/>` },
+  { cat: "wildlife", id: "sleeper_shark", name: "Southern Sleeper Shark", svg: `<path d="M4 16c3-4 9-5 15-3l2-4 2 4 5-3-1 6 1 5-5-3c-4 2-11 2-19-2z" fill="${INK}"/><circle cx="9" cy="15" r="1" fill="${HI}"/>` },
+  { cat: "wildlife", id: "dragonfish", name: "Black Dragonfish", svg: `<path d="M5 15c4-3 10-2 17-1l5-2-2 3 2 3-5-2c-7 1-13 2-17-1z" fill="${INK}"/><path d="M8 17l-2 4" stroke="${CORAL}" stroke-width="1.4" stroke-linecap="round"/><circle cx="6" cy="21" r="1.2" fill="#fde047"/><circle cx="8" cy="14.2" r="1" fill="${HI}"/>` },
+  { cat: "wildlife", id: "dumbo", name: "Dumbo Octopus", svg: `<path d="M10 14c0-4 2.5-7 6-7s6 3 6 7v5c-2 2-10 2-12 0v-5z" fill="${CORAL}"/><ellipse cx="9" cy="11" rx="3" ry="2" fill="${CORAL}"/><ellipse cx="23" cy="11" rx="3" ry="2" fill="${CORAL}"/><circle cx="14" cy="14" r="1" fill="${HI}"/><circle cx="18" cy="14" r="1" fill="${HI}"/>` },
+  { cat: "wildlife", id: "biolum_jelly", name: "Crown Jelly", svg: `<path d="M8 14c0-5 3.5-8 8-8s8 3 8 8H8z" fill="${INK}"/><path d="M10 12h12" stroke="#fde047" stroke-width="1.8" stroke-dasharray="2 2"/><path d="M11 15v9M16 15v10M21 15v9" stroke="${CORAL}" stroke-width="1.5" stroke-linecap="round"/>` },
+  { cat: "wildlife", id: "sea_spider", name: "Giant Sea Spider", svg: `<circle cx="16" cy="16" r="2.3" fill="${CORAL}"/><path d="M14 14L6 7M14 15L5 14M14 17L5 20M14 18L7 26M18 14l8-7M18 15l9-1M18 17l9 3M18 18l7 8" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>` },
+  { cat: "wildlife", id: "beluga_whale", name: "Beluga Whale", svg: `<path d="M5 16c0-3 2-5 6-5 5 0 10 2 14 5l4-3v6l-4-3c-4 2-9 3-14 3-4 0-6-1.5-6-3z" fill="${HI}" stroke="${INK}" stroke-width="1.6"/><circle cx="9.5" cy="14.8" r="1" fill="${INK}"/>` },
+  { cat: "wildlife", id: "greenland_shark", name: "Greenland Shark", svg: `<path d="M4 16c3-4.5 9-5 15-3l2-4 2 4 5-3-1 6 1 5-5-3c-4 2-11 2-19-2z" fill="${MID}"/><circle cx="9" cy="15" r="1.1" fill="${HI}"/>` },
+  { cat: "wildlife", id: "ringed_seal", name: "Arctic Ringed Seal", svg: `<path d="M5 17c1-3.5 4-5.5 8-5.5 4 0 7 2 10 4.5l4 2-3 2-3-1c-3 1-7 1-11 0l-3 2-2-2z" fill="${INK}"/><circle cx="15" cy="15" r="1.5" fill="none" stroke="${HI}" stroke-width="1"/><circle cx="9" cy="14.2" r="1" fill="${HI}"/>` },
+  { cat: "wildlife", id: "antarctic_sea_star", name: "Antarctic Sea Star", svg: `<path d="M16 4l3.2 8.2 8.8.7-6.8 5.6 2.2 8.5L16 22.4 8.6 27l2.2-8.5L4 12.9l8.8-.7z" fill="${CORAL}" stroke="${INK}" stroke-width="1.2"/>` },
+  { cat: "wildlife", id: "antarctic_sea_urchin", name: "Antarctic Sea Urchin", svg: `<circle cx="16" cy="16" r="6" fill="${INK}"/><path d="M16 4v24M4 16h24M7.5 7.5l17 17M24.5 7.5l-17 17" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/><circle cx="16" cy="16" r="3" fill="${CORAL}"/>` },
+  { cat: "wildlife", id: "yeti_crab", name: "Antarctic Yeti Crab", svg: `<ellipse cx="16" cy="15" rx="5.5" ry="4.5" fill="${HI}" stroke="${INK}" stroke-width="1.6"/><path d="M11 14l-5-4-1 5M21 14l5-4 1 5M11 18l-5 4M21 18l5 4" stroke="${INK}" stroke-width="1.8" stroke-linecap="round" fill="none"/>` },
+  { cat: "wildlife", id: "vent_octopus", name: "Ghost Vent Octopus", svg: `<circle cx="16" cy="11" r="5" fill="${HI}" stroke="${INK}" stroke-width="1.6"/><path d="M12 15c-2 3-4 6-3 10M15 16v10M17 16v10M20 15c2 3 4 6 3 10" stroke="${INK}" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="14.2" cy="11.5" r=".9" fill="${INK}"/><circle cx="17.8" cy="11.5" r=".9" fill="${INK}"/>` },
+  { cat: "wildlife", id: "vent_shrimp", name: "Thermal Vent Shrimp", svg: `<path d="M7 16c3-4 8-4 13-1l5 2-3 2-4-1c-4 1-8 0-11-2z" fill="${HI}" stroke="${INK}" stroke-width="1.5"/><path d="M7 15l-4-3M7 16l-4 2" stroke="${CORAL}" stroke-width="1.3" stroke-linecap="round"/>` },
+  { cat: "wildlife", id: "hagfish", name: "Deep-Sea Hagfish", svg: `<path d="M5 17c3-5 7-5 10 0s7 5 11 0" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><circle cx="6.5" cy="16" r="1" fill="${HI}"/>` },
+  { cat: "wildlife", id: "giant_isopod", name: "Giant Isopod", svg: `<ellipse cx="16" cy="16" rx="6" ry="9" fill="${MID}" stroke="${INK}" stroke-width="1.4"/><path d="M10.5 12h11M10 15h12M10 18h12M11 21h10" stroke="${HI}" stroke-width="1.1"/>` },
+  { cat: "wildlife", id: "rattail_fish", name: "Abyssal Rattail", svg: `<path d="M5 14c3-4 8-4 11-1l11 4-11 2c-3 2-8 1-11-5z" fill="${INK}"/><circle cx="9.5" cy="13.5" r="1.4" fill="${HI}"/>` },
+  { cat: "wildlife", id: "osedax_worm", name: "Osedax Bone Worm", svg: `<path d="M16 26V13" stroke="${CORAL}" stroke-width="2.5" stroke-linecap="round"/><path d="M16 13l-6-6M16 13l-2-8M16 13l2-8M16 13l6-6" stroke="${RED}" stroke-width="1.8" stroke-linecap="round"/>` },
+
+  // === EPISODE FEATURES (24) ===
+  { cat: "episode", id: "brinicle", name: "Antarctic Brinicle", svg: `<path d="M11 5h10l-3 10 2 2-4 10-4-10 2-2z" fill="${TEAL}" stroke="${INK}" stroke-width="1.4"/>` },
+  { cat: "episode", id: "hydrothermal", name: "Black Smokers", svg: `<path d="M10 27l3-11h6l3 11H10z" fill="${INK}"/><circle cx="15" cy="11" r="2.2" fill="${MID}"/><circle cx="18" cy="7.5" r="2.8" fill="${MID}" opacity=".75"/>` },
+  { cat: "episode", id: "whalefall", name: "Abyssal Whale Fall", svg: `<path d="M6 20c4-6 12-6 18 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/><path d="M10 16v7M14 15v8M18 15v8M22 17v6" stroke="${HI}" stroke-width="1.8" stroke-linecap="round"/>` },
+  { cat: "episode", id: "dvm", name: "Vertical Migration", svg: `<path d="M11 25V7m0 0l-4 4m4-4l4 4M21 7v18m0 0l-4-4m4 4l4-4" stroke="${INK}" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` },
+  { cat: "episode", id: "bubble_net", name: "Bubble-Net Feeding", svg: `<circle cx="16" cy="16" r="9" fill="none" stroke="${TEAL}" stroke-width="2" stroke-dasharray="3 3"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="${INK}" stroke-width="1.8"/><circle cx="16" cy="16" r="1.5" fill="${INK}"/>` },
+  { cat: "episode", id: "orca_wave_wash", name: "Orca Wave-Wash", svg: `<path d="M4 21c4-5 8-5 12-1s8 4 12-1" fill="none" stroke="${TEAL}" stroke-width="2.4" stroke-linecap="round"/><path d="M12 16l2-7 3 7z" fill="${INK}"/>` },
+  { cat: "episode", id: "brine_pool", name: "Abyssal Brine Pool", svg: `<ellipse cx="16" cy="21" rx="11" ry="4" fill="${TEAL}" stroke="${INK}" stroke-width="1.6"/><path d="M9 17c4-1 10-1 14 0" stroke="${HI}" stroke-width="1.3" fill="none"/>` },
+  { cat: "episode", id: "barreleye_thief", name: "Barreleye Fish", svg: `<path d="M6 17c3-4 9-4 14-1l6-3-1 4 1 4-6-3c-5 2-11 2-14-1z" fill="${INK}"/><path d="M7 14c0-3.5 3-5 6-5s4 2 4 5" fill="#93c5fd" opacity=".8" stroke="${INK}" stroke-width="1.2"/><circle cx="10.5" cy="12" r="1.2" fill="${TEAL}"/><circle cx="13.5" cy="12" r="1.2" fill="${TEAL}"/>` },
+  { cat: "episode", id: "thresher_whip", name: "Pelagic Thresher", svg: `<path d="M5 17c3-3 7-3 10 0l12-10-8 10 4 3-8-1c-3 2-7 2-10-2z" fill="${INK}"/><path d="M11 14l2-4 2 4z" fill="${MID}"/><circle cx="8" cy="16" r=".9" fill="${HI}"/>` },
+  { cat: "episode", id: "blue_whale_gulp", name: "Blue Whale Gulp", svg: `<path d="M5 15c3-5 10-6 17-3l5-3v7l-5-2c-4 4-11 5-17 1z" fill="${MID}"/><path d="M6 16c4 4 9 4 12 1" fill="${CORAL}" stroke="${INK}" stroke-width="1.2"/>` },
+  { cat: "episode", id: "iguana_cold_dive", name: "Marine Iguana", svg: `<path d="M5 17c3-3 7-3 11-1l11 3-11 1c-4 1-8 0-11-3z" fill="${INK}"/><path d="M9 14l1.5-3 1.5 3 1.5-3 1.5 3" stroke="${TEAL}" stroke-width="1.4" fill="none"/><circle cx="8" cy="15.8" r=".9" fill="${HI}"/>` },
+  { cat: "episode", id: "swordfish_bullet_time", name: "Swordfish", svg: `<path d="M11 16c3-4 8-4 12-1l5-4-1.5 5 1.5 5-5-4c-4 3-9 3-12-1z" fill="${INK}"/><path d="M11 16H3" stroke="${INK}" stroke-width="2" stroke-linecap="round"/><path d="M15 12l2-5 2 5z" fill="${MID}"/>` },
+  { cat: "episode", id: "gannet_plunge_dive", name: "Cape Gannet", svg: `<path d="M16 27l-3-8-7-7 7 2 3-8 3 8 7-2-7 7-3 8z" fill="${HI}" stroke="${INK}" stroke-width="1.5"/><path d="M14.5 23l1.5 4 1.5-4z" fill="${CORAL}"/>` },
+  { cat: "episode", id: "cuttlefish_hypnosis", name: "Giant Cuttlefish", svg: `<ellipse cx="15" cy="15" rx="7" ry="5" fill="${INK}"/><path d="M11 13h8M10 16h10" stroke="${HI}" stroke-width="1.5" stroke-dasharray="2 2"/><path d="M21 13l5-2M22 15l5 0M21 17l5 2" stroke="${CORAL}" stroke-width="1.5" stroke-linecap="round"/>` },
+  { cat: "episode", id: "mantis_shrimp_strike", name: "Mantis Shrimp", svg: `<path d="M6 17c3-4 8-4 14-2l6 2-3 3-5-1c-4 1-8 0-12-2z" fill="${TEAL}"/><path d="M9 17l-3 5 4-1" stroke="${CORAL}" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="8" cy="13.5" r="1.2" fill="${RED}"/>` },
+  { cat: "episode", id: "manta_ricochet", name: "Reef Manta Ray", svg: `<path d="M16 7l10 8-8 3-2 9-2-9-8-3 10-8z" fill="${INK}"/><path d="M14 7l-2-3M18 7l2-3" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>` },
+  { cat: "episode", id: "electric_ray_battery", name: "Marbled Electric Ray", svg: `<circle cx="16" cy="14" r="7.5" fill="${MID}"/><path d="M16 21v6" stroke="${INK}" stroke-width="2" stroke-linecap="round"/><path d="M17 9l-3 5h3l-2 5" stroke="#fde047" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` },
+  { cat: "episode", id: "hammerhead_breath_hold", name: "Scalloped Hammerhead", svg: `<path d="M16 7v16l-3 4 3-2 3 2-3-4" fill="${INK}"/><rect x="8" y="6" width="16" height="3.5" rx="1.5" fill="${INK}"/><path d="M16 12l-6 4M16 12l6 4" stroke="${MID}" stroke-width="2.2" stroke-linecap="round"/>` },
+  { cat: "episode", id: "sailfish_invisible_sword", name: "Sailfish", svg: `<path d="M11 17c3-3 8-3 12-1l5-3-1.5 4 1.5 4-5-3c-4 2-9 2-12-1z" fill="${INK}"/><path d="M11 17H3" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/><path d="M12 15c1-7 6-9 9-6l-2 6z" fill="${TEAL}"/>` },
+  { cat: "episode", id: "octopus_long_watch", name: "Giant Pacific Octopus", svg: `<circle cx="16" cy="11" r="6" fill="${RED}"/><path d="M11 15c-3 3-5 6-3 10M14 16c-1 4-1 7 0 10M18 16c1 4 1 7 0 10M21 15c3 3 5 6 3 10" stroke="${RED}" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="14" cy="11.5" r="1" fill="${HI}"/><circle cx="18" cy="11.5" r="1" fill="${HI}"/>` },
+  { cat: "episode", id: "humboldt_squid_double_life", name: "Humboldt Squid", svg: `<path d="M16 4l5 10-5 4-5-4 5-10z" fill="${RED}"/><path d="M13 18l-2 9M16 18v9M19 18l2 9" stroke="${RED}" stroke-width="1.7" stroke-linecap="round"/><circle cx="14" cy="14" r="1" fill="${HI}"/><circle cx="18" cy="14" r="1" fill="${HI}"/>` },
+  { cat: "episode", id: "larvacean_mucus_palace", name: "Giant Larvacean", svg: `<circle cx="16" cy="16" r="10" fill="none" stroke="${TEAL}" stroke-width="1.8" stroke-dasharray="3 2"/><path d="M13 14c1-2 4-2 5 0l3 5-5-2z" fill="${CORAL}"/>` },
+  { cat: "episode", id: "coral_spawning", name: "Mass Coral Spawning", svg: `<path d="M16 26v-9m0 0l-5-5m5 5l5-5m-5 2v-4" stroke="${CORAL}" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="10" cy="8" r="1.4" fill="${RED}"/><circle cx="16" cy="6" r="1.4" fill="${RED}"/><circle cx="22" cy="8" r="1.4" fill="${RED}"/>` },
+  { cat: "episode", id: "dolphin_mud_ring", name: "Bottlenose Dolphin", svg: `<path d="M5 17c3-5 9-6 14-3l2-4 1 4c2 1 4 2 5 4l3-2v4l-3-1c-3 2-8 2-12 0-4-1-7-1-10-2z" fill="${MID}"/><circle cx="9.5" cy="15.2" r="1" fill="${HI}"/><ellipse cx="16" cy="24" rx="8" ry="2" fill="none" stroke="${GOLD}" stroke-width="1.4" stroke-dasharray="2 2"/>` },
+];
+
+const grid = document.getElementById("grid");
+const badgeClass = { diver: "b-diver", prey: "b-prey", wildlife: "b-wildlife", episode: "b-episode" };
+
+for (const item of ICONS) {
+  const cell = document.createElement("div");
+  cell.className = "cell";
+  cell.innerHTML = `
+    <div class="coin" title="${item.name}">
+      <svg viewBox="0 0 32 32" aria-hidden="true">${item.svg}</svg>
+    </div>
+    <div>
+      <span class="badge ${badgeClass[item.cat]}">${item.cat}</span>
+      <div class="name">${item.name}</div>
+      <div class="meta">${item.id}</div>
+    </div>
+  `;
+  grid.appendChild(cell);
+  const svg = cell.querySelector("svg");
+  const b = svg.getBBox();
+  if (b.width > 0 && b.height > 0) {
+    const size = Math.max(b.width, b.height);
+    const pad = size * 0.10;
+    const side = size + pad * 2;
+    const cx = b.x + b.width / 2;
+    const cy = b.y + b.height / 2;
+    svg.setAttribute("viewBox", `${(cx - side / 2).toFixed(2)} ${(cy - side / 2).toFixed(2)} ${side.toFixed(2)} ${side.toFixed(2)}`);
+  }
+}
+
+const b64 = document.getElementById("btn-64");
+const b36 = document.getElementById("btn-36");
+b64.onclick = () => { document.body.classList.remove("size-36"); b64.classList.add("active"); b36.classList.remove("active"); };
+b36.onclick = () => { document.body.classList.add("size-36"); b36.classList.add("active"); b64.classList.remove("active"); };
+</script>
+</body>
+</html>
