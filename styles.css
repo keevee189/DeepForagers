@@ -4031,10 +4031,6 @@ dialog.overlay.complete-overlay:not([open]) {
   --gd-paper: linear-gradient(160deg, #f0eefc 0%, #e7e3f8 100%);
 }
 
-.fact-zone-bar {
-  display: none;
-}
-
 .fact-popup.hidden {
   display: none;
 }
@@ -8261,7 +8257,7 @@ dialog.overlay.complete-overlay:not([open]) {
     max-height: calc(100vh - 96px);
   }
   .fact-paper {
-    padding: 24px 13px 12px;
+    padding: 24px 13px 48px;
   }
 }
 
