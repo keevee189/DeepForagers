@@ -114,19 +114,15 @@ test('buildUnifiedQaCardDom renders bottom-right animal coin without inline subj
     createElement: (t: string) => makeEl(t),
   };
   try {
-    let renderedPortrait = false;
     let clickedCoin = false;
     const footer = makeEl('div') as unknown as HTMLDivElement;
     const speakBtn = makeEl('button') as unknown as HTMLButtonElement;
 
     const card = buildUnifiedQaCardDom('What does it eat?', {
       subjectName: 'Bull Sperm Whale (Physeter macrocephalus)',
-      subjectTarget: { kind: 'diver', diver: 'whale' },
+      subjectEmoji: '🐋',
       replayDisabled: false,
       speakFooter: { footer, speakBtn },
-      onRenderPortrait: () => {
-        renderedPortrait = true;
-      },
       onSubjectClick: () => {
         clickedCoin = true;
       },
@@ -140,7 +136,9 @@ test('buildUnifiedQaCardDom renders bottom-right animal coin without inline subj
     const coin = root.querySelector('.gemini-qa-coin');
     assert.ok(coin);
     assert.equal(coin.dataset.speciesLabel, 'Bull Sperm Whale');
-    assert.equal(renderedPortrait, true);
+    const emojiEl = coin.querySelector('.gemini-qa-coin-emoji');
+    assert.ok(emojiEl);
+    assert.equal(emojiEl.textContent, '🐋');
     coin.click();
     assert.equal(clickedCoin, true);
   } finally {

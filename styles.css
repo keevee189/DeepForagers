@@ -4515,13 +4515,13 @@ dialog.overlay.complete-overlay:not([open]) {
   flex-shrink: 0;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.92);
-  background: rgba(6, 26, 46, 0.54);
+  background: linear-gradient(145deg, #0f4c75 0%, #072642 100%);
   box-shadow: 0 3px 10px rgba(4, 18, 36, 0.3);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2px;
+  padding: 0;
 }
 
 .gemini-drawer.is-expanded .gemini-portrait-ring {
@@ -4532,12 +4532,19 @@ dialog.overlay.complete-overlay:not([open]) {
 .gemini-portrait {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.55rem;
+  line-height: 1;
   border: none;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+}
+
+.gemini-drawer.is-expanded .gemini-portrait {
+  font-size: 1.9rem;
 }
 
 .gemini-title-block {
@@ -7923,11 +7930,9 @@ dialog.overlay.complete-overlay:not([open]) {
   height: 36px;
   padding: 0;
   border-radius: 50%;
-  border: 2px solid #c68419;
-  background: linear-gradient(140deg, #fff6df 0%, #f6c458 100%);
-  box-shadow:
-    0 4px 12px rgba(2, 14, 28, 0.34),
-    inset 0 1px 2px rgba(255, 250, 232, 0.9);
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(145deg, #0f4c75 0%, #072642 100%);
+  box-shadow: 0 4px 12px rgba(2, 14, 28, 0.36);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -7938,37 +7943,26 @@ dialog.overlay.complete-overlay:not([open]) {
 .gemini-qa-coin:hover,
 .gemini-qa-coin:focus-visible {
   transform: translateY(-2px) scale(1.07);
-  border-color: #ffe28a;
+  border-color: #ffffff;
   box-shadow:
     0 6px 16px rgba(2, 14, 28, 0.44),
-    0 0 10px rgba(246, 196, 88, 0.45);
+    0 0 10px rgba(125, 211, 252, 0.55);
   outline: none;
 }
 
-.gemini-qa-coin-clip {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  overflow: hidden;
+.gemini-qa-coin-emoji {
+  font-size: 1.35rem;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 35% 30%, #1d6f99 0%, #0a344f 100%);
-}
-
-.gemini-qa-coin-canvas {
-  width: 45px;
-  height: 30px;
-  flex-shrink: 0;
-  display: block;
-  transform: scale(1.28);
-  filter: brightness(1.24) contrast(1.1);
+  pointer-events: none;
 }
 
 .gemini-qa-coin-fallback {
   font-size: 0.78rem;
   font-weight: 800;
-  color: #0b3a53;
+  color: #ffffff;
   line-height: 1;
 }
 

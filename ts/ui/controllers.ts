@@ -183,7 +183,7 @@ export interface DomRefs {
   factKameIcon: HTMLElement;
   geminiDrawer: HTMLElement;
   geminiZoneBar: HTMLElement;
-  geminiPortrait: HTMLCanvasElement;
+  geminiPortrait: HTMLElement;
   geminiEyebrowIcon: HTMLElement;
   geminiEyebrowText: HTMLElement;
   geminiEntityName: HTMLElement;
@@ -321,7 +321,7 @@ export type { FactPopupData } from './sceneText.js';
 
 export interface OverlaysHost {
   getState(): SimulationState;
-  renderEntityPortrait(canvas: HTMLCanvasElement, target: PortraitTarget): void;
+  renderEntityPortrait(canvas: HTMLCanvasElement, target: PortraitTarget, displaySize?: { width: number; height: number; coinMode?: boolean }): void;
   resolveSubjectFactData?(subjectName: string): FactPopupData | undefined;
   isStarted(): boolean;
   isPaused(): boolean;
@@ -1813,7 +1813,7 @@ export class OverlaysController {
 
     this._applyGeminiZoneTheme();
 
-    this.host.renderEntityPortrait(this.dom.geminiPortrait, data.portraitTarget);
+    this.dom.geminiPortrait.textContent = data.emoji;
     this.closeMeetKameCard({ restoreFocus: false });
     this.dom.geminiEyebrowText.parentElement?.classList.add('hidden');
     this.dom.btnMeetKame.classList.remove('hidden');
@@ -1891,7 +1891,7 @@ export class OverlaysController {
     this.dom.geminiDrawer.classList.add('is-story-log');
     this._applyGeminiZoneTheme();
 
-    this.host.renderEntityPortrait(this.dom.geminiPortrait, sceneFactData.portraitTarget);
+    this.dom.geminiPortrait.textContent = sceneFactData.emoji;
     this.closeMeetKameCard({ restoreFocus: false });
     const geminiOnline = this.host.isGeminiEnabled();
     this.dom.geminiEyebrowText.parentElement?.classList.toggle('hidden', geminiOnline);
@@ -2678,10 +2678,9 @@ export class OverlaysController {
     const resolvedFact = subjectName ? this.host.resolveSubjectFactData?.(subjectName) : undefined;
     return buildUnifiedQaCardDom(questionText, {
       ...options,
-      subjectTarget: resolvedFact?.portraitTarget,
+      subjectEmoji: resolvedFact?.emoji,
       replayDisabled: this.chatStreaming,
       speakFooter: this._createSpeakButtonFooter(),
-      onRenderPortrait: (canvas, target) => this.host.renderEntityPortrait(canvas, target),
       onSubjectClick: resolvedFact
         ? (coinBtn) => {
             const factData = (subjectName && this.host.resolveSubjectFactData?.(subjectName)) || resolvedFact;

@@ -818,7 +818,7 @@ export class DeepForagersApp {
       factKameIcon: requireElement('fact-kame-icon'),
       geminiDrawer: requireElement('gemini-drawer'),
       geminiZoneBar: requireElement('gemini-zone-bar'),
-      geminiPortrait: requireElement<HTMLCanvasElement>('gemini-portrait'),
+      geminiPortrait: requireElement('gemini-portrait'),
       geminiEyebrowIcon: requireElement('gemini-eyebrow-icon'),
       geminiEyebrowText: requireElement('gemini-eyebrow-text'),
       geminiEntityName: requireElement('gemini-entity-name'),
