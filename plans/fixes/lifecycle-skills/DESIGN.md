@@ -6,14 +6,15 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-17 | "spec approved" — committed as `spec(lifecycle-skills): approved` |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Complete | 2026-12-17 | Implemented across both repos; Harmony Audit PASS; 525/525 DF tests + 8/8 scaffold smoke tests PASS |
+| Addendum A | Approved & Applied | 2026-12-17 | Claude post-2a review; Decisions 1–3 locked (`Option A` × 3); "yes please" |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(lifecycle-skills): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (`Track A` and `Track B` both `N/A — process, skills, rules, and sync tests only; nothing shipped to the browser changes`)
 - **Repos touched:**
   1. `$AGENT_HOME/agents` (`/data/agent-home/agents`) — global rules (`AGENTS.md`), 4 new global skills (`ideate`, `build`, `verify-build`, `ship`), updated `scaffold-project` skill & template.
-  2. `DeepForagers` (`/home/agent-home/DeepForagers`) — slimmed `AGENTS.md`, new `rules/skills/{ideate,build,verify-build,ship}.md`, updated `tests/standards-sync.test.ts`.
+  2. `DeepForagers` (`$AGENT_HOME/DeepForagers`) — slimmed `AGENTS.md`, `CLAUDE.md` (`@AGENTS.md`), new `rules/skills/{ideate,build,verify-build,ship}.md`, updated `tests/standards-sync.test.ts`.
   *(Separate local commits in each repo; one unified Harmony Review across both.)*
 
 ---
@@ -22,7 +23,7 @@
 
 1. **Silent truncation of `DeepForagers/AGENTS.md`:**
    - `DeepForagers/AGENTS.md` has grown to **31,702 bytes** (138 lines).
-   - Antigravity's rule loader injects lines 1–102 (**23,726 bytes**) and silently truncates the last **7,976 bytes** (lines 103–138, 25% of the file).
+   - Antigravity's rule loader (observed in system prompt `<RULE[...AGENTS.md]>` injection on 2026-12-17, showing `<truncated 7976 bytes>` after line 102; exact UTF-8 byte counts measured via `wc -c` / Python `rb`) kept lines 1–102 (**23,726 bytes**) and silently truncated the last **7,976 bytes** (lines 103–138, 25% of the file).
    - The truncated tail contains **critical always-on operational rules**: all of `Technical Standards (rules/standards/)` (4,261 B), `Local Servers` ports `8124`/`8129`/`8123` + the *"Don't use `npm run stop`"* warning (439 B), `Mandatory Pre-Ship Verification` + browser testing rules (2,435 B), and `Weekly / Late Review` pointers (841 B).
    - Cause: procedural step-by-step runbooks at the top of `AGENTS.md` (Stage 1: 12,529 B; Fixes & Features: 4,612 B; Archival Gate: 3,064 B; Sign-Off/Stage 2: 3,061 B = **23,266 B**) push project-wide rules past the cutoff.
 2. **Duplication & drift across global rules, `AGENTS.md`, and `scaffold-project`:**
@@ -42,7 +43,7 @@ Every rule lives in **exactly one** layer. Lower layers never copy-paste higher 
 | :--- | :--- | :--- | :--- |
 | **L1 — Global Always-On Rules** | Universal guardrails (Default to Ideation + casual-mention ask rule, **Confirm Before Modifying Files** replacing the old loose Direct-Task Exemption), project defaults (§1–§4), standard layout & `AGENT_HOME`, daily branch naming rhythm, commit attribution, 4-skill router, explicit-override rule | `≤ 7 KB` (down from 15.1 KB) | `$AGENT_HOME/agents/AGENTS.md` |
 | **L2 — Global Lifecycle Skills** | Project-agnostic step-by-step runbooks (`ideate`, `build`, `verify-build`, `ship`) + updated `scaffold-project`. Each starts with Step 0: *"If `rules/skills/<skill-name>.md` exists in the repo, read it and apply its project-specific rules."* | On-demand only | `$AGENT_HOME/agents/skills/{ideate,build,verify-build,ship}/` |
-| **L3 — Project Always-On Rules** | DeepForagers-only always-on rules: thin guardrail pointer, 4-skill + existing-skills router, `rules/` vs. `plans/` separation, `rules/standards/` index + Living Directory Rule, Local Servers (`8124`/`8129`/`8123` + explicit `npm run stop` override), pointers to `rules/skills/*.md` | `≤ 8 KB` (down from 31.7 KB) | `DeepForagers/AGENTS.md` |
+| **L3 — Project Always-On Rules** | DeepForagers-only always-on rules: thin guardrail pointer, 4-skill + micro-card router, `rules/standards/` index + Living Directory Rule, Local Servers (`8124`/`8129`/`8123`/`8125` + explicit `npm run stop` override), Browser Testing Rules (`?test=true&mockVoice=1` explicit override, long-press, `data-raf-*`), pointers to `rules/skills/*.md` | `≤ 8 KB` (down from 31.7 KB) | `DeepForagers/AGENTS.md` |
 | **L4 — Project Skill Addenda** | DeepForagers-only stage rules loaded **only** when the corresponding global skill runs (`ideate.md`, `build.md`, `verify-build.md`, `ship.md`) | On-demand only | `DeepForagers/rules/skills/*.md` |
 
 ### 2.2 Global Guardrail Additions & Explicit-Override Convention
@@ -62,7 +63,7 @@ Every rule lives in **exactly one** layer. Lower layers never copy-paste higher 
   `> **Overrides <global rule / skill section>:** <reason>.`
 - Confirmed intentional overrides in DeepForagers (user-approved 2026-12-17):
   1. **Local server stop (`AGENTS.md`):** `**Overrides global §1/§3 stop command:** Agents never run npm run stop in DeepForagers because it kills all dist-servers on the machine (including Vijay's :8123 and sibling agents); stop only your own port with fuser -k <port>/tcp.`
-  2. **Voice / microphone UI testing (`rules/skills/verify-build.md`):** `**Overrides global verify-build / check-ui fake-mic rule:** Never attempt real getUserMedia or live mic recording in DeepForagers; use ?test=true&mockVoice=1 instead.`
+  *(Note: The earlier voice/mic override tag was dropped in Addendum A M1 — DeepForagers now agrees directly with `check-ui/SKILL.md`'s Dec 16 Playwright fake-media recipe alongside `?test=true&mockVoice=1`.)*
 
 ### 2.3 Exact Contracts for the 4 New Global Skills
 
@@ -135,15 +136,15 @@ Every rule lives in **exactly one** layer. Lower layers never copy-paste higher 
 | Standard `plans/` & `rules/` layout + `AGENT_HOME` + shared-skills rule | Global `AGENTS.md` + DF `AGENTS.md` + `scaffold` | **L1** `$AGENT_HOME/agents/AGENTS.md` |
 | Daily branch naming (`YYYYMMDD`, `<YYYYMMDD>-<slug>`) + Commit Attribution | Global `AGENTS.md` | **L1** `$AGENT_HOME/agents/AGENTS.md` |
 | 4-skill router + explicit-override convention | *(new)* | **L1** `$AGENT_HOME/agents/AGENTS.md` |
-| Ideation Partner (sparring), `EXPLORATION.md`, transcript fallback, 1a/1b/1c generic flow, Fix/Feature Track A/B spec gate, sign-off phrases | Global §5/§6/§8 + DF `AGENTS.md` + `scaffold` | **L2** `skills/ideate/` (`SKILL.md` + `references/`) |
+| Ideation Partner (sparring), `EXPLORATION.md`, transcript fallback, 1a/1b/1c generic flow (incl. Claims & Sources + adversarial check + Standards Compliance), Fix/Feature Track A/B spec gate, canonical sign-off phrases | Global §5/§6/§8 + DF `AGENTS.md` + `scaffold` | **L2** `skills/ideate/` (`SKILL.md` + `references/`) |
 | Phase 2a build/polish, spec-first updates, micro-card redirect | Global §8 + DF `AGENTS.md` + `scaffold` | **L2** `skills/build/SKILL.md` |
 | Phase 2b checkpoint, `/check-code` & `/check-ui` orchestration, retry caps, `ui-issues` deferral, review rows | Global §8 + DF `AGENTS.md` + `scaffold` | **L2** `skills/verify-build/SKILL.md` |
 | Archival gate, dev→daily merge + optional branch delete, day-branch merge gate | Global §6/§8/§9 + DF `AGENTS.md` + `scaffold` | **L2** `skills/ship/SKILL.md` |
-| `rules/standards/` index + Living Directory Rule, Local Servers (`8124`/`8129`/`8123` + no `npm run stop`), Weekly/Late review pointers, `rules/skills/*.md` index | DF `AGENTS.md` *(previously truncated!)* | **L3** `DeepForagers/AGENTS.md` |
-| DeepForagers episode Stage 1 (`storyboard.svg`, `preview-base.html`, Science Claims + adversarial check, `1.3 words/s` narration timing, Copy Deck §10b, pinned exemplars) | DF `AGENTS.md` (12.5 KB) | **L4** `DeepForagers/rules/skills/ideate.md` |
+| `rules/standards/` index + Living Directory Rule, Local Servers (`8124`/`8129`/`8123`/`8125` + no `npm run stop`), Browser Testing Rules (`?test=true&mockVoice=1`, long-press, `data-raf-*`), Weekly/Late review pointers, `rules/skills/*.md` index | DF `AGENTS.md` *(previously truncated!)* | **L3** `DeepForagers/AGENTS.md` |
+| DeepForagers episode Stage 1 (`storyboard.svg`, `preview-base.html` DeepForagers modes, `1.3 words/s` narration timing, Copy Deck §10b, pinned exemplars, context-safe reading rules) | DF `AGENTS.md` (12.5 KB) | **L4** `DeepForagers/rules/skills/ideate.md` |
 | DeepForagers Stage 2 (`audio/narration/`, `npm run text-review`, Beat 1 `smoke.ui.ts`, DF test suites) | DF `AGENTS.md` | **L4** `DeepForagers/rules/skills/build.md` |
-| DeepForagers browser-testing quirks (`?test=true&mockVoice=1`, long-press `pointerdown`/`pointerup`, `data-raf-*`, `npm run test:ui`, Beat 2 smoke habit) | DF `AGENTS.md` *(previously truncated!)* | **L4** `DeepForagers/rules/skills/verify-build.md` |
-| DeepForagers archival specifics (`ideas.md` → `shipped/ideas.md`, `standards-sync.test.ts`, `test:ui` in merge gate) | DF `AGENTS.md` | **L4** `DeepForagers/rules/skills/ship.md` |
+| DeepForagers Phase 2b Beat 2 smoke-test habit | DF `AGENTS.md` *(previously truncated!)* | **L4** `DeepForagers/rules/skills/verify-build.md` |
+| DeepForagers day-branch merge gate `npm run test:ui` | DF `AGENTS.md` | **L4** `DeepForagers/rules/skills/ship.md` |
 
 ---
 
@@ -196,9 +197,56 @@ Because this change restructures rules across two repos and 4 layers, Phase 2a/2
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Harmony Audit (dedup + conflict/override + size budget) | | | Across L1–L4 & existing global skills |
-| `DeepForagers`: `npm run typecheck && npm run build && npm test` | | | |
-| `scaffold-project`: fresh scaffold smoke test in `/tmp` | | | Verify generated `standards-sync.test.ts` green |
+| Harmony Audit (dedup + conflict/override + size budget) | PASS | 2026-12-17 | Independent subagent audit + re-check: 0 Must-Fix, 0 silent conflicts, 2 explicit overrides tagged, all budgets green |
+| `DeepForagers`: `npm run typecheck && npm run build && npm test` | PASS | 2026-12-17 | 525/525 tests passing (0 fail), incl. `AGENTS.md ≤ 12 KB` & `rules/skills/*.md` guards |
+| `scaffold-project`: fresh scaffold smoke test in `/tmp` | PASS | 2026-12-17 | 8/8 tests passing (cleaned up `/tmp/scaffold-smoke-test`) |
 | Local checkpoint commits (both repos) | | | Clean git trees before review |
 | `/check-code 20261217 plans/fixes/lifecycle-skills` | | | Reviewed sha; Must-Fix resolved to `PASS` |
 | `/check-ui` | `N/A — nothing shipped changed` | | Docs/skills/tests only |
+| Addendum A: M1–M6 applied (or closed by G-check evidence) | PASS | 2026-12-17 | M1, M2, M6 applied; M3 closed by G3, M4 closed by ship/SKILL.md, M5 closed by G9 |
+| Addendum A: S1–S5 + GS1–GS8 applied or logged | PASS | 2026-12-17 | S1, S2, GS1–GS4, GS6–GS8 applied; S3/S4/GS5 verified closed; S5 (`plans/tooling/`) logged as follow-up |
+| Addendum A: G1–G9 grep output recorded | PASS | 2026-12-17 | Recorded verbatim in §6 below |
+| Sizes re-measured after Addendum A (DF `≤ 8 KB`, global `≤ 7 KB`) | PASS | 2026-12-17 | Global `AGENTS.md`: `6,939 B` (`≤ 7 KB`); DeepForagers `AGENTS.md`: `7,144 B` (`≤ 8 KB`); scaffold template: `1,554 B` (`≤ 4 KB`) |
+
+---
+
+## 6. Addendum A — Post-2a Review Fixes (Claude Review, 2026-12-17)
+
+### Decision Log
+| Date | Gate | Decision | Rejected Alternatives | Why |
+| :--- | :--- | :--- | :--- | :--- |
+| 2026-12-17 | Addendum A (S4) | Record `opencode: 8125` in `DeepForagers/AGENTS.md` Local Servers | Omit opencode port | Confirmed by Vijay on 2026-12-17; matches `dispatch-fixes/SKILL.md:47`. |
+| 2026-12-17 | Addendum A (ship) | `ship` Mode A archives, merges dev → daily branch automatically (stop on conflict), and asks before `git branch -d` | Ask before merging dev → daily | Explicitly requested by Vijay in Decision #2 (*"archive the slug, merge the dev branch to daily branch and optionally ask me if the dev branch can be deleted"*). |
+| 2026-12-17 | Addendum A (S2/GS8) | All ideation writes (`EXPLORATION.md` and `DESIGN.md`) go on `<YYYYMMDD>-<slug>-spec`, auto-merge into day branch on park/final sign-off (stop on conflict), ask before `git branch -d`; `build` always cuts `<YYYYMMDD>-<slug>` from current day branch | Direct exploration commits on day branch | One uniform branch rule for every `ideate` write; day branch stays a pure integration branch. |
+| 2026-12-17 | Addendum A (GS6) | Add narrow named-file direct-edit clause to L1 Guardrail #2 | Keep strict confirmation for every single-line typo | Avoids extra round-trips on unambiguous named-file housekeeping while still blocking half-formed/ambiguous remarks from triggering spec or code writes. |
+| 2026-12-17 | Addendum A (S5) | Defer `plans/tooling/` to its own follow-up spec after `lifecycle-skills` ships | Add `plans/tooling/` to `ideate` before folder & sync-test support exist | Keeps this branch aligned with the current 3-tree layout (`episodes/`, `features/`, `fixes/`) enforced by `standards-sync.test.ts` and `scaffold-project`. |
+
+### Addendum A Item Disposition
+- **M1 (Applied):** Dropped `**Overrides global check-ui fake-mic rule:**` in `DeepForagers/AGENTS.md`; aligned directly with `check-ui/SKILL.md`'s Playwright + Chrome fake-media recipe (`PASS (simulated input)` + real-phone row stays with Vijay) alongside `?test=true&mockVoice=1` (single owner of Chrome flags stays in `check-ui/SKILL.md`).
+- **M2 (Applied without duplication):** Restored `"never a 1,000+ line production-engine clone"`, `"one standalone file with no dependencies"`, and first-1b `preview-base.html` lifecycle in L2 `ideate/references/episode-spec.md`; restored context-safe rationale, `1b` `preview-base.html` reminder, and full untouched-paths reference (`+ audio/narration/`) in L4 `rules/skills/ideate.md`.
+- **M3 (Closed by G3):** `skills/ideate/references/episode-spec.md:17-24,33` already owns Claims & Sources, adversarial refutation pass, and Standards Compliance; updated §2.4 matrix to credit L2.
+- **M4 (Closed):** Global `ship/SKILL.md` Mode A already covers Science Claims match, `ideas.md` → `shipped/ideas.md`, and `standards-sync.test.ts`.
+- **M5 (Closed by G9):** All 4 micro-card clauses live in their single owners (`plans/fixes/micro/README.md:3`, `dispatch-fixes/SKILL.md:14,17`, `check-fixes/SKILL.md:42-43`, `ideate/SKILL.md:40`).
+- **M6 (Applied):** Added L1 Guardrail #6 (read repo root `AGENTS.md` and `CLAUDE.md` at session start), created `DeepForagers/CLAUDE.md` (`@AGENTS.md`), and added `templates/CLAUDE.md` to `scaffold-project`.
+- **S1 & GS3 (Applied):** Added the 1-line `rules/skills/*.md` enforcement rule to `check-code`, `check-feature`, `check-weekly`, `check-fixes`, and `verify-build`.
+- **S2 & GS8 (Applied):** Added `<YYYYMMDD>-<slug>-spec` and `<YYYYMMDD>-<slug>` branch flow to L1 §6, `ideate/SKILL.md`, `ideate/references/*`, and `build/SKILL.md`.
+- **S3, S4, GS5 (Closed):** Confirmed present in `build/SKILL.md` step 3, Decision Log (`opencode: 8125`), and `scaffold-project/templates/`.
+- **S5 (Logged):** Follow-up for `plans/tooling/` recorded in Decision Log.
+- **GS1, GS2, GS4, GS6, GS7 (Applied):** Added L1 Guardrail #5 (`Approvals`), Decision Log updates on `build` live-polish, non-standard branch confirmation in `build`, narrow named-file clause in L1 Guardrail #2, and casual sparring counter-argument in L1 Guardrail #1.
+
+### Section G Check Evidence (2026-12-17)
+- **G1 (`meaning|gate-jump|ambiguous` in global `AGENTS.md`):** Missing before Addendum A → added as Guardrail #5 (GS1).
+- **G2 (`Decision Log`):** Present in `ideate/SKILL.md` ✓; added to `build/SKILL.md` live-polish (GS2).
+- **G3 (`Claims & Sources|adversarial|refute|Standards Compliance` in `skills/ideate/`):**
+  - `skills/ideate/references/episode-spec.md:17,19,21,33` — present (closes M3).
+  - `skills/ideate/references/fix-feature-spec.md:19` — present.
+- **G4 (`ship` archival):** Present in `skills/ship/SKILL.md` (closes M4).
+- **G5 (`read AGENTS.md` in global `AGENTS.md`):** Missing before Addendum A → added as Guardrail #6 + `CLAUDE.md` (M6).
+- **G6 (`fake|getUserMedia|simulated input` in `skills/check-ui/`):**
+  - `skills/check-ui/SKILL.md:51,56,60-62,68,97,107` — full Playwright fake-media recipe owned here (enables M1 single-owner pointer).
+- **G7 (`rules/skills` in `check-{code,feature,weekly,fixes}`):** 0 matches before Addendum A → added to all 4 skills + `verify-build` (S1 + GS3).
+- **G8 (`wc -c $AGENT_HOME/agents/AGENTS.md`):** `6,939 B` (`≤ 7 KB`, PASS).
+- **G9 (`twice|check-ui|Spec approved|Approved` in `dispatch-fixes`, `check-fixes`, `plans/fixes/micro/README.md`):**
+  - `dispatch-fixes/SKILL.md:14,17,20` (`Status: Approved`, two-failure big-model escalation, batch `check-ui` flag)
+  - `check-fixes/SKILL.md:42-43` (single batch `/check-ui` run covering every visible card)
+  - `plans/fixes/micro/README.md:3` (*"Spec approved"* before code) — closes M5.

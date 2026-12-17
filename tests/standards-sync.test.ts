@@ -178,15 +178,29 @@ describe('Process & technical standards stay in sync', () => {
     assert.ok(checked >= 2, `expected at least 2 reviewed archives, found ${checked}`);
   });
 
-  it('verifies pinned Stage 1 exemplar DESIGN.md folders exist in plans/', () => {
+  it('verifies pinned Stage 1 exemplar DESIGN.md folders exist in plans/ and are listed in rules/skills/ideate.md', () => {
+    const ideateRules = fs.readFileSync(path.join(REPO_ROOT, 'rules', 'skills', 'ideate.md'), 'utf8');
     for (const slug of ['episode-20-sailfish', 'episode-19-scalloped-hammerhead', 'episode-15-giant-cuttlefish']) {
-      assert.ok(agentsMd.includes(slug), `AGENTS.md should reference pinned exemplar "${slug}"`);
+      assert.ok(ideateRules.includes(slug), `rules/skills/ideate.md should reference pinned exemplar "${slug}"`);
       const inShipped = fs.existsSync(path.join(REPO_ROOT, 'plans', 'episodes', 'shipped', slug, 'DESIGN.md'));
       const inActive = fs.existsSync(path.join(REPO_ROOT, 'plans', 'episodes', slug, 'DESIGN.md'));
       assert.ok(
         inShipped || inActive,
         `pinned exemplar "${slug}/DESIGN.md" not found in plans/episodes/shipped or plans/episodes`,
       );
+    }
+  });
+
+  it('keeps AGENTS.md slim below truncation limits and linked to all rules/skills/*.md addenda', () => {
+    const agentsBytes = Buffer.byteLength(agentsMd, 'utf8');
+    assert.ok(
+      agentsBytes <= 12_000,
+      `AGENTS.md is ${agentsBytes} bytes (max 12,000 B so it stays well below rule-loader truncation limits)`,
+    );
+    for (const skill of ['ideate', 'build', 'verify-build', 'ship']) {
+      const relPath = `rules/skills/${skill}.md`;
+      assert.ok(agentsMd.includes(relPath), `AGENTS.md must reference ${relPath}`);
+      assert.ok(fs.existsSync(path.join(REPO_ROOT, relPath)), `${relPath} is missing`);
     }
   });
 
