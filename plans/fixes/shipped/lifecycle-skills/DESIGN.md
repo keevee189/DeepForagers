@@ -9,7 +9,7 @@
 | 2a — Build & Polish | Complete | 2026-12-17 | Implemented across both repos; Harmony Audit PASS; 525/525 DF tests + 8/8 scaffold smoke tests PASS |
 | Addendum A | Approved & Applied | 2026-12-17 | Claude post-2a review; Decisions 1–3 locked (`Option A` × 3); "yes please" |
 | 2b — Checkpoint & Review | PASS | 2026-12-17 | Checkpoints: `8e057c0` (`agents@ea2a9d7`); fixes verified at `aefc98e` (`agents@90842ca`); `/check-code` PASS, `/check-ui` N/A |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-17 | "ok senor /ship it" — archived to `plans/fixes/shipped/lifecycle-skills/` |
 
 - **Track:** `Process / Tooling` (`Track A` and `Track B` both `N/A — process, skills, rules, and sync tests only; nothing shipped to the browser changes`)
 - **Repos touched:**
