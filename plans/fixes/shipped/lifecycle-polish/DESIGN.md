@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2026-12-17 | "spec approved" — committed as `spec(lifecycle-polish): approved` (`d9e07b7`) |
 | 2a — Build & Polish | Complete | 2026-12-17 | Triggered via `/build lifecycle-polish-spec`; all 10 files updated, `DeepForagers` (`525/525`) & `scaffold-project` smoke tests green |
 | 2b — Checkpoint & Review | PASS | 2026-12-17 | Checkpoints `74f17e4` / `agents@3369f4d`; `/check-code` `M1`/`M2`/`S1`–`S4` fixed & verified `PASS` at `cb5092b` / `agents@cdffbb5`; `/check-ui` `N/A` |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-17 | `/ship` — archived to `plans/fixes/shipped/lifecycle-polish/` |
 
 - **Track:** `Process / Tooling` (`Track A` and `Track B` both `N/A — process, skills, templates, and test comments/guards only; nothing shipped to the browser changes`)
 - **Repos touched:**
@@ -32,7 +32,7 @@
 
 ## 1. Problem & Root Cause
 
-Post-ship audit of [`plans/fixes/shipped/lifecycle-skills/DESIGN.md`](../shipped/lifecycle-skills/DESIGN.md) identified five concrete contradictions and gaps across the two repos:
+Post-ship audit of [`plans/fixes/shipped/lifecycle-skills/DESIGN.md`](../lifecycle-skills/DESIGN.md) identified five concrete contradictions and gaps across the two repos:
 
 1. **Stage 1a vs. `tests/` contradiction (`BANNED_CLAIMS`):** `plans/episodes/DESIGN_TEMPLATE.md:69` and `tests/fixtures/text-guard.ts:5-6` instruct Stage 1a to add `Cut`/`Refuted` phrases to `BANNED_CLAIMS` *"in the same change"*. Not only does `/ideate` forbid touching `tests/` during Stage 1, `BANNED_CLAIMS` is typed against `ExperienceId` (`RareEpisodeId` / `DiverSpecies` in `ts/types.ts`), which does not exist for a new episode until Stage 2a — making a Stage 1a edit a TypeScript compile error.
 2. **Escalated micro-card deadlock & stale `micro/README.md`:**
