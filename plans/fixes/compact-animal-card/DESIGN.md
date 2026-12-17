@@ -1,0 +1,64 @@
+# Fix Spec: Compact Animal Fact Card (`compact-animal-card`)
+
+> **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` (or `plans/features/<id>/DESIGN.md`) with `Status: Exploring`. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(<id>): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/<id>/` or `plans/features/shipped/<id>/`).
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Implementation Ready | 2026-12-17 | "spec approved." |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(compact-animal-card): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Track A — UI / Routing / State` (and visual layout polish)
+- **Governing standards (if Track B):** N/A — DOM/CSS creature fact popup only; canvas callout exclusions (`#fact-popup` selector in `ts/ui/controllers.ts`) remain intact automatically.
+
+### Decision Log (from `/ideate`)
+- **2026-12-17 (Mode 1):** Remove the yellow `.fact-interaction` block and `#fact-depth` subline from the card (keep `interaction` and `depthLabel` in `FactPopupData` / `ts/chatContext.ts` so Kame's Gemini context stays complete). *Why:* Player already sees depth/zone on the HUD, and removing both cuts ~45–50% of card height and eliminates "TMI" clutter.
+- **2026-12-17 (Mode 1):** Style `#fact-popup` as a single compact white card (`~272px` wide, down from `352px`) with no outer teal/navy frame or header bar, a top-right `×` close button, and a centered animal icon medallion straddling the top edge (matching `.gemini-kame-medallion`).
+- **2026-12-17 (Mode 1):** Move `#btn-fact-kame` inside the white card, centered at the bottom with explicit top and bottom breathing room (`~14px`).
+
+## 1. Problem & Root Cause
+The creature fact popup (`#fact-popup` in `index.html:762-794`, `styles.css:4001-4240`) is oversized and visually heavy:
+1. **Excessive size & TMI:** Width is `min(352px, calc(100vw - 32px))` with a colored outer frame, a separate `.fact-header` bar (`#fact-emoji`, `#fact-name`, `#fact-depth`), a white `.fact-paper` card, and a second yellow `.fact-interaction` box (`#fact-interaction-label` + `#fact-interaction-text`).
+2. **Cramped `Ask Kame` button:** `.fact-paper` has `margin: 12px 12px 0` (`styles.css:4196`) and `.fact-kame-btn` has `margin: 0 14px 12px auto` (`styles.css:4064`), leaving `0px` vertical gap between the white box and the button, right-aligned at the bottom.
+3. **Top-edge clipping risk:** `#fact-popup` sets `overflow: hidden` and `contain: layout paint` (`styles.css:4018, 4023`), which would clip a straddling top-center icon unless updated and accounted for in `clampFactPopupPosition` (`ts/ui/sceneText.ts:76-113`).
+
+## 2. Proposed Fix & Files Touched
+1. **`index.html` (`#fact-popup`, lines 762–794):**
+   - Remove `.fact-zone-bar`, `.fact-header` wrapper, `#fact-depth`, and `.fact-interaction` (`#fact-diver-icon`, `#fact-interaction-label`, `#fact-interaction-text`).
+   - Place `#fact-emoji` as a centered top-edge medallion (analogous to `.gemini-kame-medallion` in `.gemini-drawer`).
+   - Place `#btn-close-fact` (`×`) at the top-right inside the white card.
+   - Render `#fact-name` as the single-row centered/top heading inside the white card, followed by `#fact-desc`, and `#btn-fact-kame` centered at the bottom inside the white card.
+2. **`styles.css` (`#fact-popup` & children, lines 4001–4240 + responsive overrides):**
+   - Restyle `#fact-popup` as a compact white card (`width: min(272px, calc(100vw - 32px))`, `overflow: visible`, crisp border & shadow, subtle top padding to clear the straddling medallion and `×` button).
+   - Style `#fact-emoji` as a centered straddling circular badge (`position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%)`) with a clean white/ocean ring and drop shadow.
+   - Update `.fact-popup .close-btn` for high contrast on a white surface (dark slate ink, subtle hover/focus ring).
+   - Center `.fact-kame-btn` (`margin: 14px auto 2px` or flex-centered inside the card) with balanced top and bottom breathing room, keeping the gold coin pill aesthetic.
+3. **`ts/app.ts` & `ts/ui/controllers.ts` (`showFactPopup` ~lines 1522–1553):**
+   - Remove DOM lookups and writes for the removed elements (`factZoneBar`, `factDepth`, `factDiverIcon`, `factInteractionLabel`, `factInteractionText`).
+   - Keep `data.interaction` and `data.depthLabel` in `FactPopupData` and `ts/chatContext.ts` untouched so Kame's Gemini follow-up context retains full detail.
+4. **`ts/ui/sceneText.ts` & `ts/ui/chatHistoryUi.ts` (`clampFactPopupPosition`, `applyFactPopupAnchor`):**
+   - Update default `cardWidth` from `352` to `272` and reserve `~22px` extra top clearance (`minTop` / `aboveTop`) so the straddling top-center icon never clips against the top bar or viewport edge.
+5. **`tests/` (if any existing UI/controller tests assert removed fact-card DOM IDs):**
+   - Update or add a targeted unit test for `clampFactPopupPosition` with the compact `272px` width and top-medallion clearance.
+
+## 3. Track Checklists
+
+### Track A — UI, Routing & State Edge Cases
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** No new routing/state flags; `fromChat` visibility toggle for `#btn-fact-kame` and `pausedByFactPopup` behavior remain unchanged.
+- [x] **Idempotency & Re-Entry:** Re-opening `#fact-popup` for another or the same creature cleanly updates text/emoji and re-anchors without duplicating listeners or state.
+- [x] **History & Focus Hygiene:** `#btn-close-fact` remains the first focusable target (`this.dom.btnCloseFact.focus()`); closing via `×` or `Esc` restores prior focus/pause state cleanly.
+- [x] **Panel-Swap Consistency:** Gold coin-pill styling on `#btn-fact-kame` and straddling top-center medallion match `.gemini-kame-medallion` in `.gemini-drawer` for visual continuity when swapping from the animal card into Kame chat.
+
+### Track B — Visual, Simulation & Standards Retrofit
+- `N/A — DOM/CSS creature fact card only; no canvas rendering, X-Ray, narration, or simulation timeline changes. #fact-popup continues to be included in HUD_OBSTACLE_SELECTORS so canvas callout pills avoid it automatically.`
+
+## 4. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (`1280×800` & `390×844`; animal click + chat coin click + `Ask Kame` handoff + `Esc`) | | | |
+| Local checkpoint commit (`fix(compact-animal-card): implemented`) | | | Clean git tree before review |
+| `/check-code 20261217 plans/fixes/compact-animal-card` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-ui plans/fixes/compact-animal-card 20261217 http://localhost:8129` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
