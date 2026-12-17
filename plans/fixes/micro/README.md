@@ -1,6 +1,6 @@
 # Micro-Specs (`plans/fixes/micro/`)
 
-A **micro-spec** is a one-page fix card, small and exact enough that a small local model (Qwen 3.6 35B via opencode) can build it alone, without needing the rest of the project in its head. It is a lean form of [`FIX_TEMPLATE.md`](../FIX_TEMPLATE.md): the same gates apply (*"Fix spec approved"* before code; *"Verified, archive the fix"* to archive), but the card spells out every file, test and command so nothing has to be guessed.
+A **micro-spec** is a one-page fix card, small and exact enough that a small local model (Qwen 3.6 35B via opencode) can build it alone, without needing the rest of the project in its head. It is a lean form of [`FIX_TEMPLATE.md`](../FIX_TEMPLATE.md): the same gates apply (*"Spec approved"* before code; *"Verified, archive the fix"* to archive), but the card spells out every file, test and command so nothing has to be guessed.
 
 ## Card format (`plans/fixes/micro/<id>/DESIGN.md`, under ~60 lines)
 
