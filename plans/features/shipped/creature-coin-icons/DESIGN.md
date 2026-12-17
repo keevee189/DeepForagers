@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2026-12-16 | "spec approved" — unified across drawer header, fact card, and chat coins |
 | 2a — Build & Polish | Approved | 2026-12-16 | "2a approved." — unified `data.emoji` in ocean-blue white-rimmed badges |
 | 2b — Checkpoint & Review | PASS | 2026-12-17 | Checkpoint `27b1e08`; `/check-code` PASS, `/check-ui` PASS |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-17 | "VERIFIED, ARCHIVE THE FIX" — moved to `plans/features/shipped/creature-coin-icons/` |
 
 - **Track:** `Track A — UI / Routing / State` *(emoji coin & header badge rendering in chat UI; no simulation physics, 3D scene, or narration timeline changes)*
 - **Governing standards (if Track B):** `N/A — Track A only`
