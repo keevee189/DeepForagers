@@ -321,7 +321,7 @@ export type { FactPopupData } from './sceneText.js';
 
 export interface OverlaysHost {
   getState(): SimulationState;
-  renderEntityPortrait(canvas: HTMLCanvasElement, target: PortraitTarget, displaySize?: { width: number; height: number; coinMode?: boolean }): void;
+  renderEntityPortrait(canvas: HTMLCanvasElement, target: PortraitTarget): void;
   resolveSubjectFactData?(subjectName: string): FactPopupData | undefined;
   isStarted(): boolean;
   isPaused(): boolean;

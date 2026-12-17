@@ -141,6 +141,23 @@ test('buildUnifiedQaCardDom renders bottom-right animal coin without inline subj
     assert.equal(emojiEl.textContent, '🐋');
     coin.click();
     assert.equal(clickedCoin, true);
+
+    const fallbackCard = buildUnifiedQaCardDom('Who is this?', {
+      subjectName: 'Unknown Sea Monster',
+      replayDisabled: false,
+      speakFooter: { footer, speakBtn },
+      onCopy: async () => true,
+      onReplay: () => undefined,
+      onDelete: () => undefined,
+    });
+    const fallbackRoot = fallbackCard.root as unknown as MockEl;
+    const fallbackCoin = fallbackRoot.querySelector('.gemini-qa-coin');
+    assert.ok(fallbackCoin);
+    assert.equal(fallbackCoin.querySelector('.gemini-qa-coin-emoji'), null);
+    const fallbackMonogram = fallbackCoin.querySelector('.gemini-qa-coin-fallback');
+    assert.ok(fallbackMonogram);
+    assert.equal(fallbackMonogram.textContent, 'U');
+    assert.equal(fallbackCoin.disabled, true);
   } finally {
     (globalThis as unknown as { document: typeof prevDoc }).document = prevDoc;
   }

@@ -226,7 +226,8 @@ export function buildUnifiedQaCardDom(questionText: string, opts: QaCardDomOptio
   item.appendChild(answerWrap);
   card.appendChild(item);
 
-  if (opts.subjectName || opts.subjectEmoji) {
+  const emoji = opts.subjectEmoji?.trim();
+  if (opts.subjectName || emoji) {
     const displayLabel = opts.subjectName ? formatSpeciesCoinLabel(opts.subjectName) : 'Creature Info';
     const coinBtn = document.createElement('button');
     coinBtn.type = 'button';
@@ -236,9 +237,9 @@ export function buildUnifiedQaCardDom(questionText: string, opts: QaCardDomOptio
     coinBtn.setAttribute('aria-label', `View info card for ${displayLabel}`);
 
     const icon = document.createElement('span');
-    icon.className = opts.subjectEmoji ? 'gemini-qa-coin-emoji' : 'gemini-qa-coin-fallback';
+    icon.className = emoji ? 'gemini-qa-coin-emoji' : 'gemini-qa-coin-fallback';
     icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = opts.subjectEmoji || displayLabel.charAt(0).toUpperCase() || '?';
+    icon.textContent = emoji || displayLabel.charAt(0).toUpperCase() || '?';
     coinBtn.appendChild(icon);
 
     if (opts.onSubjectClick) {
