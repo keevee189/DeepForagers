@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-16 | "fix spec approved" — `34px` gold Kame-like coin straddling bottom-right (`z-index: 1`); hover tooltip + tap opens Fact Card (`openedFromChat`) |
 | 2a — Build & Polish | Done | 2026-12-16 | "2a approved" |
-| 2b — Checkpoint & Review | In Progress | 2026-12-16 | Commit (`feat(animal-card-kame-loop): implemented`): |
+| 2b — Checkpoint & Review | Done | 2026-12-16 | Commit `6f5649c`, fixes at `ea5bdac`; `/check-code` PASS, `/check-ui` PASS |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State` *(pure DOM/CSS/overlay UX & chat-card presentation; no 3D/X-Ray/simulation physics changes)*
@@ -85,8 +85,8 @@ stateDiagram-v2
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-16 | 522/522 tests passing across 80 suites |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
-| Local checkpoint commit (`feat(animal-card-kame-loop): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/animal-card-kame-loop` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/features/animal-card-kame-loop <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-16 | 523/523 tests passing across 80 suites (at `ea5bdac`) |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-16 | Covered by `/check-ui` T1–T6 on `http://localhost:8123` |
+| Local checkpoint commit (`feat(animal-card-kame-loop): implemented`) | PASS | 2026-12-16 | `6f5649c` (fixes at `ea5bdac`) |
+| `/check-code main` | PASS | 2026-12-17 | Reviewed `6f5649c`, fixes verified at `ea5bdac`; deferred: none |
+| `/check-ui plans/features/animal-card-kame-loop main http://localhost:8123` | PASS | 2026-12-17 | Reviewed `6f5649c`; Must-Fix: 0; deferred: none |
