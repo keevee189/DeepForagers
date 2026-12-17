@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-17 | "spec approved." |
 | 2a — Build & Polish | Done | 2026-12-17 | "all good. :) /verify-build" |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(compact-animal-card): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-17 | Commit (`fix(compact-animal-card): implemented`): `9e20bd6` (fixes verified at `61300e7`) |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State` (and visual layout polish)
@@ -60,6 +60,6 @@ The creature fact popup (`#fact-popup` in `index.html:762-794`, `styles.css:4001
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-17 | 525/525 unit tests passed; `npm run test:ui` 45/45 passed |
 | Live browser check (`1280×800` & `390×844`; animal click + chat coin click + `Ask Kame` handoff + `Esc`) | PASS | 2026-12-17 | Live-polished with user on `http://localhost:8129` |
-| Local checkpoint commit (`fix(compact-animal-card): implemented`) | | | Clean git tree before review |
-| `/check-code 20261217 plans/fixes/compact-animal-card` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/compact-animal-card 20261217 http://localhost:8129` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(compact-animal-card): implemented`) | PASS | 2026-12-17 | `9e20bd6` on `20261217-compact-animal-card` |
+| `/check-code 20261217 plans/fixes/compact-animal-card` | PASS | 2026-12-17 | Reviewed `9e20bd6`, fixes verified at `61300e7`; Must-Fix: 0; deferred: none |
+| `/check-ui plans/fixes/compact-animal-card 20261217 http://localhost:8129` | PASS | 2026-12-17 | Built from `61300e7`; T1–T7 PASS (`1280×800`, `390×844`, `844×500`; 100% smooth 60 Hz rAF); Must-Fix: 0; deferred: none |
