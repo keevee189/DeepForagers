@@ -37,7 +37,7 @@ Situations the card does not cover. Stop and report instead of guessing.
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
 | `/check-fixes <batch>` (or `/check-code <base-branch> plans/fixes/micro/<id>` if built by a big model) | | | Reviewed sha; verdict; deferred |
-| `/check-ui` | | | Batch run if visible, else `N/A — no visible change` |
+| `/check-ui` | | | Batch run if visible, else `N/A — nothing shipped changed` |
 ```
 
 On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the card to `plans/fixes/shipped/<id>/` (not a `micro/shipped/` folder): `tests/standards-sync.test.ts` checks every folder there for a final-`PASS` `/check-fixes` or `/check-code` row, so the Review record must be filled in first.
