@@ -28,7 +28,7 @@
 ## 2. Proposed Fix & Files Touched
 
 ### A. Q&A Card Animal Coins (`#gemini-drawer`)
-- **Coin placement & sizing:** Add an interactive circular **animal coin** (`34px` diameter, `17px` radius — `4px` smaller than Kame's `38px` `.gemini-kame-medallion`) in the bottom-right of each `.gemini-qa-item` (`.gemini-qa-answer` footer opposite `Read aloud`, or straddling the bottom-right border with `z-index: 1` — final choice between Seated vs. Straddling confirmed at sign-off).
+- **Coin placement & sizing:** Add an interactive circular **animal coin** (`36px` diameter, `18px` radius — `2px` smaller than Kame's `38px` `.gemini-kame-medallion`, straddling the bottom-right border of `.gemini-qa-card` with `z-index: 1`).
 - **Portrait rendering:** Render the animal's procedural thumbnail via `renderEntityPortrait()` (`ts/render/portrait.ts`) into the coin's mini-canvas (cached per `subjectKey` or rendered at `28×28` CSS px). Remove the inline `.gemini-qa-subject` text pill from `.gemini-qa-q`.
 - **Subject resolution (per-experience):** `ChatHistoryStore` (`ts/chatHistoryStore.ts`) is already scoped per `experience_key`, so every turn belongs to an entity in the active experience (primary diver/episode or supporting-cast target). Persist an optional `subjectKey` / `portraitTarget` ref alongside `subjectName` on new turns, and resolve older turns by matching `subjectName` against the active experience's entities (with a clean fallback badge if unmatched).
 - **Hover & Tap behavior:**
@@ -58,13 +58,14 @@ stateDiagram-v2
 ```
 
 ### Files to Modify
-- `index.html` — Replace `#fact-ask-bar` in `#fact-popup` with the `#fact-kame-btn` medallion button.
-- `styles.css` — Style `.gemini-qa-coin` (and hover name tooltip), `#fact-kame-btn`, and near-animal `.fact-popup` positioning/clamping.
-- `ts/chatHistory.ts` & `ts/chatHistoryStore.ts` — Optional `subjectKey` / `subjectTarget` field on `ChatHistoryMessage` / `SaveChatPairParams` (backwards-compatible with existing IndexedDB records).
-- `ts/ui/chatHistoryUi.ts` — Render `.gemini-qa-coin` via `renderEntityPortrait()`, hover tooltip, and click handler; remove inline `.gemini-qa-subject` pill.
-- `ts/ui/controllers.ts` — Update `showFactPopup()` / `closeFactPopup()` to support `openedFromChat` state, Kame button visibility, near-animal clamping, and coin-click lookup against the active experience's entities.
-- `ts/types.ts` — Add `openedFromChat?: boolean` and optional anchor coordinates on `FactPopupData`.
-- `tests/` — Unit tests for subject-to-target resolution, `openedFromChat` Kame-button suppression, and viewport clamping math.
+- `index.html` — Replace `#fact-ask-bar` in `#fact-popup` with `#btn-fact-kame` medallion button.
+- `styles.css` — Style `.gemini-qa-coin` (`36px`, hover name tooltip), `#btn-fact-kame`, and near-animal `.fact-popup` positioning (`z-index: 54`).
+- `ts/ui/sceneText.ts` — Add `openedFromChat` / `anchorX` / `anchorY` on `FactPopupData`, `clampFactPopupPosition()`, and `resolveSubjectFactData()`.
+- `ts/ui/chatHistoryUi.ts` — Render `.gemini-qa-coin` via `renderEntityPortrait()`, hover tooltip, click handler, and `applyFactPopupAnchor()`; remove inline `.gemini-qa-subject` pill.
+- `ts/ui/controllers.ts` — Update `showFactPopup()`, `closeFactPopup()`, and `closeGeminiDrawer()` for `openedFromChat` state, `#btn-fact-kame` visibility, and coin-click lookup.
+- `ts/app.ts` — Replace `#fact-ask-bar` bindings with `#btn-fact-kame`, pass canvas click coordinates, and reorder `Escape` to dismiss `#fact-popup` before `#gemini-drawer`.
+- `ts/voiceDock.ts` — Make retired `#fact-ask-bar` DOM references optional.
+- `tests/animalCardKameLoop.test.ts` — Unit tests for `formatSpeciesCoinLabel`, `clampFactPopupPosition`, `buildUnifiedQaCardDom`, and `resolveSubjectFactData`.
 
 ---
 

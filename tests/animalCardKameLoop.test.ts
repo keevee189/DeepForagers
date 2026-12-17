@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { PREY_CATALOG } from '../ts/data.js';
 import { formatSpeciesCoinLabel, buildUnifiedQaCardDom } from '../ts/ui/chatHistoryUi.js';
-import { clampFactPopupPosition } from '../ts/ui/sceneText.js';
+import { clampFactPopupPosition, resolveSubjectFactData } from '../ts/ui/sceneText.js';
+import { createDiveTripState, createEpisodeTripState } from '../ts/simEngine.js';
 
 interface MockEl {
   tagName: string;
@@ -144,4 +146,37 @@ test('buildUnifiedQaCardDom renders bottom-right animal coin without inline subj
   } finally {
     (globalThis as unknown as { document: typeof prevDoc }).document = prevDoc;
   }
+});
+
+test('resolveSubjectFactData resolves diver, Live Dive story turns, episode sub-features, prey, wildlife, and returns undefined for unknown', () => {
+  const whaleState = createDiveTripState('whale', 'typical');
+
+  const diver = resolveSubjectFactData(whaleState, 'Bull Sperm Whale (Physeter macrocephalus)');
+  assert.ok(diver);
+  assert.equal(diver.entityKind, 'diver');
+  assert.deepEqual(diver.portraitTarget, { kind: 'diver', diver: 'whale' });
+
+  const liveDive = resolveSubjectFactData(whaleState, 'Live Dive: Bull Sperm Whale');
+  assert.ok(liveDive);
+  assert.equal(liveDive.entityKind, 'diver');
+  assert.deepEqual(liveDive.portraitTarget, { kind: 'diver', diver: 'whale' });
+
+  const samplePrey = PREY_CATALOG[0];
+  const prey = resolveSubjectFactData(whaleState, samplePrey.name);
+  assert.ok(prey);
+  assert.equal(prey.entityKind, 'prey');
+  assert.deepEqual(prey.portraitTarget, { kind: 'prey', preyId: samplePrey.id });
+
+  const penguin = resolveSubjectFactData(whaleState, 'Emperor Penguin');
+  assert.ok(penguin);
+  assert.equal(penguin.entityKind, 'creature');
+  assert.deepEqual(penguin.portraitTarget, { kind: 'creature', creatureId: 'penguin' });
+
+  assert.equal(resolveSubjectFactData(whaleState, 'Unknown Sea Monster'), undefined);
+
+  const epState = createEpisodeTripState('dolphin_mud_ring');
+  const epSub = resolveSubjectFactData(epState, 'Ring-Maker Bottlenose Dolphin');
+  assert.ok(epSub);
+  assert.equal(epSub.entityKind, 'episode_feature');
+  assert.deepEqual(epSub.portraitTarget, { kind: 'episode_feature', featureId: 'dolphin_ring_maker' });
 });

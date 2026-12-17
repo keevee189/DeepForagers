@@ -12,6 +12,7 @@ export function applyFactPopupAnchor(
   mode: 'animal' | 'coin' = 'animal'
 ): void {
   const pos = clampFactPopupPosition(anchorX, anchorY, window.innerWidth, window.innerHeight, {
+    cardHeight: factPopup.offsetHeight || 320,
     mode,
   });
   factPopup.classList.toggle('is-near-animal', Boolean(pos));
@@ -255,6 +256,8 @@ export function buildUnifiedQaCardDom(questionText: string, opts: QaCardDomOptio
 
     if (opts.onSubjectClick) {
       coinBtn.addEventListener('click', () => opts.onSubjectClick?.(coinBtn));
+    } else {
+      coinBtn.disabled = true;
     }
     card.appendChild(coinBtn);
   }

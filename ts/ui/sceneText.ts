@@ -14,6 +14,7 @@ import {
   WILDLIFE_CATALOG,
 } from '../data.js';
 import { DIVER_SPECS, getDiverSpec } from '../divers.js';
+import { EPISODE_SUB_FEATURE_FACTS } from '../episodeFeatureFacts.js';
 import { EPISODE_CATALOG, getEpisodeSurfaceZoneName, getEpisodeTelemetry } from '../episodes.js';
 import type { PortraitTarget } from '../renderer.js';
 import type { EpisodeFeatureId, RareEpisodeId, SimulationState } from '../types.js';
@@ -122,7 +123,8 @@ export function resolveSubjectFactData(
   }
 ): FactPopupData | undefined {
   const norm = (v: string) => v.replace(/\s*\([^)]*\)\s*$/, '').trim().toLowerCase();
-  const targetNorm = norm(subjectName);
+  const rawNorm = norm(subjectName);
+  const targetNorm = rawNorm.replace(/^live dive:\s*/i, '');
   if (!targetNorm) return undefined;
 
   const bio = DIVER_SPECS[s.diver].bioCard;
@@ -144,12 +146,26 @@ export function resolveSubjectFactData(
 
   if (s.episode) {
     const epFact = buildLiveSceneFactData(s);
-    if (norm(epFact.name) === targetNorm) {
+    if (norm(epFact.name) === targetNorm || norm(epFact.name) === rawNorm) {
       return {
         ...epFact,
         anchorX: screenCoords ? screenCoords.width * 0.42 : undefined,
         anchorY: screenCoords ? screenCoords.height * 0.45 : undefined,
       };
+    }
+    for (const [featureId, feat] of Object.entries(EPISODE_SUB_FEATURE_FACTS)) {
+      if (norm(feat.name) === targetNorm) {
+        return {
+          entityKind: 'episode_feature',
+          entityId: featureId,
+          emoji: feat.emoji,
+          name: feat.name,
+          depthLabel: feat.depthLabel,
+          desc: feat.desc,
+          interaction: feat.interaction,
+          portraitTarget: { kind: 'episode_feature', featureId: featureId as EpisodeFeatureId },
+        };
+      }
     }
   }
 

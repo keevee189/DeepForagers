@@ -2128,6 +2128,9 @@ export class OverlaysController {
 
   /** Aborts any in-flight stream, stops Read Aloud speech, hides the Gemini drawer, and optionally resumes the dive. */
   public closeGeminiDrawer(resumeIfPaused: boolean): void {
+    if (this.isFactOpen() && this.factOpenedFromChat) {
+      this.closeFactPopup(false);
+    }
     this.chatAbortController?.abort();
     this.chatAbortController = null;
     this.historyHelper.cancelPendingLoads();
@@ -2672,25 +2675,21 @@ export class OverlaysController {
     options?: { isStreaming?: boolean; isVoice?: boolean; turnId?: string; subjectName?: string; readOnly?: boolean }
   ): ReturnType<typeof buildUnifiedQaCardDom> {
     const subjectName = options?.subjectName;
-    const subjectTarget = subjectName ? this.host.resolveSubjectFactData?.(subjectName)?.portraitTarget : undefined;
+    const resolvedFact = subjectName ? this.host.resolveSubjectFactData?.(subjectName) : undefined;
     return buildUnifiedQaCardDom(questionText, {
       ...options,
-      subjectTarget,
+      subjectTarget: resolvedFact?.portraitTarget,
       replayDisabled: this.chatStreaming,
       speakFooter: this._createSpeakButtonFooter(),
       onRenderPortrait: (canvas, target) => this.host.renderEntityPortrait(canvas, target),
-      onSubjectClick: (coinBtn) => {
-        const factData = subjectName ? this.host.resolveSubjectFactData?.(subjectName) : undefined;
-        if (!factData) return;
-        const rect = coinBtn.getBoundingClientRect();
-        this.factReturnFocusEl = coinBtn;
-        this.showFactPopup({
-          ...factData,
-          openedFromChat: true,
-          anchorX: rect.left + rect.width / 2,
-          anchorY: rect.top + rect.height / 2,
-        });
-      },
+      onSubjectClick: resolvedFact
+        ? (coinBtn) => {
+            const factData = (subjectName && this.host.resolveSubjectFactData?.(subjectName)) || resolvedFact;
+            const rect = coinBtn.getBoundingClientRect();
+            this.factReturnFocusEl = coinBtn;
+            this.showFactPopup({ ...factData, openedFromChat: true, anchorX: rect.left + rect.width / 2, anchorY: rect.top + rect.height / 2 });
+          }
+        : undefined,
       onCopy: () => this._copyTextToClipboard(questionText),
       onReplay: (card) => {
         if (this.chatStreaming) return;
