@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-17 | *"spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* (separate turn after spec approval) |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(skill-handoff-ergonomics): implemented` in `$AGENT_HOME/agents` + `DESIGN.md` review row in `DeepForagers`): |
+| 2a — Build & Polish | Complete | 2026-12-17 | *"start implementation"* |
+| 2b — Checkpoint & Review | PASS | 2026-12-17 | Commit `agents@cafc49c` (`fix(skill-handoff-ergonomics): implemented`); `/check-code 20261217` `PASS`; `/check-ui` `N/A — nothing shipped changed` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (`Track A` and `Track B` both `N/A — global lifecycle skill docs only; nothing shipped to the browser changes`)
@@ -78,8 +78,8 @@
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `DeepForagers`: `npm run typecheck && npm run build && npm test` | | | `standards-sync.test.ts` and all suites green |
-| Cross-skill consistency check (`ideate`, `build`, `verify-build`, `ship`, `AGENTS.md`) | | | No `AGENTS.md` size growth; no contradictory branch/gate rules |
-| Local checkpoint commit (`fix(skill-handoff-ergonomics): implemented` in `$AGENT_HOME/agents`) | | | Clean git trees in both repos |
-| `/check-code 20261217 plans/fixes/skill-handoff-ergonomics` | | | Covers `$AGENT_HOME/agents` diff; Must-Fix resolved and re-checked to `PASS` |
-| `/check-ui` | `N/A — nothing shipped changed` | | Skill docs only |
+| `DeepForagers`: `npm run typecheck && npm run build && npm test` | `PASS` | 2026-12-17 | `525/525` tests passing across `80` suites (`standards-sync.test.ts` green) |
+| Cross-skill consistency check (`ideate`, `build`, `verify-build`, `ship`, `AGENTS.md`) | `PASS` | 2026-12-17 | `AGENTS.md` unchanged at `7,079 B`; `Step 0.4` cross-ref verified |
+| Local checkpoint commit (`fix(skill-handoff-ergonomics): implemented` in `$AGENT_HOME/agents`) | `PASS` | 2026-12-17 | `agents@cafc49c`; both repos clean after review commit |
+| `/check-code 20261217 plans/fixes/skill-handoff-ergonomics` | `PASS` | 2026-12-17 | Reviewed `afcebdd` (DF), `agents@cafc49c`; Must-Fix: `0`; deferred: none |
+| `/check-ui` | `N/A — nothing shipped changed` | 2026-12-17 | Skill docs only |
