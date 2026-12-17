@@ -66,7 +66,7 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 
 - **Rules:** `To verify` blocks sign-off · Low confidence = hedged narration only, never telemetry/HUD numbers · Myths only as explicit myth-busting.
 - **Adversarial check record:** Who/what ran it, date, and a summary of what was challenged and changed.
-- **Banned wording:** When a claim is marked Cut, or Refuted as first worded, add its phrase to `BANNED_CLAIMS` in `tests/fixtures/text-guard.ts` in the same change, so it can never reach the screen.
+- **Banned wording:** When a claim is marked `Cut` or `Refuted` as first worded, record the exact banned phrase(s) in §4 during 1a; Stage 2a (`/build`) adds them to `BANNED_CLAIMS` in `tests/fixtures/text-guard.ts` once the experience ID exists, so it can never reach the screen.
 
 ## 5. Storyboard Thumbnails
 - Inline SVG strip iterated in chat; the signed-off version is saved as [`storyboard.svg`](./storyboard.svg).
@@ -222,7 +222,7 @@ Any standard added to `rules/standards/` after this template was last updated mu
 | `/check-code <base-branch>` | | | Clean git tree; reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/episodes/<slug> <base-branch> <url>` | | | Clean git tree, fresh build; Must-Fix resolved and re-checked to `PASS`; smoothness + audio tables attached |
 | Text review: `npm run text-review -- <episode-id> plans/episodes/<slug>` → `text-review.md`, run after tests pass and **before** the Stage 2 checkpoint commit; every `NEW` line read and every `MISSING` row resolved; user happy with the final copy | | | `/check-ui` checks the screen against this final copy |
-| Shipped narration/callouts/telemetry match §4 claims table | | | |
+| Shipped narration/callouts/telemetry match §4 claims table, and any `Cut`/`Refuted` phrases are added to `BANNED_CLAIMS` in `tests/fixtures/text-guard.ts` | | | |
 | All §11 checkboxes ticked (or `N/A` with reason) | | | |
 
 ## 13. Post-Implementation Findings

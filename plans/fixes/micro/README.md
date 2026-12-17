@@ -36,18 +36,18 @@ Situations the card does not cover. Stop and report instead of guessing.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
-| `/check-code <base-branch> plans/fixes/micro/<id>` | | | Reviewed sha; verdict; deferred |
-| `/check-ui plans/fixes/micro/<id> <base-branch> <url>` | | | |
+| `/check-fixes <batch>` (or `/check-code <base-branch> plans/fixes/micro/<id>` if built by a big model) | | | Reviewed sha; verdict; deferred |
+| `/check-ui` | | | Batch run if visible, else `N/A — no visible change` |
 ```
 
-On *"Verified, archive the fix"*, move the card to `plans/fixes/shipped/<id>/` (not a `micro/shipped/` folder): `tests/standards-sync.test.ts` checks every folder there for a final-`PASS` `/check-code` row, so the Review record must be filled in first.
+On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the card to `plans/fixes/shipped/<id>/` (not a `micro/shipped/` folder): `tests/standards-sync.test.ts` checks every folder there for a final-`PASS` `/check-fixes` or `/check-code` row, so the Review record must be filled in first.
 
 ## Rules for the builder
-1. Work on a branch `<YYYYMMDD>-<id>` cut from the day branch. One card per branch.
+1. Work on a batch branch cut from the day branch: `<YYYYMMDD>-<slug>-batch` in its own worktree via `/dispatch-fixes` (local agent), or `<YYYYMMDD>-micro-escalated` via `/build --all-micro-issues` (big model), with one commit `fix(<id>): implemented` per card.
 2. Write the failing test first, run it, confirm it fails for the stated reason.
 3. Make the smallest change in **Allowed files** that turns it green. No refactors, no renames, no reformatting.
 4. Run the Acceptance commands. All must pass. Tests build with `npm run build:tests` and run with `node --test dist-test/tests/<file>.test.js`.
-5. Commit locally as `fix(<id>): implemented`. Do not push. The `/check-code` review (and `/check-ui` when shipped files changed) is run afterwards by a bigger model, per `AGENTS.md`.
+5. Commit locally as `fix(<id>): implemented`. Do not push. Review afterwards via `/check-fixes <batch>` (local-agent batches) or `/verify-build` (big-model cards), including `/check-ui` when shipped files changed.
 6. If a stop-and-ask trigger fires, stop, write what you found under a `## Builder notes` heading in the card, and hand back.
 
 ## Index (2026-12-14, cut from `20261214` @ `77013ac`)
@@ -87,14 +87,16 @@ The 6 `font-floor-*` cards are deliberately the same shape (one font string + on
 Recommended order: `test-helpers` → the 6 `font-floor-*` (`canvas-type-scale-guard` landed in `5903d33`) → `barreleye-lens-compact`. Then [`dedupe-render-chrome`](../dedupe-render-chrome/DESIGN.md), a full fix spec for Claude or Gemini Neon, not a micro card; it lands before `split-giant-files`.
 
 ## Local agent playbook (opencode + Qwen 3.6 35B via Ollama)
-**Run a card:** main folder, on the branch that holds the card, clean tree. In opencode: `/fix-bug plans/fixes/micro/<id>/DESIGN.md`. Don't change the opencode config or commands between runs you want to compare: a frozen prompt prefix is what makes Ollama's cache hit.
+**Run a batch:** Use `/dispatch-fixes` to run approved `local-ok` cards (`< 2` local failures) in an isolated batch worktree (never in the main folder). Keep opencode config and commands frozen between runs you want to compare so Ollama's prompt cache hits.
+
+**Escalate to a big model:** Cards marked `Suitability: needs bigger model` or with `≥ 2` local failures stay in `plans/fixes/micro/` and are swept in a batch with `/build --all-micro-issues` (or built individually via `/build <card>`).
 
 **Measure (read-only):**
 - `node /data/agent-home/tools/ollama-run-stats.mjs --since "YYYY-MM-DD HH:MM" --until "…"` reads `journalctl -u ollama` and prints one line per session: requests, prompt tokens reused (%), prefill s, generation s.
 - Per turn: copy `~/.local/share/opencode/opencode.db*` to a scratch folder and read only `session_message` (time created / firstToken / completed, tokens) and `session_part` (tool timings and status). Delete the copy after: the DB also holds credentials.
 - Report waiting (created → first token), generating (minus tool time), tools, turns, and denied calls.
 
-**Review:** `/check-code <day-branch> plans/fixes/micro/<id>` always; `/check-ui` in a detached worktree built and served on Claude's port 8124 (never 8123) whenever shipped files changed. Write the rows into the card, then remove the worktree.
+**Review:** Run `/check-fixes <batch-record>` for local-agent batches (building and serving any visible cards on the reviewing agent's own port from `AGENTS.md`, never `8123`), or `/verify-build` for `/build --all-micro-issues` branches. Write the final review rows into each card before archiving.
 
 **Baselines (2026-12-14):**
 

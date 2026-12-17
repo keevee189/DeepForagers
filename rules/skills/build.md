@@ -5,6 +5,7 @@ DeepForagers-only additions on top of global `/build` (`$AGENT_HOME/agents/skill
 ## Episode Stage 2 Additions
 - **Narration WAVs & timing:** Generate narration assets under `audio/narration/` and replace on-paper estimates in `DESIGN.md` with measured WAV durations.
 - **Exact Copy Deck fidelity:** Implement `DESIGN.md` §10b copy verbatim; any wording refinement updates §10b first.
+- **Banned claims guard:** Add any `Cut` or `Refuted` phrases recorded in `DESIGN.md` §4 to `BANNED_CLAIMS` in `tests/fixtures/text-guard.ts`.
 - **Text Review (before Phase 2b checkpoint):** Run `npm run text-review -- <episode-id> plans/episodes/<slug>` (writes `text-review.md` marking every on-screen line `✓`, `NEW`, or `MISSING`). Refine §10b and code until the user is happy before handing off to `/verify-build`, so `/check-code` and `/check-ui` both review final copy.
 
 ## DeepForagers Test Suites & Beat 1 Smoke Habit

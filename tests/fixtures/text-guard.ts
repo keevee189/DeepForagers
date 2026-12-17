@@ -2,8 +2,8 @@
  * Hand-kept identity & claims table for `tests/runtime-text.test.ts` (`plans/fixed/runtime-text-guard`).
  *
  * - IDENTITY_TOKENS: words tied to one kind of animal or place, with the experiences allowed to show them.
- * - BANNED_CLAIMS: each experience's Cut / Refuted wording from its DESIGN.md Science Claims Table. When a
- *   design marks a claim Cut or Refuted, the same change adds its phrase here.
+ * - BANNED_CLAIMS: each experience's Cut / Refuted wording from its DESIGN.md Science Claims Table. Stage 2a
+ *   (`/build`) adds each experience's Cut/Refuted phrases here once its ExperienceId exists.
  * - KNOWN_LEAKS: leaks that already ship, listed line by line so the guard starts green without hiding new
  *   ones. Each entry fails the test once the text is gone, so the list only shrinks.
  */
