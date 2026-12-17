@@ -5,15 +5,15 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-17 | "spec approved" — committed as `spec(lifecycle-polish): approved` |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* (separate turn after spec approval) |
-| 2b — Checkpoint & Review | Pending | | Commits (`fix(lifecycle-polish): implemented` in both repos): |
+| Fix Spec | Implementation Ready | 2026-12-17 | "spec approved" — committed as `spec(lifecycle-polish): approved` (`d9e07b7`) |
+| 2a — Build & Polish | Complete | 2026-12-17 | Triggered via `/build lifecycle-polish-spec`; all 10 files updated, `DeepForagers` (`525/525`) & `scaffold-project` smoke tests green |
+| 2b — Checkpoint & Review | PASS | 2026-12-17 | Checkpoints `74f17e4` / `agents@3369f4d`; `/check-code` `M1`/`M2`/`S1`–`S4` fixed & verified `PASS` at `cb5092b` / `agents@cdffbb5`; `/check-ui` `N/A` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (`Track A` and `Track B` both `N/A — process, skills, templates, and test comments/guards only; nothing shipped to the browser changes`)
 - **Repos touched:**
   1. `DeepForagers` (`$AGENT_HOME/DeepForagers`) — `plans/episodes/DESIGN_TEMPLATE.md`, `rules/skills/build.md`, `tests/fixtures/text-guard.ts` (comment only), `plans/fixes/micro/README.md`.
-  2. `$AGENT_HOME/agents` (`/data/agent-home/agents`) — `skills/build/SKILL.md`, `skills/verify-build/SKILL.md`, `skills/ship/SKILL.md`, `skills/check-ui/SKILL.md`, `skills/ideate/SKILL.md`, `skills/scaffold-project/templates/tests/standards-sync.test.ts`.
+  2. `$AGENT_HOME/agents` (`/data/agent-home/agents`) — `skills/build/SKILL.md`, `skills/verify-build/SKILL.md`, `skills/ship/SKILL.md`, `skills/check-ui/SKILL.md`, `skills/check-code/SKILL.md` (`M1` `<feature-folder>...` multi-card arg), `skills/ideate/SKILL.md`, `skills/scaffold-project/templates/tests/standards-sync.test.ts`.
   *(Separate local commits in each repo; one `/check-code` review covering both. Neither global `AGENTS.md` (`6,939 B ≤ 7 KB`) nor `DeepForagers/AGENTS.md` (`7,144 B ≤ 8 KB`) grows.)*
 
 ## Decision Log
@@ -102,9 +102,9 @@ Post-ship audit of [`plans/fixes/shipped/lifecycle-skills/DESIGN.md`](../shipped
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `DeepForagers`: `npm run typecheck && npm run build && npm test` | | | All suites green (including `standards-sync.test.ts` and `runtime-text.test.ts`) |
-| `scaffold-project`: fresh `scaffold.mjs` smoke test in `/tmp` | | | `npm install && npm run typecheck && npm run build && npm test` green + verify `BLOCKED` archive verdict fails and `PASS` `/check-fixes` passes; clean up `/tmp` dir |
-| Size budget check (`wc -c`) | | | `$AGENT_HOME/agents/AGENTS.md ≤ 7 KB` (`6,939 B` unchanged), `DeepForagers/AGENTS.md ≤ 8 KB` (`7,144 B` unchanged) |
-| Local checkpoint commits (both repos) | | | Clean git trees: `fix(lifecycle-polish): implemented` in `DeepForagers` and `$AGENT_HOME/agents` |
-| `/check-code 20261217 plans/fixes/lifecycle-polish` | | | Covers both repos; reviewed shas; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui` | `N/A — nothing shipped changed` | | Docs, skills, templates, and test guards only |
+| `DeepForagers`: `npm run typecheck && npm run build && npm test` | PASS | 2026-12-17 | `525/525` tests passing (`80` suites, `0` failures), including `standards-sync.test.ts` and `runtime-text.test.ts` |
+| `scaffold-project`: fresh `scaffold.mjs` smoke test in `/tmp` | PASS | 2026-12-17 | Baseline `8/8` green; synthetic `BLOCKED` archive verdict failed; appended re-check `` `PASS` `` `/check-fixes` row passed (`8/8`); `/tmp/scaffold-smoke-test` cleaned up |
+| Size budget check (`wc -c`) | PASS | 2026-12-17 | `$AGENT_HOME/agents/AGENTS.md` = `6,939 B` (`≤ 7 KB`, unchanged); `DeepForagers/AGENTS.md` = `7,144 B` (`≤ 8 KB`, unchanged) |
+| Local checkpoint commits (both repos) | PASS | 2026-12-17 | Clean trees: `DeepForagers` `74f17e4` → `cb5092b`; `$AGENT_HOME/agents` `3369f4d` → `cdffbb5` |
+| `/check-code 20261217 plans/fixes/lifecycle-polish` | PASS | 2026-12-17 | Reviewed `74f17e4`, `agents@3369f4d`, fixes verified at `cb5092b`, `agents@cdffbb5`; deferred: `N3` (`scaffold-project/SKILL.md:56` `/check-fixes` mention), `N4` (`agents/AGENTS.md:22,62` `local-ok` qualifier) |
+| `/check-ui` | `N/A — nothing shipped changed` | 2026-12-17 | Docs, skills, templates, and test guards only |
