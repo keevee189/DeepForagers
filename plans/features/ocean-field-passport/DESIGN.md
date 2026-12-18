@@ -18,6 +18,7 @@
 - `2026-12-17` (Ideation): **10 uniform questions per episode, statically authored & science-verified.** Questions are grounded in verified episode/species copy (`ts/divers.ts`, `ts/episodeData.ts`, `ts/episodeFeatureFacts.ts`) so they are instant, offline-safe, and factually accurate; Gemini is reserved for post-answer Kame Q&A.
 - `2026-12-17` (Ideation): **Post-answer Kame push-to-talk + text, capped at 2 turns/question.** Kame is locked until the user commits to a multiple-choice answer, then unlocks for up to `2` turns per question with a persistent "Next Question" button.
 - `2026-12-17` (Ideation): **1-episode pilot first (`penguin` — Emperor Penguin).** Build and verify the full Passport + Quiz + Kame loop on Emperor Penguin before rolling out quiz banks to the remaining 31 experiences.
+- `2026-12-17` (Spec Update): **Anytime/anywhere Passport access, Kame issuer branding, and paginated booklet.** Added in-episode top-right HUD Passport icon (`P` shortcut, pauses dive while open), Kame header medallion + non-overlapping footer `"CERTIFIED BY KAME"` seal, and fixed-size paginated stamp pages (`8`/page desktop, `4`/page mobile) with CSS page-turn animation.
 
 ## 1. Problem & Goal
 DeepForagers has 32 rich ocean experiences (`8` Foraging Heroes + `24` Deep-Sea Stories), but once a user finishes watching a dive or clicks an animal card (`#fact-popup`), there is no persistent sense of collection, mastery, or active recall across sessions.
@@ -40,13 +41,16 @@ DeepForagers has 32 rich ocean experiences (`8` Foraging Heroes + `24` Deep-Sea 
     - `EPISODE_QUIZZES.penguin`: 10 science-verified multiple-choice questions grounded in `DIVER_SPECS.penguin` and Antarctic episode facts.
     - `ANIMAL_LEARNING_QUIZZES`: short learning quizzes for `penguin` clickable targets (`Emperor Penguin`, `Weddell Seal`, `Crabeater Seal`, `Antarctic Orca` / `Antarctic Krill`).
 - **New — `ts/ui/passportModal.ts`:**
-  - Renders the Field Passport modal/drawer: overall progress (`X / 32` expeditions stamped), Bronze/Silver/Gold stamp grid (click any stamped or pilot episode to launch or take/retake its quiz), Species Sticker book, and ecosystem links.
+  - Renders **Kame’s Ocean Field Passport** modal: deep-navy header with Kame's explorer medallion (*"Issued by Chief Explorer Kame"*), live progress pill (`X / 32 Expeditions` + Gold/Silver/Bronze tally), and dotted passport paper body with two tabs (`Expedition Stamps (32)` and `Species Stickers`).
+  - **Fixed-size paginated stamps:** `8` stamps per page (`4×2` on desktop = `4` pages; `4` per page `2×2` on mobile) with subtle `-4°` to `+4°` hand-stamped tilt, `‹ Prev` / `Next ›` + page dots + `←`/`→` keys, and a smooth CSS page-turn transition (respecting `prefers-reduced-motion`).
+  - **Dedicated footer row** below the stamp grid holding pagination controls (left/center) and the `"CERTIFIED BY KAME"` ink seal (right) so the seal never overlaps any stamp.
+  - Clicking any stamp launches that dive or opens its 10-question quiz; `Species Stickers` tab shows `#fact-popup` wildlife + ecosystem links.
 - **New — `ts/ui/quizModal.ts`:**
   - Spacious Gemini-style modal shared by both **Animal-Card Learning Quiz** and **10-Question Episode Quiz**.
   - Displays question progress (`1 / 10` or `1 / 3`), running scoreboard, 4 multiple-choice buttons, instant answer feedback + explanation, and **Post-Answer Kame Panel** (locked until an answer is chosen; supports push-to-talk + text input via existing chat/voice client, capped at `2` turns per question, with persistent **Next Question** / **Finish** button).
   - On Episode Quiz finish, shows score, medal earned (`Bronze` / `Silver` / `Gold`), and Passport stamp upgrade feedback.
 - **Modified — `index.html` & `styles.css`:**
-  - Add `#btn-passport` button in `.atlas-toolbar-right` (with live stamp count badge) and `#passport-modal` + `#quiz-modal` containers.
+  - Add `#btn-passport` in `.atlas-toolbar-right` (with live stamp count badge), `#btn-episode-passport` in the in-episode top-right HUD (plus `P` shortcut, pausing the dive while `#passport-modal` is open), and `#passport-modal` + `#quiz-modal` containers.
   - Add `#btn-fact-quiz` at bottom-left of `#fact-popup` (mirroring `#btn-fact-kame` at bottom-right).
   - Add "Take Episode Quiz" / "View Passport" action in the episode completion modal.
 - **Modified — `ts/app.ts`, `ts/ui/controllers.ts`, `ts/ui/chatHistoryUi.ts`:**
