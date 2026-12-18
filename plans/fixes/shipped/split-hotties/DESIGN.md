@@ -2,10 +2,10 @@
 
 | Field | Value |
 | :--- | :--- |
-| Status | Approved (2026-12-15). Builders pin exact line ranges in each phase's contract before moving code. |
+| Status | Implemented (archived 2026-12-18). Approved 2026-12-15. |
 | Track | B (refactor, no behavior change) |
-| Parent | `../shipped/split-giant-files/DESIGN.md`, `../split-renderer-r1/DESIGN.md` |
-| Branch | `20261215-refactor-plan` (same branch as round 1, per Vijay); one sub-branch per phase like round 1 if useful |
+| Parent | `../split-giant-files/DESIGN.md`, `../split-renderer-r1/DESIGN.md` |
+| Branch | Built on `20261218-split-hotties-impl` (cut from `20261218-passport-full-rollout`), merged back into `20261218-passport-full-rollout` |
 | Builders | Hydrogen for the mechanical phases, Neon for the judgment phases; Claude (Opus) does the final gate when Neon builds |
 
 ## 1. Why these files
@@ -105,7 +105,7 @@ H0–H2 could plausibly land in one morning; H3 and H4 take a day with gates. St
 | Fix Spec | Approved | 2026-12-15 | Vijay (3:21 PM ET): "lets make it a "fix" plan. I approve it. we can use the same branch" |
 | 2a Build | Done | 2026-12-18 | Carbon built H0–H4 on `20261218-split-hotties-impl` (H0 2b39235 … H4 26993c7) |
 | 2b Verify | PASS | 2026-12-18 | Claude: one whole-branch review (see Decision Log and §9) |
-| Archived | | | |
+| Archived | Done | 2026-12-18 | Vijay: "ok. great verified, archive the fix" |
 
 ## 8. Decision Log
 | Date | Decision | Approved by |
@@ -117,8 +117,7 @@ H0–H2 could plausibly land in one morning; H3 and H4 take a day with gates. St
 ## 9. Review record (2b, one whole-branch review H0–H4)
 | Check | Verdict | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `/check-code ce563d8` | PASS AFTER FIXES | 2026-12-18 | Reviewed d1564e4 (code at 26993c7); Must-Fix: 1 (app.ts 2,798 lines vs ~2,400–2,600 target not recorded in spec); Should-Fix: standards/template still cited deleted `tests/simulation.test.ts`; no unit test pins the H4 dispatch table |
-| `/check-code ce563d8` | PASS | 2026-12-18 | Reviewed d1564e4, fixes verified at eaab396 (deviation recorded in §8; standards + template repointed to `tests/sim-*.test.ts`); deferred: H4 dispatch-table unit test (Should-Fix) |
+| `/check-code ce563d8` | PASS | 2026-12-18 | Reviewed d1564e4, fixes verified at eaab396 (deviation recorded in §8; standards + template repointed to `tests/sim-*.test.ts`); deferred: H4 dispatch-table unit test (Should-Fix). First pass (folded into this row): PASS AFTER FIXES — Reviewed d1564e4 (code at 26993c7); Must-Fix: 1 (app.ts 2,798 lines vs ~2,400–2,600 target not recorded in spec); Should-Fix: standards/template still cited deleted `tests/simulation.test.ts`; no unit test pins the H4 dispatch table |
 | `/check-ui plans/fixes/split-hotties ce563d8 http://localhost:8124` | PASS | 2026-12-18 | Reviewed eaab396 (built from eaab396); Must-Fix: 0. H4 pixel diff vs a ce563d8 build on :8124 with seeded random + virtual clock: 15 episodes × 1280×800 and 390×844 × t=10 s and t=45 s, all within same-build run-to-run noise (max 0.45 % of pixels; the one 1.1 % phone-iguana diff is the animated DOM Kame button, not the canvas); 0 console/page/network errors; atlas, diver HUD, episode stepper + 1–4/[ ], Space/X/H/?/,/F/S/M, Esc order, settings persistence, fact card, Kame drawer, deep links + Back/Forward, screensaver (V, button, Esc, Back) and phone touch all pass. Pre-existing on ce563d8 too (not this branch): `npm run test:ui` 45/46 (Passport "empty sample stamp" from the passport WIP); orca_wave_wash ~87 % smooth share headless in both builds (narwhal comparison 100 %); M leaves narration audible in both builds. |
 | `/check-code ce563d8` (H3e re-check) | PASS | 2026-12-18 | Reviewed c1e5e3e, H3e verified at 32ee0af: normalized move check of `_spawnWildlife`, `_spawnEpisodeWildlife`, `_showCompleteModal` → `ts/app/wildlife.ts`, `ts/app/completeModal.ts` shows only signature/import/host lines; new modules assign no host fields; `allocCreatureUid()` keeps `nextCreatureUid++` order; SHELL_CACHE v153 + 2 precache entries; `ts/app.ts` 2,483 lines (budget 2,520); 536/536 tests. Self-review per Decision Log exception. |
 | `/check-ui plans/fixes/split-hotties ce563d8 http://localhost:8124` (H3e re-check) | PASS | 2026-12-18 | Reviewed c1e5e3e, fixes verified at 32ee0af: seeded/virtual-clock runs vs a ce563d8 build for brinicle, whalefall, dvm, bubble_net, hydrothermal, dolphin_mud_ring, narwhal, sleeping sperm whale and penguin: wildlife frames at run-to-run noise (≤ 0.03 %) and all 9 Expedition Complete summaries word-for-word identical; 0 console errors; `npm run test:ui` 45/46 with the same pre-existing passport failure. |

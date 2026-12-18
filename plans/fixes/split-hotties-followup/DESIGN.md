@@ -1,6 +1,6 @@
 # Fix Spec: Split the hot files — follow-up (`split-hotties-followup`)
 
-> **How to use:** `Status: Exploring`. Runs **after** [`plans/fixes/split-hotties/DESIGN.md`](../split-hotties/DESIGN.md) lands. Do not modify production code until signed off (*"Fix spec approved"*). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/split-hotties-followup/`).
+> **How to use:** `Status: Exploring`. Runs **after** [`plans/fixes/shipped/split-hotties/DESIGN.md`](../shipped/split-hotties/DESIGN.md) lands. Do not modify production code until signed off (*"Fix spec approved"*). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/split-hotties-followup/`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -11,7 +11,7 @@
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` (pure CSS move + test/tooling/docs; zero behavior or visual change)
-- **Follows:** [`plans/fixes/split-hotties/DESIGN.md`](../split-hotties/DESIGN.md) (H0–H4) and [`plans/fixes/shipped/split-giant-files/DESIGN.md`](../shipped/split-giant-files/DESIGN.md)
+- **Follows:** [`plans/fixes/shipped/split-hotties/DESIGN.md`](../shipped/split-hotties/DESIGN.md) (H0–H4) and [`plans/fixes/shipped/split-giant-files/DESIGN.md`](../shipped/split-giant-files/DESIGN.md)
 - **Branch:** `20261215-refactor-plan` (or successor day branch once `split-hotties` lands)
 
 ## 1. Problem & Root Cause
