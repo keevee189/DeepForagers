@@ -1371,4 +1371,73 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
       await blockedContext.close();
     }
   });
+
+  it('Ocean Field Passport & Explorer Menu: far-right menu, empty sample stamp, Esc hierarchy, and earned pagination', async () => {
+    assert.ok(browser, 'Playwright browser should be launched');
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${baseUrl}/?diver=penguin&test=true`, { waitUntil: 'domcontentloaded' });
+      // 1. Far-right Explorer menu sits right of Settings and opens Field Guide & Passport
+      const orderOk = await page.evaluate(() => {
+        const settings = document.getElementById('btn-settings');
+        const explorer = document.getElementById('btn-explorer-menu');
+        if (!settings || !explorer) return false;
+        return settings.getBoundingClientRect().left < explorer.getBoundingClientRect().left;
+      });
+      assert.equal(orderOk, true, '#btn-settings should precede #btn-explorer-menu');
+
+      await page.click('#btn-explorer-menu');
+      await page.waitForSelector('#explorer-menu-popover:not(.hidden)');
+      await page.click('#btn-top-passport');
+      await page.waitForSelector('#passport-modal:not(.hidden)');
+      const sampleVisible = await page.isVisible('.passport-sample-stamp');
+      assert.equal(sampleVisible, true, 'Empty passport should show 1 sample mockup stamp');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#passport-modal', { state: 'hidden' });
+
+      // 2. Seed 10 earned stamps (8 on Page 1, 2 on Page 2) and verify top info panel + Esc hierarchy
+      await page.evaluate(() => {
+        const ids = [
+          'penguin', 'whale', 'seal', 'weddell', 'narwhal',
+          'leatherback', 'beaked_whale', 'bluefin_tuna', 'brinicle', 'hydrothermal',
+        ];
+        const episodes: Record<string, unknown> = {};
+        for (const id of ids) {
+          episodes[id] = {
+            visited: true,
+            lastScore: id === 'penguin' ? 9 : null,
+            bestScore: id === 'penguin' ? 9 : null,
+            medal: id === 'penguin' ? 'silver' : 'none',
+            updatedAt: 1000,
+          };
+        }
+        localStorage.setItem('deepforagers.passport.v1', JSON.stringify({
+          version: 1,
+          episodes,
+          spottedSpecies: ['seal'],
+        }));
+      });
+      await page.keyboard.press('p');
+      await page.waitForSelector('#passport-modal:not(.hidden)');
+      const p1Count = await page.locator('.passport-stamp-tile').count();
+      assert.equal(p1Count, 8, 'Page 1 should display 8 earned stamps on desktop');
+      const pageLabel1 = await page.textContent('#passport-page-indicator');
+      assert.equal(pageLabel1?.trim(), 'Page 1 of 2');
+
+      // Click penguin stamp -> opens transparent top info panel; first Esc closes only top panel
+      await page.click('[data-stamp-id="penguin"]');
+      await page.waitForSelector('#passport-stamp-info');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.getElementById('passport-stamp-info'));
+      assert.equal(await page.isVisible('#passport-modal'), true, 'First Esc should leave Passport open');
+
+      // Next page -> 2 stamps on Page 2
+      await page.click('#btn-passport-next');
+      const p2Count = await page.locator('.passport-stamp-tile').count();
+      assert.equal(p2Count, 2, 'Page 2 should display remaining 2 earned stamps');
+    } finally {
+      await context.close();
+    }
+  });
 });

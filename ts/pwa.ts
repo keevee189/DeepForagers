@@ -4,7 +4,7 @@
  * and unit tests share a single source of truth for offline caching and build-version checks.
  */
 
-export const SHELL_CACHE = 'deepforagers-shell-v136';
+export const SHELL_CACHE = 'deepforagers-shell-v137';
 export const AUDIO_CACHE = 'deepforagers-audio-v2';
 
 export const SHELL_PRECACHE_URLS: readonly string[] = [
@@ -19,6 +19,12 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/icons/icon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  '/icons/stamps/certified-by-kame.png',
+  '/icons/stamps/kame-medallion.png',
+  '/icons/stamps/penguin-watched.png',
+  '/icons/stamps/penguin-bronze.png',
+  '/icons/stamps/penguin-silver.png',
+  '/icons/stamps/penguin-gold.png',
   '/dist/app.js',
   '/dist/app.js?v=83',
   '/dist/atlasMap.js',
@@ -69,7 +75,9 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/icons.js',
   '/dist/liveVoiceClient.js',
   '/dist/narrator.js',
+  '/dist/passportStore.js',
   '/dist/pwa.js',
+  '/dist/quizData.js',
   '/dist/voiceDock.js',
   '/dist/render/creatures.js',
   '/dist/render/depth25d.js',
@@ -140,7 +148,11 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/ui/controllers.js',
   '/dist/ui/episodeChapterStory.js',
   '/dist/ui/hudText.js',
+  '/dist/ui/passportModal.js',
+  '/dist/ui/passportWiring.js',
+  '/dist/ui/quizModal.js',
   '/dist/ui/sceneText.js',
+  '/dist/ui/stampArt.js',
 ];
 
 export type SwRouteStrategy = 'bypass' | 'navigate' | 'audio' | 'shell';

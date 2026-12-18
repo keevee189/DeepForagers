@@ -116,14 +116,35 @@
         <button id="btn-xray" class="ctrl-btn icon-only active-toggle" aria-label="X-Ray Physiology: On" aria-pressed="true" data-tooltip="X-Ray: On · X">
           <span class="btn-icon" id="xray-icon"></span>
         </button>
-        <button id="btn-guide" class="ctrl-btn guide-btn guide-icon-btn tooltip-right" aria-label="Open Field Guide (0 discovered)" data-tooltip="Field Guide · F">
-          <span class="btn-icon" id="guide-icon"></span>
-          <span class="badge" id="spotted-count">0</span>
-        </button>
         <button type="button" id="btn-settings" popovertarget="settings-popover" class="ctrl-btn icon-only settings-btn tooltip-right" aria-label="Settings &amp; Controls (,)" aria-haspopup="dialog" aria-expanded="false" data-tooltip="Settings · ,">
           <span class="btn-icon" id="settings-icon"></span>
           <span class="settings-dot" id="settings-dot" aria-hidden="true"></span>
         </button>
+        <div class="explorer-menu-wrap">
+          <button type="button" id="btn-explorer-menu" class="ctrl-btn icon-only explorer-menu-btn tooltip-right" aria-label="Explorer Menu (Field Guide &amp; Ocean Passport)" aria-haspopup="menu" aria-expanded="false" data-tooltip="Explorer · P / F">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </button>
+          <div class="explorer-menu-popover hidden" id="explorer-menu-popover" role="menu" aria-label="Explorer menu">
+            <button type="button" id="btn-guide" class="explorer-menu-item" role="menuitem">
+              <span class="btn-icon" id="guide-icon" aria-hidden="true"></span>
+              <span class="explorer-menu-label">Field Guide</span>
+              <span class="badge explorer-menu-badge" id="spotted-count">0</span>
+              <kbd class="explorer-menu-kbd">F</kbd>
+            </button>
+            <button type="button" id="btn-top-passport" class="explorer-menu-item" role="menuitem">
+              <span class="explorer-menu-emoji" aria-hidden="true">🛂</span>
+              <span class="explorer-menu-label">Ocean Passport</span>
+              <kbd class="explorer-menu-kbd">P</kbd>
+            </button>
+            <div class="explorer-menu-placeholder" role="presentation">
+              <span class="explorer-menu-emoji" aria-hidden="true">🧭</span>
+              <div>
+                <strong>Explorer Profile</strong>
+                <span>Coming soon</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -665,6 +686,7 @@
               </div>
 
               <div class="atlas-toolbar-right">
+                <button type="button" class="atlas-passport-btn" id="btn-passport" title="Open Ocean Field Passport (P)">🛂 Passport</button>
                 <button type="button" class="atlas-screensaver-btn" id="btn-screensaver" title="Start Ocean Reel (V)">✦ Screensaver</button>
                 <div class="atlas-view-toggle" role="group" aria-label="Atlas view mode">
                   <button type="button" class="atlas-toggle-btn active" id="btn-view-atlas" data-view="atlas" aria-pressed="true">
@@ -755,6 +777,10 @@
             <strong id="sum-spotted">6</strong>
           </div>
         </div>
+        <div class="complete-passport-actions" id="complete-passport-actions">
+          <button type="button" class="complete-quiz-btn hidden" id="btn-complete-quiz">Take Episode Quiz</button>
+          <button type="button" class="complete-passport-btn" id="btn-complete-passport">🛂 View Passport</button>
+        </div>
       </div>
     </dialog>
 
@@ -770,6 +796,15 @@
       </div>
       <button
         type="button"
+        class="fact-quiz-btn hidden"
+        id="btn-fact-quiz"
+        aria-label="Take learning quiz about this creature"
+        title="Learning Quiz"
+      >
+        <span aria-hidden="true">?</span>
+      </button>
+      <button
+        type="button"
         class="fact-kame-btn hidden"
         id="btn-fact-kame"
         aria-label="Ask Kame about this creature"
@@ -778,6 +813,10 @@
         <span class="fact-kame-icon" id="fact-kame-icon" aria-hidden="true"></span>
       </button>
     </div>
+
+    <!-- Ocean Field Passport & Quiz Modals -->
+    <div class="passport-overlay hidden" id="passport-modal"></div>
+    <div class="quiz-overlay hidden" id="quiz-modal"></div>
 
     <!-- Bottom-Right Context-Aware Gemini Sidekick Drawer -->
     <div class="gemini-drawer hidden" id="gemini-drawer" data-zone="sunlight" role="dialog" aria-modal="false" aria-label="Ask Kame, a Gemini-powered chat">

@@ -147,7 +147,8 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the
 | **`M`** | Toggle ocean & sonar sound effects (`Audio` / `Muted`) |
 | **`N`** | Toggle **Documentary Voiceover Narrator** (`Voice` / `Off`) |
 | **`H`** | Toggle **Cinema Mode** (hide/show all HUD panels for an unobstructed ocean view) |
-| **`F`** | Open / Close the **Polar Field Guide** |
+| **`F`** | Open / Close the **Polar Field Guide** (from the far-right Explorer menu) |
+| **`P`** | Open / Close **Kame’s Ocean Field Passport** |
 | **`K`** | **Ask Kame** · tap to chat, hold to start talking (when voice is unlocked in Settings) |
 | **`T`** | Expand / Restore the **Gemini** drawer window (when open) |
 | **`Tab`** | Focus the **Gemini** prompt and cycle **`input` ↔ `Send`** (when open) |

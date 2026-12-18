@@ -24,6 +24,7 @@ import {
 import { DIVER_ORDER, DIVER_SPECS, getDiverSpec } from './divers.js';
 import { ChatHistoryStore } from './chatHistoryStore.js';
 import { bindChatHistoryDomEvents } from './ui/chatHistoryUi.js';
+import { initPassportAndQuizWiring, type PassportWiringHandle } from './ui/passportWiring.js';
 import { OceanAudio } from './audio.js';
 import {
   DocumentaryNarrator,
@@ -252,6 +253,7 @@ export class DeepForagersApp {
   private readonly state: SimulationState;
   private readonly hud: HudController;
   private readonly overlays: OverlaysController;
+  private readonly passportWiring: PassportWiringHandle;
   private readonly chatHistory = new ChatHistoryStore();
   private readonly atlas: ExpeditionAtlasController;
   private readonly voiceDock: VoiceDockController;
@@ -417,11 +419,18 @@ export class DeepForagersApp {
       scheduleAppReload: () => this._scheduleAppReload(),
       getKameStage: () => this.hud.getKameStage(),
       onSyncVoiceButtons: () => this.voiceDock.syncActionButtons(),
-      getExperienceKey: () => {
-        const ep = this.state.episode;
-        return ep ? `episode:${ep.kind}` : `diver:${this.state.diver}`;
-      },
+      getExperienceKey: () => (this.state.episode ? `episode:${this.state.episode.kind}` : `diver:${this.state.diver}`),
       chatHistory: this.chatHistory,
+      onGeminiDrawerClosed: () => this.passportWiring.quizModal.resumeFromKameDrawer(),
+    });
+    this.passportWiring = initPassportAndQuizWiring({
+      overlays: this.overlays, getKameStage: () => this.hud.getKameStage(), isGeminiEnabled: () => this.geminiEnabled,
+      isStarted: () => this.started, isPaused: () => this.paused, setPaused: (f) => this._setPaused(f),
+      getActiveExperienceId: () => (this.state.episode ? this.state.episode.kind : this.state.diver),
+      getExperienceKey: () => (this.state.episode ? `episode:${this.state.episode.kind}` : `diver:${this.state.diver}`),
+      setCompleteOpen: (o) => this._setCompleteOpen(o), returnToLandingHome: () => this._returnToLandingHome(),
+      launchExperience: (id) => (DIVER_ORDER as readonly string[]).includes(id) ? this._launchExperience({ kind: 'diver', diver: id as keyof typeof DIVER_SPECS, mode: 'typical' }) : this._launchExperience({ kind: 'episode', episode: id as keyof typeof EPISODE_CATALOG }),
+      saveQuizPair: async (p) => { await this.chatHistory.savePair({ ...p, mode: 'text' }); },
     });
     this.atlas = new ExpeditionAtlasController(this.dom, {
       onLaunchDiver: (diver) => {
@@ -809,6 +818,7 @@ export class DeepForagersApp {
       factEmoji: requireElement('fact-emoji'),
       factName: requireElement('fact-name'),
       factDesc: requireElement('fact-desc'),
+      btnFactQuiz: requireElement<HTMLButtonElement>('btn-fact-quiz'),
       btnFactKame: requireElement<HTMLButtonElement>('btn-fact-kame'),
       factKameIcon: requireElement('fact-kame-icon'),
       geminiDrawer: requireElement('gemini-drawer'),
@@ -1348,6 +1358,7 @@ export class DeepForagersApp {
     });
 
     this.dom.btnGuide.addEventListener('click', () => {
+      this.passportWiring.setExplorerMenuOpen(false);
       this._setSettingsOpen(false);
       this.pausedByHeroHover = false;
       this._setPaused(true);
@@ -1623,6 +1634,7 @@ export class DeepForagersApp {
         return;
       }
       if (!this.dom.welcomeOverlay.classList.contains('hidden')) {
+        if (this.passportWiring.handleGlobalKey(e, true)) return;
         if (e.key === 'Escape') {
           if (e.repeat || performance.now() < this.escLockUntilMs) return;
           const escAction = resolveAtlasEscAction({
@@ -1697,12 +1709,16 @@ export class DeepForagersApp {
               } else if (e.key.toLowerCase() === 'v') {
                 e.preventDefault();
                 this._startScreensaver(false);
+              } else if (e.key.toLowerCase() === 'p') {
+                e.preventDefault();
+                this.passportWiring.openPassport();
               }
             }
           }
         }
         return;
       }
+      if (this.passportWiring.handleGlobalKey(e, false)) return;
       if (e.key === 'Escape') {
         if (e.repeat || performance.now() < this.escLockUntilMs) return;
         this.escLockUntilMs = performance.now() + 380;
@@ -4047,6 +4063,7 @@ export class DeepForagersApp {
                                                     ? `${ep.mulletCaught} Leaping Mullet`
                                                     : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
+      this.passportWiring.syncCompletionActions(ep.kind);
       this._setCompleteOpen(true);
       this._syncBrandToggleState();
       return;
@@ -4087,7 +4104,7 @@ export class DeepForagersApp {
       this.dom.sumPrey.innerHTML = `${caughtEmojis}<br><span style="font-size:0.78rem;opacity:0.9">${caught.length} caught</span>`;
     }
     this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
-
+    this.passportWiring.syncCompletionActions(s.diver);
     this._setCompleteOpen(true);
     this._syncBrandToggleState();
   }

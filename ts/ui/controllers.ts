@@ -9,6 +9,8 @@
 import { streamChatQuestion } from '../chatClient.js';
 import { recentTurnsForContext } from '../chatHistory.js';
 import type { ChatHistoryStore } from '../chatHistoryStore.js';
+import { passportStore } from '../passportStore.js';
+import { getAnimalLearningQuiz, normalizeAnimalQuizKey } from '../quizData.js';
 import {
   buildUnifiedQaCardDom,
   ChatHistoryDrawerHelper,
@@ -174,6 +176,7 @@ export interface DomRefs {
   factEmoji: HTMLElement;
   factName: HTMLElement;
   factDesc: HTMLElement;
+  btnFactQuiz: HTMLButtonElement;
   btnFactKame: HTMLButtonElement;
   factKameIcon: HTMLElement;
   geminiDrawer: HTMLElement;
@@ -340,6 +343,7 @@ export interface OverlaysHost {
   isPendingAppReload(): boolean;
   scheduleAppReload(): void;
   getKameStage(): KameLifeStage;
+  onGeminiDrawerClosed?: () => void;
   onSyncVoiceButtons(): void;
   getExperienceKey(): string;
   chatHistory: ChatHistoryStore;
@@ -1523,6 +1527,11 @@ export class OverlaysController {
     });
     const showKameBtn = !fromChat && this.host.isGeminiEnabled();
     this.dom.btnFactKame.classList.toggle('hidden', !showKameBtn);
+    const hasQuiz = !fromChat && Boolean(getAnimalLearningQuiz(data.entityId));
+    this.dom.btnFactQuiz.classList.toggle('hidden', !hasQuiz);
+    if (data.entityKind === 'prey' || data.entityKind === 'creature' || data.entityKind === 'diver') {
+      passportStore.recordSpeciesSpotted(normalizeAnimalQuizKey(data.entityId));
+    }
     if (!this.host.isGeminiEnabled()) {
       this.host.refreshGeminiAvailability();
     }
@@ -2149,6 +2158,7 @@ export class OverlaysController {
     if (this.host.isPendingAppReload()) {
       this.host.scheduleAppReload();
     }
+    this.host.onGeminiDrawerClosed?.();
   }
 
   /** Returns true while a text chat response is currently streaming. */
