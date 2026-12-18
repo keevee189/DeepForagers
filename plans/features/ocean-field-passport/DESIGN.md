@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-17 | *"spec approved."* — Pilot-first (`penguin` / Emperor Penguin) before 31-episode rollout |
 | 2a — Build & Polish | Done | 2026-12-18 | Initial build + morning UI polish complete; moving to `/verify-build` |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(ocean-field-passport): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-18 | Commit (`feat(ocean-field-passport): implemented`): `198312a` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State` *(Track B: `N/A — DOM/modal UI, static quiz data, and localStorage state only; zero changes to episode canvas rendering, physics, narration WAVs, or soundscape`)*
@@ -82,8 +82,8 @@ DeepForagers has 32 rich ocean experiences (`8` Foraging Heroes + `24` Deep-Sea 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; Passport, `#btn-fact-quiz`, 10-Q quiz, Kame 2-turn cap, `Esc`) | | | |
-| Local checkpoint commit (`feat(ocean-field-passport): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/ocean-field-passport` | | | |
-| `/check-ui plans/features/ocean-field-passport <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS (`532/532`) | 2026-12-18 | `80` suites, `0` failed |
+| Live browser check (`1280×800` & `390×844`; Passport, `#btn-fact-quiz`, 10-Q quiz, Kame 2-turn cap, `Esc`) | PASS | 2026-12-18 | `npm run test:ui` (`46/46`, `UI_SMOKE_SUMMARY` `44/44`) + live `:8129` walk |
+| Local checkpoint commit (`feat(ocean-field-passport): implemented`) | `198312a` | 2026-12-18 | Clean git tree before review |
+| `/check-code 20261217 plans/features/ocean-field-passport` | PASS | 2026-12-18 | Reviewed `198312a`; Must-Fix: `0`; deferred: none |
+| `/check-ui plans/features/ocean-field-passport 20261217 http://127.0.0.1:8129` | PASS | 2026-12-18 | `T1`–`T8` PASS (`0` Must-Fix; Should-Fix: `#quiz-modal` header title/pill overlap on long/mobile titles, `#gemini-drawer` initial scroll clip on `Question:`, headless webview rAF `79.6%`/`0.6%` throttling with `maxMs 99.9`) |
