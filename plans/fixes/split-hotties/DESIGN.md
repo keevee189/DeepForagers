@@ -102,6 +102,11 @@ H0–H2 could plausibly land in one morning; H3 and H4 take a day with gates. St
 | :--- | :--- | :--- | :--- |
 | Proposal | Exploring | 2026-12-15 | Drafted from the size + churn review |
 | Fix Spec | Approved | 2026-12-15 | Vijay (3:21 PM ET): "lets make it a "fix" plan. I approve it. we can use the same branch" |
-| 2a Build | Not started | | |
-| 2b Verify | Not started | | |
+| 2a Build | Done | 2026-12-18 | Carbon built H0–H4 on `20261218-split-hotties-impl` (H0 2b39235 … H4 26993c7) |
+| 2b Verify | In progress | 2026-12-18 | Claude: one whole-branch review (see Decision Log) |
 | Archived | | | |
+
+## 8. Decision Log
+| Date | Decision | Approved by |
+| :--- | :--- | :--- |
+| 2026-12-18 | **One-time exception to per-phase gates:** Carbon built H0–H4, so instead of a separate reviewer gate per phase, Claude runs ONE full `/verify-build` review (`/check-code` + `/check-ui` on `:8124`) over the whole branch `ce563d8..26993c7` (H0–H4). The passport WIP commit `ce563d8` is the review base and is out of scope. | Vijay (agreed via project coordinator, 2026-12-18) |
