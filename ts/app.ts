@@ -80,13 +80,8 @@ import { ensureEpisodeChunk } from './render/episodes.js';
 import {
   SCREENSAVER_CLIPS,
   SCREENSAVER_DIVER_CLIPS,
-  SCREENSAVER_IDLE_TIMEOUT_MS,
-  SCREENSAVER_PILL_VISIBLE_MS,
   SCREENSAVER_TOUCH_PROMPT_ARM_MS,
-  SCREENSAVER_TOUCH_PROMPT_MS,
   classifyReelTap,
-  createScreensaverBag,
-  isScreensaverDiver,
   type ScreensaverClipId,
 } from './screensaver.js';
 import {
@@ -125,6 +120,25 @@ import {
   type DomRefs,
 } from './ui/controllers.js';
 import { cacheDOM, requireElement } from './app/domCache.js';
+import {
+  clearScreensaverIdleTimer,
+  clearScreensaverPillTimer,
+  closeReelPrompt,
+  cycleReelPromptFocus,
+  exitScreensaverViaHistory,
+  measureScreensaverPillRect,
+  openActiveScreensaverEpisode,
+  openReelPrompt,
+  resetScreensaverIdleTimer,
+  restartReelPromptTimer,
+  revealScreensaverPill,
+  scheduleScreensaverPillHide,
+  startScreensaver,
+  stepScreensaver,
+  stopScreensaver,
+  syncScreensaverIdleSwitch,
+  type ScreensaverHost,
+} from './app/screensaver.js';
 import type {
   CreatureInstance,
   DiveMode,
@@ -275,6 +289,7 @@ export class DeepForagersApp {
   private carouselOffscreenRenderer: OceanRenderer | null = null;
   private carouselOffscreenCanvas: HTMLCanvasElement | null = null;
   private activeCarouselKey: string | null = null;
+  private screensaverHostObj: ScreensaverHost | null = null;
 
   /** Initializes the renderer, audio, narrator, default simulation state, and DOM bindings. */
   constructor() {
@@ -3883,431 +3898,108 @@ export class DeepForagersApp {
 
   // ==================== OCEAN REEL SCREENSAVER ====================
 
-  private _syncScreensaverIdleSwitch(): void {
-    for (const btn of [this.dom.btnScreensaverIdle, this.dom.btnReelPromptIdle]) {
-      btn.setAttribute('aria-checked', String(this.idleReelEnabled));
-      btn.textContent = this.idleReelEnabled ? 'On' : 'Off';
-    }
-  }
-
-  /** Touch tap on the running reel: freeze it and ask "Leave the Ocean Reel?" (fix ocean-reel-exit-fixes). */
-  private _openReelPrompt(): void {
-    if (!this.screensaverActive || this.reelPromptOpen) return;
-    const clipId = this.screensaverCurrentClip;
-    if (!clipId) return;
-    this.reelPromptOpen = true;
-    this.reelPromptClip = clipId;
-    this.reelPromptOpenedMs = performance.now();
-
-    const title = this.dom.screensaverPillTitle.textContent ?? '';
-    this.dom.reelPromptClip.textContent = title;
-    this.dom.reelPromptDiveName.textContent = title;
-    this.dom.btnReelDive.setAttribute('aria-label', `Dive in: open ${title}`);
-    this.dom.reelPromptIdle.classList.toggle('hidden', !this.screensaverIdleStarted);
-    this._syncScreensaverIdleSwitch();
-
-    this._clearScreensaverPillTimer();
-    this.dom.screensaverPill.classList.add('is-faded');
-    this.dom.screensaverPill.inert = true;
-    this.canvas.inert = true;
-    this.audio.setDucking(true);
-
-    this.dom.reelPrompt.classList.remove('hidden');
-    this._restartReelPromptTimer();
-    this.dom.btnReelKeep.focus({ preventScroll: true });
-  }
-
-  /** Closes the touch prompt; `resume` (Keep watching / backdrop / Esc / timeout) un-freezes the reel and shows the pill. */
-  private _closeReelPrompt(resume = true): void {
-    if (!this.reelPromptOpen) return;
-    this.reelPromptOpen = false;
-    if (this.reelPromptTimer !== null) {
-      window.clearTimeout(this.reelPromptTimer);
-      this.reelPromptTimer = null;
-    }
-    this.dom.reelPrompt.classList.add('hidden');
-    this.dom.screensaverPill.inert = false;
-    this.canvas.inert = false;
-    const activeEl = document.activeElement;
-    if (activeEl instanceof HTMLElement && this.dom.reelPrompt.contains(activeEl)) {
-      activeEl.blur();
-    }
-    if (resume && this.screensaverActive) {
-      // Mid-crossfade the overlay is still dark; keep the sound ducked until the swap un-ducks it.
-      if (this.screensaverFadePhase !== 'out') {
-        this.audio.setDucking(false);
-      }
-      this._revealScreensaverPill();
-    }
-  }
-
-  /** (Re)starts the 10 s auto-resume timer and its draining bar on Keep watching. */
-  private _restartReelPromptTimer(): void {
-    if (this.reelPromptTimer !== null) {
-      window.clearTimeout(this.reelPromptTimer);
-    }
-    this.reelPromptTimer = window.setTimeout(() => {
-      this.reelPromptTimer = null;
-      this._closeReelPrompt();
-    }, SCREENSAVER_TOUCH_PROMPT_MS);
-    const bar = this.dom.btnReelKeep.querySelector<HTMLElement>('.reel-prompt-timer');
-    if (bar) {
-      bar.style.animation = 'none';
-      void bar.offsetWidth;
-      bar.style.animation = '';
-    }
-  }
-
-  /** Keeps keyboard focus inside the prompt card (Tab / Shift+Tab). */
-  private _cycleReelPromptFocus(backwards: boolean): void {
-    const buttons = Array.from(this.dom.reelPrompt.querySelectorAll<HTMLButtonElement>('button')).filter(
-      (b) => b.offsetParent !== null
-    );
-    if (buttons.length === 0) return;
-    const idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    const next = idx < 0 ? 0 : (idx + (backwards ? buttons.length - 1 : 1)) % buttons.length;
-    buttons[next]!.focus();
-  }
-
-  private _clearScreensaverIdleTimer(): void {
-    if (this.screensaverIdleTimer !== null) {
-      window.clearTimeout(this.screensaverIdleTimer);
-      this.screensaverIdleTimer = null;
-    }
-  }
-
-  private _resetScreensaverIdleTimer(): void {
-    this._clearScreensaverIdleTimer();
-    if (
-      !this.idleReelEnabled ||
-      this.screensaverActive ||
-      this.started ||
-      document.visibilityState !== 'visible'
-    ) {
-      return;
-    }
-    this.screensaverIdleTimer = window.setTimeout(() => {
-      this.screensaverIdleTimer = null;
-      if (
-        this.idleReelEnabled &&
-        !this.screensaverActive &&
-        !this.started &&
-        document.visibilityState === 'visible' &&
-        !this.overlays.isGuideOpen() &&
-        !this.overlays.isGeminiOpen() &&
-        !this._isSettingsOpen() &&
-        !this._isShortcutsOpen()
-      ) {
-        this._startScreensaver(true);
-      }
-    }, SCREENSAVER_IDLE_TIMEOUT_MS);
-  }
-
-  private _clearScreensaverPillTimer(): void {
-    if (this.screensaverPillTimer !== null) {
-      window.clearTimeout(this.screensaverPillTimer);
-      this.screensaverPillTimer = null;
-    }
-  }
-
-  private _scheduleScreensaverPillHide(): void {
-    this._clearScreensaverPillTimer();
-    this.screensaverPillTimer = window.setTimeout(() => {
-      this.screensaverPillTimer = null;
-      if (this.screensaverActive && !this.dom.screensaverPill.contains(document.activeElement)) {
-        this.dom.screensaverPill.classList.add('is-faded');
-      }
-    }, SCREENSAVER_PILL_VISIBLE_MS);
-  }
-
-  private _revealScreensaverPill(): void {
-    if (!this.screensaverActive || this.reelPromptOpen) return;
-    this.dom.screensaverPill.classList.remove('is-faded');
-    this._scheduleScreensaverPillHide();
-  }
-
-  private _measureScreensaverPillRect(): void {
-    if (this.dom.screensaverPill.classList.contains('hidden')) {
-      this.screensaverPillRect = null;
-      return;
-    }
-    const r = this.dom.screensaverPill.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) {
-      this.screensaverPillRect = {
-        x: Math.floor(r.left),
-        y: Math.floor(r.top),
-        w: Math.ceil(r.width),
-        h: Math.ceil(r.height),
-      };
-    }
-  }
-
-  private _startScreensaver(isIdle: boolean): void {
-    if (this.screensaverActive || this.started) return;
-    this._clearScreensaverIdleTimer();
-
-    this.screensaverSavedAtlasView = this.atlas.getViewMode();
-    this.screensaverSavedSpeed = this.speedMultiplier as 0.5 | 1 | 1.5 | 2;
-    this.screensaverSavedXray = this.state.xrayMode;
-    this.screensaverActive = true;
-    this.voiceDock.cancelActiveTurn();
-    this.voiceDock.syncVisibility();
-    this.screensaverIdleStarted = isIdle;
-    this.screensaverOwnsFullscreen = false;
-    this.screensaverStartToken += 1;
-    const token = this.screensaverStartToken;
-
-    if (!isIdle) {
-      this.audio.init();
-      this.audio.setBedMuted(false);
-    } else if (this.audio.getContext()?.state === 'running') {
-      this.audio.setBedMuted(false);
-    }
-
-    let requestedFullscreen = false;
-    if (!isIdle && typeof this.dom.appRoot.requestFullscreen === 'function') {
-      requestedFullscreen = true;
-      try {
-        const p = this.dom.appRoot.requestFullscreen();
-        if (p && typeof p.then === 'function') {
-          void p
-            .then(() => {
-              if (this.screensaverActive && this.screensaverStartToken === token) {
-                this.screensaverOwnsFullscreen = true;
-              }
-            })
-            .catch(() => {
-              this.screensaverOwnsFullscreen = false;
-            });
-        }
-      } catch {
-        requestedFullscreen = false;
-      }
-    }
-
-    const reelUrl = new URL(window.location.href);
-    reelUrl.searchParams.set('reel', '1');
-    window.history.pushState(null, '', `${reelUrl.pathname}${reelUrl.search}`);
-
-    this.narrator.stop();
-    this._closeExperienceModals();
-    this.dom.appRoot.classList.add('screensaver-active');
-    this._setCinemaMode(true);
-    this.started = true;
-    this.paused = false;
-    this.heroInspectLatched = false;
-    this.state.heroInspectZoom = 1;
-    this.state.heroInspectPivot = null;
-
-    this.dom.screensaverPill.classList.remove('hidden', 'is-faded');
-    this.dom.screensaverIdleRow.classList.toggle('hidden', !isIdle);
-    this._syncScreensaverIdleSwitch();
-    this.dom.screensaverCrossfade.classList.add('active');
-
-    const beginFirstClip = (): void => {
-      if (!this.screensaverActive || this.screensaverStartToken !== token) return;
-      this._loadNextScreensaverClip();
-      this.dom.screensaverCrossfade.classList.remove('active');
+  private _screensaverHost(): ScreensaverHost {
+    if (this.screensaverHostObj) return this.screensaverHostObj;
+    const self = this;
+    this.screensaverHostObj = {
+      dom: this.dom,
+      canvas: this.canvas,
+      renderer: this.renderer,
+      audio: this.audio,
+      narrator: this.narrator,
+      overlays: this.overlays,
+      atlas: this.atlas,
+      voiceDock: this.voiceDock,
+      simRuntime: this.simRuntime,
+      get state() { return self.state; },
+      pxPerMeter: this.pxPerMeter,
+      get idleReelEnabled() { return self.idleReelEnabled; },
+      get speedMultiplier() { return self.speedMultiplier; },
+      get screensaverActive() { return self.screensaverActive; },
+      set screensaverActive(v) { self.screensaverActive = v; },
+      get screensaverOwnsFullscreen() { return self.screensaverOwnsFullscreen; },
+      set screensaverOwnsFullscreen(v) { self.screensaverOwnsFullscreen = v; },
+      get screensaverBag() { return self.screensaverBag; },
+      set screensaverBag(v) { self.screensaverBag = v; },
+      get screensaverCurrentClip() { return self.screensaverCurrentClip; },
+      set screensaverCurrentClip(v) { self.screensaverCurrentClip = v; },
+      get screensaverLastBagClip() { return self.screensaverLastBagClip; },
+      set screensaverLastBagClip(v) { self.screensaverLastBagClip = v; },
+      get screensaverClipElapsedSec() { return self.screensaverClipElapsedSec; },
+      set screensaverClipElapsedSec(v) { self.screensaverClipElapsedSec = v; },
+      get screensaverClipDurationSec() { return self.screensaverClipDurationSec; },
+      set screensaverClipDurationSec(v) { self.screensaverClipDurationSec = v; },
+      get screensaverFadePhase() { return self.screensaverFadePhase; },
+      set screensaverFadePhase(v) { self.screensaverFadePhase = v; },
+      get screensaverFadeSec() { return self.screensaverFadeSec; },
+      set screensaverFadeSec(v) { self.screensaverFadeSec = v; },
+      get screensaverPillTimer() { return self.screensaverPillTimer; },
+      set screensaverPillTimer(v) { self.screensaverPillTimer = v; },
+      get screensaverIdleTimer() { return self.screensaverIdleTimer; },
+      set screensaverIdleTimer(v) { self.screensaverIdleTimer = v; },
+      get screensaverSavedAtlasView() { return self.screensaverSavedAtlasView; },
+      set screensaverSavedAtlasView(v) { self.screensaverSavedAtlasView = v; },
+      get screensaverSavedSpeed() { return self.screensaverSavedSpeed; },
+      set screensaverSavedSpeed(v) { self.screensaverSavedSpeed = v; },
+      get screensaverSavedXray() { return self.screensaverSavedXray; },
+      set screensaverSavedXray(v) { self.screensaverSavedXray = v; },
+      get screensaverPillRect() { return self.screensaverPillRect; },
+      set screensaverPillRect(v) { self.screensaverPillRect = v; },
+      get screensaverStartToken() { return self.screensaverStartToken; },
+      set screensaverStartToken(v) { self.screensaverStartToken = v; },
+      get screensaverIdleStarted() { return self.screensaverIdleStarted; },
+      set screensaverIdleStarted(v) { self.screensaverIdleStarted = v; },
+      get reelPromptOpen() { return self.reelPromptOpen; },
+      set reelPromptOpen(v) { self.reelPromptOpen = v; },
+      get reelPromptClip() { return self.reelPromptClip; },
+      set reelPromptClip(v) { self.reelPromptClip = v; },
+      get reelPromptOpenedMs() { return self.reelPromptOpenedMs; },
+      set reelPromptOpenedMs(v) { self.reelPromptOpenedMs = v; },
+      get reelPromptTimer() { return self.reelPromptTimer; },
+      set reelPromptTimer(v) { self.reelPromptTimer = v; },
+      get started() { return self.started; },
+      set started(v) { self.started = v; },
+      get paused() { return self.paused; },
+      set paused(v) { self.paused = v; },
+      get heroInspectLatched() { return self.heroInspectLatched; },
+      set heroInspectLatched(v) { self.heroInspectLatched = v; },
+      get selectedDiver() { return self.selectedDiver; },
+      set selectedDiver(v) { self.selectedDiver = v; },
+      get selectedMode() { return self.selectedMode; },
+      set selectedMode(v) { self.selectedMode = v; },
+      isSettingsOpen: () => this._isSettingsOpen(),
+      isShortcutsOpen: () => this._isShortcutsOpen(),
+      closeExperienceModals: () => this._closeExperienceModals(),
+      setCinemaMode: (enabled) => this._setCinemaMode(enabled),
+      spawnWildlife: (maxDepth, floor) => this._spawnWildlife(maxDepth, floor),
+      spawnEpisodeWildlife: (epId, anchorX) => this._spawnEpisodeWildlife(epId, anchorX),
+      markDirty: (hud) => this._markDirty(hud),
+      syncXrayButton: () => this._syncXrayButton(),
+      setSpeed: (speed, persist) => this._setSpeed(speed, persist),
+      resetToLandingState: () => this._resetToLandingState(),
+      applyDiverUI: (diver, epId) => this._applyDiverUI(diver, epId),
+      startNewTrip: (mode) => this.startNewTrip(mode),
+      startEpisodeTrip: (epId, isSurprise) => this._startEpisodeTrip(epId, isSurprise),
     };
-
-    if (requestedFullscreen) {
-      let settled = false;
-      const finish = (): void => {
-        if (settled) return;
-        settled = true;
-        document.removeEventListener('fullscreenchange', onFsChange);
-        beginFirstClip();
-      };
-      const onFsChange = (): void => finish();
-      document.addEventListener('fullscreenchange', onFsChange, { once: true });
-      window.setTimeout(finish, 300);
-    } else {
-      beginFirstClip();
-    }
+    return this.screensaverHostObj;
   }
 
-  private _loadNextScreensaverClip(): void {
-    if (this.screensaverBag.length === 0) {
-      this.screensaverBag = createScreensaverBag(Math.random, this.screensaverLastBagClip);
-    }
-    const clipId = this.screensaverBag.shift()!;
-    this.screensaverLastBagClip = clipId;
-    this.screensaverCurrentClip = clipId;
-    this.screensaverClipElapsedSec = 0;
-    this.screensaverFadePhase = 'none';
-    this.screensaverFadeSec = 0;
-
-    this.heroInspectLatched = false;
-    this.state.heroInspectZoom = 1;
-    this.state.heroInspectPivot = null;
-
-    if (isScreensaverDiver(clipId)) {
-      const spec = SCREENSAVER_DIVER_CLIPS[clipId];
-      this.screensaverClipDurationSec = spec.durationSec;
-      const fresh = createDiveTripState(clipId, spec.mode, {
-        viewportWidth: this.renderer.width,
-        pxPerMeter: this.pxPerMeter,
-        xrayMode: spec.xray,
-      });
-      Object.assign(this.state, fresh);
-      const s = this.state;
-      const maxWildlifeDepth = s.isSleepDive
-        ? Math.max(s.sleepDepth + 80, 400)
-        : Math.max(s.targetDepth, ...s.foragingStops.map((st) => st.depth));
-      const anyBenthicStop = s.foragingStops.find((st) => st.preyData.habitat === 'benthic');
-      const wildlifeSeafloor =
-        s.seafloorDepth ?? (anyBenthicStop ? anyBenthicStop.depth + 14 : null);
-      const creatures = this._spawnWildlife(maxWildlifeDepth, wildlifeSeafloor);
-      seekDiverToStep(
-        s,
-        spec.stepIndex,
-        { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter, rng: Math.random },
-        this.simRuntime,
-        { creatures }
-      );
-      s.popups = [];
-      s.activeSpotlight = null;
-      this.simRuntime.pendingSpotlight = null;
-      this.dom.screensaverPillTitle.textContent = getDiverSpec(clipId).shortLabel;
-    } else {
-      const spec = SCREENSAVER_CLIPS[clipId];
-      this.screensaverClipDurationSec = spec.durationSec;
-      const anchorX = Math.max(260, this.renderer.width * 0.56);
-      const creatures = this._spawnEpisodeWildlife(clipId, anchorX);
-      seekEpisodeToSec(
-        this.state,
-        clipId,
-        spec.startSec,
-        { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter, rng: Math.random },
-        this.simRuntime,
-        { xray: spec.xray, creatures }
-      );
-      this.dom.screensaverPillTitle.textContent = EPISODE_CATALOG[clipId].shortTitle;
-    }
-
-    this.dom.btnScreensaverOpen.setAttribute('aria-label', `Open ${this.dom.screensaverPillTitle.textContent ?? ''}`);
-    this._measureScreensaverPillRect();
-    this.renderer.setHudLayout({
-      topInset: 12,
-      bottomInset: 12,
-      obstacles: this.screensaverPillRect ? [this.screensaverPillRect] : [],
-      viewportW: this.renderer.width,
-      viewportH: this.renderer.height,
-    });
-    this._revealScreensaverPill();
-    this._markDirty(true);
-  }
-
-  private _stepScreensaver(rawDt: number): void {
-    this.screensaverClipElapsedSec += rawDt;
-    if (
-      this.screensaverFadePhase === 'none' &&
-      this.screensaverClipElapsedSec >= this.screensaverClipDurationSec - 0.3
-    ) {
-      this.screensaverFadePhase = 'out';
-      this.screensaverFadeSec = 0;
-      this.dom.screensaverCrossfade.classList.add('active');
-      this.audio.setDucking(true);
-    } else if (this.screensaverFadePhase === 'out') {
-      this.screensaverFadeSec += rawDt;
-      if (this.screensaverFadeSec >= 0.3) {
-        this._loadNextScreensaverClip();
-        this.screensaverFadePhase = 'in';
-        this.screensaverFadeSec = 0;
-        this.dom.screensaverCrossfade.classList.remove('active');
-        this.audio.setDucking(false);
-      }
-    } else if (this.screensaverFadePhase === 'in') {
-      this.screensaverFadeSec += rawDt;
-      if (this.screensaverFadeSec >= 0.3) {
-        this.screensaverFadePhase = 'none';
-      }
-    }
-  }
-
-  private _stopScreensaver(reason: 'popstate' | 'open_episode' | 'exit'): void {
-    if (!this.screensaverActive) return;
-    this._closeReelPrompt(false);
-    this.screensaverActive = false;
-    this.voiceDock.syncVisibility();
-    // A later session must never show or open this session's clip before its own first clip loads.
-    this.screensaverCurrentClip = null;
-    this.screensaverStartToken += 1;
-    this._clearScreensaverPillTimer();
-    this.dom.screensaverCrossfade.classList.remove('active');
-    this.dom.screensaverPill.classList.add('hidden');
-    this.dom.screensaverPill.classList.remove('is-faded');
-    this.dom.appRoot.classList.remove('screensaver-active');
-    this.screensaverPillRect = null;
-    this.audio.setDucking(false);
-    this.audio.setBedMuted(true);
-
-    this.state.xrayMode = this.screensaverSavedXray;
-    this._syncXrayButton();
-    this._setSpeed(this.screensaverSavedSpeed, false);
-
-    if (this.screensaverOwnsFullscreen) {
-      this.screensaverOwnsFullscreen = false;
-      if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
-        void document.exitFullscreen().catch(() => undefined);
-      }
-    }
-
-    // Not `_returnToLandingHome()`: that zooms the Atlas to World View and pushes a history entry (D8, D15).
-    this._resetToLandingState();
-    if (reason === 'exit' && this.screensaverSavedAtlasView === 'list') {
-      this.atlas.setViewMode('list');
-    }
-    this._resetScreensaverIdleTimer();
-  }
-
-  private _exitScreensaverViaHistory(): void {
-    if (!this.screensaverActive) return;
-    if (new URLSearchParams(window.location.search).has('reel')) {
-      window.history.back();
-    } else {
-      this._stopScreensaver('exit');
-    }
-  }
-
-  private _openActiveScreensaverEpisode(clipOverride: ScreensaverClipId | null = null): void {
-    const clipId = clipOverride ?? this.screensaverCurrentClip;
-    if (!clipId) {
-      this._exitScreensaverViaHistory();
-      return;
-    }
-    this._stopScreensaver('open_episode');
-    this._closeExperienceModals();
-    this.audio.init();
-    this.audio.setBedMuted(false);
-    this.started = true;
-    if (isScreensaverDiver(clipId)) {
-      const mode = SCREENSAVER_DIVER_CLIPS[clipId].mode;
-      const diverUrl = serializeAppRoute({
-        kind: 'diver',
-        diver: clipId,
-        mode,
-        guideTab: null,
-        xray: null,
-        chapter: null,
-      });
-      window.history.replaceState(null, '', diverUrl);
-      this.selectedDiver = clipId;
-      this.selectedMode = mode;
-      this._applyDiverUI(clipId);
-      this.startNewTrip(mode);
-    } else {
-      const epUrl = serializeAppRoute({
-        kind: 'episode',
-        episode: clipId,
-        guideTab: null,
-        xray: null,
-        chapter: null,
-      });
-      window.history.replaceState(null, '', epUrl);
-      this._startEpisodeTrip(clipId, false);
-    }
-  }
+  private _syncScreensaverIdleSwitch(): void { syncScreensaverIdleSwitch(this._screensaverHost()); }
+  private _openReelPrompt(): void { openReelPrompt(this._screensaverHost()); }
+  private _closeReelPrompt(resume = true): void { closeReelPrompt(this._screensaverHost(), resume); }
+  private _restartReelPromptTimer(): void { restartReelPromptTimer(this._screensaverHost()); }
+  private _cycleReelPromptFocus(backwards: boolean): void { cycleReelPromptFocus(this._screensaverHost(), backwards); }
+  private _clearScreensaverIdleTimer(): void { clearScreensaverIdleTimer(this._screensaverHost()); }
+  private _resetScreensaverIdleTimer(): void { resetScreensaverIdleTimer(this._screensaverHost()); }
+  private _clearScreensaverPillTimer(): void { clearScreensaverPillTimer(this._screensaverHost()); }
+  private _scheduleScreensaverPillHide(): void { scheduleScreensaverPillHide(this._screensaverHost()); }
+  private _revealScreensaverPill(): void { revealScreensaverPill(this._screensaverHost()); }
+  private _measureScreensaverPillRect(): void { measureScreensaverPillRect(this._screensaverHost()); }
+  private _startScreensaver(isIdle: boolean): void { startScreensaver(this._screensaverHost(), isIdle); }
+  private _stepScreensaver(rawDt: number): void { stepScreensaver(this._screensaverHost(), rawDt); }
+  private _stopScreensaver(reason: 'popstate' | 'open_episode' | 'exit'): void { stopScreensaver(this._screensaverHost(), reason); }
+  private _exitScreensaverViaHistory(): void { exitScreensaverViaHistory(this._screensaverHost()); }
+  private _openActiveScreensaverEpisode(clipOverride: ScreensaverClipId | null = null): void { openActiveScreensaverEpisode(this._screensaverHost(), clipOverride); }
 
 }
 

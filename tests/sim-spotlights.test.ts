@@ -1176,7 +1176,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       .filter((f) => f.endsWith('.ts'))
       .sort()
       .map((f) => `ts/app/${f}`);
-    assert.ok(appFiles.length >= 1, `claims scan read only ${appFiles.length} ts/app/*.ts files`);
+    assert.ok(appFiles.length >= 2, `claims scan read only ${appFiles.length} ts/app/*.ts files`);
     const episodeFiles = fs
       .readdirSync(path.join(root, 'ts/episodes'))
       .filter((f) => f.endsWith('.ts'))
