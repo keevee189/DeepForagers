@@ -103,7 +103,7 @@ H0–H2 could plausibly land in one morning; H3 and H4 take a day with gates. St
 | Proposal | Exploring | 2026-12-15 | Drafted from the size + churn review |
 | Fix Spec | Approved | 2026-12-15 | Vijay (3:21 PM ET): "lets make it a "fix" plan. I approve it. we can use the same branch" |
 | 2a Build | Done | 2026-12-18 | Carbon built H0–H4 on `20261218-split-hotties-impl` (H0 2b39235 … H4 26993c7) |
-| 2b Verify | In progress | 2026-12-18 | Claude: one whole-branch review (see Decision Log) |
+| 2b Verify | PASS | 2026-12-18 | Claude: one whole-branch review (see Decision Log and §9) |
 | Archived | | | |
 
 ## 8. Decision Log
@@ -111,3 +111,10 @@ H0–H2 could plausibly land in one morning; H3 and H4 take a day with gates. St
 | :--- | :--- | :--- |
 | 2026-12-18 | **One-time exception to per-phase gates:** Carbon built H0–H4, so instead of a separate reviewer gate per phase, Claude runs ONE full `/verify-build` review (`/check-code` + `/check-ui` on `:8124`) over the whole branch `ce563d8..26993c7` (H0–H4). The passport WIP commit `ce563d8` is the review base and is out of scope. | Vijay (agreed via project coordinator, 2026-12-18) |
 | 2026-12-18 | **Recorded H3 size deviation (found by 2b `/check-code`):** after H3a–H3d `ts/app.ts` is 2,798 lines, about 200 over the §3 target of ~2,400–2,600, and its size-budget override is 2,850 (`tests/fixtures/file-size-budget.json`). Constructor, `startNewTrip`, `_buildStoryBeatMeta` and the four host builders stay in `app.ts`. Further trimming is left for a later round unless Vijay asks for it now. | Recorded by Claude at 2b; open for Vijay to accept |
+
+## 9. Review record (2b, one whole-branch review H0–H4)
+| Check | Verdict | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `/check-code ce563d8` | PASS AFTER FIXES | 2026-12-18 | Reviewed d1564e4 (code at 26993c7); Must-Fix: 1 (app.ts 2,798 lines vs ~2,400–2,600 target not recorded in spec); Should-Fix: standards/template still cited deleted `tests/simulation.test.ts`; no unit test pins the H4 dispatch table |
+| `/check-code ce563d8` | PASS | 2026-12-18 | Reviewed d1564e4, fixes verified at eaab396 (deviation recorded in §8; standards + template repointed to `tests/sim-*.test.ts`); deferred: H4 dispatch-table unit test (Should-Fix) |
+| `/check-ui plans/fixes/split-hotties ce563d8 http://localhost:8124` | PASS | 2026-12-18 | Reviewed eaab396 (built from eaab396); Must-Fix: 0. H4 pixel diff vs a ce563d8 build on :8124 with seeded random + virtual clock: 15 episodes × 1280×800 and 390×844 × t=10 s and t=45 s, all within same-build run-to-run noise (max 0.45 % of pixels; the one 1.1 % phone-iguana diff is the animated DOM Kame button, not the canvas); 0 console/page/network errors; atlas, diver HUD, episode stepper + 1–4/[ ], Space/X/H/?/,/F/S/M, Esc order, settings persistence, fact card, Kame drawer, deep links + Back/Forward, screensaver (V, button, Esc, Back) and phone touch all pass. Pre-existing on ce563d8 too (not this branch): `npm run test:ui` 45/46 (Passport "empty sample stamp" from the passport WIP); orca_wave_wash ~87 % smooth share headless in both builds (narwhal comparison 100 %); M leaves narration audible in both builds. |
