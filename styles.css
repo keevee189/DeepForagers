@@ -1713,18 +1713,21 @@ html, body {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  border: 1px solid rgba(176, 224, 255, 0.16);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--muted);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: #e14d58;
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  box-shadow: 0 2px 6px rgba(225, 77, 88, 0.28);
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .close-btn-xs:hover {
-  color: var(--text);
-  border-color: rgba(176, 224, 255, 0.38);
+  background: #c93641;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.5);
 }
 
 .shortcuts-grid {
