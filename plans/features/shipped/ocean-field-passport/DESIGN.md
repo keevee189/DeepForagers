@@ -1,6 +1,6 @@
 # Feature Spec: Ocean Field Passport & Quiz Loop (`ocean-field-passport`)
 
-> **How to use:** `Status: Implementation Ready`. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(ocean-field-passport): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive it"* → move to `plans/features/shipped/ocean-field-passport/`).
+> **How to use:** `Status: Implemented` (archived `2026-12-18`). Keep in `plans/features/shipped/ocean-field-passport/`.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2026-12-17 | *"spec approved."* — Pilot-first (`penguin` / Emperor Penguin) before 31-episode rollout |
 | 2a — Build & Polish | Done | 2026-12-18 | Initial build + morning UI polish complete; moving to `/verify-build` |
 | 2b — Checkpoint & Review | PASS | 2026-12-18 | Commit (`feat(ocean-field-passport): implemented`): `198312a` |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-18 | *"looks good. /ship it"* — archived to `plans/features/shipped/ocean-field-passport/` |
 
 - **Track:** `Track A — UI / Routing / State` *(Track B: `N/A — DOM/modal UI, static quiz data, and localStorage state only; zero changes to episode canvas rendering, physics, narration WAVs, or soundscape`)*
 
