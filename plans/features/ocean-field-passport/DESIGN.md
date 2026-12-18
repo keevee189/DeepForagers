@@ -1,0 +1,77 @@
+# Feature Spec: Ocean Field Passport & Quiz Loop (`ocean-field-passport`)
+
+> **How to use:** `Status: Implementation Ready`. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(ocean-field-passport): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive it"* → move to `plans/features/shipped/ocean-field-passport/`).
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Implementation Ready | 2026-12-17 | *"spec approved."* — Pilot-first (`penguin` / Emperor Penguin) before 31-episode rollout |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`feat(ocean-field-passport): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Track A — UI / Routing / State` *(Track B: `N/A — DOM/modal UI, static quiz data, and localStorage state only; zero changes to episode canvas rendering, physics, narration WAVs, or soundscape`)*
+
+## Decision Log
+- `2026-12-17` (Ideation): **One stamp per episode, no per-animal medals.** Watching an episode awards a Base Stamp; the 10-question end-of-episode quiz upgrades that episode's stamp to Bronze / Silver / Gold. Animal-card quizzes are lightweight learning quizzes only (no separate medal track) to keep the Passport uncluttered.
+- `2026-12-17` (Ideation): **Compact `#fact-popup` preserved; bottom-left quiz icon.** `#btn-fact-quiz` sits at the bottom-left of `#fact-popup`, mirroring `#btn-fact-kame` (bottom-right) and avoiding `#btn-close-fact` (top-right). Clicking it opens a spacious Gemini-style Quiz Modal.
+- `2026-12-17` (Ideation): **10 uniform questions per episode, statically authored & science-verified.** Questions are grounded in verified episode/species copy (`ts/divers.ts`, `ts/episodeData.ts`, `ts/episodeFeatureFacts.ts`) so they are instant, offline-safe, and factually accurate; Gemini is reserved for post-answer Kame Q&A.
+- `2026-12-17` (Ideation): **Post-answer Kame push-to-talk + text, capped at 2 turns/question.** Kame is locked until the user commits to a multiple-choice answer, then unlocks for up to `2` turns per question with a persistent "Next Question" button.
+- `2026-12-17` (Ideation): **1-episode pilot first (`penguin` — Emperor Penguin).** Build and verify the full Passport + Quiz + Kame loop on Emperor Penguin before rolling out quiz banks to the remaining 31 experiences.
+
+## 1. Problem & Goal
+DeepForagers has 32 rich ocean experiences (`8` Foraging Heroes + `24` Deep-Sea Stories), but once a user finishes watching a dive or clicks an animal card (`#fact-popup`), there is no persistent sense of collection, mastery, or active recall across sessions.
+
+**Goal:** Turn the 32 experiences into a connected ocean exploration loop via:
+1. **Ocean Field Passport** (`localStorage`-persisted): tracks `%` of expeditions completed, awards a **Base Stamp** on episode completion, upgrades each episode stamp to **Bronze (`6–7/10`) / Silver (`8–9/10`) / Gold (`10/10`)** via an end-of-episode quiz (unlimited retakes, best tier kept), collects **Species Stickers** when clicking `#fact-popup` targets, and surfaces **cross-episode ecosystem links** (e.g., *Emperor Penguin* ↔ *Antarctic Orca* ↔ *Brinicle*).
+2. **Animal-Card Learning Quiz**: a bottom-left `#btn-fact-quiz` icon on `#fact-popup` that opens a spacious Quiz Modal for curiosity-driven multiple-choice questions + post-answer Kame conversation (no separate medal clutter).
+3. **10-Question End-of-Episode Quiz**: launched from the episode completion flow or Passport, with a running scoreboard, Bronze/Silver/Gold stamp upgrade animation, and post-answer Kame conversation (`2` turns/question max).
+
+**Pilot Scope:** Ship the full Passport UI + persistence + both quiz modals wired end-to-end for **`penguin` (Emperor Penguin)** first; remaining 31 episodes still earn Base Stamps on watch and Species Stickers on `#fact-popup` click, with their 10-question quiz banks added in a follow-up rollout.
+
+## 2. Proposed Design & Files Touched
+- **New — `ts/passportStore.ts`:**
+  - `localStorage` persistence (matching `ts/chatHistoryStore.ts` safety patterns: try/catch, schema version, safe defaults).
+  - Tracks per-episode `{ visited: boolean, bestScore: number | null, medal: 'none' | 'bronze' | 'silver' | 'gold', updatedAt: number }` and `spottedSpecies: string[]`.
+  - Pure helpers: `computeMedal(score, total)` (`>= 10/10` gold, `>= 8/10` silver, `>= 6/10` bronze, else `none`), `recordEpisodeVisit(id)`, `recordEpisodeQuizScore(id, score, total)`, `recordSpeciesSpotted(key)`, `getPassportSummary()`.
+- **New — `ts/quizData.ts`:**
+  - Typed `QuizQuestion` (`id`, `prompt`, `options: readonly [string, string, string, string]`, `correctIndex: 0 | 1 | 2 | 3`, `explanation: string`, `kameContext: string`).
+  - Pilot data for `penguin`:
+    - `EPISODE_QUIZZES.penguin`: 10 science-verified multiple-choice questions grounded in `DIVER_SPECS.penguin` and Antarctic episode facts.
+    - `ANIMAL_LEARNING_QUIZZES`: short learning quizzes for `penguin` clickable targets (`Emperor Penguin`, `Weddell Seal`, `Crabeater Seal`, `Antarctic Orca` / `Antarctic Krill`).
+- **New — `ts/ui/passportModal.ts`:**
+  - Renders the Field Passport modal/drawer: overall progress (`X / 32` expeditions stamped), Bronze/Silver/Gold stamp grid (click any stamped or pilot episode to launch or take/retake its quiz), Species Sticker book, and ecosystem links.
+- **New — `ts/ui/quizModal.ts`:**
+  - Spacious Gemini-style modal shared by both **Animal-Card Learning Quiz** and **10-Question Episode Quiz**.
+  - Displays question progress (`1 / 10` or `1 / 3`), running scoreboard, 4 multiple-choice buttons, instant answer feedback + explanation, and **Post-Answer Kame Panel** (locked until an answer is chosen; supports push-to-talk + text input via existing chat/voice client, capped at `2` turns per question, with persistent **Next Question** / **Finish** button).
+  - On Episode Quiz finish, shows score, medal earned (`Bronze` / `Silver` / `Gold`), and Passport stamp upgrade feedback.
+- **Modified — `index.html` & `styles.css`:**
+  - Add `#btn-passport` button in `.atlas-toolbar-right` (with live stamp count badge) and `#passport-modal` + `#quiz-modal` containers.
+  - Add `#btn-fact-quiz` at bottom-left of `#fact-popup` (mirroring `#btn-fact-kame` at bottom-right).
+  - Add "Take Episode Quiz" / "View Passport" action in the episode completion modal.
+- **Modified — `ts/app.ts`, `ts/ui/controllers.ts`, `ts/ui/chatHistoryUi.ts`:**
+  - Record `recordEpisodeVisit` on episode completion and `recordSpeciesSpotted` when `#fact-popup` opens.
+  - Toggle `#btn-fact-quiz` visibility based on whether the active target has a learning quiz.
+  - Wire `#btn-passport`, `#btn-fact-quiz`, completion-modal quiz button, `Esc` close, and focus restoration.
+- **New Tests — `tests/passportStore.test.ts`, `tests/quizData.test.ts`:**
+  - Unit tests for medal thresholds, best-score preservation (never downgrading Gold → Bronze on retake), tri-state/corrupt-storage resilience, and `quizData` structural/science-integrity invariants (10 questions for `penguin`, 4 options each, valid `correctIndex`, non-empty `explanation`).
+
+## 3. Track Checklists
+
+### Track A — UI, Routing & State Edge Cases
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** `passportStore` reads/merges existing `localStorage` state without resetting unvisited/omitted fields; retaking a quiz with a lower score preserves the higher `bestScore` and `medal`.
+- [x] **Idempotency & Re-Entry:** Re-opening `#passport-modal` or re-completing an already-visited episode is idempotent (`visited` stays `true`, no duplicate species stickers). Opening `#quiz-modal` pauses/does not reset in-flight episode chapter state.
+- [x] **History & Focus Hygiene:** `#passport-modal` and `#quiz-modal` are overlay modals that do **not** push browser history entries; `Esc` closes the topmost modal and restores focus to the triggering button (`#btn-passport`, `#btn-fact-quiz`, or completion button), never leaving focus inside `.hidden`.
+- [x] **Panel-Swap Consistency:** `#btn-fact-quiz` on `#fact-popup` mirrors `#btn-fact-kame` (bottom-left vs. bottom-right); `#quiz-modal` matches the expanded Gemini drawer surface tone, rounded corners, and `z-index` layering.
+
+### Track B — Visual, Simulation & Standards Retrofit
+- `N/A — No changes to episode canvas rendering, physics, narration WAVs, or soundscape.`
+
+## 4. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (`1280×800` & `390×844`; Passport, `#btn-fact-quiz`, 10-Q quiz, Kame 2-turn cap, `Esc`) | | | |
+| Local checkpoint commit (`feat(ocean-field-passport): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/features/ocean-field-passport` | | | |
+| `/check-ui plans/features/ocean-field-passport <base-branch> <url>` | | | |
