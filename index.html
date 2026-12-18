@@ -116,12 +116,8 @@
         <button id="btn-xray" class="ctrl-btn icon-only active-toggle" aria-label="X-Ray Physiology: On" aria-pressed="true" data-tooltip="X-Ray: On · X">
           <span class="btn-icon" id="xray-icon"></span>
         </button>
-        <button type="button" id="btn-settings" popovertarget="settings-popover" class="ctrl-btn icon-only settings-btn tooltip-right" aria-label="Settings &amp; Controls (,)" aria-haspopup="dialog" aria-expanded="false" data-tooltip="Settings · ,">
-          <span class="btn-icon" id="settings-icon"></span>
-          <span class="settings-dot" id="settings-dot" aria-hidden="true"></span>
-        </button>
         <div class="explorer-menu-wrap">
-          <button type="button" id="btn-explorer-menu" class="ctrl-btn icon-only explorer-menu-btn tooltip-right" aria-label="Explorer Menu (Field Guide &amp; Ocean Passport)" aria-haspopup="menu" aria-expanded="false" data-tooltip="Explorer · P / F">
+          <button type="button" id="btn-explorer-menu" class="ctrl-btn icon-only explorer-menu-btn tooltip-right" aria-label="Explorer Menu (Field Guide, Ocean Passport &amp; Settings)" aria-haspopup="menu" aria-expanded="false" data-tooltip="Explorer · P / F">
             <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           </button>
           <div class="explorer-menu-popover hidden" id="explorer-menu-popover" role="menu" aria-label="Explorer menu">
@@ -135,6 +131,12 @@
               <span class="explorer-menu-emoji" aria-hidden="true">🛂</span>
               <span class="explorer-menu-label">Ocean Passport</span>
               <kbd class="explorer-menu-kbd">P</kbd>
+            </button>
+            <button type="button" id="btn-settings" popovertarget="settings-popover" class="explorer-menu-item settings-menu-item" role="menuitem" aria-label="Settings &amp; Controls (,)" aria-haspopup="dialog" aria-expanded="false">
+              <span class="btn-icon" id="settings-icon" aria-hidden="true"></span>
+              <span class="explorer-menu-label">Settings</span>
+              <span class="settings-dot" id="settings-dot" aria-hidden="true"></span>
+              <kbd class="explorer-menu-kbd">,</kbd>
             </button>
             <div class="explorer-menu-placeholder" role="presentation">
               <span class="explorer-menu-emoji" aria-hidden="true">🧭</span>
@@ -686,7 +688,6 @@
               </div>
 
               <div class="atlas-toolbar-right">
-                <button type="button" class="atlas-passport-btn" id="btn-passport" title="Open Ocean Field Passport (P)">🛂 Passport</button>
                 <button type="button" class="atlas-screensaver-btn" id="btn-screensaver" title="Start Ocean Reel (V)">✦ Screensaver</button>
                 <div class="atlas-view-toggle" role="group" aria-label="Atlas view mode">
                   <button type="button" class="atlas-toggle-btn active" id="btn-view-atlas" data-view="atlas" aria-pressed="true">
@@ -698,7 +699,30 @@
                     <span id="atlas-list-count">All</span>
                   </button>
                 </div>
-                <button type="button" class="atlas-help-btn" id="btn-atlas-shortcuts" title="Atlas Keyboard Shortcuts (?)" aria-label="Atlas Keyboard Shortcuts" aria-expanded="false">?</button>
+                <div class="explorer-menu-wrap">
+                  <button type="button" class="atlas-passport-btn" id="btn-landing-explorer" title="Explorer Menu (Passport &amp; Shortcuts)" aria-label="Explorer Menu (Ocean Passport &amp; Keyboard Shortcuts)" aria-haspopup="menu" aria-expanded="false">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  </button>
+                  <div class="explorer-menu-popover hidden" id="landing-explorer-popover" role="menu" aria-label="Landing Explorer menu">
+                    <button type="button" id="btn-passport" class="explorer-menu-item" role="menuitem">
+                      <span class="explorer-menu-emoji" aria-hidden="true">🛂</span>
+                      <span class="explorer-menu-label">Ocean Passport</span>
+                      <kbd class="explorer-menu-kbd">P</kbd>
+                    </button>
+                    <button type="button" id="btn-atlas-shortcuts" class="explorer-menu-item" role="menuitem" aria-expanded="false">
+                      <span class="explorer-menu-emoji" aria-hidden="true">⌨️</span>
+                      <span class="explorer-menu-label">Keyboard Shortcuts</span>
+                      <kbd class="explorer-menu-kbd">?</kbd>
+                    </button>
+                    <div class="explorer-menu-placeholder" role="presentation">
+                      <span class="explorer-menu-emoji" aria-hidden="true">🧭</span>
+                      <div>
+                        <strong>Explorer Profile</strong>
+                        <span>Coming soon</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

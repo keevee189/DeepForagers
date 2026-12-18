@@ -141,6 +141,27 @@ export interface QaCardDomOptions {
   onDelete: (card: HTMLElement) => void;
 }
 
+interface ParsedQuizQuestion {
+  prompt: string;
+  choices: { num: string; text: string; isCorrect: boolean }[];
+}
+
+function parseQuizQuestionFormat(raw: string): ParsedQuizQuestion | null {
+  if (!raw.startsWith('Quiz Question:')) return null;
+  const lines = raw.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (lines.length < 2) return null;
+  const prompt = lines[0]!.replace(/^Quiz Question:\s*/, '').trim();
+  const choices: { num: string; text: string; isCorrect: boolean }[] = [];
+  for (const line of lines.slice(1)) {
+    const match = line.match(/^(\d+)\.\s*(.+)$/);
+    if (!match) continue;
+    const isCorrect = /\s*✓$/.test(match[2]!);
+    const text = match[2]!.replace(/\s*✓$/, '').trim();
+    choices.push({ num: match[1]!, text, isCorrect });
+  }
+  return choices.length > 0 ? { prompt, choices } : null;
+}
+
 export function buildUnifiedQaCardDom(questionText: string, opts: QaCardDomOptions): {
   root: HTMLElement;
   answerWrap: HTMLElement;
@@ -160,7 +181,12 @@ export function buildUnifiedQaCardDom(questionText: string, opts: QaCardDomOptio
 
   const qEl = document.createElement('div');
   qEl.className = 'gemini-qa-q';
-  qEl.textContent = opts.isVoice ? `🎙️ Asked: ${questionText}` : `Asked: ${questionText}`;
+  const parsedQuiz = parseQuizQuestionFormat(questionText);
+  if (parsedQuiz) {
+    qEl.textContent = `Question: ${parsedQuiz.prompt}`;
+  } else {
+    qEl.textContent = opts.isVoice ? `🎙️ Asked: ${questionText}` : `Asked: ${questionText}`;
+  }
   header.appendChild(qEl);
 
   const actions = document.createElement('div');
@@ -214,6 +240,25 @@ export function buildUnifiedQaCardDom(questionText: string, opts: QaCardDomOptio
   actions.appendChild(deleteBtn);
   header.appendChild(actions);
   item.appendChild(header);
+
+  if (parsedQuiz) {
+    const choicesEl = document.createElement('div');
+    choicesEl.className = 'gemini-quiz-choices';
+    for (const choice of parsedQuiz.choices) {
+      const row = document.createElement('div');
+      row.className = choice.isCorrect ? 'gemini-quiz-choice is-correct' : 'gemini-quiz-choice';
+      const numEl = document.createElement('span');
+      numEl.className = choice.isCorrect ? 'gemini-quiz-num is-correct' : 'gemini-quiz-num';
+      numEl.textContent = choice.num;
+      const textEl = document.createElement('span');
+      textEl.className = 'gemini-quiz-opt-text';
+      textEl.textContent = choice.text;
+      row.appendChild(numEl);
+      row.appendChild(textEl);
+      choicesEl.appendChild(row);
+    }
+    item.appendChild(choicesEl);
+  }
 
   const answerWrap = document.createElement('div');
   answerWrap.className = opts.isStreaming ? 'gemini-qa-answer is-streaming' : 'gemini-qa-answer';

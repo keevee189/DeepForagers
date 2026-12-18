@@ -1378,17 +1378,18 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
     try {
       const page = await context.newPage();
       await page.goto(`${baseUrl}/?diver=penguin&test=true`, { waitUntil: 'domcontentloaded' });
-      // 1. Far-right Explorer menu sits right of Settings and opens Field Guide & Passport
+      // 1. Far-right Explorer menu sits right of X-Ray and opens Field Guide, Passport & Settings
       const orderOk = await page.evaluate(() => {
-        const settings = document.getElementById('btn-settings');
+        const xray = document.getElementById('btn-xray');
         const explorer = document.getElementById('btn-explorer-menu');
-        if (!settings || !explorer) return false;
-        return settings.getBoundingClientRect().left < explorer.getBoundingClientRect().left;
+        if (!xray || !explorer) return false;
+        return xray.getBoundingClientRect().left < explorer.getBoundingClientRect().left;
       });
-      assert.equal(orderOk, true, '#btn-settings should precede #btn-explorer-menu');
+      assert.equal(orderOk, true, '#btn-explorer-menu should be far-right after #btn-xray');
 
       await page.click('#btn-explorer-menu');
       await page.waitForSelector('#explorer-menu-popover:not(.hidden)');
+      assert.equal(await page.isVisible('#btn-settings'), true, 'Settings should live inside Explorer menu');
       await page.click('#btn-top-passport');
       await page.waitForSelector('#passport-modal:not(.hidden)');
       const sampleVisible = await page.isVisible('.passport-sample-stamp');
@@ -1425,11 +1426,11 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
       const pageLabel1 = await page.textContent('#passport-page-indicator');
       assert.equal(pageLabel1?.trim(), 'Page 1 of 2');
 
-      // Click penguin stamp -> opens transparent top info panel; first Esc closes only top panel
-      await page.click('[data-stamp-id="penguin"]');
-      await page.waitForSelector('#passport-stamp-info');
+      // Click penguin stamp -> flips coin to light back face; first Esc flips it back
+      await page.click('[data-stamp-flip="penguin"]');
+      await page.waitForSelector('[data-stamp-id="penguin"].is-flipped');
       await page.keyboard.press('Escape');
-      await page.waitForFunction(() => !document.getElementById('passport-stamp-info'));
+      await page.waitForFunction(() => !document.querySelector('[data-stamp-id="penguin"].is-flipped'));
       assert.equal(await page.isVisible('#passport-modal'), true, 'First Esc should leave Passport open');
 
       // Next page -> 2 stamps on Page 2

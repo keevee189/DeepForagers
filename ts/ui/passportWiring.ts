@@ -48,12 +48,17 @@ export function initPassportAndQuizWiring(host: PassportWiringHost): PassportWir
   const btnExplorerMenu = reqEl<HTMLButtonElement>('btn-explorer-menu');
   const explorerMenuPopover = reqEl<HTMLElement>('explorer-menu-popover');
   const btnTopPassport = reqEl<HTMLButtonElement>('btn-top-passport');
+  const btnTopSettings = reqEl<HTMLButtonElement>('btn-settings');
+  const btnLandingExplorer = reqEl<HTMLButtonElement>('btn-landing-explorer');
+  const landingExplorerPopover = reqEl<HTMLElement>('landing-explorer-popover');
   const btnAtlasPassport = reqEl<HTMLButtonElement>('btn-passport');
+  const btnAtlasShortcuts = reqEl<HTMLButtonElement>('btn-atlas-shortcuts');
   const btnCompleteQuiz = reqEl<HTMLButtonElement>('btn-complete-quiz');
   const btnCompletePassport = reqEl<HTMLButtonElement>('btn-complete-passport');
   const btnFactQuiz = reqEl<HTMLButtonElement>('btn-fact-quiz');
 
   let explorerMenuOpen = false;
+  let landingMenuOpen = false;
   let pausedByModal = false;
 
   const setExplorerMenuOpen = (open: boolean, restoreFocus = false): void => {
@@ -62,6 +67,15 @@ export function initPassportAndQuizWiring(host: PassportWiringHost): PassportWir
     btnExplorerMenu.setAttribute('aria-expanded', String(open));
     if (!open && restoreFocus) {
       btnExplorerMenu.focus();
+    }
+  };
+
+  const setLandingMenuOpen = (open: boolean, restoreFocus = false): void => {
+    landingMenuOpen = open;
+    landingExplorerPopover.classList.toggle('hidden', !open);
+    btnLandingExplorer.setAttribute('aria-expanded', String(open));
+    if (!open && restoreFocus) {
+      btnLandingExplorer.focus();
     }
   };
 
@@ -158,6 +172,11 @@ export function initPassportAndQuizWiring(host: PassportWiringHost): PassportWir
     setExplorerMenuOpen(!explorerMenuOpen);
   });
 
+  btnLandingExplorer.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setLandingMenuOpen(!landingMenuOpen);
+  });
+
   document.addEventListener('click', (e: MouseEvent) => {
     if (
       explorerMenuOpen &&
@@ -166,6 +185,13 @@ export function initPassportAndQuizWiring(host: PassportWiringHost): PassportWir
     ) {
       setExplorerMenuOpen(false);
     }
+    if (
+      landingMenuOpen &&
+      !landingExplorerPopover.contains(e.target as Node) &&
+      !btnLandingExplorer.contains(e.target as Node)
+    ) {
+      setLandingMenuOpen(false);
+    }
   });
 
   btnTopPassport.addEventListener('click', () => {
@@ -173,8 +199,17 @@ export function initPassportAndQuizWiring(host: PassportWiringHost): PassportWir
     openPassport(btnExplorerMenu);
   });
 
+  btnTopSettings.addEventListener('click', () => {
+    setExplorerMenuOpen(false);
+  });
+
   btnAtlasPassport.addEventListener('click', () => {
-    openPassport(btnAtlasPassport);
+    setLandingMenuOpen(false);
+    openPassport(btnLandingExplorer);
+  });
+
+  btnAtlasShortcuts.addEventListener('click', () => {
+    setLandingMenuOpen(false);
   });
 
   btnCompletePassport.addEventListener('click', () => {
@@ -225,6 +260,11 @@ export function initPassportAndQuizWiring(host: PassportWiringHost): PassportWir
       if (e.key === 'Escape' && explorerMenuOpen) {
         e.preventDefault();
         setExplorerMenuOpen(false, true);
+        return true;
+      }
+      if (e.key === 'Escape' && landingMenuOpen) {
+        e.preventDefault();
+        setLandingMenuOpen(false, true);
         return true;
       }
       if (!inAtlas && e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !e.altKey) {

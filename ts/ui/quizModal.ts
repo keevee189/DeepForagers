@@ -316,15 +316,11 @@ export class QuizModalController {
     this.root.querySelector('#btn-quiz-kame')?.addEventListener('click', () => {
       const session = this.session;
       if (!session || this.chosenIndex === null) return;
-      const letters = ['A', 'B', 'C', 'D'];
       const choicesText = q.options
-        .map((opt, idx) => `${letters[idx]}. ${opt}${idx === q.correctIndex ? ' ✓' : ''}`)
+        .map((opt, idx) => `${idx + 1}. ${opt}${idx === q.correctIndex ? ' ✓' : ''}`)
         .join('\n');
-      const chosenLabel = letters[this.chosenIndex] ?? '';
-      const formattedQuestion = `Quiz Question: ${q.prompt}\n${choicesText}\n(My answer: ${chosenLabel})`;
-      const formattedAnswer = `${
-        this.chosenIndex === q.correctIndex ? '✓ Correct!' : `✓ The right answer is ${letters[q.correctIndex]}.`
-      } ${q.explanation}`;
+      const formattedQuestion = `Quiz Question: ${q.prompt}\n\n${choicesText}`;
+      const formattedAnswer = q.explanation;
 
       this.suspendedForKame = true;
       this.root.classList.add('hidden');

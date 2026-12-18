@@ -53,6 +53,8 @@ export class PassportModalController {
   private activeTab: 'stamps' | 'stickers' = 'stamps';
   private currentPage = 0;
   private selectedStampId: ExperienceId | null = null;
+  private testTierOverrides = new Map<ExperienceId, 'watched' | 'bronze' | 'silver' | 'gold'>();
+  private testTargetStampId: ExperienceId | null = null;
   private returnFocusEl: HTMLElement | null = null;
   private pageTurnTimer: number | null = null;
 
@@ -76,9 +78,24 @@ export class PassportModalController {
 
   public closeTopInfo(): boolean {
     if (!this.selectedStampId) return false;
-    this.selectedStampId = null;
-    this.render();
+    this.setFlippedStamp(null);
     return true;
+  }
+
+  private setFlippedStamp(nextId: ExperienceId | null): void {
+    this.selectedStampId = nextId;
+    if (nextId) {
+      this.testTargetStampId = nextId;
+    }
+    this.root.querySelectorAll<HTMLElement>('.passport-stamp-tile').forEach((tile) => {
+      const tileId = tile.dataset.stampId as ExperienceId | undefined;
+      const flipped = Boolean(nextId && tileId === nextId);
+      tile.classList.toggle('is-flipped', flipped);
+      const back = tile.querySelector<HTMLElement>('.passport-coin-back');
+      if (back) {
+        back.setAttribute('aria-hidden', flipped ? 'false' : 'true');
+      }
+    });
   }
 
   public open(triggerEl?: HTMLElement | null): void {
@@ -150,34 +167,44 @@ export class PassportModalController {
       this.currentPage = Math.max(0, totalPages - 1);
     }
 
-    const selectedRecord = this.selectedStampId ? state.episodes[this.selectedStampId] : null;
-    const selectedMeta = this.selectedStampId ? getExperienceDisplayMeta(this.selectedStampId) : null;
-    const selectedHasQuiz = this.selectedStampId ? Boolean(getEpisodeQuiz(this.selectedStampId)) : false;
+    const start = this.currentPage * pageSize;
+    const pageIds = earnedIds.slice(start, start + pageSize);
+    const activeTestTargetId: ExperienceId =
+      this.testTargetStampId && pageIds.includes(this.testTargetStampId)
+        ? this.testTargetStampId
+        : (pageIds[0] ?? 'penguin');
+    const activeTestTier = this.testTierOverrides.get(activeTestTargetId) ?? null;
+    const activeTestName = getExperienceDisplayMeta(activeTestTargetId).name;
 
-    const topInfoHtml =
-      selectedRecord && selectedMeta
+    const isTestMode = new URLSearchParams(window.location.search).get('test') === 'true';
+    const testSwatchBarHtml =
+      isTestMode && this.activeTab === 'stamps'
         ? `
-        <div class="passport-top-info" id="passport-stamp-info" role="region" aria-label="Selected stamp details">
-          <div class="passport-top-info-text">
-            <strong>${selectedMeta.name}</strong>
-            <span>${
-              selectedRecord.lastScore !== null
-                ? `Last Score: ${selectedRecord.lastScore}/10 • Best: ${selectedRecord.bestScore ?? selectedRecord.lastScore}/10`
-                : 'Watched • Not quizzed yet'
-            }</span>
-          </div>
-          <div class="passport-top-info-actions">
+          <div class="passport-test-swatches" id="passport-test-swatches" role="group" aria-label="Test mode stamp tier preview">
+            <span class="passport-test-label">Test (${activeTestName}):</span>
+            ${(['watched', 'bronze', 'silver', 'gold'] as const)
+              .map(
+                (t) => `
+                  <button
+                    type="button"
+                    class="passport-swatch-btn tier-${t}${activeTestTier === t ? ' active' : ''}"
+                    data-test-tier="${t}"
+                    data-test-target="${activeTestTargetId}"
+                    aria-pressed="${activeTestTier === t}"
+                  >
+                    <span class="passport-swatch-dot" aria-hidden="true"></span>
+                    <span>${t[0]!.toUpperCase() + t.slice(1)}</span>
+                  </button>
+                `
+              )
+              .join('')}
             ${
-              selectedHasQuiz
-                ? `<button type="button" class="passport-redo-btn" id="btn-passport-redo-quiz">${
-                    selectedRecord.lastScore !== null ? 'Redo Exam' : 'Take Quiz'
-                  }</button>`
-                : `<button type="button" class="passport-redo-btn secondary" id="btn-passport-visit-dive">Open Dive</button>`
+              this.testTierOverrides.size > 0
+                ? `<button type="button" class="passport-swatch-reset" data-test-tier="reset">Reset</button>`
+                : ''
             }
-            <button type="button" class="passport-top-info-close" id="btn-close-stamp-info" aria-label="Dismiss stamp details">×</button>
           </div>
-        </div>
-      `
+        `
         : '';
 
     let bodyHtml = '';
@@ -187,7 +214,7 @@ export class PassportModalController {
           id: 'penguin',
           name: 'Emperor Penguin',
           maxDepthLabel: '565 m',
-          tier: 'mockup',
+          tier: activeTestTier ?? 'mockup',
           score: null,
           instanceKey: 'sample',
         });
@@ -204,32 +231,59 @@ export class PassportModalController {
           </div>
         `;
       } else {
-        const start = this.currentPage * pageSize;
-        const pageIds = earnedIds.slice(start, start + pageSize);
         const cardsHtml = pageIds
           .map((id, idx) => {
             const meta = getExperienceDisplayMeta(id);
             const rec = state.episodes[id]!;
-            const tier = medalToStampTier(rec.medal);
+            const tier = this.testTierOverrides.get(id) ?? medalToStampTier(rec.medal);
             const score = rec.bestScore ?? rec.lastScore;
-            const selectedClass = this.selectedStampId === id ? ' is-selected' : '';
+            const isFlipped = this.selectedStampId === id;
+            const hasQuiz = Boolean(getEpisodeQuiz(id));
+            const scoresHtml =
+              rec.lastScore !== null
+                ? `<div class="passport-coin-scores"><strong>Last ${rec.lastScore}/10</strong><span>Best ${rec.bestScore ?? rec.lastScore}/10</span></div>`
+                : `<div class="passport-coin-scores"><strong>Logged</strong><span>Not quizzed</span></div>`;
+            const actionHtml = hasQuiz
+              ? `<button type="button" class="passport-coin-action" data-stamp-quiz="${id}">${
+                  rec.lastScore !== null ? 'Redo Quiz' : 'Take Quiz'
+                }</button>`
+              : `<button type="button" class="passport-coin-action secondary" data-stamp-visit="${id}">Open Dive</button>`;
             return `
-              <button
-                type="button"
-                class="passport-stamp-tile${selectedClass}"
-                data-stamp-id="${id}"
-                aria-label="${meta.name} stamp (${tier}${score !== null ? `, ${score} out of 10` : ''})"
-              >
-                ${renderStampSvg({
-                  id,
-                  name: meta.name,
-                  maxDepthLabel: meta.maxDepthLabel,
-                  tier,
-                  score,
-                  total: 10,
-                  instanceKey: `p${this.currentPage}-${idx}`,
-                })}
-              </button>
+              <div class="passport-stamp-tile${isFlipped ? ' is-flipped' : ''}" data-stamp-id="${id}">
+                <div class="passport-coin-inner">
+                  <button
+                    type="button"
+                    class="passport-coin-face passport-coin-front"
+                    data-stamp-flip="${id}"
+                    aria-label="${meta.name} stamp (${tier}${score !== null ? `, ${score} out of 10` : ''})"
+                  >
+                    ${renderStampSvg({
+                      id,
+                      name: meta.name,
+                      maxDepthLabel: meta.maxDepthLabel,
+                      tier,
+                      score,
+                      total: 10,
+                      instanceKey: `p${this.currentPage}-${idx}`,
+                    })}
+                  </button>
+                  <div
+                    class="passport-coin-face passport-coin-back"
+                    role="region"
+                    aria-label="${meta.name} details"
+                    aria-hidden="${isFlipped ? 'false' : 'true'}"
+                  >
+                    <button
+                      type="button"
+                      class="passport-coin-close"
+                      data-stamp-dismiss="${id}"
+                      aria-label="Flip ${meta.name} stamp back"
+                    >×</button>
+                    ${scoresHtml}
+                    ${actionHtml}
+                  </div>
+                </div>
+              </div>
             `;
           })
           .join('');
@@ -303,7 +357,6 @@ export class PassportModalController {
         </header>
 
         <div class="passport-paper">
-          ${topInfoHtml}
           <div class="passport-tabs" role="tablist" aria-label="Passport sections">
             <button
               type="button"
@@ -326,6 +379,7 @@ export class PassportModalController {
           </div>
 
           <div class="passport-page-body${animClass}" id="passport-page-body">
+            ${testSwatchBarHtml}
             ${bodyHtml}
           </div>
 
@@ -364,20 +418,53 @@ export class PassportModalController {
 
   private bindDomEvents(): void {
     this.root.querySelector('#btn-close-passport')?.addEventListener('click', () => this.close());
-    this.root.querySelector('#btn-close-stamp-info')?.addEventListener('click', () => this.closeTopInfo());
 
-    this.root.querySelector('#btn-passport-redo-quiz')?.addEventListener('click', () => {
-      const id = this.selectedStampId;
-      if (!id) return;
-      this.close();
-      this.callbacks.onStartEpisodeQuiz(id);
+    this.root.querySelectorAll<HTMLButtonElement>('[data-test-tier]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tier = btn.dataset.testTier;
+        const targetId = btn.dataset.testTarget as ExperienceId | undefined;
+        if (tier === 'reset') {
+          this.testTierOverrides.clear();
+        } else if (
+          targetId &&
+          (tier === 'watched' || tier === 'bronze' || tier === 'silver' || tier === 'gold')
+        ) {
+          if (this.testTierOverrides.get(targetId) === tier) {
+            this.testTierOverrides.delete(targetId);
+          } else {
+            this.testTierOverrides.set(targetId, tier);
+          }
+        }
+        this.selectedStampId = null;
+        this.render();
+      });
     });
 
-    this.root.querySelector('#btn-passport-visit-dive')?.addEventListener('click', () => {
-      const id = this.selectedStampId;
-      if (!id) return;
-      this.close();
-      this.callbacks.onNavigateToExperience(id);
+    this.root.querySelectorAll<HTMLButtonElement>('[data-stamp-dismiss]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.closeTopInfo();
+      });
+    });
+
+    this.root.querySelectorAll<HTMLButtonElement>('[data-stamp-quiz]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.stampQuiz as ExperienceId | undefined;
+        if (!id) return;
+        this.close();
+        this.callbacks.onStartEpisodeQuiz(id);
+      });
+    });
+
+    this.root.querySelectorAll<HTMLButtonElement>('[data-stamp-visit]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.stampVisit as ExperienceId | undefined;
+        if (!id) return;
+        this.close();
+        this.callbacks.onNavigateToExperience(id);
+      });
     });
 
     this.root.querySelector('#btn-passport-explore-atlas')?.addEventListener('click', () => {
@@ -395,12 +482,11 @@ export class PassportModalController {
       });
     });
 
-    this.root.querySelectorAll<HTMLButtonElement>('[data-stamp-id]').forEach((btn) => {
+    this.root.querySelectorAll<HTMLButtonElement>('[data-stamp-flip]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const id = btn.dataset.stampId as ExperienceId | undefined;
+        const id = btn.dataset.stampFlip as ExperienceId | undefined;
         if (!id) return;
-        this.selectedStampId = this.selectedStampId === id ? null : id;
-        this.render();
+        this.setFlippedStamp(this.selectedStampId === id ? null : id);
       });
     });
 
