@@ -1,13 +1,13 @@
 # DeepForagers — Project Standards & Permanent Agent Rules
 
-> Global guardrails (Default to Ideation, Confirm Before Modifying Files, Explicit Overrides, standard `rules/` + `plans/` layout, Daily Branch Rhythm, Commit Attribution) and the four lifecycle skills (`/ideate`, `/build`, `/verify-build`, `/ship`) live in `$AGENT_HOME/agents/AGENTS.md` and `$AGENT_HOME/agents/skills/`. This file holds **DeepForagers-only always-on rules**.
+> Global guardrails (Default to Ideation, Confirm Before Modifying Files, Explicit Overrides, standard `rules/` + `plans/` layout, Daily Branch Rhythm, Commit Attribution) and the four lifecycle skills (`/ideate`, `/build`, `/verify-build`, `/ship-build`) live in `$AGENT_HOME/agents/AGENTS.md` and `$AGENT_HOME/agents/skills/`. This file holds **DeepForagers-only always-on rules**.
 
 ## Workflow & Project Skill Addenda (`rules/skills/`)
 Every global lifecycle skill automatically loads its matching DeepForagers addendum when it runs:
 - **`/ideate`** → [`rules/skills/ideate.md`](rules/skills/ideate.md) (Hero Divers & Rare Ocean Episodes `1a/1b/1c`, `preview-base.html`, narration timing, Copy Deck §10b, pinned exemplars; templates: [`plans/episodes/DESIGN_TEMPLATE.md`](plans/episodes/DESIGN_TEMPLATE.md) & [`plans/fixes/FIX_TEMPLATE.md`](plans/fixes/FIX_TEMPLATE.md))
 - **`/build`** → [`rules/skills/build.md`](rules/skills/build.md) (`audio/narration/`, `npm run text-review`, Beat 1 `smoke.ui.ts` contract cases, DeepForagers test suites)
 - **`/verify-build`** → [`rules/skills/verify-build.md`](rules/skills/verify-build.md) (orchestrates `/check-code` & `/check-ui`; Beat 2 smoke-test habit)
-- **`/ship`** → [`rules/skills/ship.md`](rules/skills/ship.md) (`npm run test:ui` at day-branch merge gate)
+- **`/ship-build`** → [`rules/skills/ship-build.md`](rules/skills/ship-build.md) (`npm run test:ui` at day-branch merge gate)
 
 **Micro-card gate:** Specs in `plans/fixes/micro/<id>/` (`plans/fixes/micro/README.md`) run in batches via `/dispatch-fixes` and `/check-fixes` (batch records in `plans/fixes/micro/batches/`); a final-`PASS` `` `/check-fixes <batch>` `` row replaces per-card `/check-code`.
 
@@ -32,7 +32,7 @@ Each agent runs its own port so parallel sessions never disturb each other:
 > **Overrides global §1/§3 stop command:** Agents never run `npm run stop` in DeepForagers because it kills every `dist-server` on the machine (including Vijay's `:8123` and sibling agents). Use only your own port and stop only your own server with `fuser -k <port>/tcp`.
 
 ## Browser Testing Rules (All `/check-ui` Runs)
-Applies whenever `/check-ui` runs (via `/verify-build`, `/ship merge-gate`, `/check-fixes`, `/check-weekly`, `/check-feature`, or standalone):
+Applies whenever `/check-ui` runs (via `/verify-build`, `/ship-build merge-gate`, `/check-fixes`, `/check-weekly`, `/check-feature`, or standalone):
 - Regular browser checks use the built-in browser.
 - Never record from a real microphone in a headless or webview browser. For simulated voice Q&A turns (and `0` / `1` voice-limit options), use `?test=true` and `?test=true&mockVoice=1`.
 - Checks needing mic audio or touch long-press run via `check-ui/SKILL.md`'s Playwright + Chrome fake-media recipe (`PASS (simulated input)`); one real-phone row always stays with Vijay.
