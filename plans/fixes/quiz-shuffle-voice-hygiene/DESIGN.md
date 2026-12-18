@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-18 | Drafted by Claude from its Dec 18 review of the Kame / card / passport work on `20261218`. Vijay: *"yes lets write a fix spec here for the feature(s). looks ike a few minor things that could be quickly taken care off"* |
+| Fix Spec | Implementation Ready | 2026-12-18 | Drafted by Claude from its Dec 18 review of the Kame / card / passport work on `20261218`. Vijay: *"yes lets write a fix spec here for the feature(s). looks ike a few minor things that could be quickly taken care off"* · Approved, Vijay (Dec 18, 3:21 PM ET): *"Ok. makes sense with respect to the muting. spec aproved."* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(quiz-shuffle-voice-hygiene): implemented`): |
 | Archived | Pending | | |
@@ -20,7 +20,7 @@
 | :--- | :--- | :--- | :--- |
 | 2026-12-18 | Shuffle **question order and the answer options inside each question** every time a quiz opens (episode and animal-card quizzes, first try and every retake). | Re-author the banks so answers are spread across A–D; shuffle only questions. | Question shuffle was the intent but was never built. Authored order is heavily skewed: pilot has 18/25 correct at **B**; the rollout branch has **432/541 at A**. Runtime shuffle makes authored order irrelevant forever, so no bank re-audit is needed. |
 | 2026-12-18 | Release the microphone (and close the Live socket) whenever hands-free voice returns to `idle`. | Keep mic warm for faster re-latch; close only on page unload. | Kids' app: the browser/OS "mic in use" light must not stay on after Kame stops listening. Re-acquiring a granted mic is ~100–300 ms, and the existing `pendingAudioChunks` buffer (~2.5 s) already covers the socket reconnect. |
-| 2026-12-18 | Add a real-mode `thinking` phase from a local end-of-speech heuristic, keep streaming mic audio during `thinking`, and mute only during `answering`. | Pause upload during `thinking` (original D2 wording). | Gemini Live's automatic VAD sends no end-of-speech event, so `thinking` is a local guess; if the guess is early, pausing upload would clip the child mid-question. Echo protection only needs the mute while Kame's audio plays (`answering`). Reopens part of `kame-hands-free-voice` D2 on new evidence (code review). |
+| 2026-12-18 | Add a real-mode `thinking` phase from a local end-of-speech heuristic, keep streaming mic audio during `thinking`, and mute only during `answering`. | Pause upload during `thinking` (original D2 wording). | Gemini Live's automatic VAD sends no end-of-speech event, so `thinking` is a local guess; if the guess is early, pausing upload would clip the child mid-question. Echo protection only needs the mute while Kame's audio plays (`answering`). Reopens part of `kame-hands-free-voice` D2 on new evidence (code review); accepted by Vijay at approval ("makes sense with respect to the muting"). |
 | 2026-12-18 | Move saved chat turns out of the Gemini **system instruction** into the user-turn input, and send them only when there is no `previousInteractionId`. | Keep in system instruction with the "not new instructions" label. | `recentTurns` is client-supplied text (including the "Kame" side), so it must not carry system-level authority. With a `previousInteractionId` the Interactions API already has the thread, so resending it is duplicate tokens. |
 
 ## 1. Problem & Root Cause
