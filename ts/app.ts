@@ -23,7 +23,6 @@ import {
 } from './data.js';
 import { DIVER_ORDER, DIVER_SPECS, getDiverSpec } from './divers.js';
 import { ChatHistoryStore } from './chatHistoryStore.js';
-import { bindChatHistoryDomEvents } from './ui/chatHistoryUi.js';
 import { initPassportAndQuizWiring, type PassportWiringHandle } from './ui/passportWiring.js';
 import { OceanAudio } from './audio.js';
 import {
@@ -46,9 +45,7 @@ import {
   formatGeoScaleSummary,
   isGeoGlobeSettled,
   renderGeoGlobe,
-  replayGeoGlobeFromHome,
   stepGeoGlobeTransition,
-  toggleGeoGlobeZoom,
   type GeoGlobeState,
 } from './geoMap.js';
 import { diverSilhouetteSvg, iconHtml, kameIconSvg } from './icons.js';
@@ -72,8 +69,6 @@ import { ensureEpisodeChunk } from './render/episodes.js';
 import {
   SCREENSAVER_CLIPS,
   SCREENSAVER_DIVER_CLIPS,
-  SCREENSAVER_TOUCH_PROMPT_ARM_MS,
-  classifyReelTap,
   type ScreensaverClipId,
 } from './screensaver.js';
 import {
@@ -102,7 +97,6 @@ import {
   findClearSpawnPosition,
   getHeroEnvelope,
 } from './steering.js';
-import { resolveAtlasEscAction } from './atlasMap.js';
 import { ClickTrailBuffer, type ClickTrailEntry } from './hitHistory.js';
 import {
   ExpeditionAtlasController,
@@ -111,6 +105,7 @@ import {
   OverlaysController,
   type DomRefs,
 } from './ui/controllers.js';
+import { bindAppEvents, heroInspectPoint, type BindingsHost } from './app/bindings.js';
 import { cacheDOM, requireElement } from './app/domCache.js';
 import {
   applyRoute,
@@ -170,7 +165,6 @@ import type {
   DiveMode,
   EpisodeFeatureId,
   DiverSpecies,
-  GuideTab,
   HoveredTarget,
   PreyItem,
   RareEpisodeId,
@@ -185,28 +179,6 @@ type ClickTrailPayload =
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-}
-
-// ==================== DOM HELPERS ====================
-
-/** Inspect Zoom pivot for a hero hit: the point plus the hero feature, so two-hero episodes zoom the right one. */
-function heroInspectPoint(
-  x: number,
-  y: number,
-  hit: HoveredTarget | null
-): { x: number; y: number; featureId?: EpisodeFeatureId } {
-  return hit?.kind === 'episode_feature' ? { x, y, featureId: hit.featureId } : { x, y };
-}
-
-/** Returns true when two optional canvas hover targets refer to the same entity. */
-function sameHoveredTarget(a: HoveredTarget | null, b: HoveredTarget | null): boolean {
-  if (a === b) return true;
-  if (!a || !b || a.kind !== b.kind) return false;
-  if (a.kind === 'creature' && b.kind === 'creature') return a.creatureId === b.creatureId;
-  if (a.kind === 'episode_feature' && b.kind === 'episode_feature') {
-    return a.featureId === b.featureId && a.groupMember === b.groupMember;
-  }
-  return true;
 }
 
 export class DeepForagersApp {
@@ -318,6 +290,7 @@ export class DeepForagersApp {
   private screensaverHostObj: ScreensaverHost | null = null;
   private settingsHostObj: SettingsHost | null = null;
   private routingHostObj: RoutingHost | null = null;
+  private bindingsHostObj: BindingsHost | null = null;
 
   /** Initializes the renderer, audio, narrator, default simulation state, and DOM bindings. */
   constructor() {
@@ -939,781 +912,98 @@ export class DeepForagersApp {
 
   // ==================== EVENT LISTENERS & KEYBOARD SHORTCUTS ====================
 
+  private _bindingsHost(): BindingsHost {
+    if (this.bindingsHostObj) return this.bindingsHostObj;
+    const self = this;
+    const ss = this._screensaverHost();
+    const st = this._settingsHost();
+    this.bindingsHostObj = {
+      dom: this.dom,
+      canvas: this.canvas,
+      renderer: this.renderer,
+      audio: this.audio,
+      narrator: this.narrator,
+      hud: this.hud,
+      overlays: this.overlays,
+      atlas: this.atlas,
+      passportWiring: this.passportWiring,
+      voiceDock: this.voiceDock,
+      geoGlobe: this.geoGlobe,
+      reducedMotionQuery: this.reducedMotionQuery,
+      clickTrail: this.clickTrail,
+      speeds: this.speeds,
+      get state() { return self.state; },
+      get screensaverActive() { return self.screensaverActive; },
+      get screensaverFadePhase() { return self.screensaverFadePhase; },
+      get screensaverSavedAtlasView() { return self.screensaverSavedAtlasView; },
+      get reelPromptOpen() { return self.reelPromptOpen; },
+      get reelPromptOpenedMs() { return self.reelPromptOpenedMs; },
+      get reelPromptClip() { return self.reelPromptClip; },
+      get cinemaMode() { return self.cinemaMode; },
+      get started() { return self.started; },
+      get paused() { return self.paused; },
+      get speedIdx() { return self.speedIdx; },
+      get geminiEnabled() { return self.geminiEnabled; },
+      get escLockUntilMs() { return self.escLockUntilMs; }, set escLockUntilMs(v) { self.escLockUntilMs = v; },
+      get selectedMode() { return self.selectedMode; }, set selectedMode(v) { self.selectedMode = v; },
+      get pausedByHeroHover() { return self.pausedByHeroHover; }, set pausedByHeroHover(v) { self.pausedByHeroHover = v; },
+      get heroInspectLatched() { return self.heroInspectLatched; }, set heroInspectLatched(v) { self.heroInspectLatched = v; },
+      get idleReelEnabled() { return self.idleReelEnabled; }, set idleReelEnabled(v) { self.idleReelEnabled = v; },
+      get screensaverOwnsFullscreen() { return self.screensaverOwnsFullscreen; }, set screensaverOwnsFullscreen(v) { self.screensaverOwnsFullscreen = v; },
+      get lastHeroHoverMs() { return self.lastHeroHoverMs; }, set lastHeroHoverMs(v) { self.lastHeroHoverMs = v; },
+      get lastHeroHoverPt() { return self.lastHeroHoverPt; }, set lastHeroHoverPt(v) { self.lastHeroHoverPt = v; },
+      syncGlobeCanvasSize: () => this._syncGlobeCanvasSize(),
+      syncGlobeDom: (settled) => this._syncGlobeDom(settled),
+      markDirty: (hud) => this._markDirty(hud),
+      setProfileDropdownOpen: (open) => setProfileDropdownOpen(st, open),
+      syncProfileLabels: () => this._syncProfileLabels(),
+      startNewTrip: (mode) => this.startNewTrip(mode),
+      replayCurrentExperience: () => this._replayCurrentExperience(),
+      buildStoryLogFactData: () => this._buildStoryLogFactData(),
+      isSettingsOpen: () => this._isSettingsOpen(),
+      setSettingsOpen: (open, opts) => this._setSettingsOpen(open, opts),
+      isShortcutsOpen: () => this._isShortcutsOpen(),
+      setShortcutsOpen: (open) => this._setShortcutsOpen(open),
+      returnToLandingHome: () => this._returnToLandingHome(),
+      isCompleteOpen: () => this._isCompleteOpen(),
+      closeExperienceModals: () => this._closeExperienceModals(),
+      setPaused: (flag) => this._setPaused(flag),
+      moveSettingsRowFocus: (delta) => moveSettingsRowFocus(st, delta),
+      setSpeed: (speed, persist) => this._setSpeed(speed, persist),
+      syncXrayButton: () => this._syncXrayButton(),
+      persistUserSettings: () => persistUserSettings(st),
+      applySoundEnabled: (en, p) => applySoundEnabled(st, en, p),
+      applyNarratorEnabled: (en, p) => applyNarratorEnabled(st, en, p),
+      setCinemaMode: (en) => this._setCinemaMode(en),
+      syncShortcutsContext: () => syncShortcutsContext(st),
+      seekExperienceStep: (idx) => this._seekExperienceStep(idx),
+      syncUrl: (mode) => this._syncUrl(mode),
+      startScreensaver: (isIdle) => startScreensaver(ss, isIdle),
+      stopScreensaver: (reason) => stopScreensaver(ss, reason),
+      applyRoute: (route, init) => this._applyRoute(route, init),
+      openActiveScreensaverEpisode: (clip) => openActiveScreensaverEpisode(ss, clip),
+      syncScreensaverIdleSwitch: () => this._syncScreensaverIdleSwitch(),
+      revealScreensaverPill: () => revealScreensaverPill(ss),
+      openReelPrompt: () => openReelPrompt(ss),
+      closeReelPrompt: (resume) => closeReelPrompt(ss, resume),
+      cycleReelPromptFocus: (back) => cycleReelPromptFocus(ss, back),
+      exitScreensaverViaHistory: () => exitScreensaverViaHistory(ss),
+      restartReelPromptTimer: () => restartReelPromptTimer(ss),
+      clearScreensaverPillTimer: () => clearScreensaverPillTimer(ss),
+      scheduleScreensaverPillHide: () => scheduleScreensaverPillHide(ss),
+      resetScreensaverIdleTimer: () => this._resetScreensaverIdleTimer(),
+      clearScreensaverIdleTimer: () => clearScreensaverIdleTimer(ss),
+      hitTestCanvas: (cx, cy) => this._hitTestCanvas(cx, cy),
+      handleCanvasClick: (cx, cy) => this._handleCanvasClick(cx, cy),
+      cycleEpisode: (delta) => this._cycleEpisode(delta),
+      cycleDiver: (delta) => this._cycleDiver(delta),
+    };
+    return this.bindingsHostObj;
+  }
+
   /** Wires all button clicks, canvas hover/click handlers, Gemini drawer forms, and global keyboard shortcuts. */
   private _bindEvents(): void {
-    window.addEventListener('resize', () => {
-      this.renderer.resize();
-      this.clickTrail.clear();
-      if (this.state.phase === 'IDLE') {
-        this.state.whale.x = this.renderer.width * 0.5;
-      }
-      this._syncGlobeCanvasSize();
-      if (!this.dom.welcomeOverlay.classList.contains('hidden')) {
-        this.atlas.syncLayout(false);
-      }
-      if (this.overlays.isGeminiOpen()) {
-        this.overlays.updateHistoryLayout();
-      }
-      this._markDirty(false);
-    });
-
-    const handleGlobeZoomToggle = (): void => {
-      if (toggleGeoGlobeZoom(this.geoGlobe, { reducedMotion: this.reducedMotionQuery.matches })) {
-        this._syncGlobeDom(isGeoGlobeSettled(this.geoGlobe));
-      }
-    };
-    const handleGlobeReplay = (): void => {
-      if (replayGeoGlobeFromHome(this.geoGlobe, { reducedMotion: this.reducedMotionQuery.matches })) {
-        this._syncGlobeDom(isGeoGlobeSettled(this.geoGlobe));
-      }
-    };
-    this.dom.globeCanvasBtn.addEventListener('click', handleGlobeZoomToggle);
-    this.dom.globeZoomPill.addEventListener('click', handleGlobeZoomToggle);
-    this.dom.globeCanvasBtn.addEventListener('dblclick', handleGlobeReplay);
-    this.dom.btnGlobeReplay.addEventListener('click', (e: MouseEvent) => {
-      e.stopPropagation();
-      this.dom.btnGlobeReplay.blur();
-      handleGlobeReplay();
-    });
-
-    this.dom.btnLiveProfileChip?.addEventListener('click', (e: MouseEvent) => {
-      e.stopPropagation();
-      const next = !this.dom.liveProfileSwitcher.classList.contains('is-open');
-      this._setProfileDropdownOpen(next);
-    });
-
-    document.addEventListener('pointerdown', (e: PointerEvent) => {
-      if (!this.dom.liveProfileSwitcher.classList.contains('is-open')) return;
-      const target = e.target as Node | null;
-      if (
-        target &&
-        !this.dom.liveProfileSwitcher.contains(target) &&
-        !this.dom.btnLiveProfileChip?.contains(target)
-      ) {
-        this._setProfileDropdownOpen(false);
-      }
-    });
-
-    if (typeof window.matchMedia === 'function') {
-      const mql = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
-      const onLandscapeChange = (matches: boolean): void => {
-        if (!matches) {
-          this._setProfileDropdownOpen(false);
-          this.hud.hideChapterToast();
-          return;
-        }
-        const active = document.activeElement;
-        if (
-          active instanceof HTMLElement &&
-          this.dom.storyBody.contains(active)
-        ) {
-          if (!this.dom.btnStoryArchive.disabled) {
-            this.dom.btnStoryArchive.focus();
-          } else {
-            active.blur();
-          }
-        }
-      };
-      mql.addEventListener('change', (ev) => onLandscapeChange(ev.matches));
-    }
-
-    this.dom.liveProfileBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const mode = (btn.dataset.mode as DiveMode | undefined) ?? 'typical';
-        this.audio.init();
-        this.selectedMode = mode;
-        this._syncProfileLabels();
-        this._setProfileDropdownOpen(false);
-        if (this.started && this.state.episode === null) {
-          this.startNewTrip(mode);
-        }
-      });
-    });
-
-    this.dom.chapterToast?.addEventListener('click', () => {
-      this.hud.hideChapterToast();
-      if (!this.dom.btnStoryArchive.disabled) {
-        this.dom.btnStoryArchive.click();
-      }
-    });
-
-    this.dom.btnLiveReplay.addEventListener('click', (e: MouseEvent) => {
-      e.stopPropagation();
-      this.dom.btnLiveReplay.blur();
-      this._replayCurrentExperience();
-    });
-
-    this.dom.btnStoryArchive.addEventListener('click', () => {
-      const log = this.hud.getFullStoryLog();
-      if (log.length === 0) return;
-      this.overlays.openStoryLogDrawer(log, this._buildStoryLogFactData());
-    });
-
-    this.dom.btnBrand.addEventListener('click', () => {
-      this.audio.init();
-      this._setSettingsOpen(false);
-      this._setShortcutsOpen(false);
-      this._returnToLandingHome();
-    });
-
-    this.dom.btnCloseComplete.addEventListener('click', () => this._closeExperienceModals());
-    this.dom.completeOverlay.addEventListener('click', (e: MouseEvent) => {
-      if (e.target === this.dom.completeOverlay) this._closeExperienceModals();
-    });
-
-    this.dom.btnPlayPause.addEventListener('click', () => {
-      this.overlays.clearPauseOwnership();
-      this.pausedByHeroHover = false;
-      this._setPaused(!this.paused);
-    });
-
-    this.dom.settingsPopover.addEventListener('toggle', (e: Event) => {
-      const open = (e as ToggleEvent).newState === 'open';
-      this.dom.btnSettings.classList.toggle('active-toggle', open);
-      this.dom.btnSettings.setAttribute('aria-expanded', String(open));
-      this.dom.appRoot.classList.toggle('settings-open', open);
-      if (!open) {
-        this.escLockUntilMs = performance.now() + 380;
-      }
-    });
-
-    this.dom.btnCloseSettings.addEventListener('click', () => {
-      this._setSettingsOpen(false);
-    });
-
-    this.dom.speedSegBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const nextSpeed = Number(btn.dataset.speed);
-        if (Number.isFinite(nextSpeed)) {
-          this._setSpeed(nextSpeed);
-        }
-      });
-    });
-
-    this.dom.btnXray.addEventListener('click', () => {
-      this.state.xrayMode = !this.state.xrayMode;
-      if (!this.state.xrayMode) {
-        this.heroInspectLatched = false;
-        if (this.pausedByHeroHover && !this.overlays.hasPauseOwnership()) {
-          this.pausedByHeroHover = false;
-          this._setPaused(false);
-        }
-      }
-      this._syncXrayButton();
-      this._persistUserSettings();
-      this._markDirty(false);
-    });
-
-    this.dom.btnSound.addEventListener('click', () => {
-      this.audio.init();
-      this._applySoundEnabled(!this.audio.enabled, true);
-    });
-
-    this.dom.btnNarrator.addEventListener('click', () => {
-      this.audio.init();
-      this._applyNarratorEnabled(!this.narrator.enabled, true);
-    });
-
-    this.dom.btnCinema.addEventListener('click', () => {
-      this._setSettingsOpen(false);
-      this._setShortcutsOpen(false);
-      this._setCinemaMode(!this.cinemaMode);
-    });
-
-    this.dom.btnExitCinema.addEventListener('click', () => {
-      this._setCinemaMode(false);
-    });
-
-    this.dom.shortcutsPopover.addEventListener('beforetoggle', (e: Event) => {
-      if ((e as ToggleEvent).newState === 'open') {
-        this._syncShortcutsContext();
-      }
-    });
-
-    this.dom.shortcutsPopover.addEventListener('toggle', (e: Event) => {
-      const open = (e as ToggleEvent).newState === 'open';
-      if (open) {
-        this._syncShortcutsContext();
-      }
-      this.dom.btnShortcuts.classList.toggle('active-toggle', open);
-      this.dom.btnShortcuts.setAttribute('aria-expanded', String(open));
-      this.dom.btnAtlasShortcuts.classList.toggle('active-toggle', open);
-      this.dom.btnAtlasShortcuts.setAttribute('aria-expanded', String(open));
-      if (!open) {
-        this.escLockUntilMs = performance.now() + 380;
-      }
-    });
-
-    this.dom.btnAtlasShortcuts.addEventListener('click', () => {
-      this._setShortcutsOpen(!this._isShortcutsOpen());
-    });
-
-    this.dom.btnCloseShortcuts.addEventListener('click', () => {
-      this._setShortcutsOpen(false);
-    });
-
-    this.dom.phaseSteps.forEach((stepEl, idx) => {
-      const stepIdx = idx as 0 | 1 | 2 | 3;
-      stepEl.addEventListener('click', () => {
-        if (!this.started) return;
-        this._seekExperienceStep(stepIdx);
-      });
-      stepEl.addEventListener('keydown', (e: KeyboardEvent) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        if (!this.started) return;
-        e.preventDefault();
-        this._seekExperienceStep(stepIdx);
-      });
-    });
-
-    this.dom.btnGuide.addEventListener('click', () => {
-      this.passportWiring.setExplorerMenuOpen(false);
-      this._setSettingsOpen(false);
-      this.pausedByHeroHover = false;
-      this._setPaused(true);
-      this.overlays.openFieldGuide();
-      this._syncUrl('replace');
-    });
-
-    this.dom.btnCloseGuide.addEventListener('click', () => {
-      this.overlays.closeFieldGuide();
-      this._setPaused(false);
-      this._syncUrl('replace');
-    });
-
-    const tabButtons = document.querySelectorAll<HTMLButtonElement>('.tab-btn');
-    tabButtons.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        tabButtons.forEach((t) => t.classList.remove('active'));
-        tab.classList.add('active');
-        this.overlays.selectGuideTab((tab.dataset.tab as GuideTab | undefined) ?? 'prey');
-        this._syncUrl('replace');
-      });
-    });
-
-    window.addEventListener('popstate', () => {
-      const wasScreensaver = this.screensaverActive;
-      if (wasScreensaver) {
-        this._stopScreensaver('popstate');
-      }
-      this._applyRoute(parseAppRoute(window.location.search), false);
-      if (wasScreensaver && this.screensaverSavedAtlasView === 'list') {
-        this.atlas.setViewMode('list');
-      }
-    });
-
-    this.dom.btnScreensaver.addEventListener('click', () => {
-      this._startScreensaver(false);
-    });
-
-    this.dom.btnScreensaverOpen.addEventListener('click', (e: MouseEvent) => {
-      e.stopPropagation();
-      // During the fade-out the next clip is about to replace the one on screen; ignore rather than open the wrong one.
-      if (this.screensaverFadePhase === 'out') return;
-      this._openActiveScreensaverEpisode();
-    });
-
-    const toggleIdleReel = (): void => {
-      this.idleReelEnabled = !this.idleReelEnabled;
-      this._syncScreensaverIdleSwitch();
-      this._persistUserSettings();
-    };
-    this.dom.btnScreensaverIdle.addEventListener('click', (e: MouseEvent) => {
-      e.stopPropagation();
-      toggleIdleReel();
-      this._revealScreensaverPill();
-    });
-
-    // Touch "Leave the Ocean Reel?" prompt (fix ocean-reel-exit-fixes, F1–F5).
-    window.addEventListener('pointerup', (e: PointerEvent) => {
-      if (!this.screensaverActive) return;
-      const target = e.target instanceof Element ? e.target : null;
-      const action = classifyReelTap({
-        pointerType: e.pointerType,
-        onPillControl: target?.closest('#screensaver-pill button') != null,
-        promptOpen: this.reelPromptOpen,
-      });
-      if (action === 'open_prompt') {
-        this._openReelPrompt();
-      }
-    });
-    const promptArmed = (): boolean =>
-      this.reelPromptOpen && performance.now() - this.reelPromptOpenedMs >= SCREENSAVER_TOUCH_PROMPT_ARM_MS;
-    this.dom.btnReelDive.addEventListener('click', () => {
-      if (!promptArmed()) return;
-      const clipId = this.reelPromptClip;
-      this._closeReelPrompt(false);
-      this._openActiveScreensaverEpisode(clipId);
-    });
-    this.dom.btnReelKeep.addEventListener('click', () => {
-      if (promptArmed()) this._closeReelPrompt();
-    });
-    this.dom.reelPromptBackdrop.addEventListener('click', () => {
-      if (promptArmed()) this._closeReelPrompt();
-    });
-    this.dom.btnReelExit.addEventListener('click', () => {
-      if (!promptArmed()) return;
-      this._closeReelPrompt(false);
-      this._exitScreensaverViaHistory();
-    });
-    this.dom.btnReelPromptIdle.addEventListener('click', () => {
-      if (!promptArmed()) return;
-      toggleIdleReel();
-      this._restartReelPromptTimer();
-    });
-
-    this.dom.screensaverPill.addEventListener('focusin', () => {
-      if (this.screensaverActive) {
-        this._clearScreensaverPillTimer();
-        this.dom.screensaverPill.classList.remove('is-faded');
-      }
-    });
-
-    this.dom.screensaverPill.addEventListener('focusout', () => {
-      if (this.screensaverActive) {
-        this._scheduleScreensaverPillHide();
-      }
-    });
-
-    const onScreensaverActivity = (): void => {
-      if (this.screensaverActive) {
-        this._revealScreensaverPill();
-      } else {
-        this._resetScreensaverIdleTimer();
-      }
-    };
-    for (const evtName of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const) {
-      window.addEventListener(evtName, onScreensaverActivity, { passive: true });
-    }
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        this._resetScreensaverIdleTimer();
-      } else {
-        this._clearScreensaverIdleTimer();
-      }
-    });
-    document.addEventListener('fullscreenchange', () => {
-      if (this.screensaverActive && this.screensaverOwnsFullscreen && !document.fullscreenElement) {
-        this.screensaverOwnsFullscreen = false;
-        this._exitScreensaverViaHistory();
-      }
-    });
-
-    this.dom.btnCloseFact.addEventListener('click', () => {
-      this.overlays.closeFactPopup(true);
-    });
-
-    this.dom.btnFactKame.addEventListener('click', () => {
-      this.overlays.openGeminiDrawer();
-    });
-
-    this.dom.btnGeminiFontToggle.addEventListener('click', () => {
-      this.overlays.toggleGeminiFontSize();
-    });
-
-    this.dom.btnExpandGemini.addEventListener('click', () => {
-      this.overlays.setGeminiExpanded(!this.overlays.isGeminiExpanded());
-    });
-
-    this.dom.btnCloseGemini.addEventListener('click', () => {
-      this.overlays.closeGeminiDrawer(true);
-    });
-
-    bindChatHistoryDomEvents(this.dom, this.overlays);
-
-    this.dom.btnMeetKame.addEventListener('click', () => {
-      if (this.overlays.isMeetKameOpen()) {
-        this.overlays.closeMeetKameCard({ restoreFocus: true });
-      } else {
-        this.overlays.openMeetKameCard();
-      }
-    });
-
-    this.dom.btnCloseMeetKame.addEventListener('click', () => {
-      this.overlays.closeMeetKameCard({ restoreFocus: true });
-    });
-
-    this.dom.btnMeetKamePronounce.addEventListener('click', () => {
-      this.overlays.playMeetKamePronunciation();
-    });
-
-    this.dom.geminiChatForm.addEventListener('submit', (e: SubmitEvent) => {
-      e.preventDefault();
-      const q = this.dom.geminiChatInput.value.trim();
-      if (q.length > 0) {
-        this.dom.geminiChatInput.value = '';
-        this.voiceDock.syncActionButtons();
-        void this.overlays.submitGeminiQuestion(q);
-      }
-    });
-
-    this.canvas.addEventListener('mousemove', (e: MouseEvent) => {
-      if (this.screensaverActive) {
-        this._revealScreensaverPill();
-        return;
-      }
-      const rect = this.canvas.getBoundingClientRect();
-      const hx = e.clientX - rect.left;
-      const hy = e.clientY - rect.top;
-      const hit = this._hitTestCanvas(hx, hy);
-      const prevHover = this.state.hoveredTarget;
-      const prevLatched = this.heroInspectLatched;
-      this.state.hoveredTarget = hit;
-      if (isInspectHeroTarget(this.state.episode?.kind ?? null, hit)) {
-        this.lastHeroHoverMs = performance.now();
-        this.lastHeroHoverPt = heroInspectPoint(hx, hy, hit);
-        const canHoverInspect =
-          this.started &&
-          this.state.xrayMode &&
-          this.state.phase !== 'IDLE' &&
-          this.state.phase !== 'COMPLETE' &&
-          !this.overlays.isGuideOpen();
-        if (canHoverInspect) {
-          if (!this.paused) {
-            this.pausedByHeroHover = true;
-            this._setPaused(true);
-          }
-          this.heroInspectLatched = true;
-        }
-      } else {
-        if (this.pausedByHeroHover && !this.overlays.hasPauseOwnership()) {
-          this.pausedByHeroHover = false;
-          this.heroInspectLatched = false;
-          this._setPaused(false);
-        } else if (hit !== null) {
-          this.heroInspectLatched = false;
-        }
-      }
-      if (!sameHoveredTarget(prevHover, hit) || prevLatched !== this.heroInspectLatched) {
-        this._markDirty(false);
-      }
-      this.canvas.classList.toggle('can-click', hit !== null);
-    });
-
-    this.canvas.addEventListener('mouseleave', () => {
-      const hadHover = this.state.hoveredTarget !== null || this.heroInspectLatched;
-      this.state.hoveredTarget = null;
-      if (this.pausedByHeroHover && !this.overlays.hasPauseOwnership()) {
-        this.pausedByHeroHover = false;
-        this.heroInspectLatched = false;
-        this._setPaused(false);
-      }
-      if (hadHover) {
-        this._markDirty(false);
-      }
-      this.canvas.classList.remove('can-click');
-    });
-
-    this.canvas.addEventListener('click', (e: MouseEvent) => {
-      if (this.screensaverActive) {
-        this._revealScreensaverPill();
-        return;
-      }
-      const rect = this.canvas.getBoundingClientRect();
-      this._handleCanvasClick(e.clientX - rect.left, e.clientY - rect.top);
-    });
-
-    window.addEventListener('keydown', (e: KeyboardEvent) => {
-      if (this.screensaverActive) {
-        if (this.reelPromptOpen) {
-          if (e.key === 'Escape') {
-            if (e.repeat || performance.now() < this.escLockUntilMs) return;
-            this.escLockUntilMs = performance.now() + 380;
-            e.preventDefault();
-            this._closeReelPrompt();
-          } else if (e.key === 'Tab') {
-            e.preventDefault();
-            this._cycleReelPromptFocus(e.shiftKey);
-          }
-          return;
-        }
-        if (e.key === 'Escape') {
-          if (e.repeat || performance.now() < this.escLockUntilMs) return;
-          this.escLockUntilMs = performance.now() + 380;
-          e.preventDefault();
-          this._exitScreensaverViaHistory();
-          return;
-        }
-        this._revealScreensaverPill();
-        // Swallow only the app's own hotkeys (letters, digits, Space, arrows); let F5, F11 and Ctrl/Meta combos through.
-        const isAppHotkey = !e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key.startsWith('Arrow'));
-        if (isAppHotkey) {
-          e.preventDefault();
-        }
-        return;
-      }
-      if (!this.dom.welcomeOverlay.classList.contains('hidden')) {
-        if (this.passportWiring.handleGlobalKey(e, true)) return;
-        if (e.key === 'Escape') {
-          if (e.repeat || performance.now() < this.escLockUntilMs) return;
-          const escAction = resolveAtlasEscAction({
-            shortcutsOpen: this._isShortcutsOpen(),
-            guideOpen: this.overlays.isGuideOpen(),
-            previewOpen: !this.dom.atlasPreviewCard.classList.contains('hidden') && this.atlas.getViewMode() === 'atlas',
-            zoomedIn: this.atlas.isZoomedIn(),
-            hasSearchQuery: this.atlas.hasActiveSearch(),
-            searchFocused: this.atlas.isSearchInputFocused(),
-          });
-          if (escAction !== 'none') {
-            e.preventDefault();
-          }
-          if (escAction === 'close-shortcuts') {
-            this.escLockUntilMs = performance.now() + 380;
-            this._setShortcutsOpen(false);
-          } else if (escAction === 'close-guide') {
-            this.escLockUntilMs = performance.now() + 380;
-            this.dom.btnCloseGuide.click();
-          } else if (escAction === 'dismiss-preview') {
-            this.escLockUntilMs = performance.now() + 380;
-            this.atlas.dismissPreview();
-          } else if (escAction === 'step-out-cluster') {
-            this.escLockUntilMs = performance.now() + 380;
-            this.atlas.stepOutCluster();
-          } else if (escAction === 'clear-search') {
-            this.escLockUntilMs = performance.now() + 380;
-            this.atlas.clearSearch(true);
-          } else if (escAction === 'blur-search') {
-            this.atlas.blurSearch();
-          }
-        } else if (
-          !e.ctrlKey &&
-          !e.metaKey &&
-          !e.altKey &&
-          !this.overlays.isGuideOpen() &&
-          !this.overlays.isGeminiOpen() &&
-          !this._isSettingsOpen()
-        ) {
-          const target = e.target as HTMLElement | null;
-          const inInput = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
-          if (e.key === '?' && !inInput) {
-            e.preventDefault();
-            this._setShortcutsOpen(!this._isShortcutsOpen());
-          } else if (!this._isShortcutsOpen()) {
-            if (e.key === 'Enter' && target === this.dom.atlasSearchInput) {
-              if (this.atlas.handleSearchEnter()) {
-                e.preventDefault();
-              }
-            } else if (!inInput) {
-              if (
-                e.key === 'ArrowLeft' ||
-                e.key === 'ArrowRight' ||
-                e.key === 'ArrowUp' ||
-                e.key === 'ArrowDown'
-              ) {
-                if (this.atlas.handleAtlasKey(e.key)) {
-                  e.preventDefault();
-                }
-              } else if (e.key === 'Enter') {
-                const activeEl = document.activeElement as HTMLElement | null;
-                const canActivateMap =
-                  !activeEl ||
-                  activeEl === document.body ||
-                  this.dom.atlasMarkerLayer.contains(activeEl);
-                if (canActivateMap && this.atlas.handleAtlasKey('Enter')) {
-                  e.preventDefault();
-                }
-              } else if (e.key === '/') {
-                e.preventDefault();
-                this.atlas.focusSearch();
-              } else if (e.key.toLowerCase() === 'v') {
-                e.preventDefault();
-                this._startScreensaver(false);
-              } else if (e.key.toLowerCase() === 'p') {
-                e.preventDefault();
-                this.passportWiring.openPassport();
-              }
-            }
-          }
-        }
-        return;
-      }
-      if (this.passportWiring.handleGlobalKey(e, false)) return;
-      if (e.key === 'Escape') {
-        if (e.repeat || performance.now() < this.escLockUntilMs) return;
-        this.escLockUntilMs = performance.now() + 380;
-        if (this.dom.liveProfileSwitcher.classList.contains('is-open')) {
-          e.preventDefault();
-          this._setProfileDropdownOpen(false);
-          this.dom.btnLiveProfileChip?.focus();
-        } else if (this._isSettingsOpen()) {
-          this._setSettingsOpen(false, { restoreFocus: true });
-        } else if (this._isShortcutsOpen()) {
-          this._setShortcutsOpen(false);
-        } else if (this.overlays.isGuideOpen()) {
-          this.dom.btnCloseGuide.click();
-        } else if (this._isCompleteOpen()) {
-          this._closeExperienceModals();
-        } else if (this.overlays.isMeetKameOpen()) {
-          this.overlays.closeMeetKameCard({ restoreFocus: true });
-        } else if (this.overlays.isStartOverConfirmOpen()) {
-          this.overlays.closeStartOverConfirm(true);
-        } else if (this.overlays.isFactOpen()) {
-          this.overlays.closeFactPopup(true);
-        } else if (this.overlays.isGeminiOpen()) {
-          this.overlays.closeGeminiDrawer(true);
-        } else if (this.voiceDock.isActive()) {
-          this.voiceDock.cancelActiveTurn();
-        } else if (this.cinemaMode) {
-          this._setCinemaMode(false);
-        } else if (this.started) {
-          this._returnToLandingHome();
-        }
-        return;
-      }
-
-      if (
-        e.key === 'Tab' &&
-        !e.shiftKey &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey &&
-        this.overlays.isGeminiOpen() &&
-        !this._isSettingsOpen() &&
-        !this._isShortcutsOpen() &&
-        !this.overlays.isGuideOpen() &&
-        !this._isCompleteOpen() &&
-        !this.dom.geminiChatForm.classList.contains('hidden') &&
-        !this.dom.geminiChatInput.disabled
-      ) {
-        const activeEl = document.activeElement;
-        if (activeEl === this.dom.btnGeminiSend) {
-          e.preventDefault();
-          this.dom.geminiChatInput.focus();
-          return;
-        }
-      }
-
-      if (
-        this._isSettingsOpen() &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey
-      ) {
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          e.preventDefault();
-          this._moveSettingsRowFocus(e.key === 'ArrowDown' ? 1 : -1);
-          return;
-        }
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-          const activeEl = document.activeElement as HTMLElement | null;
-          if (activeEl && activeEl.classList.contains('speed-seg-btn')) {
-            const speedBtns = Array.from(this.dom.speedSegBtns);
-            const idx = speedBtns.indexOf(activeEl as HTMLButtonElement);
-            if (idx >= 0) {
-              e.preventDefault();
-              const nextIdx =
-                (idx + (e.key === 'ArrowRight' ? 1 : -1) + speedBtns.length) %
-                speedBtns.length;
-              speedBtns[nextIdx]?.focus();
-              return;
-            }
-          }
-        }
-      }
-
-      const target = e.target as HTMLElement | null;
-      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-      if (
-        !this._isSettingsOpen() &&
-        !this._isShortcutsOpen() &&
-        !this.overlays.isGuideOpen() &&
-        !this._isCompleteOpen() &&
-        this.voiceDock.handleKeyDown(e)
-      ) {
-        return;
-      }
-      const key = e.key.toLowerCase();
-
-      if (e.code === 'Space') {
-        if (this._isSettingsOpen() && target && this.dom.settingsPopover.contains(target)) {
-          return;
-        }
-        if (!this.started) return;
-        e.preventDefault();
-        this.dom.btnPlayPause.click();
-      } else if (key === 's') {
-        const nextIdx = (this.speedIdx + 1) % this.speeds.length;
-        this._setSpeed(this.speeds[nextIdx]!);
-      } else if (key === 'x') {
-        this.dom.btnXray.click();
-      } else if (key === 'm') {
-        this.dom.btnSound.click();
-      } else if (key === 'n') {
-        this.dom.btnNarrator.click();
-      } else if (key === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (this.dom.guideOverlay.classList.contains('hidden')) {
-          this.dom.btnGuide.click();
-        } else {
-          this.dom.btnCloseGuide.click();
-        }
-      } else if (key === 't' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (
-          !this._isSettingsOpen() &&
-          !this._isShortcutsOpen() &&
-          !this.overlays.isGuideOpen() &&
-          !this._isCompleteOpen()
-        ) {
-          if (this.overlays.isGeminiOpen()) {
-            e.preventDefault();
-            this.overlays.setGeminiExpanded(!this.overlays.isGeminiExpanded());
-          } else if (this.overlays.isFactOpen() && this.geminiEnabled && !this.overlays.isGeminiOpen()) {
-            e.preventDefault();
-            this.overlays.openGeminiDrawer();
-            this.overlays.setGeminiExpanded(true);
-          }
-        }
-      } else if (key === 'r') {
-        this._replayCurrentExperience();
-      } else if (key === 'h') {
-        if (!this.started) return;
-        this._setSettingsOpen(false);
-        this._setShortcutsOpen(false);
-        this._setCinemaMode(!this.cinemaMode);
-      } else if (e.key === ',' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (!this.started || this.cinemaMode) return;
-        e.preventDefault();
-        const nextOpen = !this._isSettingsOpen();
-        this._setSettingsOpen(nextOpen, { focusFirst: nextOpen, restoreFocus: !nextOpen });
-      } else if (e.key === '?') {
-        this._setShortcutsOpen(!this._isShortcutsOpen());
-      } else if (this.started && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        const currentIdx = this.state.episode
-          ? this.state.episode.chapter
-          : getDiverPhaseStepIndex(this.state.phase);
-        if (e.key >= '1' && e.key <= '4') {
-          this._seekExperienceStep((Number(e.key) - 1) as 0 | 1 | 2 | 3);
-        } else if (e.key === '[') {
-          this._seekExperienceStep(Math.max(0, currentIdx - 1) as 0 | 1 | 2 | 3);
-        } else if (e.key === ']') {
-          this._seekExperienceStep(Math.min(3, currentIdx + 1) as 0 | 1 | 2 | 3);
-        } else if (
-          (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
-          this.started &&
-          !e.ctrlKey &&
-          !e.metaKey &&
-          !e.altKey &&
-          !e.shiftKey &&
-          !this._isSettingsOpen() &&
-          !this._isShortcutsOpen() &&
-          !this.overlays.isGuideOpen() &&
-          !this._isCompleteOpen() &&
-          !this.overlays.isGeminiOpen() &&
-          !this.overlays.isFactOpen()
-        ) {
-          e.preventDefault();
-          const delta = e.key === 'ArrowRight' ? 1 : -1;
-          if (this.state.episode !== null) {
-            this._cycleEpisode(delta);
-          } else {
-            this._cycleDiver(delta);
-          }
-        }
-      }
-    });
-
-    window.addEventListener('keyup', (e) => {
-      this.voiceDock.handleKeyUp(e);
-    });
+    bindAppEvents(this._bindingsHost());
   }
 
   /** Hidden testing shortcut: cycles to the previous (-1) or next (+1) Hero Diver. */
@@ -1826,14 +1116,10 @@ export class DeepForagersApp {
       get paused() { return self.paused; },
       get selectedDiver() { return self.selectedDiver; },
       get selectedMode() { return self.selectedMode; },
-      get cinemaMode() { return self.cinemaMode; },
-      set cinemaMode(v) { self.cinemaMode = v; },
-      get idleReelEnabled() { return self.idleReelEnabled; },
-      set idleReelEnabled(v) { self.idleReelEnabled = v; },
-      get speedIdx() { return self.speedIdx; },
-      set speedIdx(v) { self.speedIdx = v; },
-      get speedMultiplier() { return self.speedMultiplier; },
-      set speedMultiplier(v) { self.speedMultiplier = v; },
+      get cinemaMode() { return self.cinemaMode; }, set cinemaMode(v) { self.cinemaMode = v; },
+      get idleReelEnabled() { return self.idleReelEnabled; }, set idleReelEnabled(v) { self.idleReelEnabled = v; },
+      get speedIdx() { return self.speedIdx; }, set speedIdx(v) { self.speedIdx = v; },
+      get speedMultiplier() { return self.speedMultiplier; }, set speedMultiplier(v) { self.speedMultiplier = v; },
       syncScreensaverIdleSwitch: () => this._syncScreensaverIdleSwitch(),
       markDirty: (hud) => this._markDirty(hud),
     };
@@ -1844,18 +1130,12 @@ export class DeepForagersApp {
   private _isShortcutsOpen(): boolean { return isShortcutsOpen(this._settingsHost()); }
   private _isCompleteOpen(): boolean { return isCompleteOpen(this._settingsHost()); }
   private _setCompleteOpen(open: boolean): void { setCompleteOpen(this._settingsHost(), open); }
-  private _moveSettingsRowFocus(delta: 1 | -1): void { moveSettingsRowFocus(this._settingsHost(), delta); }
   private _setSettingsOpen(open: boolean, options?: { focusFirst?: boolean; restoreFocus?: boolean }): void { setSettingsOpen(this._settingsHost(), open, options); }
   private _initSavedSettings(): void { initSavedSettings(this._settingsHost()); }
-  private _persistUserSettings(): void { persistUserSettings(this._settingsHost()); }
-  private _applySoundEnabled(enabled: boolean, persist: boolean): void { applySoundEnabled(this._settingsHost(), enabled, persist); }
-  private _applyNarratorEnabled(enabled: boolean, persist: boolean): void { applyNarratorEnabled(this._settingsHost(), enabled, persist); }
   private _syncSettingsBadge(): void { syncSettingsBadge(this._settingsHost()); }
   private _setSpeed(speed: number, persist = true): void { setSpeed(this._settingsHost(), speed, persist); }
-  private _syncShortcutsContext(): void { syncShortcutsContext(this._settingsHost()); }
   private _setShortcutsOpen(open: boolean): void { setShortcutsOpen(this._settingsHost(), open); }
   private _setCinemaMode(enabled: boolean): void { setCinemaMode(this._settingsHost(), enabled); }
-  private _setProfileDropdownOpen(open: boolean): void { setProfileDropdownOpen(this._settingsHost(), open); }
   private _syncProfileLabels(): void { syncProfileLabels(this._settingsHost()); }
   private _syncXrayButton(): void { syncXrayButton(this._settingsHost()); }
   private _syncTopSwitcher(episodeKind: RareEpisodeId | null): void { syncTopSwitcher(this._settingsHost(), episodeKind); }
@@ -3206,34 +2486,20 @@ export class DeepForagersApp {
       preserveTestQuery: this.preserveTestQuery,
       get cinemaMode() { return self.cinemaMode; },
       get tripNumber() { return self.tripNumber; },
-      get completeChimePending() { return self.completeChimePending; },
-      set completeChimePending(v) { self.completeChimePending = v; },
-      get completeChimeQuietSec() { return self.completeChimeQuietSec; },
-      set completeChimeQuietSec(v) { self.completeChimeQuietSec = v; },
-      get episodeBoundaryHoldSec() { return self.episodeBoundaryHoldSec; },
-      set episodeBoundaryHoldSec(v) { self.episodeBoundaryHoldSec = v; },
-      get heroInspectLatched() { return self.heroInspectLatched; },
-      set heroInspectLatched(v) { self.heroInspectLatched = v; },
-      get pausedByHeroHover() { return self.pausedByHeroHover; },
-      set pausedByHeroHover(v) { self.pausedByHeroHover = v; },
-      get storyRevertTimer() { return self.storyRevertTimer; },
-      set storyRevertTimer(v) { self.storyRevertTimer = v; },
-      get lastMainStory() { return self.lastMainStory; },
-      set lastMainStory(v) { self.lastMainStory = v; },
-      get started() { return self.started; },
-      set started(v) { self.started = v; },
-      get lastGlobeLanded() { return self.lastGlobeLanded; },
-      set lastGlobeLanded(v) { self.lastGlobeLanded = v; },
-      get lastHeroHoverPt() { return self.lastHeroHoverPt; },
-      set lastHeroHoverPt(v) { self.lastHeroHoverPt = v; },
-      get lastHeroHoverMs() { return self.lastHeroHoverMs; },
-      set lastHeroHoverMs(v) { self.lastHeroHoverMs = v; },
-      get selectedDiver() { return self.selectedDiver; },
-      set selectedDiver(v) { self.selectedDiver = v; },
-      get selectedMode() { return self.selectedMode; },
-      set selectedMode(v) { self.selectedMode = v; },
-      get isApplyingRoute() { return self.isApplyingRoute; },
-      set isApplyingRoute(v) { self.isApplyingRoute = v; },
+      get completeChimePending() { return self.completeChimePending; }, set completeChimePending(v) { self.completeChimePending = v; },
+      get completeChimeQuietSec() { return self.completeChimeQuietSec; }, set completeChimeQuietSec(v) { self.completeChimeQuietSec = v; },
+      get episodeBoundaryHoldSec() { return self.episodeBoundaryHoldSec; }, set episodeBoundaryHoldSec(v) { self.episodeBoundaryHoldSec = v; },
+      get heroInspectLatched() { return self.heroInspectLatched; }, set heroInspectLatched(v) { self.heroInspectLatched = v; },
+      get pausedByHeroHover() { return self.pausedByHeroHover; }, set pausedByHeroHover(v) { self.pausedByHeroHover = v; },
+      get storyRevertTimer() { return self.storyRevertTimer; }, set storyRevertTimer(v) { self.storyRevertTimer = v; },
+      get lastMainStory() { return self.lastMainStory; }, set lastMainStory(v) { self.lastMainStory = v; },
+      get started() { return self.started; }, set started(v) { self.started = v; },
+      get lastGlobeLanded() { return self.lastGlobeLanded; }, set lastGlobeLanded(v) { self.lastGlobeLanded = v; },
+      get lastHeroHoverPt() { return self.lastHeroHoverPt; }, set lastHeroHoverPt(v) { self.lastHeroHoverPt = v; },
+      get lastHeroHoverMs() { return self.lastHeroHoverMs; }, set lastHeroHoverMs(v) { self.lastHeroHoverMs = v; },
+      get selectedDiver() { return self.selectedDiver; }, set selectedDiver(v) { self.selectedDiver = v; },
+      get selectedMode() { return self.selectedMode; }, set selectedMode(v) { self.selectedMode = v; },
+      get isApplyingRoute() { return self.isApplyingRoute; }, set isApplyingRoute(v) { self.isApplyingRoute = v; },
       isCompleteOpen: () => this._isCompleteOpen(),
       setCompleteOpen: (open) => this._setCompleteOpen(open),
       setSettingsOpen: (open) => this._setSettingsOpen(open),
@@ -3477,58 +2743,32 @@ export class DeepForagersApp {
       pxPerMeter: this.pxPerMeter,
       get idleReelEnabled() { return self.idleReelEnabled; },
       get speedMultiplier() { return self.speedMultiplier; },
-      get screensaverActive() { return self.screensaverActive; },
-      set screensaverActive(v) { self.screensaverActive = v; },
-      get screensaverOwnsFullscreen() { return self.screensaverOwnsFullscreen; },
-      set screensaverOwnsFullscreen(v) { self.screensaverOwnsFullscreen = v; },
-      get screensaverBag() { return self.screensaverBag; },
-      set screensaverBag(v) { self.screensaverBag = v; },
-      get screensaverCurrentClip() { return self.screensaverCurrentClip; },
-      set screensaverCurrentClip(v) { self.screensaverCurrentClip = v; },
-      get screensaverLastBagClip() { return self.screensaverLastBagClip; },
-      set screensaverLastBagClip(v) { self.screensaverLastBagClip = v; },
-      get screensaverClipElapsedSec() { return self.screensaverClipElapsedSec; },
-      set screensaverClipElapsedSec(v) { self.screensaverClipElapsedSec = v; },
-      get screensaverClipDurationSec() { return self.screensaverClipDurationSec; },
-      set screensaverClipDurationSec(v) { self.screensaverClipDurationSec = v; },
-      get screensaverFadePhase() { return self.screensaverFadePhase; },
-      set screensaverFadePhase(v) { self.screensaverFadePhase = v; },
-      get screensaverFadeSec() { return self.screensaverFadeSec; },
-      set screensaverFadeSec(v) { self.screensaverFadeSec = v; },
-      get screensaverPillTimer() { return self.screensaverPillTimer; },
-      set screensaverPillTimer(v) { self.screensaverPillTimer = v; },
-      get screensaverIdleTimer() { return self.screensaverIdleTimer; },
-      set screensaverIdleTimer(v) { self.screensaverIdleTimer = v; },
-      get screensaverSavedAtlasView() { return self.screensaverSavedAtlasView; },
-      set screensaverSavedAtlasView(v) { self.screensaverSavedAtlasView = v; },
-      get screensaverSavedSpeed() { return self.screensaverSavedSpeed; },
-      set screensaverSavedSpeed(v) { self.screensaverSavedSpeed = v; },
-      get screensaverSavedXray() { return self.screensaverSavedXray; },
-      set screensaverSavedXray(v) { self.screensaverSavedXray = v; },
-      get screensaverPillRect() { return self.screensaverPillRect; },
-      set screensaverPillRect(v) { self.screensaverPillRect = v; },
-      get screensaverStartToken() { return self.screensaverStartToken; },
-      set screensaverStartToken(v) { self.screensaverStartToken = v; },
-      get screensaverIdleStarted() { return self.screensaverIdleStarted; },
-      set screensaverIdleStarted(v) { self.screensaverIdleStarted = v; },
-      get reelPromptOpen() { return self.reelPromptOpen; },
-      set reelPromptOpen(v) { self.reelPromptOpen = v; },
-      get reelPromptClip() { return self.reelPromptClip; },
-      set reelPromptClip(v) { self.reelPromptClip = v; },
-      get reelPromptOpenedMs() { return self.reelPromptOpenedMs; },
-      set reelPromptOpenedMs(v) { self.reelPromptOpenedMs = v; },
-      get reelPromptTimer() { return self.reelPromptTimer; },
-      set reelPromptTimer(v) { self.reelPromptTimer = v; },
-      get started() { return self.started; },
-      set started(v) { self.started = v; },
-      get paused() { return self.paused; },
-      set paused(v) { self.paused = v; },
-      get heroInspectLatched() { return self.heroInspectLatched; },
-      set heroInspectLatched(v) { self.heroInspectLatched = v; },
-      get selectedDiver() { return self.selectedDiver; },
-      set selectedDiver(v) { self.selectedDiver = v; },
-      get selectedMode() { return self.selectedMode; },
-      set selectedMode(v) { self.selectedMode = v; },
+      get screensaverActive() { return self.screensaverActive; }, set screensaverActive(v) { self.screensaverActive = v; },
+      get screensaverOwnsFullscreen() { return self.screensaverOwnsFullscreen; }, set screensaverOwnsFullscreen(v) { self.screensaverOwnsFullscreen = v; },
+      get screensaverBag() { return self.screensaverBag; }, set screensaverBag(v) { self.screensaverBag = v; },
+      get screensaverCurrentClip() { return self.screensaverCurrentClip; }, set screensaverCurrentClip(v) { self.screensaverCurrentClip = v; },
+      get screensaverLastBagClip() { return self.screensaverLastBagClip; }, set screensaverLastBagClip(v) { self.screensaverLastBagClip = v; },
+      get screensaverClipElapsedSec() { return self.screensaverClipElapsedSec; }, set screensaverClipElapsedSec(v) { self.screensaverClipElapsedSec = v; },
+      get screensaverClipDurationSec() { return self.screensaverClipDurationSec; }, set screensaverClipDurationSec(v) { self.screensaverClipDurationSec = v; },
+      get screensaverFadePhase() { return self.screensaverFadePhase; }, set screensaverFadePhase(v) { self.screensaverFadePhase = v; },
+      get screensaverFadeSec() { return self.screensaverFadeSec; }, set screensaverFadeSec(v) { self.screensaverFadeSec = v; },
+      get screensaverPillTimer() { return self.screensaverPillTimer; }, set screensaverPillTimer(v) { self.screensaverPillTimer = v; },
+      get screensaverIdleTimer() { return self.screensaverIdleTimer; }, set screensaverIdleTimer(v) { self.screensaverIdleTimer = v; },
+      get screensaverSavedAtlasView() { return self.screensaverSavedAtlasView; }, set screensaverSavedAtlasView(v) { self.screensaverSavedAtlasView = v; },
+      get screensaverSavedSpeed() { return self.screensaverSavedSpeed; }, set screensaverSavedSpeed(v) { self.screensaverSavedSpeed = v; },
+      get screensaverSavedXray() { return self.screensaverSavedXray; }, set screensaverSavedXray(v) { self.screensaverSavedXray = v; },
+      get screensaverPillRect() { return self.screensaverPillRect; }, set screensaverPillRect(v) { self.screensaverPillRect = v; },
+      get screensaverStartToken() { return self.screensaverStartToken; }, set screensaverStartToken(v) { self.screensaverStartToken = v; },
+      get screensaverIdleStarted() { return self.screensaverIdleStarted; }, set screensaverIdleStarted(v) { self.screensaverIdleStarted = v; },
+      get reelPromptOpen() { return self.reelPromptOpen; }, set reelPromptOpen(v) { self.reelPromptOpen = v; },
+      get reelPromptClip() { return self.reelPromptClip; }, set reelPromptClip(v) { self.reelPromptClip = v; },
+      get reelPromptOpenedMs() { return self.reelPromptOpenedMs; }, set reelPromptOpenedMs(v) { self.reelPromptOpenedMs = v; },
+      get reelPromptTimer() { return self.reelPromptTimer; }, set reelPromptTimer(v) { self.reelPromptTimer = v; },
+      get started() { return self.started; }, set started(v) { self.started = v; },
+      get paused() { return self.paused; }, set paused(v) { self.paused = v; },
+      get heroInspectLatched() { return self.heroInspectLatched; }, set heroInspectLatched(v) { self.heroInspectLatched = v; },
+      get selectedDiver() { return self.selectedDiver; }, set selectedDiver(v) { self.selectedDiver = v; },
+      get selectedMode() { return self.selectedMode; }, set selectedMode(v) { self.selectedMode = v; },
       isSettingsOpen: () => this._isSettingsOpen(),
       isShortcutsOpen: () => this._isShortcutsOpen(),
       closeExperienceModals: () => this._closeExperienceModals(),
@@ -3547,21 +2787,9 @@ export class DeepForagersApp {
   }
 
   private _syncScreensaverIdleSwitch(): void { syncScreensaverIdleSwitch(this._screensaverHost()); }
-  private _openReelPrompt(): void { openReelPrompt(this._screensaverHost()); }
-  private _closeReelPrompt(resume = true): void { closeReelPrompt(this._screensaverHost(), resume); }
-  private _restartReelPromptTimer(): void { restartReelPromptTimer(this._screensaverHost()); }
-  private _cycleReelPromptFocus(backwards: boolean): void { cycleReelPromptFocus(this._screensaverHost(), backwards); }
-  private _clearScreensaverIdleTimer(): void { clearScreensaverIdleTimer(this._screensaverHost()); }
   private _resetScreensaverIdleTimer(): void { resetScreensaverIdleTimer(this._screensaverHost()); }
-  private _clearScreensaverPillTimer(): void { clearScreensaverPillTimer(this._screensaverHost()); }
-  private _scheduleScreensaverPillHide(): void { scheduleScreensaverPillHide(this._screensaverHost()); }
-  private _revealScreensaverPill(): void { revealScreensaverPill(this._screensaverHost()); }
   private _measureScreensaverPillRect(): void { measureScreensaverPillRect(this._screensaverHost()); }
-  private _startScreensaver(isIdle: boolean): void { startScreensaver(this._screensaverHost(), isIdle); }
   private _stepScreensaver(rawDt: number): void { stepScreensaver(this._screensaverHost(), rawDt); }
-  private _stopScreensaver(reason: 'popstate' | 'open_episode' | 'exit'): void { stopScreensaver(this._screensaverHost(), reason); }
-  private _exitScreensaverViaHistory(): void { exitScreensaverViaHistory(this._screensaverHost()); }
-  private _openActiveScreensaverEpisode(clipOverride: ScreensaverClipId | null = null): void { openActiveScreensaverEpisode(this._screensaverHost(), clipOverride); }
 
 }
 

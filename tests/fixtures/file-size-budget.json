@@ -7,7 +7,7 @@
     "ts/simEngine.ts": 650,
     "ts/renderer.ts": 2450,
     "ts/render/episodes/cetaceanPack.ts": 20,
-    "ts/app.ts": 4550,
+    "ts/app.ts": 2850,
     "ts/render/divers.ts": 4600,
     "ts/ui/controllers.ts": 25,
     "ts/render/episodes/pelagicHunters.ts": 20,

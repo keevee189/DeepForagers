@@ -82,7 +82,8 @@ flowchart TD
 - [controllers/](ts/ui/controllers/) — Shared `DomRefs` interface (`domRefs`), `HudController` (`hud`: dirty-checked DOM telemetry, story dock & cached dive trace), `OverlaysController` (`overlays`: Fact Card, Polar Field Guide, Gemini Sidekick streaming & Web Speech Read Aloud), `ExpeditionAtlasController` (`expeditionAtlas`: landing-page atlas markers, cluster zoom, preview cards & list view), and `HudLayoutObserver` (`hudLayout`: live HUD clearance measurement for X-Ray pills).
 - [audio.ts](ts/audio.ts) & [narrator.ts](ts/narrator.ts) — Web Audio synth (cached 2 s white-noise buffer + master SFX ducking bus) and hybrid Gemini TTS / Web Speech narrator.
 - [chatClient.ts](ts/chatClient.ts), [hitHistory.ts](ts/hitHistory.ts), [icons.ts](ts/icons.ts) — SSE `/api/chat` client, 1 s swept click-trail buffer, and inline SVG icon set.
-- [app.ts](ts/app.ts) — `DeepForagersApp` lifecycle coordinator binding DOM events, PWA updates, trip setup, wildlife spawning, `requestAnimationFrame` loop, and `SimEvent[]` dispatch.
+- [app.ts](ts/app.ts) — `DeepForagersApp` lifecycle coordinator owning central state, PWA updates, trip setup, wildlife spawning, `requestAnimationFrame` loop, and `SimEvent[]` dispatch.
+- [app/](ts/app/) — Modular app-wiring helpers bound via live `host` interfaces: DOM lookup & startup cache (`domCache`), Ocean Reel screensaver & touch prompt (`screensaver`), settings/popovers/top-bar chrome (`settings`), URL routing & Landing Home teardown (`routing`), DOM/canvas event bindings (`bindings`), and global keyboard shortcuts (`keyboard`).
 - [episodeChapterStory.ts](ts/ui/episodeChapterStory.ts) — Chapter-announcement story card, narration cue, SFX, and popup dispatcher (`announceEpisodeChapter`).
 
 ### Worker & Server
