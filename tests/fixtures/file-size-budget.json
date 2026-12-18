@@ -9,7 +9,7 @@
     "ts/render/episodes/cetaceanPack.ts": 20,
     "ts/app.ts": 4550,
     "ts/render/divers.ts": 4600,
-    "ts/ui/controllers.ts": 4500,
+    "ts/ui/controllers.ts": 25,
     "ts/render/episodes/pelagicHunters.ts": 20,
     "ts/render/episodes/deepTinyLife.ts": 20,
     "ts/types.ts": 2700,
