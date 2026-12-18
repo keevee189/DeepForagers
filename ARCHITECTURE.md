@@ -83,7 +83,7 @@ flowchart TD
 - [audio.ts](ts/audio.ts) & [narrator.ts](ts/narrator.ts) — Web Audio synth (cached 2 s white-noise buffer + master SFX ducking bus) and hybrid Gemini TTS / Web Speech narrator.
 - [chatClient.ts](ts/chatClient.ts), [hitHistory.ts](ts/hitHistory.ts), [icons.ts](ts/icons.ts) — SSE `/api/chat` client, 1 s swept click-trail buffer, and inline SVG icon set.
 - [app.ts](ts/app.ts) — `DeepForagersApp` lifecycle coordinator owning central state, PWA updates, trip setup, wildlife spawning, `requestAnimationFrame` loop, and `SimEvent[]` dispatch.
-- [app/](ts/app/) — Modular app-wiring helpers bound via live `host` interfaces: DOM lookup & startup cache (`domCache`), Ocean Reel screensaver & touch prompt (`screensaver`), settings/popovers/top-bar chrome (`settings`), URL routing & Landing Home teardown (`routing`), DOM/canvas event bindings (`bindings`), and global keyboard shortcuts (`keyboard`).
+- [app/](ts/app/) — Modular app-wiring helpers bound via live `host` interfaces: DOM lookup & startup cache (`domCache`), Ocean Reel screensaver & touch prompt (`screensaver`), settings/popovers/top-bar chrome (`settings`), URL routing & Landing Home teardown (`routing`), DOM/canvas event bindings (`bindings`), global keyboard shortcuts (`keyboard`), dive & episode wildlife casting (`wildlife`), and the Expedition Complete summary overlay (`completeModal`).
 - [episodeChapterStory.ts](ts/ui/episodeChapterStory.ts) — Chapter-announcement story card, narration cue, SFX, and popup dispatcher (`announceEpisodeChapter`).
 
 ### Worker & Server

@@ -8,17 +8,14 @@
 
 import {
   PREY_CATALOG,
-  WILDLIFE_CATALOG,
   computeForagingDuration,
   computeHeroInspectTargetZoom,
   isInspectHeroTarget,
   sameInspectHeroGroup,
   shouldHoldInspectAfterCard,
   computeHuntDuration,
-  computeHydrostaticPressure,
   stepHeroInspectZoom,
   getDiverInteraction,
-  isWildlifeInDiverRegion,
   pickRandomTrip,
 } from './data.js';
 import { DIVER_ORDER, DIVER_SPECS, getDiverSpec } from './divers.js';
@@ -48,7 +45,7 @@ import {
   stepGeoGlobeTransition,
   type GeoGlobeState,
 } from './geoMap.js';
-import { diverSilhouetteSvg, iconHtml, kameIconSvg } from './icons.js';
+import { iconHtml, kameIconSvg } from './icons.js';
 import { OceanRenderer, hitTestScene } from './renderer.js';
 import { fetchChatHealth } from './chatClient.js';
 import {
@@ -93,10 +90,6 @@ import {
   episodeHabitat,
   episodeOpeningCue,
 } from './soundscape.js';
-import {
-  findClearSpawnPosition,
-  getHeroEnvelope,
-} from './steering.js';
 import { ClickTrailBuffer, type ClickTrailEntry } from './hitHistory.js';
 import {
   ExpeditionAtlasController,
@@ -107,6 +100,8 @@ import {
 } from './ui/controllers.js';
 import { bindAppEvents, heroInspectPoint, type BindingsHost } from './app/bindings.js';
 import { cacheDOM, requireElement } from './app/domCache.js';
+import { showCompleteModal, type CompleteModalHost } from './app/completeModal.js';
+import { spawnEpisodeWildlife, spawnWildlife, type WildlifeHost } from './app/wildlife.js';
 import {
   applyRoute,
   clearBrandCompleteGlow,
@@ -291,6 +286,8 @@ export class DeepForagersApp {
   private settingsHostObj: SettingsHost | null = null;
   private routingHostObj: RoutingHost | null = null;
   private bindingsHostObj: BindingsHost | null = null;
+  private wildlifeHostObj: WildlifeHost | null = null;
+  private completeModalHostObj: CompleteModalHost | null = null;
 
   /** Initializes the renderer, audio, narrator, default simulation state, and DOM bindings. */
   constructor() {
@@ -1451,125 +1448,19 @@ export class DeepForagersApp {
 
   /** Populates the specialized wildlife cast for a Rare Ocean Episode anchored around `anchorX`. */
   private _spawnEpisodeWildlife(episodeId: RareEpisodeId, anchorX: number): CreatureInstance[] {
-    const creatures: CreatureInstance[] = [];
-    const byId = new Map(WILDLIFE_CATALOG.map((w) => [w.id, w]));
+    return spawnEpisodeWildlife(this._wildlifeHost(), episodeId, anchorX);
+  }
 
-    const pushItem = (
-      id: string,
-      x: number,
-      depth: number,
-      vx: number
-    ): void => {
-      const data = byId.get(id);
-      if (!data) return;
-      creatures.push({
-        uid: this.nextCreatureUid++,
-        data,
-        x,
-        depth,
-        vx,
-        vy: 0,
-        phase: Math.random() * Math.PI * 2,
-        interacted: false,
-        flashTimer: 0,
-        baseSpeed: Math.abs(vx),
-        yieldFactor: 1,
-        evadeSide: 0,
-        evadeUrgency: 0,
-        visualPitch: 0,
-        frozenProgress: 0,
-      });
+  private _wildlifeHost(): WildlifeHost {
+    if (this.wildlifeHostObj) return this.wildlifeHostObj;
+    const self = this;
+    this.wildlifeHostObj = {
+      get state() { return self.state; },
+      pxPerMeter: this.pxPerMeter,
+      get viewportWidth() { return self.renderer.width; },
+      allocCreatureUid: () => this.nextCreatureUid++,
     };
-
-    if (episodeId === 'brinicle') {
-      // Benthic sea stars & urchins scattered across the shallow 85m continental shelf
-      pushItem('antarctic_sea_star', anchorX - 155, 83, 5);
-      pushItem('antarctic_sea_star', anchorX + 135, 83, -5);
-      pushItem('antarctic_sea_star', anchorX - 68, 83, 4);
-      pushItem('antarctic_sea_urchin', anchorX + 82, 83, -4);
-      pushItem('antarctic_sea_urchin', anchorX - 210, 83, 3.5);
-      pushItem('antarctic_sea_urchin', anchorX + 205, 83, -3.5);
-      // Fast swimmers gliding clear around the freezing brine column
-      pushItem('icefish', anchorX - 120, 42, 74);
-      pushItem('icefish', anchorX + 140, 56, -68);
-      pushItem('penguin', anchorX + 190, 26, -110);
-      pushItem('krill', anchorX - 170, 30, 32);
-    } else if (episodeId === 'whalefall') {
-      // Abyssal whale-fall ecosystem waiting along the 2,200 m seafloor
-      pushItem('sleeper_shark', anchorX + 240, 2145, -34);
-      pushItem('hagfish', anchorX - 145, 2192, 26);
-      pushItem('hagfish', anchorX + 138, 2194, -24);
-      pushItem('rattail_fish', anchorX - 180, 2158, 42);
-      pushItem('rattail_fish', anchorX + 195, 2166, -38);
-      pushItem('giant_isopod', anchorX - 108, 2198, 12);
-      pushItem('giant_isopod', anchorX + 115, 2198, -12);
-      pushItem('osedax_worm', anchorX - 24, 2193, 2);
-      pushItem('osedax_worm', anchorX + 34, 2193, -2);
-      pushItem('vent_octopus', anchorX + 175, 2188, -22);
-    } else if (episodeId === 'dvm') {
-      // Stratified migrating cast that rides the 540 m vertical isolume elevator
-      pushItem('krill', anchorX - 180, 520, 38);
-      pushItem('krill', anchorX + 150, 528, -34);
-      pushItem('lanternfish', anchorX - 240, 542, 54);
-      pushItem('lanternfish', anchorX - 45, 548, -48);
-      pushItem('lanternfish', anchorX + 135, 538, 52);
-      pushItem('lanternfish', anchorX + 260, 552, -56);
-      pushItem('comb_jelly', anchorX - 135, 570, 24);
-      pushItem('comb_jelly', anchorX + 195, 576, -22);
-      pushItem('jellyfish', anchorX + 40, 584, 18);
-    } else if (episodeId === 'bubble_net') {
-      // Dense shallow Antarctic krill swarm + passing surface seabirds/fish
-      for (const [dx, depth, vx] of [
-        [-72, 16, 22],
-        [-28, 19, -24],
-        [18, 15, 26],
-        [68, 21, -20],
-        [4, 24, 18],
-      ] as const) {
-        pushItem('krill', anchorX + dx, depth, vx);
-      }
-      pushItem('penguin', anchorX - 235, 9, 44);
-      pushItem('penguin', anchorX + 245, 11, -46);
-    } else if (
-      episodeId === 'orca_wave_wash' ||
-      episodeId === 'brine_pool' ||
-      episodeId === 'barreleye_thief' ||
-      episodeId === 'thresher_whip' ||
-      episodeId === 'blue_whale_gulp' ||
-      episodeId === 'iguana_cold_dive' ||
-      episodeId === 'swordfish_bullet_time' ||
-      episodeId === 'gannet_plunge_dive' ||
-      episodeId === 'cuttlefish_hypnosis' ||
-      episodeId === 'mantis_shrimp_strike' ||
-      episodeId === 'manta_ricochet' ||
-      episodeId === 'electric_ray_battery' ||
-      episodeId === 'hammerhead_breath_hold' ||
-      episodeId === 'sailfish_invisible_sword' ||
-      episodeId === 'octopus_long_watch' ||
-      episodeId === 'humboldt_squid_double_life' ||
-      episodeId === 'larvacean_mucus_palace' ||
-      episodeId === 'coral_spawning' ||
-      episodeId === 'dolphin_mud_ring'
-    ) {
-      return [];
-    } else {
-      // Fluffy Yeti Crab terraces warming around the 2,400m Black Smoker rift
-      for (const [dx, depth, vx] of [
-        [-152, 2394, 5],
-        [-78, 2388, -6],
-        [-58, 2376, 4],
-        [72, 2384, -5],
-        [152, 2394, 6],
-      ] as const) {
-        pushItem('yeti_crab', anchorX + dx, depth, vx);
-      }
-      pushItem('vent_octopus', anchorX - 195, 2368, 38);
-      pushItem('vent_octopus', anchorX + 185, 2380, -34);
-      pushItem('vent_shrimp', anchorX - 110, 2350, 52);
-      pushItem('vent_shrimp', anchorX + 108, 2358, -48);
-      pushItem('dumbo', anchorX + 225, 2328, -32);
-    }
-    return creatures;
+    return this.wildlifeHostObj;
   }
 
   private _chapterStoryHost(): ChapterStoryHost {
@@ -1593,61 +1484,7 @@ export class DeepForagersApp {
 
   /** Spawns region-authentic polar ocean neighbors distributed across the planned dive depth range. */
   private _spawnWildlife(maxDiveDepth: number, seafloorDepth: number | null): CreatureInstance[] {
-    const creatures: CreatureInstance[] = [];
-    const w = this.renderer.width;
-    const maxSpawnDepth = Math.max(maxDiveDepth + 60, 1000);
-    const activeDiver = this.state.diver;
-    const heroStart = getHeroEnvelope(activeDiver, this.state.whale, this.pxPerMeter);
-
-    for (const data of WILDLIFE_CATALOG) {
-      if (data.episodeOnly) continue;
-      if (!isWildlifeInDiverRegion(data, activeDiver)) continue;
-      if (data.kind === 'elephant_seal' && activeDiver === 'seal') continue;
-      if (data.kind === 'seal' && activeDiver === 'weddell') continue;
-      if (data.kind === 'leopard_seal' && activeDiver === 'penguin') continue;
-      if (data.kind === 'sea_spider' && seafloorDepth === null) continue;
-      if (data.minDepth > maxSpawnDepth) continue;
-      const count =
-        data.kind === 'orca' || data.kind === 'shark' || data.kind === 'leopard_seal' || data.kind === 'sperm_whale'
-          ? 1
-          : 2;
-      for (let i = 0; i < count; i++) {
-        const dMax = Math.min(data.maxDepth, maxSpawnDepth);
-        if (dMax <= data.minDepth) continue;
-        const pos = findClearSpawnPosition(
-          data,
-          creatures,
-          {
-            minX: 120,
-            maxX: Math.max(180, w - 120),
-            minDepth: data.minDepth,
-            maxDepth: dMax,
-            seafloorDepth,
-            pxPerMeter: this.pxPerMeter,
-          },
-          heroStart
-        );
-        const dir = Math.random() < 0.5 ? 1 : -1;
-        const speed = data.speed * (0.6 + Math.random() * 0.45);
-        creatures.push({
-          uid: this.nextCreatureUid++,
-          data,
-          x: pos.x,
-          depth: pos.depth,
-          vx: dir * speed,
-          vy: 0,
-          phase: Math.random() * Math.PI * 2,
-          interacted: false,
-          flashTimer: 0,
-          baseSpeed: speed,
-          yieldFactor: 1,
-          evadeSide: 0,
-          evadeUrgency: 0,
-          visualPitch: 0,
-        });
-      }
-    }
-    return creatures;
+    return spawnWildlife(this._wildlifeHost(), maxDiveDepth, seafloorDepth);
   }
 
   /** Spawns a short-lived floating world-space callout badge at `(x, depth)`. */
@@ -2551,171 +2388,19 @@ export class DeepForagersApp {
   }
 
   /** Populates and reveals the translucent Expedition Complete summary overlay tailored to episodes or dives. */
-  private _showCompleteModal(): void {
-    const s = this.state;
-    const spec = getDiverSpec(s.diver);
-    const maxDepth = s.isSleepDive ? s.sleepDepth : s.maxDepthReached;
-    const isDeep = !s.isSleepDive && spec.isDeepBout(maxDepth);
-    const caught = s.caughtPreyThisTrip.length > 0 ? s.caughtPreyThisTrip : [s.targetPreyData];
-    const caughtListText = caught.map((item) => item.name).join(', ');
-    const caughtEmojis = caught.map((item) => item.emoji).join(' ');
+  private _showCompleteModal(): void { showCompleteModal(this._completeModalHost()); }
 
-    const pressureAtTarget = computeHydrostaticPressure(maxDepth);
-    if (s.episode) {
-      const ep = s.episode;
-      const meta = EPISODE_CATALOG[ep.kind];
-      this.dom.completeHero.innerHTML = `<span class="complete-episode-emoji">${meta.emoji}</span> ${iconHtml('sparkles', 'complete-badge-icon')}`;
-      this.dom.completeTitle.textContent = `${meta.title} — Episode Complete!`;
-      this.dom.completeSummary.textContent =
-        ep.kind === 'orca_wave_wash' && ep.outcome === 'capture'
-          ? 'The coordinated Type B1 pod synced their bow wakes, fractured the ice floe across repeated passes, and closed a bubble pincer to share their Weddell seal catch.'
-          : ep.kind === 'octopus_long_watch'
-            ? `${meta.scienceHook} Her whole body was built for one great gift.`
-            : meta.scienceHook;
-      this.dom.sumLabel1.textContent = 'Depth';
-      this.dom.sumLabel2.textContent = 'Key Phenomenon';
-      this.dom.sumLabel3.textContent = 'Location';
-      this.dom.sumDepth.textContent =
-        ep.kind === 'brinicle'
-          ? `${ep.shelfDepth} m`
-          : ep.kind === 'dvm'
-            ? '580 → 38 m'
-            : ep.kind === 'bubble_net'
-              ? '0–60 m'
-              : ep.kind === 'orca_wave_wash'
-                ? '0–40 m'
-                : ep.kind === 'brine_pool'
-                  ? `${ep.haloclineDepthM.toLocaleString()} m`
-                  : ep.kind === 'barreleye_thief'
-                    ? '600–800 m'
-                    : ep.kind === 'thresher_whip'
-                      ? '18–25 m'
-                      : ep.kind === 'blue_whale_gulp'
-                        ? '0–140 m'
-                        : ep.kind === 'iguana_cold_dive'
-                          ? '0–5 m'
-                          : ep.kind === 'swordfish_bullet_time'
-                            ? '0–500 m'
-                            : ep.kind === 'gannet_plunge_dive'
-                              ? '+30 m → 12 m'
-                              : ep.kind === 'cuttlefish_hypnosis'
-                                ? '2–8 m Reef'
-                                : ep.kind === 'mantis_shrimp_strike'
-                                  ? '5–15 m Reef'
-                                  : ep.kind === 'manta_ricochet'
-                                    ? '6–14 m Bay'
-                                    : ep.kind === 'electric_ray_battery'
-                                      ? '8–20 m Sand'
-                                      : ep.kind === 'hammerhead_breath_hold'
-                                        ? '18–800 m'
-                                        : ep.kind === 'sailfish_invisible_sword'
-                                          ? '0–5 m'
-                                          : ep.kind === 'octopus_long_watch'
-                                            ? 'Shallow rocky den'
-                                          : ep.kind === 'humboldt_squid_double_life'
-                                            ? '0–~400 m'
-                                            : ep.kind === 'larvacean_mucus_palace'
-                                              ? '~100 m → canyon floor'
-                                              : ep.kind === 'coral_spawning'
-                                                ? '0–12 m Reef'
-                                                : ep.kind === 'dolphin_mud_ring'
-                                                  ? '0.3–1.0 m Mud Bank'
-                                                  : `${ep.seafloorDepth.toLocaleString()} m`;
-      this.dom.sumPrey.textContent =
-        ep.kind === 'brinicle'
-          ? '-6.2°C Brine Icicle'
-          : ep.kind === 'whalefall'
-            ? '5-Year Abyssal Reef'
-            : ep.kind === 'dvm'
-              ? 'Phantom Seafloor'
-              : ep.kind === 'bubble_net'
-                ? '15,000 Gal • Baleen'
-                : ep.kind === 'orca_wave_wash'
-                  ? ep.outcome === 'capture'
-                    ? `${ep.totalPasses} Passes • Pod Feast`
-                    : `${ep.totalPasses} Passes • Seal Escaped`
-                  : ep.kind === 'brine_pool'
-                    ? '165 PSU • Methane Rim'
-                    : ep.kind === 'barreleye_thief'
-                      ? '475 nm Filter • Dome Shield'
-                      : ep.kind === 'thresher_whip'
-                        ? '~80 km/h Whip • Bubbles'
-                        : ep.kind === 'blue_whale_gulp'
-                          ? '~80 t Gulp • Krill Kept'
-                          : ep.kind === 'iguana_cold_dive'
-                            ? '2× Warm-Up • Salt Sneeze'
-                            : ep.kind === 'swordfish_bullet_time'
-                              ? '+12°C Eyes • Bullet-Time'
-                              : ep.kind === 'gannet_plunge_dive'
-                                ? '98 km/h • Chest Airbags'
-                                : ep.kind === 'cuttlefish_hypnosis'
-                                  ? '2.5 Hz Cloud • 3 Hearts'
-                                  : ep.kind === 'mantis_shrimp_strike'
-                                    ? '23 m/s • 4,700°C Flash'
-                                    : ep.kind === 'manta_ricochet'
-                                      ? '0% Clog • Ricochet Filter'
-                                      : ep.kind === 'electric_ray_battery'
-                                        ? '200 V • 500-Cell Battery'
-                                        : ep.kind === 'hammerhead_breath_hold'
-                                          ? '+20.5°C Thermos • 290 m Chill'
-                                          : ep.kind === 'sailfish_invisible_sword'
-                                            ? 'Round sardinella (sardines)'
-                                            : ep.kind === 'octopus_long_watch'
-                                              ? '1 crab — then nothing for months'
-                                            : ep.kind === 'humboldt_squid_double_life'
-                                              ? '1 lanternfish'
-                                              : ep.kind === 'larvacean_mucus_palace'
-                                                ? 'Bacteria & tiny food specks'
-                                                : ep.kind === 'coral_spawning'
-                                                  ? 'Buoyant Egg–Sperm Bundles'
-                                                  : ep.kind === 'dolphin_mud_ring'
-                                                    ? `${ep.mulletCaught} Leaping Mullet`
-                                                    : '380°C • 241 atm';
-      this.dom.sumSpotted.textContent = meta.location.region;
-      this.passportWiring.syncCompletionActions(ep.kind);
-      this._setCompleteOpen(true);
-      this._syncBrandToggleState();
-      return;
-    }
-
-    if (s.isSleepDive) {
-      this.dom.completeHero.innerHTML = `${diverSilhouetteSvg(s.diver, 'welcome-svg')} ${iconHtml('moon', 'complete-badge-icon')}`;
-      this.dom.completeTitle.textContent = spec.story.complete.sleepTitle(s.diveElapsedMinutes);
-      this.dom.completeSummary.textContent = spec.story.complete.sleepSummary({
-        minutes: s.diveElapsedMinutes,
-        sleepDepth: s.sleepDepth,
-        pressureAtm: pressureAtTarget,
-      });
-      this.dom.sumLabel1.textContent = 'Sleep Depth';
-      this.dom.sumLabel2.textContent = 'Rest Pattern';
-      this.dom.sumLabel3.textContent = 'Creatures Met';
-      this.dom.sumDepth.textContent = `${s.sleepDepth} m`;
-      this.dom.sumPrey.textContent = spec.story.sleepMission.completePreyLabel;
-    } else {
-      this.dom.completeHero.innerHTML = `${diverSilhouetteSvg(s.diver, 'welcome-svg')} ${iconHtml(isDeep ? 'trophy' : 'sparkles', 'complete-badge-icon')}`;
-      this.dom.completeTitle.textContent = spec.story.complete.huntTitle({
-        isDeep,
-        maxDepth,
-        caughtCount: caught.length,
-      });
-      this.dom.completeSummary.textContent = spec.story.complete.huntSummary({
-        isDeep,
-        minutes: s.diveElapsedMinutes,
-        maxDepth,
-        pressureAtm: pressureAtTarget,
-        caughtCount: caught.length,
-        caughtListText,
-      });
-      this.dom.sumLabel1.textContent = 'Max Depth';
-      this.dom.sumLabel2.textContent = 'Prey Caught';
-      this.dom.sumLabel3.textContent = 'Creatures Met';
-      this.dom.sumDepth.textContent = `${maxDepth.toLocaleString()} m`;
-      this.dom.sumPrey.innerHTML = `${caughtEmojis}<br><span style="font-size:0.78rem;opacity:0.9">${caught.length} caught</span>`;
-    }
-    this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
-    this.passportWiring.syncCompletionActions(s.diver);
-    this._setCompleteOpen(true);
-    this._syncBrandToggleState();
+  private _completeModalHost(): CompleteModalHost {
+    if (this.completeModalHostObj) return this.completeModalHostObj;
+    const self = this;
+    this.completeModalHostObj = {
+      dom: this.dom,
+      get state() { return self.state; },
+      passportWiring: this.passportWiring,
+      setCompleteOpen: (open) => this._setCompleteOpen(open),
+      syncBrandToggleState: () => this._syncBrandToggleState(),
+    };
+    return this.completeModalHostObj;
   }
 
   /** Flags the canvas and optionally HUD DOM for refresh on the next animation frame. */

@@ -60,6 +60,7 @@ One class with 92 methods, ~83 fields and 1,380 `this.` uses. Use round 1's phas
 - **H3b screensaver/reel → `app/screensaver.ts`** (~430).
 - **H3c settings/popovers → `app/settings.ts`** (~360) and **routing/landing → `app/routing.ts`** (~270).
 - **H3d `_bindEvents` → `app/bindings.ts`** (772; the ~290-line keydown handler goes to `app/keyboard.ts`). The highest risk, because listeners close over `this`, so it goes last, and it can be dropped from the round if H3a–c already land `app.ts` near 2,600.
+- **H3e (added 2026-12-18 at 2b, see Decision Log)** `_spawnWildlife` + `_spawnEpisodeWildlife` → `app/wildlife.ts` (~200) and `_showCompleteModal` → `app/completeModal.ts` (~190), same live-host pattern, to bring `app.ts` inside the target.
 - Target: `app.ts` about 2,400–2,600 lines. The constructor, `startNewTrip` and `_buildStoryBeatMeta` stay.
 - **Done-check:** move check per sub-commit, claims-scan list extended, full check-ui including keyboard shortcuts, settings, screensaver, landing and deep links.
 
@@ -111,6 +112,7 @@ H0–H2 could plausibly land in one morning; H3 and H4 take a day with gates. St
 | :--- | :--- | :--- |
 | 2026-12-18 | **One-time exception to per-phase gates:** Carbon built H0–H4, so instead of a separate reviewer gate per phase, Claude runs ONE full `/verify-build` review (`/check-code` + `/check-ui` on `:8124`) over the whole branch `ce563d8..26993c7` (H0–H4). The passport WIP commit `ce563d8` is the review base and is out of scope. | Vijay (agreed via project coordinator, 2026-12-18) |
 | 2026-12-18 | **Recorded H3 size deviation (found by 2b `/check-code`):** after H3a–H3d `ts/app.ts` is 2,798 lines, about 200 over the §3 target of ~2,400–2,600, and its size-budget override is 2,850 (`tests/fixtures/file-size-budget.json`). Constructor, `startNewTrip`, `_buildStoryBeatMeta` and the four host builders stay in `app.ts`. Further trimming is left for a later round unless Vijay asks for it now. | Recorded by Claude at 2b; open for Vijay to accept |
+| 2026-12-18 | **H3e trim, built and reviewed by Claude:** Vijay asked for another trim ("can we do another trim?") and, with Antigravity out of compute, said "this entire 2b and its fixes for this feature will have to be you". One-time exception to "builder never reviews their own phase": Claude builds H3e as a 2b fix and re-checks it (move check + `/check-ui` re-check on `:8124`). Result: `ts/app.ts` 2,798 → 2,483 lines (budget override 2,520), which resolves the H3 size deviation above. | Vijay, 2026-12-18 |
 
 ## 9. Review record (2b, one whole-branch review H0–H4)
 | Check | Verdict | Date | Notes |
