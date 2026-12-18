@@ -54,7 +54,7 @@ flowchart LR
 ## 4. Zero-Buffer Parametric Contract (`evaluate<Action>(strikeU)`)
 
 - **Never record frame buffers:** Both Beat A (`1.0×` real speed) and Beat C (`↺ Slow-Mo Replay`) MUST evaluate the **exact same pure parametric function** `evaluate<Action>(strikeU)` where `strikeU ∈ [0, 1]`.
-- **Why:** Guarantees 100% deterministic Pause/Resume, `1× / 1.5× / 2×` playback speed, backward/forward Chapter Jumper seeking (`seekEpisodeToChapter`), and $C^0$ boundary assertions in `tests/simulation.test.ts`.
+- **Why:** Guarantees 100% deterministic Pause/Resume, `1× / 1.5× / 2×` playback speed, backward/forward Chapter Jumper seeking (`seekEpisodeToChapter`), and $C^0$ boundary assertions in `tests/sim-*.test.ts`.
 - **HUD Non-Overlap:** When Beat C displays the top-center `↺ SLOW-MO REPLAY` pill (`y ≈ 106`), any concurrent Tier 3 Hit badge (`HIT #1`, `HIT #2`) MUST stack cleanly below it (`y >= 136`) and stay clear of Tier 1 X-Ray pills and Tier 4 side cards (`canvas-callouts-spec.md`).
 - **Narration & Headroom Alignment:** Chapter voiceover scripts MUST call out the *"blink and you missed it → rewind"* beat, and `EPISODE_STORY_CLOCKS` MUST preserve `≥ 3.0 s` headroom (`episode-pacing-and-continuity-spec.md`).
 
