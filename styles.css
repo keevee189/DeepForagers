@@ -1712,6 +1712,8 @@ html, body {
 .close-btn-xs {
   width: 24px;
   height: 24px;
+  padding: 0;
+  line-height: 0;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.28);
   background: #e14d58;
@@ -1722,6 +1724,12 @@ html, body {
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(225, 77, 88, 0.28);
   transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.close-btn-xs .icon-2xs {
+  width: 12px;
+  height: 12px;
+  display: block;
 }
 
 .close-btn-xs:hover {
