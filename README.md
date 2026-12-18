@@ -228,7 +228,7 @@ DeepForagers/
 ├── dist/                 # Compiled browser & Service Worker ES modules
 ├── dist-server/          # Compiled Node.js server output (gitignored)
 └── tests/                # TypeScript test suite (node:test)
-    ├── simulation.test.ts
+    ├── sim-*.test.ts
     ├── trajectory.test.ts
     ├── chat.test.ts
     └── pwa.test.ts
