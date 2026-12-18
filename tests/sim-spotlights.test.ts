@@ -1171,6 +1171,12 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
     // Story cards (app.ts), chat starters (chatContext.ts), popups & badges (simEngine.ts), narration (content.ts),
     // fact cards (episodes.ts) and canvas labels (render/episodes.ts) are scanned as source text.
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const appFiles = fs
+      .readdirSync(path.join(root, 'ts/app'))
+      .filter((f) => f.endsWith('.ts'))
+      .sort()
+      .map((f) => `ts/app/${f}`);
+    assert.ok(appFiles.length >= 1, `claims scan read only ${appFiles.length} ts/app/*.ts files`);
     const episodeFiles = fs
       .readdirSync(path.join(root, 'ts/episodes'))
       .filter((f) => f.endsWith('.ts'))
@@ -1190,7 +1196,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       .sort()
       .map((f) => `ts/render/episodes/pelagicHunters/${f}`);
     assert.ok(pelagicRenderFiles.length >= 4, `claims scan read only ${pelagicRenderFiles.length} ts/render/episodes/pelagicHunters/*.ts files`);
-    const files = ['ts/app.ts', 'ts/ui/episodeChapterStory.ts', 'ts/chatContext.ts', 'ts/simEngine.ts', ...simFiles, 'ts/content.ts', 'ts/episodeData.ts', 'ts/episodeFeatureFacts.ts', 'ts/episodes.ts', ...episodeFiles, 'ts/render/episodes.ts', 'ts/render/episodes/pelagicHunters.ts', ...pelagicRenderFiles];
+    const files = ['ts/app.ts', ...appFiles, 'ts/ui/episodeChapterStory.ts', 'ts/chatContext.ts', 'ts/simEngine.ts', ...simFiles, 'ts/content.ts', 'ts/episodeData.ts', 'ts/episodeFeatureFacts.ts', 'ts/episodes.ts', ...episodeFiles, 'ts/render/episodes.ts', 'ts/render/episodes/pelagicHunters.ts', ...pelagicRenderFiles];
     const refuted = /94 km\/h|>\s?90 km\/h|past 90 km|ninety kilometers|~26 m\/s|without (even )?touching|without direct contact|cavitation shockwave|herding 60\+|60\+ (silver )?sardines/i;
     for (const rel of files) {
       const src = fs.readFileSync(path.join(root, rel), 'utf8');
