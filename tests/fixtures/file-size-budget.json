@@ -1,6 +1,8 @@
 {
   "defaultCap": 1600,
+  "testCap": 2000,
   "overrides": {
+    "tests/simulation.test.ts": 9550,
     "ts/episodes.ts": 100,
     "ts/render/episodes/sensoryReef.ts": 20,
     "ts/simEngine.ts": 650,

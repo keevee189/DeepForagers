@@ -6,12 +6,14 @@ import { fileURLToPath } from 'node:url';
 
 interface FileSizeBudgetConfig {
   defaultCap: number;
+  testCap: number;
   overrides: Record<string, number>;
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const TS_ROOT = path.join(REPO_ROOT, 'ts');
+const TESTS_ROOT = path.join(REPO_ROOT, 'tests');
 const BUDGET_PATH = path.join(REPO_ROOT, 'tests', 'fixtures', 'file-size-budget.json');
 
 function collectTsFiles(dir: string, out: string[] = []): string[] {
@@ -33,7 +35,7 @@ function countLines(filePath: string): number {
   return text.endsWith('\n') ? parts.length - 1 : parts.length;
 }
 
-describe('File size budget (ts/**/*.ts)', () => {
+describe('File size budget (ts/**/*.ts, tests/**/*.ts)', () => {
   it('keeps every TypeScript source file within its line-count cap', () => {
     const config = JSON.parse(fs.readFileSync(BUDGET_PATH, 'utf8')) as FileSizeBudgetConfig;
     const files = collectTsFiles(TS_ROOT).sort();
@@ -50,6 +52,25 @@ describe('File size budget (ts/**/*.ts)', () => {
     }
 
     assert.deepEqual(violations, [], `File size budget exceeded:\n${violations.join('\n')}`);
+  });
+
+  it('keeps every TypeScript test file within its line-count cap', () => {
+    const config = JSON.parse(fs.readFileSync(BUDGET_PATH, 'utf8')) as FileSizeBudgetConfig;
+    assert.equal(config.testCap, 2000, 'Expected testCap to be 2000 lines');
+    const files = collectTsFiles(TESTS_ROOT).sort();
+    assert.ok(files.length > 0, 'Expected TypeScript files under tests/');
+
+    const violations: string[] = [];
+    for (const absPath of files) {
+      const relPath = path.relative(REPO_ROOT, absPath).split(path.sep).join('/');
+      const cap = config.overrides[relPath] ?? config.testCap;
+      const lines = countLines(absPath);
+      if (lines > cap) {
+        violations.push(`${relPath}: ${lines} lines > cap ${cap}`);
+      }
+    }
+
+    assert.deepEqual(violations, [], `Test file size budget exceeded:\n${violations.join('\n')}`);
   });
 
   it('has no stale override entries for missing files', () => {
