@@ -47,7 +47,6 @@ import {
   isGeoGlobeSettled,
   renderGeoGlobe,
   replayGeoGlobeFromHome,
-  resetGeoGlobeToNeutralHome,
   stepGeoGlobeTransition,
   toggleGeoGlobeZoom,
   type GeoGlobeState,
@@ -56,26 +55,19 @@ import { diverSilhouetteSvg, iconHtml, kameIconSvg } from './icons.js';
 import { OceanRenderer, hitTestScene } from './renderer.js';
 import { fetchChatHealth } from './chatClient.js';
 import {
-  USER_SETTINGS_STORAGE_KEY,
   buildSystemInstruction,
-  parseUserSettings,
   type ChatScreenshot,
 } from './chatContext.js';
 import { shouldReloadForBuildVersion } from './pwa.js';
-import { buildBrandText } from './ui/hudText.js';
 import { announceEpisodeChapter, type ChapterStoryHost } from './ui/episodeChapterStory.js';
 import { buildChatSnapshot, buildLiveSceneFactData, resolveSubjectFactData, type FactPopupData } from './ui/sceneText.js';
 import { VoiceDockController } from './voiceDock.js';
 import {
   coerceHeroRouteMode,
-  isSameRouteExperience,
   parseAppRoute,
-  resolveAppliedXray,
-  serializeAppRoute,
   type AppRoute,
   type HeroRouteMode,
 } from './routing.js';
-import { isLandscapePhone } from './render/hudLayout.js';
 import { ensureEpisodeChunk } from './render/episodes.js';
 import {
   SCREENSAVER_CLIPS,
@@ -120,6 +112,40 @@ import {
   type DomRefs,
 } from './ui/controllers.js';
 import { cacheDOM, requireElement } from './app/domCache.js';
+import {
+  applyRoute,
+  clearBrandCompleteGlow,
+  closeExperienceModals,
+  launchExperience,
+  resetToLandingState,
+  returnToLandingHome,
+  syncBrandToggleState,
+  syncUrl,
+  type RoutingHost,
+} from './app/routing.js';
+import {
+  applyDiverUI,
+  applyNarratorEnabled,
+  applySoundEnabled,
+  initSavedSettings,
+  isCompleteOpen,
+  isSettingsOpen,
+  isShortcutsOpen,
+  moveSettingsRowFocus,
+  persistUserSettings,
+  setCinemaMode,
+  setCompleteOpen,
+  setProfileDropdownOpen,
+  setSettingsOpen,
+  setShortcutsOpen,
+  setSpeed,
+  syncProfileLabels,
+  syncSettingsBadge,
+  syncShortcutsContext,
+  syncTopSwitcher,
+  syncXrayButton,
+  type SettingsHost,
+} from './app/settings.js';
 import {
   clearScreensaverIdleTimer,
   clearScreensaverPillTimer,
@@ -290,6 +316,8 @@ export class DeepForagersApp {
   private carouselOffscreenCanvas: HTMLCanvasElement | null = null;
   private activeCarouselKey: string | null = null;
   private screensaverHostObj: ScreensaverHost | null = null;
+  private settingsHostObj: SettingsHost | null = null;
+  private routingHostObj: RoutingHost | null = null;
 
   /** Initializes the renderer, audio, narrator, default simulation state, and DOM bindings. */
   constructor() {
@@ -1785,324 +1813,53 @@ export class DeepForagersApp {
     this.startNewTrip(mode);
   }
 
-  private _isPopoverOpen(el: HTMLElement): boolean {
-    if (typeof el.matches === 'function') {
-      try {
-        return el.matches(':popover-open');
-      } catch {
-        // Fallback when `:popover-open` selector is unsupported
-      }
-    }
-    return !el.classList.contains('hidden');
-  }
-
-  private _isSettingsOpen(): boolean {
-    return this._isPopoverOpen(this.dom.settingsPopover);
-  }
-
-  private _isShortcutsOpen(): boolean {
-    return this._isPopoverOpen(this.dom.shortcutsPopover);
-  }
-
-  private _isCompleteOpen(): boolean {
-    return this.dom.completeOverlay.open === true;
-  }
-
-  private _setCompleteOpen(open: boolean): void {
-    const dlg = this.dom.completeOverlay;
-    if (open) {
-      if (!dlg.open) {
-        if (typeof dlg.show === 'function') dlg.show();
-        else dlg.setAttribute('open', '');
-      }
-    } else if (dlg.open) {
-      if (typeof dlg.close === 'function') dlg.close();
-      else dlg.removeAttribute('open');
-    }
-  }
-
-  private _setPopoverOpen(el: HTMLElement, open: boolean): void {
-    const currentlyOpen = this._isPopoverOpen(el);
-    if (open === currentlyOpen) return;
-    if (open && typeof el.showPopover === 'function') {
-      el.showPopover();
-    } else if (!open && typeof el.hidePopover === 'function') {
-      el.hidePopover();
-    } else {
-      el.classList.toggle('hidden', !open);
-    }
-  }
-
-  /** Returns the ordered vertical navigation targets inside `#settings-popover`. */
-  private _getSettingsRowTargets(): HTMLButtonElement[] {
-    const targets: HTMLButtonElement[] = [];
-    const speedBtns = Array.from(this.dom.speedSegBtns);
-    const activeSpeedBtn =
-      speedBtns.find((btn) => btn.classList.contains('active')) ?? speedBtns[0];
-    if (activeSpeedBtn && !activeSpeedBtn.disabled) {
-      targets.push(activeSpeedBtn);
-    }
-    const rowBtns = Array.from(
-      this.dom.settingsPopover.querySelectorAll<HTMLButtonElement>('.settings-row-btn')
-    );
-    for (const btn of rowBtns) {
-      if (!btn.classList.contains('hidden') && !btn.disabled) {
-        targets.push(btn);
-      }
-    }
-    return targets;
-  }
-
-  /** Moves keyboard focus vertically between setting rows inside `#settings-popover`. */
-  private _moveSettingsRowFocus(delta: 1 | -1): void {
-    const rows = this._getSettingsRowTargets();
-    if (rows.length === 0) return;
-    const activeEl = document.activeElement as HTMLElement | null;
-    let currentIdx = -1;
-    if (activeEl && this.dom.settingsPopover.contains(activeEl)) {
-      if (activeEl.closest('.speed-segmented')) {
-        currentIdx = 0;
-      } else {
-        currentIdx = rows.indexOf(activeEl as HTMLButtonElement);
-      }
-    }
-    const nextIdx =
-      currentIdx === -1
-        ? delta > 0
-          ? 0
-          : rows.length - 1
-        : (currentIdx + delta + rows.length) % rows.length;
-    rows[nextIdx]?.focus();
-  }
-
-  /** Toggles the Settings & Controls popover (mutually exclusive with `#shortcuts-popover`). */
-  private _setSettingsOpen(
-    open: boolean,
-    options?: { focusFirst?: boolean; restoreFocus?: boolean }
-  ): void {
-    if (open) {
-      this._setShortcutsOpen(false);
-    }
-    const activeBefore = document.activeElement as HTMLElement | null;
-    const hadInnerFocus = Boolean(activeBefore && this.dom.settingsPopover.contains(activeBefore));
-    this._setPopoverOpen(this.dom.settingsPopover, open);
-    this.dom.btnSettings.classList.toggle('active-toggle', open);
-    this.dom.btnSettings.setAttribute('aria-expanded', String(open));
-    this.dom.appRoot.classList.toggle('settings-open', open);
-    if (open && options?.focusFirst) {
-      this._getSettingsRowTargets()[0]?.focus();
-    } else if (!open && (options?.restoreFocus || hadInnerFocus)) {
-      if (!this.cinemaMode) {
-        this.dom.btnSettings.focus();
-      } else if (activeBefore && typeof activeBefore.blur === 'function') {
-        activeBefore.blur();
-      }
-    }
-  }
-
-  /** Restores saved playback speed, audio, narrator, and X-Ray preferences from `localStorage`. */
-  private _initSavedSettings(): void {
-    let raw: string | null = null;
-    try {
-      raw = window.localStorage.getItem(USER_SETTINGS_STORAGE_KEY);
-    } catch {
-      raw = null;
-    }
-    const saved = parseUserSettings(raw);
-    this._setSpeed(saved.speed, false);
-    this._applySoundEnabled(saved.sound, false);
-    this._applyNarratorEnabled(saved.narrator, false);
-    this.state.xrayMode = saved.xray;
-    this.idleReelEnabled = saved.idleReel;
-    this._syncScreensaverIdleSwitch();
-  }
-
-  /** Persists current playback speed, audio, narrator, and X-Ray preferences to `localStorage`. */
-  private _persistUserSettings(): void {
-    try {
-      window.localStorage.setItem(
-        USER_SETTINGS_STORAGE_KEY,
-        JSON.stringify({
-          speed: this.speedMultiplier,
-          sound: this.audio.enabled,
-          narrator: this.narrator.enabled,
-          xray: this.state.xrayMode,
-          idleReel: this.idleReelEnabled,
-        })
-      );
-    } catch {
-      // Ignore storage restrictions in private browsing modes
-    }
-  }
-
-  /** Updates Ocean & Sonar Audio state, switch visuals, badge, and optional `localStorage` persistence. */
-  private _applySoundEnabled(enabled: boolean, persist: boolean): void {
-    this.audio.setEnabled(enabled);
-    this.dom.soundIcon.innerHTML = iconHtml(enabled ? 'volume2' : 'volumeX');
-    this.dom.btnSound.classList.toggle('is-on', enabled);
-    this.dom.btnSound.classList.toggle('muted-toggle', !enabled);
-    this.dom.btnSound.setAttribute('aria-checked', String(enabled));
-    this._syncSettingsBadge();
-    if (persist) {
-      this._persistUserSettings();
-    }
-  }
-
-  /** Updates Documentary Voiceover state, switch visuals, badge, and optional `localStorage` persistence. */
-  private _applyNarratorEnabled(enabled: boolean, persist: boolean): void {
-    this.narrator.setEnabled(enabled);
-    this.dom.narratorIcon.innerHTML = iconHtml(enabled ? 'mic' : 'micOff');
-    this.dom.btnNarrator.classList.toggle('is-on', enabled);
-    this.dom.btnNarrator.classList.toggle('muted-toggle', !enabled);
-    this.dom.btnNarrator.setAttribute('aria-checked', String(enabled));
-    this._syncSettingsBadge();
-    if (persist) {
-      this._persistUserSettings();
-    }
-  }
-
-  /** Lights up the status dot on the Settings gear when speed, audio, or narrator differs from defaults. */
-  private _syncSettingsBadge(): void {
-    const isCustom =
-      this.speedMultiplier !== 1 || !this.audio.enabled || !this.narrator.enabled;
-    this.dom.btnSettings.classList.toggle('has-custom-state', isCustom);
-  }
-
-  /** Applies a playback speed (`0.5`, `1`, `1.5`, or `2`) and synchronizes the segmented selector and badge. */
-  private _setSpeed(speed: number, persist = true): void {
-    const idx = this.speeds.indexOf(speed);
-    const prevSpeed = this.speedMultiplier;
-    this.speedIdx = idx >= 0 ? idx : 1;
-    this.speedMultiplier = this.speeds[this.speedIdx]!;
-    this.dom.speedSegBtns.forEach((btn) => {
-      const isSelected = Number(btn.dataset.speed) === this.speedMultiplier;
-      btn.classList.toggle('active', isSelected);
-      btn.setAttribute('aria-pressed', String(isSelected));
-    });
-    // Narration is muted at 2×: remember the interrupted line and replay it once the user slows down again
-    if (this.speedMultiplier >= 2 && prevSpeed < 2) {
-      this.narrator.suspend('fast_forward');
-    } else if (this.speedMultiplier < 2 && prevSpeed >= 2) {
-      this.narrator.resumeInterrupted(this.paused, this.speedMultiplier);
-    }
-    this._syncSettingsBadge();
-    if (persist) {
-      this._persistUserSettings();
-    }
-  }
-
-  /** Syncs the shortcuts popover heading and rows to either Atlas View or Expedition View. */
-  private _syncShortcutsContext(): void {
-    const isAtlas = !this.dom.welcomeOverlay.classList.contains('hidden');
-    this.dom.shortcutsTitle.textContent = isAtlas ? 'Atlas Shortcuts' : 'Expedition Shortcuts';
-    this.dom.shortcutsPopover.setAttribute(
-      'aria-label',
-      isAtlas ? 'Atlas Keyboard Shortcuts' : 'Expedition Keyboard Shortcuts'
-    );
-    this.dom.shortcutsGridAtlas.classList.toggle('hidden', !isAtlas);
-    this.dom.shortcutsGridExpedition.classList.toggle('hidden', isAtlas);
-  }
-
-  /** Toggles the keyboard shortcuts popover and synchronizes its `aria-expanded` attribute. */
-  private _setShortcutsOpen(open: boolean): void {
-    if (open) {
-      this._setSettingsOpen(false);
-      this._syncShortcutsContext();
-    }
-    this._setPopoverOpen(this.dom.shortcutsPopover, open);
-    this.dom.btnShortcuts.classList.toggle('active-toggle', open);
-    this.dom.btnShortcuts.setAttribute('aria-expanded', String(open));
-    this.dom.btnAtlasShortcuts.classList.toggle('active-toggle', open);
-    this.dom.btnAtlasShortcuts.setAttribute('aria-expanded', String(open));
-  }
-
-  /** Toggles distraction-free Cinema Mode (hiding HUD panels while leaving the live canvas interactive). */
-  private _setCinemaMode(enabled: boolean): void {
-    this.cinemaMode = enabled;
-    this.renderer.setCinemaMode(enabled);
-    this.dom.appRoot.classList.toggle('cinema-mode', enabled);
-    this.dom.btnCinema.classList.toggle('active-toggle', enabled);
-    this.dom.btnCinema.setAttribute('aria-pressed', String(enabled));
-    this._markDirty(false);
-  }
-
-  /** Opens or closes the compact landscape-phone dive-profile dropdown. */
-  private _setProfileDropdownOpen(open: boolean): void {
-    const canOpen = open && isLandscapePhone(window.innerWidth, window.innerHeight) && this.state.episode === null;
-    this.dom.liveProfileSwitcher.classList.toggle('is-open', canOpen);
-    this.dom.btnLiveProfileChip?.setAttribute('aria-expanded', String(canOpen));
-  }
-
-  /** Synchronizes the compact live top-bar Dive Profile strip (`Typical | Deep | Sleep 💤`) and species tooltips. */
-  private _syncProfileLabels(): void {
-    const mode = coerceHeroRouteMode(this.selectedMode);
-    const labels = getDiverSpec(this.selectedDiver).modeLabels;
-    const chipNames: Record<'typical' | 'deep' | 'sleep', string> = {
-      typical: 'Typical',
-      deep: 'Deep',
-      sleep: 'Sleep 💤',
+  private _settingsHost(): SettingsHost {
+    if (this.settingsHostObj) return this.settingsHostObj;
+    const self = this;
+    this.settingsHostObj = {
+      dom: this.dom,
+      audio: this.audio,
+      narrator: this.narrator,
+      renderer: this.renderer,
+      get state() { return self.state; },
+      speeds: this.speeds,
+      get paused() { return self.paused; },
+      get selectedDiver() { return self.selectedDiver; },
+      get selectedMode() { return self.selectedMode; },
+      get cinemaMode() { return self.cinemaMode; },
+      set cinemaMode(v) { self.cinemaMode = v; },
+      get idleReelEnabled() { return self.idleReelEnabled; },
+      set idleReelEnabled(v) { self.idleReelEnabled = v; },
+      get speedIdx() { return self.speedIdx; },
+      set speedIdx(v) { self.speedIdx = v; },
+      get speedMultiplier() { return self.speedMultiplier; },
+      set speedMultiplier(v) { self.speedMultiplier = v; },
+      syncScreensaverIdleSwitch: () => this._syncScreensaverIdleSwitch(),
+      markDirty: (hud) => this._markDirty(hud),
     };
-    if (this.dom.liveProfileChipLabel) {
-      this.dom.liveProfileChipLabel.textContent = chipNames[mode];
-    }
-    if (this.dom.btnLiveProfileChip) {
-      this.dom.btnLiveProfileChip.title = labels[mode];
-    }
-    this.dom.liveProfileBtns.forEach((btn) => {
-      const btnMode = (btn.dataset.mode as 'typical' | 'deep' | 'sleep' | undefined) ?? 'typical';
-      const isActive = btnMode === mode;
-      btn.classList.toggle('active', isActive);
-      btn.setAttribute('aria-pressed', String(isActive));
-      btn.title = labels[btnMode];
-    });
+    return this.settingsHostObj;
   }
 
-  /** Synchronizes the X-Ray button active glow, `aria-pressed`, `aria-label`, and hover tooltip. */
-  private _syncXrayButton(): void {
-    const on = this.state.xrayMode;
-    this.dom.btnXray.classList.toggle('active-toggle', on);
-    this.dom.btnXray.setAttribute('aria-pressed', String(on));
-    this.dom.btnXray.setAttribute('aria-label', on ? 'X-Ray Physiology: On' : 'X-Ray Physiology: Off');
-    this.dom.btnXray.setAttribute('data-tooltip', on ? 'X-Ray: On · X' : 'X-Ray: Off · X');
-  }
-
-  /** Updates top-bar mode chrome: shows the Dive Profile strip only for Hero Divers and updates Replay aria-label. */
-  private _syncTopSwitcher(episodeKind: RareEpisodeId | null): void {
-    const inEpisode = episodeKind !== null;
-    this.dom.appRoot.classList.toggle('is-rare-episode', inEpisode);
-    this.dom.liveProfileSwitcher.classList.toggle('hidden', inEpisode);
-    this.dom.btnLiveProfileChip?.classList.toggle('hidden', inEpisode);
-    if (inEpisode) {
-      this._setProfileDropdownOpen(false);
-    }
-    if (episodeKind) {
-      this.dom.btnLiveReplay.setAttribute(
-        'aria-label',
-        `Replay ${EPISODE_CATALOG[episodeKind].shortTitle} episode (R)`
-      );
-      this.dom.btnLiveReplay.title = `Replay ${EPISODE_CATALOG[episodeKind].shortTitle} (R)`;
-    } else {
-      const spec = getDiverSpec(this.selectedDiver);
-      this.dom.btnLiveReplay.setAttribute('aria-label', `Start a new ${spec.shortLabel} dive (R)`);
-      this.dom.btnLiveReplay.title = `Start a fresh ${spec.shortLabel} dive (R)`;
-    }
-  }
-
-  /** Synchronizes brand subtitle, depth ruler marker, profile tooltips, and sense labels for `diver`. */
-  private _applyDiverUI(diver: DiverSpecies, episodeId?: RareEpisodeId): void {
-    const spec = getDiverSpec(diver);
-    this.dom.btnLiveReplay.setAttribute('aria-label', `Start a new ${spec.shortLabel} dive (R)`);
-    this.dom.btnLiveReplay.title = `Start a fresh ${spec.shortLabel} dive (R)`;
-
-    this.dom.brandIcon.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-brand');
-    const brand = buildBrandText(diver, episodeId);
-    this.dom.brandTitle.textContent = brand.title;
-    this.dom.brandSubtitle.textContent = brand.subtitle;
-    this.dom.whaleMarker.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-marker');
-    this.dom.labelSense.innerHTML = `${iconHtml(spec.senseLabel.icon, 'icon-2xs')} ${brand.senseLabel}`;
-    this._syncProfileLabels();
-    this._syncXrayButton();
-  }
+  private _isSettingsOpen(): boolean { return isSettingsOpen(this._settingsHost()); }
+  private _isShortcutsOpen(): boolean { return isShortcutsOpen(this._settingsHost()); }
+  private _isCompleteOpen(): boolean { return isCompleteOpen(this._settingsHost()); }
+  private _setCompleteOpen(open: boolean): void { setCompleteOpen(this._settingsHost(), open); }
+  private _moveSettingsRowFocus(delta: 1 | -1): void { moveSettingsRowFocus(this._settingsHost(), delta); }
+  private _setSettingsOpen(open: boolean, options?: { focusFirst?: boolean; restoreFocus?: boolean }): void { setSettingsOpen(this._settingsHost(), open, options); }
+  private _initSavedSettings(): void { initSavedSettings(this._settingsHost()); }
+  private _persistUserSettings(): void { persistUserSettings(this._settingsHost()); }
+  private _applySoundEnabled(enabled: boolean, persist: boolean): void { applySoundEnabled(this._settingsHost(), enabled, persist); }
+  private _applyNarratorEnabled(enabled: boolean, persist: boolean): void { applyNarratorEnabled(this._settingsHost(), enabled, persist); }
+  private _syncSettingsBadge(): void { syncSettingsBadge(this._settingsHost()); }
+  private _setSpeed(speed: number, persist = true): void { setSpeed(this._settingsHost(), speed, persist); }
+  private _syncShortcutsContext(): void { syncShortcutsContext(this._settingsHost()); }
+  private _setShortcutsOpen(open: boolean): void { setShortcutsOpen(this._settingsHost(), open); }
+  private _setCinemaMode(enabled: boolean): void { setCinemaMode(this._settingsHost(), enabled); }
+  private _setProfileDropdownOpen(open: boolean): void { setProfileDropdownOpen(this._settingsHost(), open); }
+  private _syncProfileLabels(): void { syncProfileLabels(this._settingsHost()); }
+  private _syncXrayButton(): void { syncXrayButton(this._settingsHost()); }
+  private _syncTopSwitcher(episodeKind: RareEpisodeId | null): void { syncTopSwitcher(this._settingsHost(), episodeKind); }
+  private _applyDiverUI(diver: DiverSpecies, episodeId?: RareEpisodeId): void { applyDiverUI(this._settingsHost(), diver, episodeId); }
 
   /** Pauses or resumes the simulation loop; narration is suspended on pause and picks up again on resume. */
   private _setPaused(flag: boolean): void {
@@ -3429,280 +3186,85 @@ export class DeepForagersApp {
     }
   }
 
-  /** Synchronizes `#btn-brand` `aria-expanded` with whether an experience chooser or completion modal is visible. */
-  private _syncBrandToggleState(): void {
-    const isModalOpen =
-      !this.dom.welcomeOverlay.classList.contains('hidden') ||
-      this._isCompleteOpen();
-    this.dom.btnBrand.setAttribute('aria-expanded', String(isModalOpen));
-  }
-
-  /** Hides any open experience modal (`welcome` or `complete`), dropping back cleanly to the live scene underneath. */
-  private _closeExperienceModals(): void {
-    this.dom.welcomeOverlay.classList.add('hidden');
-    this._setCompleteOpen(false);
-    this.dom.appRoot.classList.remove('is-onboarding');
-    this._syncBrandToggleState();
-  }
-
-  /** Clears the top-left brand pill completion highlight when a new dive or episode starts. */
-  private _clearBrandCompleteGlow(): void {
-    this.completeChimePending = false;
-    this.completeChimeQuietSec = 0;
-    this.dom.appRoot.classList.remove('is-experience-complete');
-    this.dom.btnBrand.classList.remove('is-complete-ready');
-    this.dom.btnBrand.setAttribute('aria-label', 'Return to Expedition Atlas');
-    this.dom.btnBrand.title = 'Return to Expedition Atlas';
-  }
-
-  /** Stops active narration/overlays, resets simulation to the calm surface ocean, and opens Landing Home. */
-  private _returnToLandingHome(): void {
-    this._resetToLandingState();
-    this.dom.welcomeOverlay.scrollTop = 0;
-    this.atlas.clearSearch(true);
-    this.atlas.resumeCarousel();
-    this.atlas.zoomToWorld(true, false);
-    this._syncUrl('push');
-    this._markDirty(true);
-  }
-
-  /**
-   * Shared Landing Home teardown. Leaves the Atlas view (cluster zoom, list mode, scroll) and browser history
-   * untouched, so the Ocean Reel can hand back the landing page exactly as the visitor left it.
-   */
-  private _resetToLandingState(): void {
-    this.narrator.stop();
-    this.narrator.resetTrip();
-    this.episodeBoundaryHoldSec = 0;
-    this.audio.setDucking(false);
-    this.audio.setBedMuted(true);
-
-    this._setSettingsOpen(false);
-    this._setShortcutsOpen(false);
-    if (this.overlays.isGuideOpen()) {
-      this.overlays.closeFieldGuide();
-    }
-    this.overlays.closeGeminiDrawer(false);
-    this.overlays.closeFactPopup();
-    this._setCompleteOpen(false);
-
-    if (this.cinemaMode) {
-      this._setCinemaMode(false);
-    }
-
-    this.overlays.clearPauseOwnership();
-    this.heroInspectLatched = false;
-    this.pausedByHeroHover = false;
-    this._setPaused(false);
-    this._clearBrandCompleteGlow();
-
-    this.clickTrail.clear();
-    this.storyRevertTimer = 0;
-    this.lastMainStory = null;
-    this.canvas.classList.remove('can-click');
-
-    this.started = false;
-    resetGeoGlobeToNeutralHome(this.geoGlobe);
-    this.dom.globeCanvasBtn.classList.remove('is-landed');
-    this.lastGlobeLanded = false;
-    const s = this.state;
-    const spec = getDiverSpec(s.diver);
-    s.phase = 'IDLE';
-    s.phaseTimer = 0;
-    s.episode = null;
-    s.cameraX = 0;
-    s.cameraDepth = 0;
-    s.seafloorDepth = null;
-    s.bathymetry = null;
-    s.foragingStops = [];
-    s.currentStopIndex = 0;
-    s.caughtPreyThisTrip = [];
-    s.diveTraceDepths = [];
-    s.repositionWaypoint = null;
-    s.isSleepDive = false;
-    s.sleepDepth = 0;
-    s.prey = null;
-    s.creatures = [];
-    s.sonarWaves = [];
-    s.particles = [];
-    s.popups = [];
-    s.activeSpotlight = null;
-    s.hoveredTarget = null;
-    s.heroInspectZoom = 1;
-    s.heroInspectPivot = null;
-    this.lastHeroHoverPt = null;
-    this.lastHeroHoverMs = -Infinity;
-    s.diveElapsedMinutes = 0;
-    s.sonarTimer = 0;
-    s.sonarLabel = 'Quiet';
-
-    s.whale = {
-      x: this.renderer.width * 0.5,
-      depth: 4,
-      angle: 0,
-      facing: 1,
-      scale: spec.baseScale,
-      swimFreq: spec.kinematics.initialState.swimFreq,
-      swimPhase: 0,
-      glideFactor: 0,
-      flukeEffortPct: 100,
-      jawOpen: 0,
-      upsideDown: false,
-      spermacetiCool: 0,
-      vasoconstriction: 0,
-      whiskerGlow: 0,
-      spleenContraction: 0,
-      trillGlow: 0,
-      tuskPulse: 0.3,
-      sleepHemisphere: 'left',
-      lungVolume: 1.0,
-      heartPhase: 0,
-      sonarFlash: 0,
-      oxygen: 100,
-      bpm: spec.kinematics.initialState.bpm,
+  private _routingHost(): RoutingHost {
+    if (this.routingHostObj) return this.routingHostObj;
+    const self = this;
+    this.routingHostObj = {
+      dom: this.dom,
+      canvas: this.canvas,
+      renderer: this.renderer,
+      audio: this.audio,
+      narrator: this.narrator,
+      hud: this.hud,
+      overlays: this.overlays,
+      atlas: this.atlas,
+      voiceDock: this.voiceDock,
+      geoGlobe: this.geoGlobe,
+      simRuntime: this.simRuntime,
+      clickTrail: this.clickTrail,
+      get state() { return self.state; },
+      preserveTestQuery: this.preserveTestQuery,
+      get cinemaMode() { return self.cinemaMode; },
+      get tripNumber() { return self.tripNumber; },
+      get completeChimePending() { return self.completeChimePending; },
+      set completeChimePending(v) { self.completeChimePending = v; },
+      get completeChimeQuietSec() { return self.completeChimeQuietSec; },
+      set completeChimeQuietSec(v) { self.completeChimeQuietSec = v; },
+      get episodeBoundaryHoldSec() { return self.episodeBoundaryHoldSec; },
+      set episodeBoundaryHoldSec(v) { self.episodeBoundaryHoldSec = v; },
+      get heroInspectLatched() { return self.heroInspectLatched; },
+      set heroInspectLatched(v) { self.heroInspectLatched = v; },
+      get pausedByHeroHover() { return self.pausedByHeroHover; },
+      set pausedByHeroHover(v) { self.pausedByHeroHover = v; },
+      get storyRevertTimer() { return self.storyRevertTimer; },
+      set storyRevertTimer(v) { self.storyRevertTimer = v; },
+      get lastMainStory() { return self.lastMainStory; },
+      set lastMainStory(v) { self.lastMainStory = v; },
+      get started() { return self.started; },
+      set started(v) { self.started = v; },
+      get lastGlobeLanded() { return self.lastGlobeLanded; },
+      set lastGlobeLanded(v) { self.lastGlobeLanded = v; },
+      get lastHeroHoverPt() { return self.lastHeroHoverPt; },
+      set lastHeroHoverPt(v) { self.lastHeroHoverPt = v; },
+      get lastHeroHoverMs() { return self.lastHeroHoverMs; },
+      set lastHeroHoverMs(v) { self.lastHeroHoverMs = v; },
+      get selectedDiver() { return self.selectedDiver; },
+      set selectedDiver(v) { self.selectedDiver = v; },
+      get selectedMode() { return self.selectedMode; },
+      set selectedMode(v) { self.selectedMode = v; },
+      get isApplyingRoute() { return self.isApplyingRoute; },
+      set isApplyingRoute(v) { self.isApplyingRoute = v; },
+      isCompleteOpen: () => this._isCompleteOpen(),
+      setCompleteOpen: (open) => this._setCompleteOpen(open),
+      setSettingsOpen: (open) => this._setSettingsOpen(open),
+      setShortcutsOpen: (open) => this._setShortcutsOpen(open),
+      setCinemaMode: (enabled) => this._setCinemaMode(enabled),
+      setPaused: (flag) => this._setPaused(flag),
+      syncTopSwitcher: (epKind) => this._syncTopSwitcher(epKind),
+      syncProfileLabels: () => this._syncProfileLabels(),
+      applyDiverUI: (diver, epId) => this._applyDiverUI(diver, epId),
+      syncXrayButton: () => this._syncXrayButton(),
+      seekExperienceStep: (idx) => this._seekExperienceStep(idx),
+      startNewTrip: (mode) => this.startNewTrip(mode),
+      markDirty: (hud) => this._markDirty(hud),
     };
-
-    resetSimRuntime(this.simRuntime, this.tripNumber, Math.random);
-    this.hud.resetTripProgress();
-    this.hud.resetStoryArchive();
-    this.voiceDock.resetTrip();
-    this.voiceDock.syncVisibility();
-    this.episodeBoundaryHoldSec = 0;
-    this._syncTopSwitcher(null);
-
-    this.dom.appRoot.classList.add('is-onboarding');
-    this.dom.welcomeOverlay.classList.remove('hidden');
-    this._syncProfileLabels();
-    this._syncBrandToggleState();
-    this._markDirty(true);
+    return this.routingHostObj;
   }
 
-  /** Builds the canonical `AppRoute` representing the current UI & simulation state. */
-  private _buildCurrentRoute(): AppRoute {
-    const guideTab = this.overlays.isGuideOpen() ? this.overlays.getActiveGuideTab() : null;
-    if (!this.started || !this.dom.welcomeOverlay.classList.contains('hidden')) {
-      return {
-        kind: 'landing',
-        atlas: this.atlas.getActiveClusterId(),
-        guideTab,
-      };
-    }
-    if (this.state.episode) {
-      return {
-        kind: 'episode',
-        episode: this.state.episode.kind,
-        guideTab,
-        xray: null,
-        chapter: null,
-      };
-    }
-    const mode = coerceHeroRouteMode(this.selectedMode);
-    return {
-      kind: 'diver',
-      diver: this.selectedDiver,
-      mode,
-      guideTab,
-      xray: null,
-      chapter: null,
-    };
-  }
-
-  /** Launches a Hero Diver or Rare Ocean Episode cleanly from the Atlas or URL router. */
+  private _syncBrandToggleState(): void { syncBrandToggleState(this._routingHost()); }
+  private _closeExperienceModals(): void { closeExperienceModals(this._routingHost()); }
+  private _clearBrandCompleteGlow(): void { clearBrandCompleteGlow(this._routingHost()); }
+  private _returnToLandingHome(): void { returnToLandingHome(this._routingHost()); }
+  private _resetToLandingState(): void { resetToLandingState(this._routingHost()); }
   private _launchExperience(
     target:
       | { kind: 'diver'; diver: DiverSpecies; mode: HeroRouteMode }
       | { kind: 'episode'; episode: RareEpisodeId }
   ): void {
-    this.audio.init();
-    this.audio.setBedMuted(false);
-    this._closeExperienceModals();
-    this.started = true;
-    if (target.kind === 'diver') {
-      this.selectedDiver = target.diver;
-      this.selectedMode = target.mode;
-      this._applyDiverUI(target.diver);
-      this.startNewTrip(target.mode);
-    } else {
-      this.startNewTrip(target.episode);
-    }
+    launchExperience(this._routingHost(), target);
   }
-
-  /** Syncs `window.location` with the current route without causing a reload or feedback loop. */
-  private _syncUrl(mode: 'push' | 'replace' = 'push'): void {
-    if (this.isApplyingRoute || typeof window === 'undefined' || !window.history) return;
-    let nextPath = serializeAppRoute(this._buildCurrentRoute());
-    if (this.preserveTestQuery) {
-      const sep = nextPath.includes('?') ? '&' : '?';
-      nextPath = `${nextPath}${sep}test=true`;
-    }
-    const currentPath = `${window.location.pathname}${window.location.search}`;
-    if (nextPath === currentPath) return;
-    if (mode === 'push') {
-      window.history.pushState(null, '', nextPath);
-    } else {
-      window.history.replaceState(null, '', nextPath);
-    }
-  }
-
-  /** Applies a parsed `AppRoute` (from initial load or `popstate`) cleanly in-place. */
-  private _applyRoute(route: AppRoute, isInitial: boolean): void {
-    this.isApplyingRoute = true;
-    try {
-      const activeEl = document.activeElement;
-      if (activeEl instanceof HTMLElement && activeEl !== document.body) {
-        activeEl.blur();
-      }
-
-      const sameExperience = isSameRouteExperience(this._buildCurrentRoute(), route);
-
-      if (route.kind === 'landing') {
-        if (this.started) {
-          this._returnToLandingHome();
-        }
-        if (route.atlas) {
-          this.atlas.zoomToCluster(route.atlas, isInitial, false);
-        } else {
-          this.atlas.zoomToWorld(true, false);
-        }
-      } else {
-        if (!sameExperience) {
-          this._launchExperience(
-            route.kind === 'diver'
-              ? { kind: 'diver', diver: route.diver, mode: route.mode }
-              : { kind: 'episode', episode: route.episode }
-          );
-        }
-        const targetXray = resolveAppliedXray(this.state.xrayMode, route.xray);
-        if (targetXray !== this.state.xrayMode) {
-          this.state.xrayMode = targetXray;
-          this._syncXrayButton();
-        }
-        if (route.chapter !== null) {
-          this._seekExperienceStep((route.chapter - 1) as 0 | 1 | 2 | 3);
-        }
-      }
-
-      if (route.guideTab !== null) {
-        const tabButtons = document.querySelectorAll<HTMLButtonElement>('.tab-btn');
-        tabButtons.forEach((t) => {
-          t.classList.toggle('active', t.dataset.tab === route.guideTab);
-        });
-        this.overlays.selectGuideTab(route.guideTab);
-        if (this.started) {
-          this.pausedByHeroHover = false;
-          this._setPaused(true);
-        }
-        this.overlays.openFieldGuide();
-      } else if (this.overlays.isGuideOpen()) {
-        this.overlays.closeFieldGuide();
-        if (this.started) {
-          this._setPaused(false);
-        }
-      }
-    } finally {
-      this.isApplyingRoute = false;
-    }
-  }
+  private _syncUrl(mode: 'push' | 'replace' = 'push'): void { syncUrl(this._routingHost(), mode); }
+  private _applyRoute(route: AppRoute, isInitial: boolean): void { applyRoute(this._routingHost(), route, isInitial); }
 
   /** Transitions to `COMPLETE` without blocking the scene, lighting up `#btn-brand` to invite the next choice. */
   private _markExperienceComplete(): void {
