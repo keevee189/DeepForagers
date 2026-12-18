@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { ALL_EXPERIENCE_IDS } from '../ts/passportStore.js';
 import {
   ANIMAL_LEARNING_QUIZZES,
+  SPECIES_STICKER_META,
   getAnimalLearningQuiz,
   getEpisodeQuiz,
   type QuizQuestion,
@@ -29,18 +31,34 @@ function assertValidQuestions(questions: readonly QuizQuestion[], label: string)
   }
 }
 
-test('EPISODE_QUIZZES.penguin has 10 valid science-verified questions', () => {
-  const penguinQuiz = getEpisodeQuiz('penguin');
-  assert.ok(penguinQuiz);
-  assert.equal(penguinQuiz.length, 10);
-  assertValidQuestions(penguinQuiz, 'EPISODE_QUIZZES.penguin');
+test('EPISODE_QUIZZES covers all 32 experiences with 10 valid science-verified questions each', () => {
+  assert.equal(ALL_EXPERIENCE_IDS.length, 32);
+  for (const id of ALL_EXPERIENCE_IDS) {
+    const quiz = getEpisodeQuiz(id);
+    assert.ok(quiz, `Expected quiz for ${id}`);
+    assert.equal(quiz.length, 10, `Expected 10 questions for ${id}`);
+    assertValidQuestions(quiz, `EPISODE_QUIZZES.${id}`);
+  }
 });
 
-test('ANIMAL_LEARNING_QUIZZES covers penguin targets and normalizes krill alias', () => {
+test('ANIMAL_LEARNING_QUIZZES covers all diver & episode targets, normalizes krill alias, and aligns with SPECIES_STICKER_META', () => {
   for (const [key, questions] of Object.entries(ANIMAL_LEARNING_QUIZZES)) {
     assertValidQuestions(questions, `ANIMAL_LEARNING_QUIZZES.${key}`);
+    if (key !== 'krill') {
+      assert.ok(SPECIES_STICKER_META[key], `Expected SPECIES_STICKER_META entry for ${key}`);
+    }
   }
-  for (const target of ['penguin', 'seal', 'crabeater_seal', 'leopard_seal', 'orca', 'krill', 'antarctic_krill', 'silverfish']) {
+  for (const target of [
+    'penguin', 'seal', 'crabeater_seal', 'leopard_seal', 'orca', 'krill', 'antarctic_krill', 'silverfish',
+    'toothfish', 'colossal_squid', 'halibut', 'arctic_cod', 'lions_mane_jelly', 'moon_jelly',
+    'hatteras_squid', 'japanese_anchovy', 'japanese_sardine', 'beluga_whale', 'greenland_shark',
+    'ringed_seal', 'southern_elephant_seal', 'bull_sperm_whale_neighbor',
+    'yeti_crab', 'osedax_worm', 'brine_halocline', 'orca_wave_pod', 'bluewhale_pouch',
+    'gannet_airbags', 'dolphin_ring_maker', 'thresher_tail', 'iguana_body', 'swordfish_eye',
+    'cuttlefish_skin', 'mantis_saddle_spring', 'manta_cephalic_lobes', 'electric_ray_organs',
+    'hammerhead_hero', 'sailfish_sail', 'barreleye_dome', 'octopus_mother', 'humboldt_squid',
+    'larvacean_hero', 'coral_polyp_colony',
+  ]) {
     const q = getAnimalLearningQuiz(target);
     assert.ok(q && q.length >= 2, `Expected learning quiz for ${target}`);
   }

@@ -82,7 +82,19 @@ const TIER_PALETTES: Record<StampVisualTier, TierPalette> = {
   },
 };
 
-export const PREGENERATED_STAMP_IDS: ReadonlySet<ExperienceId> = new Set<ExperienceId>(['penguin']);
+export const PREGENERATED_STAMP_IDS: ReadonlySet<ExperienceId> = new Set<ExperienceId>([
+  'penguin',
+  'whale',
+  'seal',
+  'weddell',
+  'narwhal',
+  'leatherback',
+  'beaked_whale',
+  'bluefin_tuna',
+  'brinicle',
+  'whalefall',
+  'blue_whale_gulp',
+]);
 
 export function medalToStampTier(medal: PassportMedal): StampVisualTier {
   if (medal === 'gold') return 'gold';

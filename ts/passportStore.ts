@@ -32,6 +32,32 @@ export interface PassportSummary {
 
 export const PASSPORT_STORAGE_KEY = 'deepforagers.passport.v1';
 
+/** Builds a deterministic test-mode passport state with all 32 experiences populated across tiers. */
+export function createTestModeSeedState(now = Date.now()): PassportStateV1 {
+  const episodes: Partial<Record<ExperienceId, EpisodeStampRecord>> = {};
+  const tierCycle: readonly { medal: PassportMedal; score: number | null }[] = [
+    { medal: 'gold', score: 10 },
+    { medal: 'silver', score: 8 },
+    { medal: 'bronze', score: 6 },
+    { medal: 'none', score: null },
+  ];
+  ALL_EXPERIENCE_IDS.forEach((id, idx) => {
+    const entry = tierCycle[idx % tierCycle.length]!;
+    episodes[id] = {
+      visited: true,
+      lastScore: entry.score,
+      bestScore: entry.score,
+      medal: entry.medal,
+      updatedAt: now,
+    };
+  });
+  return {
+    version: 1,
+    episodes,
+    spottedSpecies: ['penguin', 'toothfish', 'yeti_crab', 'orca_wave_pod', 'mantis_saddle_spring', 'coral_polyp_colony'],
+  };
+}
+
 const MEDAL_RANK: Record<PassportMedal, number> = {
   none: 0,
   bronze: 1,
@@ -253,6 +279,34 @@ export class PassportStore {
       spottedSpeciesCount: state.spottedSpecies.length,
       earnedIds,
     };
+  }
+
+  /** Seeds any missing stamps out of all 32 experiences when in `?test=true` mode, preserving existing earned scores/medals. */
+  public seedTestModeIfEmpty(now = Date.now()): boolean {
+    const current = this.getState();
+    const seed = createTestModeSeedState(now);
+    let changed = false;
+    const mergedEpisodes: Partial<Record<ExperienceId, EpisodeStampRecord>> = { ...current.episodes };
+    for (const id of ALL_EXPERIENCE_IDS) {
+      if (!mergedEpisodes[id]?.visited && seed.episodes[id]) {
+        mergedEpisodes[id] = seed.episodes[id];
+        changed = true;
+      }
+    }
+    const mergedSpecies = [...current.spottedSpecies];
+    for (const sp of seed.spottedSpecies) {
+      if (!mergedSpecies.includes(sp)) {
+        mergedSpecies.push(sp);
+        changed = true;
+      }
+    }
+    if (!changed) return false;
+    this.writeRaw({
+      version: 1,
+      episodes: mergedEpisodes,
+      spottedSpecies: mergedSpecies,
+    });
+    return true;
   }
 
   public reset(): void {

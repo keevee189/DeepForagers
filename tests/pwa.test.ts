@@ -8,6 +8,7 @@ import {
   AUDIO_CACHE,
   SHELL_CACHE,
   SHELL_PRECACHE_URLS,
+  STAMP_CACHE,
   canIgnoreShellSearch,
   classifySwRequest,
   isCurrentCacheName,
@@ -55,14 +56,18 @@ describe('PWA Service Worker Routing & Cache Helpers (ts/pwa.ts)', () => {
     assert.equal(classifySwRequest({ pathname: '/manifest.webmanifest', method: 'GET' }), 'shell');
     assert.equal(classifySwRequest({ pathname: '/dist/app.js', method: 'GET' }), 'shell');
     assert.equal(classifySwRequest({ pathname: '/icons/icon-192.png', method: 'GET' }), 'shell');
+    assert.equal(classifySwRequest({ pathname: '/icons/stamps/kame-medallion.png', method: 'GET' }), 'shell');
+    assert.equal(classifySwRequest({ pathname: '/icons/stamps/certified-by-kame.png', method: 'GET' }), 'shell');
+    assert.equal(classifySwRequest({ pathname: '/icons/stamps/whale-gold.png', method: 'GET' }), 'stamp');
     assert.equal(classifySwRequest({ pathname: '/fonts/outfit-latin.woff2', method: 'GET' }), 'shell');
   });
 
-  it('maintains valid cache identifiers and precache list without caching narration WAVs or API paths upfront', () => {
+  it('maintains valid cache identifiers and precache list without caching narration WAVs, stamps, or API paths upfront', () => {
     assert.equal(isCurrentCacheName(SHELL_CACHE), true);
     const verMatch = /^deepforagers-shell-v(\d+)$/.exec(SHELL_CACHE);
     assert.ok(verMatch && Number(verMatch[1]) >= 101, 'SHELL_CACHE bumped past v100 for current release');
     assert.equal(isCurrentCacheName(AUDIO_CACHE), true);
+    assert.equal(isCurrentCacheName(STAMP_CACHE), true);
     assert.equal(isCurrentCacheName('deepforagers-old-v0'), false);
     assert.ok(SHELL_PRECACHE_URLS.includes('/manifest.webmanifest'));
     assert.ok(SHELL_PRECACHE_URLS.includes('/fonts/outfit-latin.woff2'));

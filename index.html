@@ -714,6 +714,26 @@
                       <span class="explorer-menu-label">Keyboard Shortcuts</span>
                       <kbd class="explorer-menu-kbd">?</kbd>
                     </button>
+                    <button type="button" id="btn-seed-test-stamps" class="explorer-menu-item hidden" role="menuitem" hidden>
+                      <span class="explorer-menu-emoji" aria-hidden="true">🧪</span>
+                      <span class="explorer-menu-label">Populate 32 Test Stamps</span>
+                    </button>
+                    <button type="button" id="btn-clear-local-storage" class="explorer-menu-item hidden" role="menuitem" hidden>
+                      <span class="explorer-menu-emoji" aria-hidden="true">🧹</span>
+                      <span class="explorer-menu-label" id="clear-storage-status">Clear Local Storage</span>
+                    </button>
+                    <div
+                      class="chat-confirm-banner hidden"
+                      id="landing-clear-storage-confirm"
+                      role="alertdialog"
+                      aria-label="Clear all local storage and reset Passport & quiz progress?"
+                    >
+                      <span class="chat-confirm-text">Clear all local storage &amp; reset Passport?</span>
+                      <div class="chat-confirm-actions">
+                        <button type="button" class="btn-secondary-xs" id="btn-cancel-clear-local-storage">Cancel</button>
+                        <button type="button" class="btn-danger-xs" id="btn-confirm-clear-local-storage">Clear All</button>
+                      </div>
+                    </div>
                     <div class="explorer-menu-placeholder" role="presentation">
                       <span class="explorer-menu-emoji" aria-hidden="true">🧭</span>
                       <div>
