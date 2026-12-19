@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-18 | Drafted by Claude from its Dec 18 review of the Kame / card / passport work on `20261218`. Vijay: *"yes lets write a fix spec here for the feature(s). looks ike a few minor things that could be quickly taken care off"* · Approved, Vijay (Dec 18, 3:21 PM ET): *"Ok. makes sense with respect to the muting. spec aproved."* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(quiz-shuffle-voice-hygiene): implemented`): |
+| 2a — Build & Polish | Complete | 2026-12-19 | F1–F5 implemented + M1 stub completed (no `?.` on teardown) |
+| 2b — Checkpoint & Review | PASS | 2026-12-19 | Commit (`fix(quiz-shuffle-voice-hygiene): implemented`): `c2c1faf`; `/check-code` PASS, `/check-ui` PASS (simulated input; real-phone mic check stays with Vijay) |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -98,11 +98,11 @@
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `npm run test:ui` | | | Includes the new quiz-shuffle smoke case |
-| Live browser check (`1280×800` & `390×844`, also `360×740`, `740×360`; quiz open → answer → Kame → resume → retake; `Esc` ignored on quiz) | | | Own port only (`8124` Claude / `8129` Antigravity), never `8123` |
-| Voice walk with `?test=true&mockVoice=1`, plus the Playwright fake-mic recipe for real-mode `thinking` and mic release | | | `PASS (simulated input)` allowed; record whether the mic track ended after each exit path. Also re-covers the `kame-hands-free-voice` / `local-chat-history` / `audio-off-icon-permanent` check-ui rows that were run on `:8123` |
-| Local checkpoint commit (`fix(quiz-shuffle-voice-hygiene): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/quiz-shuffle-voice-hygiene` | | | |
-| `/check-ui plans/fixes/quiz-shuffle-voice-hygiene <base-branch> <url>` | | | Fresh build on own port |
-| Real-phone voice check (mic light off after Kame stops) | | | Vijay |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-19 | 546/546 passed, 0 failed |
+| `npm run test:ui` | PASS | 2026-12-19 | 47/47 tests passed (`UI_SMOKE_SUMMARY`: 45 `runSmokeCheck` passed, 0 failed, score 0), including `quiz-shuffle-correct-by-text` |
+| Live browser check (`1280×800` & `390×844`, also `360×740`, `740×360`; quiz open → answer → Kame → resume → retake; `Esc` ignored on quiz) | PASS | 2026-12-19 | Antigravity `:8129` (in-process `createAppServer`, `c2c1faf`); T1/T2/T6/T7 PASS, zero console/page/network errors |
+| Voice walk with `?test=true&mockVoice=1`, plus the Playwright fake-mic recipe for real-mode `thinking` and mic release | PASS (simulated input) | 2026-12-19 | T3 saw `listening`/`thinking`/`answering` & badge `1/1`; T4 real `getUserMedia` fake mic recorded `stoppedTracks: 1` on exit |
+| Local checkpoint commit (`fix(quiz-shuffle-voice-hygiene): implemented`) | PASS | 2026-12-19 | `c2c1faf` |
+| `/check-code 20261219 plans/fixes/quiz-shuffle-voice-hygiene` | PASS | 2026-12-19 | Reviewed `c2c1faf`; Must-Fix: 0; deferred: none (Should-Fix: add direct unit test for `VoiceDockController` budget=1 on 2-turn mock) |
+| `/check-ui plans/fixes/quiz-shuffle-voice-hygiene 20261219 http://127.0.0.1:8129` | PASS | 2026-12-19 | Reviewed `c2c1faf` (built from `c2c1faf`); Must-Fix: 0; simulated input; blocked: T5 (real-phone mic light manual check) |
+| Real-phone voice check (mic light off after Kame stops) | Pending | | Vijay |
