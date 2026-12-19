@@ -103,6 +103,8 @@ npm run build && node --env-file-if-exists=.env dist-server/server.js &
 ```
 
 > **Using another port?** Run `PORT=8124 npm start` (or set `PORT=8124` in `.env`).
+>
+> **Agents:** run `PORT=<your port> node --env-file-if-exists=.env dist-server/server.js` on your own port (Claude `8124`, Antigravity `8129`, opencode `8125`; see `AGENTS.md` → Local Servers). `8123` is Vijay's. Review rows say whose server was used, and `tests/review-rows.test.ts` fails an active spec's filled review row that cites `:8123` without `per Vijay`.
 
 ---
 
