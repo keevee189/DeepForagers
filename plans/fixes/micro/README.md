@@ -89,6 +89,7 @@ The 6 `font-floor-*` cards are deliberately the same shape (one font string + on
 | Id | Goal | Status | Suitability |
 | :--- | :--- | :--- | :--- |
 | [`quiz-title-phone-clip`](../abandoned/quiz-title-phone-clip/DESIGN.md) | Quiz modal title never slides under the `1 / 10` · Score pills | Abandoned: duplicate of [`quiz-shuffle-voice-hygiene`](../quiz-shuffle-voice-hygiene/DESIGN.md) F5 | — |
+| [`passport-live-resize-reflow`](./passport-live-resize-reflow/DESIGN.md) | Re-render Passport modal when `window.innerWidth` crosses `640px` while open | Exploring | local-ok |
 
 Recommended order: `test-helpers` → the 6 `font-floor-*` (`canvas-type-scale-guard` landed in `5903d33`) → `barreleye-lens-compact`. Then [`dedupe-render-chrome`](../dedupe-render-chrome/DESIGN.md), a full fix spec for Claude or Gemini Neon, not a micro card; it lands before `split-giant-files`.
 
