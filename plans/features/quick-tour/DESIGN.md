@@ -20,6 +20,7 @@
   - `2026-12-19` · Ideation · **User records the 6 silent clips** and shares them one at a time for critique & per-slide acceptance · Rejected: automated capture upfront · Ensures each slide feels curated and authentic.
   - `2026-12-19` · Ideation · Keep existing Episode Highlights clip durations as-is (`7–9 s`, up to `12 s` for replay) · Rejected: extending every clip to `10–15 s` · Keeps full loop length brisk.
   - `2026-12-19` · Ideation · Adopt **Candidate C** top-left borderless documentary title (`HERO FORAGER` / `DEEP-SEA STORY` eyebrow + bold `Outfit` title + 3px cyan accent bar + sunlit scrim) for Episode Highlights · Rejected: Candidate A (boxed top-left chyron — heavier), Candidate B (single unified bottom-left card — user preferred C's BBC/documentary aesthetic) · Most cinematic presentation; radial corner scrim guarantees contrast on sunlit episodes.
+  - `2026-12-19` · Ideation · Lock **Quick Tour visual style & Copy Deck** (*"Sure. all of your defaults looks like the right choices"*): **Style A (Cinema Card: Video Top, Copy Below)** with 3 px glowing cyan bar inside the copy band, no floating `1 / 6` video pill, crisp 1-sentence jargon-free copy, max 2 desktop-only cyan keycap pills (hidden `< 640px`), and **clip-synced auto-advance** (`~8–12 s` matching each processed clip duration, paused on hover/focus/tap/nav) · Rejected: Style B overlay (covers Story Dock & lower Settings UI), fixed `5 s` advance (cuts off stitched Slides 4–5), 4 badges on Slide 4 · Keeps real recorded UI pixels 100% readable while matching DeepForagers' glass aesthetic.
 
 ## 1. Problem & Root Cause
 First-time DeepForagers users struggle to discover the app's headline interactive features:
@@ -43,11 +44,21 @@ First-time DeepForagers users struggle to discover the app's headline interactiv
    - First-time auto-open **once** on the Atlas landing page (never mid-dive, never over an active Episode Highlights reel), delayed briefly after initial Atlas paint.
    - Persist seen state in `localStorage` (separate key or explicit optional field on user settings — omitted preserves existing state).
    - Add a **Quick Tour** `.settings-row-btn` inside `#settings-popover` (`ts/app/settings.ts`), wired into `moveSettingsRowFocus()` for `↑` / `↓` keyboard navigation.
-3. **Timing & Controls:**
-   - Auto-advance every **`~5–6 s`** with a thin progress bar segment per slide.
-   - Pause auto-advance on hover, focus, tap, or after clicking Prev / Next.
-   - Respect `prefers-reduced-motion: reduce` (disable auto-advance; keep manual controls).
-   - Controls: top-right **`×`**, `Esc`, Prev / Next buttons, clickable 6-segment progress bar, `←` / `→` arrow keys.
+3. **Visual Style, Copy Deck & Timing (Locked):**
+   - **Layout (Style A — Cinema Card):** Deep ocean glass modal (`max-width: 820px` desktop, full-width responsive stack on mobile) with **16:9 video stage on top** (zero floating `1 / 6` pill or overlay scrim covering recorded UI) and **copy band below** featuring the `3px` glowing cyan vertical accent bar next to the headline.
+   - **Keycap Pills:** Max 2 cyan shortcut badges on desktop right side; **hidden on touch/mobile (`< 640px`)**.
+   - **Auto-Advance:** Synced to each processed clip's actual duration (`~8–12 s`), animating the active segment of the 6-segment progress rail left-to-right. Pause on hover, focus, tap, or after clicking Back / Next.
+   - **Respect `prefers-reduced-motion: reduce`:** Disable auto-advance; keep manual controls and crisp poster frames.
+   - **Controls:** Top-right **`×`**, `Esc`, Prev / Next buttons, clickable 6-segment progress bar, `←` / `→` arrow keys.
+   - **Finalized Copy Deck (1 short sentence per slide, zero jargon):**
+     | # | Eyebrow | Headline | Body Copy | Desktop Pills |
+     | :--- | :--- | :--- | :--- | :--- |
+     | 1 | `SLIDE 1 · OCEAN ATLAS` | Explore the Living Ocean Atlas | Pick any pin on the globe to dive from sunlit reefs to polar trenches. | `V · Highlights` |
+     | 2 | `SLIDE 2 · ANATOMY & CHAPTERS` | See Inside with Live X-Ray | Flip on X-Ray anytime to watch beating hearts, lungs, and prey strikes—or jump between chapters. | `X · X-Ray` `1–4 · Chapters` |
+     | 3 | `SLIDE 3 · DISCOVERY` | Tap Sea Life for Facts & Stickers | Click any swimming creature to pause the dive, read its story, and collect its sticker. | `F · Field Guide` |
+     | 4 | `SLIDE 4 · QUIZZES & STAMPS` | Quizzes & Passport Stamps | Finish an episode to take a quick quiz and upgrade your stamp from Bronze to Silver or Gold. | `P · Passport` |
+     | 5 | `SLIDE 5 · AI GUIDE` | Ask Kame Anything | Tap Kame to chat, or hold `K` to ask by voice *(note: unlock Voice Questions in Settings first)*. | `Hold K · Voice` |
+     | 6 | `SLIDE 6 · CONTROLS & SHORTCUTS` | Make It Yours | Adjust speed, narrator voice, Cinema Mode, or replay this tour anytime in Settings. | `, · Settings` `? · Shortcuts` |
 4. **Media Loading & PWA Cache Hygiene:**
    - Short muted looping clips (`autoplay muted loop playsinline`, poster frame first) lazy-loaded only when Quick Tour opens (fetch active slide + next slide).
    - Store under `media/quick-tour/` (or agreed static path) and explicitly **exclude from `ts/sw.ts` precache** so first-load bandwidth stays light.
