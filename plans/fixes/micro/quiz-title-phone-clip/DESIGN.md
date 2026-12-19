@@ -1,5 +1,5 @@
 # Micro-Spec: Quiz Header Title Never Hidden Under the Pills (`quiz-title-phone-clip`)
-- **Status:** Exploring (drafted 2026-12-18; awaiting *"Spec approved"*)
+- **Status:** Approved (2026-12-18 — Vijay: *"spec approved."*)
 - **Suitability:** local-ok — two CSS rules in `styles.css` plus a CSS source-assertion test; no TypeScript.
 - **Track:** A (UI / Routing / State)
 - **Source:** Claude re-check of `passport-full-rollout` at `ebe1e9e` (2026-12-18), left open as Should-Fix: the phone quiz title is clipped by the `1 / 10` pill. Vijay: *"lets record that as a micro issue if it qualifies as so"*.
