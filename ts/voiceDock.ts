@@ -710,6 +710,10 @@ export class VoiceDockController {
       this.hooks.onOpenTypeInstead();
     });
 
+    window.addEventListener('pagehide', () => {
+      this.client.dispose();
+    });
+
     this.dom.btnSettingsVoice.addEventListener('click', () => {
       if (!this.settings.enabled) {
         const gateOpen = !this.dom.settingsVoiceGate.classList.contains('hidden');
@@ -723,6 +727,7 @@ export class VoiceDockController {
         this.settings.enabled = false;
         saveVoiceQaSettings(window.localStorage, this.settings);
         this.cancelActiveTurn();
+        this.client.dispose();
         this.syncSettingsUi();
         this.syncVisibility();
       }

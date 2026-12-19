@@ -11,6 +11,7 @@ import {
   MAX_QUESTION_LENGTH,
   MAX_STORY_LOG_ENTRIES,
   SlidingWindowRateLimiter,
+  buildQuestionWithRecentTurns,
   buildSystemInstruction,
   formatStoryEntryMeta,
   formatStoryProgressTelemetry,
@@ -954,7 +955,7 @@ describe('Story Log as One Story & Bright Ocean Gemini Drawer (story-log-one-sto
     assert.ok(html.includes('Gemini is a trademark of Google LLC'));
   });
 
-  it('validates recentTurns and appends recent conversation block to system instruction', async () => {
+  it('validates recentTurns, keeps them out of systemInstruction, and passes them as user input only without previousInteractionId', async () => {
     const baseSnapshot = {
       entityKind: 'diver',
       entityId: 'sperm_whale',
@@ -998,10 +999,15 @@ describe('Story Log as One Story & Bright Ocean Gemini Drawer (story-log-one-sto
     assert.equal(valid.ok, true);
     if (valid.ok) {
       assert.equal(valid.data.recentTurns?.length, 2);
-      const instr = buildSystemInstruction(valid.data.snapshot, undefined, valid.data.recentTurns);
-      assert.ok(instr.includes('RECENT CONVERSATION WITH THIS EXPLORER'));
-      assert.ok(instr.includes('Explorer: How deep?'));
-      assert.ok(instr.includes('Kame: About 900 m here.'));
+      const instr = buildSystemInstruction(valid.data.snapshot);
+      assert.ok(!instr.includes('Explorer:'), 'recentTurns must not appear in systemInstruction');
+      assert.ok(!instr.includes('RECENT CONVERSATION WITH THIS EXPLORER'));
+
+      const combined = buildQuestionWithRecentTurns(valid.data.question, valid.data.recentTurns);
+      assert.ok(combined.includes('Earlier in this dive we talked about:'));
+      assert.ok(combined.includes('Explorer: How deep?'));
+      assert.ok(combined.includes('Kame: About 900 m here.'));
+      assert.ok(combined.includes('My new question: What else?'));
     }
 
     const clamped = validateChatRequest({
@@ -1013,5 +1019,67 @@ describe('Story Log as One Story & Bright Ocean Gemini Drawer (story-log-one-sto
     if (clamped.ok) {
       assert.equal(clamped.data.recentTurns?.[0]?.text.length, 600);
     }
+
+    // Server wiring: user input includes recentTurns when no previousInteractionId, ignores them when present.
+    const seenCalls: Array<{ input: unknown; systemInstruction: string; previousInteractionId?: string }> = [];
+    const server = createAppServer({
+      rootDir: REPO_ROOT,
+      apiKey: 'test-key',
+      createInteractionStream: async function* (args) {
+        seenCalls.push({
+          input: args.input,
+          systemInstruction: args.systemInstruction,
+          previousInteractionId: args.previousInteractionId,
+        });
+        yield { type: 'delta', text: 'ok' };
+        yield { type: 'done', interactionId: 'int-1' };
+      },
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const addr = server.address() as AddressInfo;
+    const baseUrl = `http://127.0.0.1:${addr.port}`;
+    try {
+      const res1 = await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: 'What else?',
+          snapshot: baseSnapshot,
+          recentTurns: [
+            { role: 'user', text: 'How deep?' },
+            { role: 'gemini', text: 'About 900 m here.' },
+          ],
+        }),
+      });
+      assert.equal(res1.status, 200);
+      await res1.text();
+
+      const res2 = await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: 'Another?',
+          snapshot: baseSnapshot,
+          previousInteractionId: 'int-1',
+          recentTurns: [
+            { role: 'user', text: 'How deep?' },
+            { role: 'gemini', text: 'About 900 m here.' },
+          ],
+        }),
+      });
+      assert.equal(res2.status, 200);
+      await res2.text();
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve()))
+      );
+    }
+
+    assert.equal(seenCalls.length, 2);
+    assert.ok(!seenCalls[0]!.systemInstruction.includes('Explorer:'));
+    assert.ok(String(seenCalls[0]!.input).includes('Explorer: How deep?'));
+    assert.ok(String(seenCalls[0]!.input).includes('My new question: What else?'));
+    assert.ok(!seenCalls[1]!.systemInstruction.includes('Explorer:'));
+    assert.equal(seenCalls[1]!.input, 'Another?');
   });
 });
