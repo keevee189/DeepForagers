@@ -77,3 +77,4 @@ The `ocean-field-passport` pilot shipped end-to-end for `penguin` (Emperor Pengu
 | Local checkpoint commit (`feat(passport-full-rollout): implemented`) | `160c253` | 2026-12-18 | Clean tree (`icons/stamps/` 130 PNGs, `stampArt.ts`, `quizData.test.ts`, `smoke.ui.ts`, `DESIGN.md`) |
 | `/check-code 20261218 plans/features/passport-full-rollout` | PASS | 2026-12-18 | Reviewed `160c253`; Must-Fix: 0; deferred: visual check to `/check-ui` |
 | `/check-ui plans/features/passport-full-rollout 20261218 http://localhost:8129` | PASS | 2026-12-18 | Reviewed `160c253` (built from `160c253`); 32/32 stamps rendered across 4 desktop + 8 mobile pages, 0 console/network errors, `?test=true` swatch controls shown/hidden correctly |
+| Claude re-check of adversarial Must-Fix (shuffle, test seed, 22 target quizzes) | PASS | 2026-12-18 | Reviewed 2b77e40, fixes verified at ebe1e9e; 539/539 unit, 46/46 UI smoke; open: phone quiz title clipped by 1/10 pill |
