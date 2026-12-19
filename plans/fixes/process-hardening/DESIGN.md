@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-18 | Items discussed one by one with Vijay on Dec 18 and each agreed (decisions below). Vijay: *"i agree with you on the 7 items, lets write it down to another "fix" spec that we will come back to after all the current activities have been merged back into a stable main branch"*. **Parked until** `split-hotties` and `passport-full-rollout` are merged and `main` is stable. |
+| Fix Spec | Implementation Ready | 2026-12-18 | Items discussed one by one with Vijay on Dec 18 and each agreed (decisions below). Vijay: *"i agree with you on the 7 items, lets write it down to another "fix" spec that we will come back to after all the current activities have been merged back into a stable main branch"*. **Parked until** `split-hotties` and `passport-full-rollout` are merged and `main` is stable. | · Unparked once `20261218` merged into `main` (`821a034`). **Approved**, Vijay (Dec 18, 11:37 PM ET): *"spec approved for process-hardening"*. Order: builds **before** `quiz-shuffle-voice-hygiene` (Vijay: *"we will run yours first"*). Builder: Claude.
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(process-hardening): implemented`): |
 | Archived | Pending | | |
