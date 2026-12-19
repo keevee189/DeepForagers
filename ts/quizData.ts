@@ -1,23 +1,45 @@
 import type { ExperienceId } from './passportStore.js';
+import type { QuizQuestion, SpeciesStickerMeta } from './quizzes/types.js';
+import { DIVER_ANIMAL_QUIZZES, DIVER_EPISODE_QUIZZES, DIVER_STICKER_META } from './quizzes/divers.js';
+import {
+  DIVER_TARGET_ANIMAL_QUIZZES,
+  DIVER_TARGET_STICKER_META,
+} from './quizzes/diverTargets.js';
+import {
+  POLAR_ABYSSAL_ANIMAL_QUIZZES,
+  POLAR_ABYSSAL_EPISODE_QUIZZES,
+  POLAR_ABYSSAL_STICKER_META,
+} from './quizzes/polarAbyssal.js';
+import {
+  CETACEAN_ANIMAL_QUIZZES,
+  CETACEAN_EPISODE_QUIZZES,
+  CETACEAN_STICKER_META,
+} from './quizzes/cetacean.js';
+import {
+  PELAGIC_HUNTERS_ANIMAL_QUIZZES,
+  PELAGIC_HUNTERS_EPISODE_QUIZZES,
+  PELAGIC_HUNTERS_STICKER_META,
+} from './quizzes/pelagicHunters.js';
+import {
+  SENSORY_REEF_ANIMAL_QUIZZES,
+  SENSORY_REEF_EPISODE_QUIZZES,
+  SENSORY_REEF_STICKER_META,
+} from './quizzes/sensoryReef.js';
+import {
+  DEEP_LIFE_ANIMAL_QUIZZES,
+  DEEP_LIFE_EPISODE_QUIZZES,
+  DEEP_LIFE_STICKER_META,
+} from './quizzes/deepLife.js';
 
-export interface QuizQuestion {
-  readonly id: string;
-  readonly prompt: string;
-  readonly options: readonly [string, string, string, string];
-  readonly correctIndex: 0 | 1 | 2 | 3;
-  readonly explanation: string;
-  readonly kameContext: string;
-}
-
-export interface SpeciesStickerMeta {
-  readonly key: string;
-  readonly name: string;
-  readonly emoji: string;
-  readonly zoneLabel: string;
-  readonly relatedExperiences: readonly { id: ExperienceId; label: string }[];
-}
+export type { QuizQuestion, SpeciesStickerMeta };
 
 export const EPISODE_QUIZZES: Partial<Record<ExperienceId, readonly QuizQuestion[]>> = {
+  ...DIVER_EPISODE_QUIZZES,
+  ...POLAR_ABYSSAL_EPISODE_QUIZZES,
+  ...CETACEAN_EPISODE_QUIZZES,
+  ...PELAGIC_HUNTERS_EPISODE_QUIZZES,
+  ...SENSORY_REEF_EPISODE_QUIZZES,
+  ...DEEP_LIFE_EPISODE_QUIZZES,
   penguin: [
     {
       id: 'penguin-q1',
@@ -179,6 +201,13 @@ const KRILL_QUIZ: readonly QuizQuestion[] = [
 ];
 
 export const ANIMAL_LEARNING_QUIZZES: Record<string, readonly QuizQuestion[]> = {
+  ...DIVER_ANIMAL_QUIZZES,
+  ...DIVER_TARGET_ANIMAL_QUIZZES,
+  ...POLAR_ABYSSAL_ANIMAL_QUIZZES,
+  ...CETACEAN_ANIMAL_QUIZZES,
+  ...PELAGIC_HUNTERS_ANIMAL_QUIZZES,
+  ...SENSORY_REEF_ANIMAL_QUIZZES,
+  ...DEEP_LIFE_ANIMAL_QUIZZES,
   penguin: [
     {
       id: 'animal-penguin-q1',
@@ -369,6 +398,13 @@ export function getEpisodeQuiz(id: ExperienceId): readonly QuizQuestion[] | null
 }
 
 export const SPECIES_STICKER_META: Record<string, SpeciesStickerMeta> = {
+  ...DIVER_STICKER_META,
+  ...DIVER_TARGET_STICKER_META,
+  ...POLAR_ABYSSAL_STICKER_META,
+  ...CETACEAN_STICKER_META,
+  ...PELAGIC_HUNTERS_STICKER_META,
+  ...SENSORY_REEF_STICKER_META,
+  ...DEEP_LIFE_STICKER_META,
   penguin: {
     key: 'penguin',
     name: 'Emperor Penguin',

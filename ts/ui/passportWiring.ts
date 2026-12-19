@@ -45,6 +45,8 @@ function reqEl<T extends HTMLElement = HTMLElement>(id: string): T {
 }
 
 export function initPassportAndQuizWiring(host: PassportWiringHost): PassportWiringHandle {
+  const isTestMode = new URLSearchParams(window.location.search).get('test') === 'true';
+
   const btnExplorerMenu = reqEl<HTMLButtonElement>('btn-explorer-menu');
   const explorerMenuPopover = reqEl<HTMLElement>('explorer-menu-popover');
   const btnTopPassport = reqEl<HTMLButtonElement>('btn-top-passport');
@@ -78,6 +80,60 @@ export function initPassportAndQuizWiring(host: PassportWiringHost): PassportWir
       btnLandingExplorer.focus();
     }
   };
+
+  const btnSeedTestStamps = document.getElementById('btn-seed-test-stamps') as HTMLButtonElement | null;
+  if (btnSeedTestStamps) {
+    btnSeedTestStamps.hidden = !isTestMode;
+    btnSeedTestStamps.classList.toggle('hidden', !isTestMode);
+    btnSeedTestStamps.style.display = isTestMode ? '' : 'none';
+    if (isTestMode) {
+      btnSeedTestStamps.addEventListener('click', () => {
+        passportStore.seedTestModeIfEmpty();
+        setLandingMenuOpen(false);
+      });
+    }
+  }
+
+  const btnClearLocalStorage = document.getElementById('btn-clear-local-storage') as HTMLButtonElement | null;
+  const clearStorageConfirm = document.getElementById('landing-clear-storage-confirm');
+  const btnCancelClearStorage = document.getElementById('btn-cancel-clear-local-storage') as HTMLButtonElement | null;
+  const btnConfirmClearStorage = document.getElementById('btn-confirm-clear-local-storage') as HTMLButtonElement | null;
+  const clearStorageStatus = document.getElementById('clear-storage-status');
+
+  if (btnClearLocalStorage) {
+    btnClearLocalStorage.hidden = !isTestMode;
+    btnClearLocalStorage.classList.toggle('hidden', !isTestMode);
+    btnClearLocalStorage.style.display = isTestMode ? '' : 'none';
+  }
+  if (!isTestMode && clearStorageConfirm) {
+    clearStorageConfirm.classList.add('hidden');
+  }
+
+  if (isTestMode && btnClearLocalStorage && clearStorageConfirm) {
+    btnClearLocalStorage.addEventListener('click', () => {
+      clearStorageConfirm.classList.remove('hidden');
+      btnCancelClearStorage?.focus();
+    });
+    btnCancelClearStorage?.addEventListener('click', () => {
+      clearStorageConfirm.classList.add('hidden');
+      btnClearLocalStorage.focus();
+    });
+    btnConfirmClearStorage?.addEventListener('click', () => {
+      try {
+        localStorage.clear();
+      } catch {
+        // Ignore storage errors.
+      }
+      passportStore.reset();
+      clearStorageConfirm.classList.add('hidden');
+      if (clearStorageStatus) {
+        clearStorageStatus.textContent = 'Cleared!';
+        window.setTimeout(() => {
+          clearStorageStatus.textContent = 'Clear Local Storage';
+        }, 2500);
+      }
+    });
+  }
 
   let quizModal: QuizModalController;
   const passportModal = new PassportModalController(reqEl('passport-modal'), {

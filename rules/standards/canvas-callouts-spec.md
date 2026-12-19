@@ -73,4 +73,4 @@ Before shipping any new Hero Diver or Rare Ocean Episode, verify:
 - [ ] **Zero Story Dock duplication:** On-canvas pills stay concise (`≤ 32` chars) and complement rather than repeat the bottom caption.
 - [ ] **Safe margins verified:** Tested at desktop (`1280×800`), tablet (`768×1024`) and mobile (`390×844`), **in every chapter** (the Story card height changes with the text) — pills clear the top chrome, the Story card, the mission/expedition cards or Hero Diver side columns, and any Tier 4 card, with zero overlap.
 - [ ] **Tier 4 rect helper:** Any new side card exports a `…Rect(w, h)` helper and passes it as `exclusions` (no full-height `rightMargin`).
-- [ ] **Unit-tested layout invariants:** Pure pill-layout invariants remain green in `tests/simulation.test.ts`.
+- [ ] **Unit-tested layout invariants:** Pure pill-layout invariants remain green in `tests/sim-*.test.ts`.

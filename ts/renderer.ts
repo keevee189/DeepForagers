@@ -64,6 +64,7 @@ import type {
   BathymetryNode,
   CreatureInstance,
   DiverSpecies,
+  EpisodeFeatureId,
   Particle,
   PhenomenonSpotlight,
   PopupCallout,
@@ -513,6 +514,85 @@ export class OceanRenderer {
     }
   }
 
+  /** Runs the shared early-return episode pipeline: episode drawer -> optional particles -> vignette -> spotlight -> popups. */
+  private _drawEpisodePipeline(
+    state: SimulationState,
+    spec: {
+      draw: (hoveredFeature: EpisodeFeatureId | null) => void;
+      vignetteDepth: number;
+      drawParticles?: boolean;
+      omitBluefinCard?: boolean;
+    }
+  ): void {
+    const { ctx, width, height } = this;
+    const { time, cameraX, cameraDepth, pxPerMeter, particles, popups } = state;
+    const hoveredFeature =
+      state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
+    spec.draw(hoveredFeature);
+    if (spec.drawParticles) {
+      this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
+    }
+    this._drawAtmosphericVignette(ctx, width, height, spec.vignetteDepth);
+    const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+    this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
+    this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter, [
+      ...(spec.omitBluefinCard !== true && state.diver === 'bluefin_tuna'
+        ? [bluefinEngineCardRect(width, height, this._hudLayout)]
+        : []),
+      ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+    ]);
+  }
+
+  /** Dispatches the 15 dedicated early-return episode pipelines; returns false for in-flow episodes. */
+  private _renderEarlyReturnEpisode(state: SimulationState): boolean {
+    const ep = state.episode;
+    if (!ep) return false;
+    const { ctx, width, height, episodeRenderCtx: erc, xrayAlpha } = this;
+    const { time, cameraX, cameraDepth, pxPerMeter, hoveredTarget } = state;
+    const run = (
+      draw: (hoveredFeature: EpisodeFeatureId | null) => void,
+      vignetteDepth: number,
+      opts?: { drawParticles?: boolean; omitBluefinCard?: boolean }
+    ): true => {
+      this._drawEpisodePipeline(state, { draw, vignetteDepth, ...opts });
+      return true;
+    };
+    switch (ep.kind) {
+      case 'orca_wave_wash':
+        return run(() => episodeDrawers.drawOrcaWaveWashEpisode?.(ctx, erc, ep, hoveredTarget, cameraX, width, height, time, xrayAlpha, this.cinemaMode), 40, { drawParticles: true });
+      case 'cuttlefish_hypnosis':
+        return run(() => episodeDrawers.drawCuttlefishHypnosisEpisode?.(ctx, erc, ep, hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height, xrayAlpha), 28);
+      case 'mantis_shrimp_strike':
+        return run(() => episodeDrawers.drawMantisShrimpStrikeEpisode?.(ctx, erc, ep, hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height, xrayAlpha), 24);
+      case 'manta_ricochet':
+        return run(() => episodeDrawers.drawMantaRicochetEpisode?.(ctx, erc, ep, hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height, xrayAlpha), 20);
+      case 'electric_ray_battery':
+        return run((hf) => episodeDrawers.drawElectricRayBatteryEpisode?.(ctx, erc, ep, width, height, time, xrayAlpha, hf), 22);
+      case 'hammerhead_breath_hold':
+        return run((hf) => episodeDrawers.drawHammerheadBreathHoldEpisode?.(ctx, erc, ep, width, height, time, xrayAlpha, hf), 22);
+      case 'larvacean_mucus_palace':
+        return run((hf) => episodeDrawers.drawLarvaceanEpisode?.(ctx, erc, ep, width, height, time, xrayAlpha, hf), 22);
+      case 'octopus_long_watch':
+        return run((hf) => episodeDrawers.drawOctopusLongWatchEpisode?.(ctx, erc, ep, width, height, time, xrayAlpha, hf), 22);
+      case 'sailfish_invisible_sword':
+        return run((hf) => episodeDrawers.drawSailfishInvisibleSwordEpisode?.(ctx, erc, ep, width, height, time, xrayAlpha, hf), 22);
+      case 'humboldt_squid_double_life':
+        return run((hf) => episodeDrawers.drawHumboldtSquidEpisode?.(ctx, erc, ep, width, height, time, xrayAlpha, hf), 22);
+      case 'coral_spawning':
+        return run((hf) => episodeDrawers.drawCoralSpawningEpisode?.(ctx, erc, ep, width, height, time, xrayAlpha, hf), 22);
+      case 'dolphin_mud_ring':
+        return run((hf) => episodeDrawers.drawDolphinMudRingEpisode?.(ctx, erc, ep, width, height, time, xrayAlpha, hf), 18, { omitBluefinCard: true });
+      case 'gannet_plunge_dive':
+        return run(() => episodeDrawers.drawGannetPlungeEpisode?.(ctx, erc, ep, hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height, xrayAlpha), 32);
+      case 'swordfish_bullet_time':
+        return run(() => episodeDrawers.drawSwordfishBulletTimeEpisode?.(ctx, erc, ep, hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height, xrayAlpha), 40);
+      case 'iguana_cold_dive':
+        return run(() => episodeDrawers.drawIguanaColdDiveEpisode?.(ctx, erc, ep, hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height, xrayAlpha), 40, { drawParticles: true });
+      default:
+        return false;
+    }
+  }
+
   private _renderFrame(state: SimulationState): void {
     const { ctx, width, height } = this;
     const {
@@ -545,466 +625,7 @@ export class OceanRenderer {
       ensureEpisodeChunk(state.episode.kind, () => this.onEpisodeChunkLoaded?.());
     }
 
-    // Dedicated ~75° tilted aerial camera pipeline for Episode 6 (Antarctic Orca Wave-Washing)
-    if (state.episode?.kind === 'orca_wave_wash') {
-      episodeDrawers.drawOrcaWaveWashEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        cameraX,
-        width,
-        height,
-        time,
-        this.xrayAlpha,
-        this.cinemaMode
-      );
-      this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
-      this._drawAtmosphericVignette(ctx, width, height, 40);
-      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(
-      ctx,
-      popups,
-      cameraX,
-      cameraDepth,
-      pxPerMeter,
-      [
-        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ]
-    );
-      return;
-    }
-
-    // Dedicated close-up reef pipeline for Episode 15 (Giant Australian Cuttlefish)
-    if (state.episode?.kind === 'cuttlefish_hypnosis') {
-      episodeDrawers.drawCuttlefishHypnosisEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
-        time,
-        width,
-        height,
-        this.xrayAlpha
-      );
-      this._drawAtmosphericVignette(ctx, width, height, 28);
-      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(
-      ctx,
-      popups,
-      cameraX,
-      cameraDepth,
-      pxPerMeter,
-      [
-        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ]
-    );
-      return;
-    }
-
-    // Dedicated close-up Coral Sea stage pipeline for Episode 16 (Peacock Mantis Shrimp)
-    if (state.episode?.kind === 'mantis_shrimp_strike') {
-      episodeDrawers.drawMantisShrimpStrikeEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
-        time,
-        width,
-        height,
-        this.xrayAlpha
-      );
-      this._drawAtmosphericVignette(ctx, width, height, 24);
-      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(
-      ctx,
-      popups,
-      cameraX,
-      cameraDepth,
-      pxPerMeter,
-      [
-        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ]
-    );
-      return;
-    }
-
-    // Dedicated Tropical Indian Ocean stage pipeline for Episode 17 (Reef Manta Ray — Hanifaru Bay)
-    if (state.episode?.kind === 'manta_ricochet') {
-      episodeDrawers.drawMantaRicochetEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
-        time,
-        width,
-        height,
-        this.xrayAlpha
-      );
-      this._drawAtmosphericVignette(ctx, width, height, 20);
-      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(
-      ctx,
-      popups,
-      cameraX,
-      cameraDepth,
-      pxPerMeter,
-      [
-        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ]
-    );
-      return;
-    }
-
-    // Dedicated Sicilian Mediterranean seabed stage for Episode 18 (Marbled Electric Ray)
-    if (state.episode?.kind === 'electric_ray_battery') {
-      const hoveredFeature =
-        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
-      episodeDrawers.drawElectricRayBatteryEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        width,
-        height,
-        time,
-        this.xrayAlpha,
-        hoveredFeature
-      );
-      this._drawAtmosphericVignette(ctx, width, height, 22);
-      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(
-      ctx,
-      popups,
-      cameraX,
-      cameraDepth,
-      pxPerMeter,
-      [
-        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ]
-    );
-      return;
-    }
-
-    // Dedicated Oahu Seamounts -> 800 m Midnight stage for Episode 19 (Scalloped Hammerhead)
-    if (state.episode?.kind === 'hammerhead_breath_hold') {
-      const hoveredFeature =
-        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
-      episodeDrawers.drawHammerheadBreathHoldEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        width,
-        height,
-        time,
-        this.xrayAlpha,
-        hoveredFeature
-      );
-      this._drawAtmosphericVignette(ctx, width, height, 22);
-      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(
-      ctx,
-      popups,
-      cameraX,
-      cameraDepth,
-      pxPerMeter,
-      [
-        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ]
-    );
-      return;
-    }
-
-    // Dedicated Monterey Bay midwater stage for Episode 10 (Giant Larvacean)
-    if (state.episode?.kind === 'larvacean_mucus_palace') {
-      const hoveredFeature =
-        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
-      episodeDrawers.drawLarvaceanEpisode?.(ctx, this.episodeRenderCtx, state.episode, width, height, time, this.xrayAlpha, hoveredFeature);
-      this._drawAtmosphericVignette(ctx, width, height, 22);
-      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(
-      ctx,
-      popups,
-      cameraX,
-      cameraDepth,
-      pxPerMeter,
-      [
-        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ]
-    );
-      return;
-    }
-
-    // Dedicated Salish Sea reef / den / moonlit stage for Episode 21 (Giant Pacific Octopus)
-    if (state.episode?.kind === 'octopus_long_watch') {
-      const hoveredFeature =
-        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
-      episodeDrawers.drawOctopusLongWatchEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        width,
-        height,
-        time,
-        this.xrayAlpha,
-        hoveredFeature
-      );
-      this._drawAtmosphericVignette(ctx, width, height, 22);
-      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(
-      ctx,
-      popups,
-      cameraX,
-      cameraDepth,
-      pxPerMeter,
-      [
-        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ]
-    );
-      return;
-    }
-
-    // Dedicated Mexican Caribbean sunlit surface stage for Episode 20 (Sailfish)
-    if (state.episode?.kind === 'sailfish_invisible_sword') {
-      const hoveredFeature =
-        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
-      episodeDrawers.drawSailfishInvisibleSwordEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        width,
-        height,
-        time,
-        this.xrayAlpha,
-        hoveredFeature
-      );
-      this._drawAtmosphericVignette(ctx, width, height, 22);
-      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(
-      ctx,
-      popups,
-      cameraX,
-      cameraDepth,
-      pxPerMeter,
-      [
-        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ]
-    );
-      return;
-    }
-
-    // Dedicated Gulf of California two-world stage for Episode 22 (Humboldt Squid)
-    if (state.episode?.kind === 'humboldt_squid_double_life') {
-      const hoveredFeature =
-        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
-      episodeDrawers.drawHumboldtSquidEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        width,
-        height,
-        time,
-        this.xrayAlpha,
-        hoveredFeature
-      );
-      this._drawAtmosphericVignette(ctx, width, height, 22);
-      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(
-      ctx,
-      popups,
-      cameraX,
-      cameraDepth,
-      pxPerMeter,
-      [
-        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ]
-    );
-      return;
-    }
-
-    // Dedicated Great Barrier Reef moonlit stage for Episode 23 (Coral Spawning)
-    if (state.episode?.kind === 'coral_spawning') {
-      const hoveredFeature =
-        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
-      episodeDrawers.drawCoralSpawningEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        width,
-        height,
-        time,
-        this.xrayAlpha,
-        hoveredFeature
-      );
-      this._drawAtmosphericVignette(ctx, width, height, 22);
-      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(
-      ctx,
-      popups,
-      cameraX,
-      cameraDepth,
-      pxPerMeter,
-      [
-        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ]
-    );
-      return;
-    }
-
-    // Dedicated Florida Bay carbonate mud-bank stage for Episode 24 (Bottlenose Dolphin)
-    if (state.episode?.kind === 'dolphin_mud_ring') {
-      const hoveredFeature =
-        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
-      episodeDrawers.drawDolphinMudRingEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        width,
-        height,
-        time,
-        this.xrayAlpha,
-        hoveredFeature
-      );
-      this._drawAtmosphericVignette(ctx, width, height, 18);
-      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(
-        ctx,
-        popups,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
-        [
-          ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-        ]
-      );
-      return;
-    }
-
-    // Dedicated vertical-tracking close-up pipeline for Episode 14 (Cape Gannet — 100 km/h Plunge-Dive)
-    if (state.episode?.kind === 'gannet_plunge_dive') {
-      episodeDrawers.drawGannetPlungeEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
-        time,
-        width,
-        height,
-        this.xrayAlpha
-      );
-      this._drawAtmosphericVignette(ctx, width, height, 32);
-      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(
-      ctx,
-      popups,
-      cameraX,
-      cameraDepth,
-      pxPerMeter,
-      [
-        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ]
-    );
-      return;
-    }
-
-    // Dedicated vertical-tracking close-up pipeline for Episode 13 (Swordfish — Bullet-Time at Midnight)
-    if (state.episode?.kind === 'swordfish_bullet_time') {
-      episodeDrawers.drawSwordfishBulletTimeEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
-        time,
-        width,
-        height,
-        this.xrayAlpha
-      );
-      this._drawAtmosphericVignette(ctx, width, height, 40);
-      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(
-      ctx,
-      popups,
-      cameraX,
-      cameraDepth,
-      pxPerMeter,
-      [
-        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ]
-    );
-      return;
-    }
-
-    // Dedicated split-waterline close-up pipeline for Episode 12 (Galápagos Marine Iguana)
-    if (state.episode?.kind === 'iguana_cold_dive') {
-      episodeDrawers.drawIguanaColdDiveEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
-        time,
-        width,
-        height,
-        this.xrayAlpha
-      );
-      this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
-      this._drawAtmosphericVignette(ctx, width, height, 40);
-      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(
-      ctx,
-      popups,
-      cameraX,
-      cameraDepth,
-      pxPerMeter,
-      [
-        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ]
-    );
+    if (state.episode && this._renderEarlyReturnEpisode(state)) {
       return;
     }
 

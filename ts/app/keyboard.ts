@@ -1,0 +1,346 @@
+import { resolveAtlasEscAction } from '../atlasMap.js';
+import { getDiverPhaseStepIndex } from '../simEngine.js';
+import type { SimulationState } from '../types.js';
+import type {
+  DomRefs,
+  ExpeditionAtlasController,
+  OverlaysController,
+} from '../ui/controllers.js';
+import type { PassportWiringHandle } from '../ui/passportWiring.js';
+import type { VoiceDockController } from '../voiceDock.js';
+
+export interface KeyboardHost {
+  readonly dom: DomRefs;
+  readonly atlas: ExpeditionAtlasController;
+  readonly overlays: OverlaysController;
+  readonly passportWiring: PassportWiringHandle;
+  readonly voiceDock: VoiceDockController;
+  readonly speeds: readonly number[];
+  readonly state: SimulationState;
+  readonly screensaverActive: boolean;
+  readonly reelPromptOpen: boolean;
+  readonly cinemaMode: boolean;
+  readonly started: boolean;
+  readonly speedIdx: number;
+  readonly geminiEnabled: boolean;
+  escLockUntilMs: number;
+  closeReelPrompt(resume?: boolean): void;
+  cycleReelPromptFocus(backwards: boolean): void;
+  exitScreensaverViaHistory(): void;
+  revealScreensaverPill(): void;
+  isShortcutsOpen(): boolean;
+  setShortcutsOpen(open: boolean): void;
+  isSettingsOpen(): boolean;
+  setSettingsOpen(open: boolean, options?: { focusFirst?: boolean; restoreFocus?: boolean }): void;
+  startScreensaver(isIdle: boolean): void;
+  setProfileDropdownOpen(open: boolean): void;
+  isCompleteOpen(): boolean;
+  closeExperienceModals(): void;
+  setCinemaMode(enabled: boolean): void;
+  returnToLandingHome(): void;
+  moveSettingsRowFocus(delta: 1 | -1): void;
+  setSpeed(speed: number, persist?: boolean): void;
+  replayCurrentExperience(): void;
+  seekExperienceStep(stepIndex: 0 | 1 | 2 | 3): void;
+  cycleEpisode(delta: 1 | -1): void;
+  cycleDiver(delta: 1 | -1): void;
+}
+
+/** Handles global `keydown` shortcuts across Ocean Reel, Expedition Atlas, and live expeditions. */
+export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void {
+  if (host.screensaverActive) {
+    if (host.reelPromptOpen) {
+      if (e.key === 'Escape') {
+        if (e.repeat || performance.now() < host.escLockUntilMs) return;
+        host.escLockUntilMs = performance.now() + 380;
+        e.preventDefault();
+        host.closeReelPrompt();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        host.cycleReelPromptFocus(e.shiftKey);
+      }
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (e.repeat || performance.now() < host.escLockUntilMs) return;
+      host.escLockUntilMs = performance.now() + 380;
+      e.preventDefault();
+      host.exitScreensaverViaHistory();
+      return;
+    }
+    host.revealScreensaverPill();
+    // Swallow only the app's own hotkeys (letters, digits, Space, arrows); let F5, F11 and Ctrl/Meta combos through.
+    const isAppHotkey = !e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key.startsWith('Arrow'));
+    if (isAppHotkey) {
+      e.preventDefault();
+    }
+    return;
+  }
+  if (!host.dom.welcomeOverlay.classList.contains('hidden')) {
+    if (host.passportWiring.handleGlobalKey(e, true)) return;
+    if (e.key === 'Escape') {
+      if (e.repeat || performance.now() < host.escLockUntilMs) return;
+      const escAction = resolveAtlasEscAction({
+        shortcutsOpen: host.isShortcutsOpen(),
+        guideOpen: host.overlays.isGuideOpen(),
+        previewOpen: !host.dom.atlasPreviewCard.classList.contains('hidden') && host.atlas.getViewMode() === 'atlas',
+        zoomedIn: host.atlas.isZoomedIn(),
+        hasSearchQuery: host.atlas.hasActiveSearch(),
+        searchFocused: host.atlas.isSearchInputFocused(),
+      });
+      if (escAction !== 'none') {
+        e.preventDefault();
+      }
+      if (escAction === 'close-shortcuts') {
+        host.escLockUntilMs = performance.now() + 380;
+        host.setShortcutsOpen(false);
+      } else if (escAction === 'close-guide') {
+        host.escLockUntilMs = performance.now() + 380;
+        host.dom.btnCloseGuide.click();
+      } else if (escAction === 'dismiss-preview') {
+        host.escLockUntilMs = performance.now() + 380;
+        host.atlas.dismissPreview();
+      } else if (escAction === 'step-out-cluster') {
+        host.escLockUntilMs = performance.now() + 380;
+        host.atlas.stepOutCluster();
+      } else if (escAction === 'clear-search') {
+        host.escLockUntilMs = performance.now() + 380;
+        host.atlas.clearSearch(true);
+      } else if (escAction === 'blur-search') {
+        host.atlas.blurSearch();
+      }
+    } else if (
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      !host.overlays.isGuideOpen() &&
+      !host.overlays.isGeminiOpen() &&
+      !host.isSettingsOpen()
+    ) {
+      const target = e.target as HTMLElement | null;
+      const inInput = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+      if (e.key === '?' && !inInput) {
+        e.preventDefault();
+        host.setShortcutsOpen(!host.isShortcutsOpen());
+      } else if (!host.isShortcutsOpen()) {
+        if (e.key === 'Enter' && target === host.dom.atlasSearchInput) {
+          if (host.atlas.handleSearchEnter()) {
+            e.preventDefault();
+          }
+        } else if (!inInput) {
+          if (
+            e.key === 'ArrowLeft' ||
+            e.key === 'ArrowRight' ||
+            e.key === 'ArrowUp' ||
+            e.key === 'ArrowDown'
+          ) {
+            if (host.atlas.handleAtlasKey(e.key)) {
+              e.preventDefault();
+            }
+          } else if (e.key === 'Enter') {
+            const activeEl = document.activeElement as HTMLElement | null;
+            const canActivateMap =
+              !activeEl ||
+              activeEl === document.body ||
+              host.dom.atlasMarkerLayer.contains(activeEl);
+            if (canActivateMap && host.atlas.handleAtlasKey('Enter')) {
+              e.preventDefault();
+            }
+          } else if (e.key === '/') {
+            e.preventDefault();
+            host.atlas.focusSearch();
+          } else if (e.key.toLowerCase() === 'v') {
+            e.preventDefault();
+            host.startScreensaver(false);
+          } else if (e.key.toLowerCase() === 'p') {
+            e.preventDefault();
+            host.passportWiring.openPassport();
+          }
+        }
+      }
+    }
+    return;
+  }
+  if (host.passportWiring.handleGlobalKey(e, false)) return;
+  if (e.key === 'Escape') {
+    if (e.repeat || performance.now() < host.escLockUntilMs) return;
+    host.escLockUntilMs = performance.now() + 380;
+    if (host.dom.liveProfileSwitcher.classList.contains('is-open')) {
+      e.preventDefault();
+      host.setProfileDropdownOpen(false);
+      host.dom.btnLiveProfileChip?.focus();
+    } else if (host.isSettingsOpen()) {
+      host.setSettingsOpen(false, { restoreFocus: true });
+    } else if (host.isShortcutsOpen()) {
+      host.setShortcutsOpen(false);
+    } else if (host.overlays.isGuideOpen()) {
+      host.dom.btnCloseGuide.click();
+    } else if (host.isCompleteOpen()) {
+      host.closeExperienceModals();
+    } else if (host.overlays.isMeetKameOpen()) {
+      host.overlays.closeMeetKameCard({ restoreFocus: true });
+    } else if (host.overlays.isStartOverConfirmOpen()) {
+      host.overlays.closeStartOverConfirm(true);
+    } else if (host.overlays.isFactOpen()) {
+      host.overlays.closeFactPopup(true);
+    } else if (host.overlays.isGeminiOpen()) {
+      host.overlays.closeGeminiDrawer(true);
+    } else if (host.voiceDock.isActive()) {
+      host.voiceDock.cancelActiveTurn();
+    } else if (host.cinemaMode) {
+      host.setCinemaMode(false);
+    } else if (host.started) {
+      host.returnToLandingHome();
+    }
+    return;
+  }
+
+  if (
+    e.key === 'Tab' &&
+    !e.shiftKey &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey &&
+    host.overlays.isGeminiOpen() &&
+    !host.isSettingsOpen() &&
+    !host.isShortcutsOpen() &&
+    !host.overlays.isGuideOpen() &&
+    !host.isCompleteOpen() &&
+    !host.dom.geminiChatForm.classList.contains('hidden') &&
+    !host.dom.geminiChatInput.disabled
+  ) {
+    const activeEl = document.activeElement;
+    if (activeEl === host.dom.btnGeminiSend) {
+      e.preventDefault();
+      host.dom.geminiChatInput.focus();
+      return;
+    }
+  }
+
+  if (
+    host.isSettingsOpen() &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey
+  ) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      host.moveSettingsRowFocus(e.key === 'ArrowDown' ? 1 : -1);
+      return;
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (activeEl && activeEl.classList.contains('speed-seg-btn')) {
+        const speedBtns = Array.from(host.dom.speedSegBtns);
+        const idx = speedBtns.indexOf(activeEl as HTMLButtonElement);
+        if (idx >= 0) {
+          e.preventDefault();
+          const nextIdx =
+            (idx + (e.key === 'ArrowRight' ? 1 : -1) + speedBtns.length) %
+            speedBtns.length;
+          speedBtns[nextIdx]?.focus();
+          return;
+        }
+      }
+    }
+  }
+
+  const target = e.target as HTMLElement | null;
+  if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+  if (
+    !host.isSettingsOpen() &&
+    !host.isShortcutsOpen() &&
+    !host.overlays.isGuideOpen() &&
+    !host.isCompleteOpen() &&
+    host.voiceDock.handleKeyDown(e)
+  ) {
+    return;
+  }
+  const key = e.key.toLowerCase();
+
+  if (e.code === 'Space') {
+    if (host.isSettingsOpen() && target && host.dom.settingsPopover.contains(target)) {
+      return;
+    }
+    if (!host.started) return;
+    e.preventDefault();
+    host.dom.btnPlayPause.click();
+  } else if (key === 's') {
+    const nextIdx = (host.speedIdx + 1) % host.speeds.length;
+    host.setSpeed(host.speeds[nextIdx]!);
+  } else if (key === 'x') {
+    host.dom.btnXray.click();
+  } else if (key === 'm') {
+    host.dom.btnSound.click();
+  } else if (key === 'n') {
+    host.dom.btnNarrator.click();
+  } else if (key === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (host.dom.guideOverlay.classList.contains('hidden')) {
+      host.dom.btnGuide.click();
+    } else {
+      host.dom.btnCloseGuide.click();
+    }
+  } else if (key === 't' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (
+      !host.isSettingsOpen() &&
+      !host.isShortcutsOpen() &&
+      !host.overlays.isGuideOpen() &&
+      !host.isCompleteOpen()
+    ) {
+      if (host.overlays.isGeminiOpen()) {
+        e.preventDefault();
+        host.overlays.setGeminiExpanded(!host.overlays.isGeminiExpanded());
+      } else if (host.overlays.isFactOpen() && host.geminiEnabled && !host.overlays.isGeminiOpen()) {
+        e.preventDefault();
+        host.overlays.openGeminiDrawer();
+        host.overlays.setGeminiExpanded(true);
+      }
+    }
+  } else if (key === 'r') {
+    host.replayCurrentExperience();
+  } else if (key === 'h') {
+    if (!host.started) return;
+    host.setSettingsOpen(false);
+    host.setShortcutsOpen(false);
+    host.setCinemaMode(!host.cinemaMode);
+  } else if (e.key === ',' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (!host.started || host.cinemaMode) return;
+    e.preventDefault();
+    const nextOpen = !host.isSettingsOpen();
+    host.setSettingsOpen(nextOpen, { focusFirst: nextOpen, restoreFocus: !nextOpen });
+  } else if (e.key === '?') {
+    host.setShortcutsOpen(!host.isShortcutsOpen());
+  } else if (host.started && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const currentIdx = host.state.episode
+      ? host.state.episode.chapter
+      : getDiverPhaseStepIndex(host.state.phase);
+    if (e.key >= '1' && e.key <= '4') {
+      host.seekExperienceStep((Number(e.key) - 1) as 0 | 1 | 2 | 3);
+    } else if (e.key === '[') {
+      host.seekExperienceStep(Math.max(0, currentIdx - 1) as 0 | 1 | 2 | 3);
+    } else if (e.key === ']') {
+      host.seekExperienceStep(Math.min(3, currentIdx + 1) as 0 | 1 | 2 | 3);
+    } else if (
+      (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+      host.started &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      !e.shiftKey &&
+      !host.isSettingsOpen() &&
+      !host.isShortcutsOpen() &&
+      !host.overlays.isGuideOpen() &&
+      !host.isCompleteOpen() &&
+      !host.overlays.isGeminiOpen() &&
+      !host.overlays.isFactOpen()
+    ) {
+      e.preventDefault();
+      const delta = e.key === 'ArrowRight' ? 1 : -1;
+      if (host.state.episode !== null) {
+        host.cycleEpisode(delta);
+      } else {
+        host.cycleDiver(delta);
+      }
+    }
+  }
+}

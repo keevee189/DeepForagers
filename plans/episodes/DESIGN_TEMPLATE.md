@@ -150,7 +150,7 @@ How the design meets it:
 - [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
 - [ ] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
 - [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
-- [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
+- [ ] Pill-layout invariants green in `tests/sim-*.test.ts`.
 
 ### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
 How the design meets it (link §10):
@@ -158,7 +158,7 @@ How the design meets it (link §10):
 - [ ] Story clock: `EPISODE_STORY_CLOCKS` matches `chapterBoundariesSec`, strictly increasing, round-trips.
 - [ ] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
 - [ ] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
-- [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps at every chapter seam (`tests/simulation.test.ts`).
+- [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps at every chapter seam (`tests/sim-*.test.ts`).
 
 ### 11.4 High-Speed Replay — [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md)
 Applies? `Yes / N/A — <reason>` (mandatory for acts `< ~0.5 s`).

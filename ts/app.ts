@@ -8,22 +8,18 @@
 
 import {
   PREY_CATALOG,
-  WILDLIFE_CATALOG,
   computeForagingDuration,
   computeHeroInspectTargetZoom,
   isInspectHeroTarget,
   sameInspectHeroGroup,
   shouldHoldInspectAfterCard,
   computeHuntDuration,
-  computeHydrostaticPressure,
   stepHeroInspectZoom,
   getDiverInteraction,
-  isWildlifeInDiverRegion,
   pickRandomTrip,
 } from './data.js';
 import { DIVER_ORDER, DIVER_SPECS, getDiverSpec } from './divers.js';
 import { ChatHistoryStore } from './chatHistoryStore.js';
-import { bindChatHistoryDomEvents } from './ui/chatHistoryUi.js';
 import { initPassportAndQuizWiring, type PassportWiringHandle } from './ui/passportWiring.js';
 import { OceanAudio } from './audio.js';
 import {
@@ -46,47 +42,30 @@ import {
   formatGeoScaleSummary,
   isGeoGlobeSettled,
   renderGeoGlobe,
-  replayGeoGlobeFromHome,
-  resetGeoGlobeToNeutralHome,
   stepGeoGlobeTransition,
-  toggleGeoGlobeZoom,
   type GeoGlobeState,
 } from './geoMap.js';
-import { diverSilhouetteSvg, iconHtml, kameIconSvg } from './icons.js';
+import { iconHtml, kameIconSvg } from './icons.js';
 import { OceanRenderer, hitTestScene } from './renderer.js';
 import { fetchChatHealth } from './chatClient.js';
 import {
-  USER_SETTINGS_STORAGE_KEY,
   buildSystemInstruction,
-  parseUserSettings,
   type ChatScreenshot,
 } from './chatContext.js';
 import { shouldReloadForBuildVersion } from './pwa.js';
-import { buildBrandText } from './ui/hudText.js';
 import { announceEpisodeChapter, type ChapterStoryHost } from './ui/episodeChapterStory.js';
 import { buildChatSnapshot, buildLiveSceneFactData, resolveSubjectFactData, type FactPopupData } from './ui/sceneText.js';
 import { VoiceDockController } from './voiceDock.js';
 import {
   coerceHeroRouteMode,
-  isSameRouteExperience,
   parseAppRoute,
-  resolveAppliedXray,
-  serializeAppRoute,
   type AppRoute,
   type HeroRouteMode,
 } from './routing.js';
-import { isLandscapePhone } from './render/hudLayout.js';
 import { ensureEpisodeChunk } from './render/episodes.js';
 import {
   SCREENSAVER_CLIPS,
   SCREENSAVER_DIVER_CLIPS,
-  SCREENSAVER_IDLE_TIMEOUT_MS,
-  SCREENSAVER_PILL_VISIBLE_MS,
-  SCREENSAVER_TOUCH_PROMPT_ARM_MS,
-  SCREENSAVER_TOUCH_PROMPT_MS,
-  classifyReelTap,
-  createScreensaverBag,
-  isScreensaverDiver,
   type ScreensaverClipId,
 } from './screensaver.js';
 import {
@@ -111,11 +90,6 @@ import {
   episodeHabitat,
   episodeOpeningCue,
 } from './soundscape.js';
-import {
-  findClearSpawnPosition,
-  getHeroEnvelope,
-} from './steering.js';
-import { resolveAtlasEscAction } from './atlasMap.js';
 import { ClickTrailBuffer, type ClickTrailEntry } from './hitHistory.js';
 import {
   ExpeditionAtlasController,
@@ -124,12 +98,68 @@ import {
   OverlaysController,
   type DomRefs,
 } from './ui/controllers.js';
+import { bindAppEvents, heroInspectPoint, type BindingsHost } from './app/bindings.js';
+import { cacheDOM, requireElement } from './app/domCache.js';
+import { showCompleteModal, type CompleteModalHost } from './app/completeModal.js';
+import { spawnEpisodeWildlife, spawnWildlife, type WildlifeHost } from './app/wildlife.js';
+import {
+  applyRoute,
+  clearBrandCompleteGlow,
+  closeExperienceModals,
+  launchExperience,
+  resetToLandingState,
+  returnToLandingHome,
+  syncBrandToggleState,
+  syncUrl,
+  type RoutingHost,
+} from './app/routing.js';
+import {
+  applyDiverUI,
+  applyNarratorEnabled,
+  applySoundEnabled,
+  initSavedSettings,
+  isCompleteOpen,
+  isSettingsOpen,
+  isShortcutsOpen,
+  moveSettingsRowFocus,
+  persistUserSettings,
+  setCinemaMode,
+  setCompleteOpen,
+  setProfileDropdownOpen,
+  setSettingsOpen,
+  setShortcutsOpen,
+  setSpeed,
+  syncProfileLabels,
+  syncSettingsBadge,
+  syncShortcutsContext,
+  syncTopSwitcher,
+  syncXrayButton,
+  type SettingsHost,
+} from './app/settings.js';
+import {
+  clearScreensaverIdleTimer,
+  clearScreensaverPillTimer,
+  closeReelPrompt,
+  cycleReelPromptFocus,
+  exitScreensaverViaHistory,
+  measureScreensaverPillRect,
+  openActiveScreensaverEpisode,
+  openReelPrompt,
+  resetScreensaverIdleTimer,
+  restartReelPromptTimer,
+  revealScreensaverPill,
+  scheduleScreensaverPillHide,
+  startScreensaver,
+  stepScreensaver,
+  stopScreensaver,
+  syncScreensaverIdleSwitch,
+  type ScreensaverHost,
+} from './app/screensaver.js';
 import type {
   CreatureInstance,
   DiveMode,
   EpisodeFeatureId,
   DiverSpecies,
-  GuideTab,
   HoveredTarget,
   PreyItem,
   RareEpisodeId,
@@ -144,37 +174,6 @@ type ClickTrailPayload =
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-}
-
-// ==================== DOM HELPERS ====================
-
-/** Looks up a required DOM element by ID and throws early at startup if missing. */
-function requireElement<T extends Element>(id: string): T {
-  const el = document.getElementById(id);
-  if (!el) {
-    throw new Error(`Required DOM element #${id} not found.`);
-  }
-  return el as unknown as T;
-}
-
-/** Inspect Zoom pivot for a hero hit: the point plus the hero feature, so two-hero episodes zoom the right one. */
-function heroInspectPoint(
-  x: number,
-  y: number,
-  hit: HoveredTarget | null
-): { x: number; y: number; featureId?: EpisodeFeatureId } {
-  return hit?.kind === 'episode_feature' ? { x, y, featureId: hit.featureId } : { x, y };
-}
-
-/** Returns true when two optional canvas hover targets refer to the same entity. */
-function sameHoveredTarget(a: HoveredTarget | null, b: HoveredTarget | null): boolean {
-  if (a === b) return true;
-  if (!a || !b || a.kind !== b.kind) return false;
-  if (a.kind === 'creature' && b.kind === 'creature') return a.creatureId === b.creatureId;
-  if (a.kind === 'episode_feature' && b.kind === 'episode_feature') {
-    return a.featureId === b.featureId && a.groupMember === b.groupMember;
-  }
-  return true;
 }
 
 export class DeepForagersApp {
@@ -283,6 +282,12 @@ export class DeepForagersApp {
   private carouselOffscreenRenderer: OceanRenderer | null = null;
   private carouselOffscreenCanvas: HTMLCanvasElement | null = null;
   private activeCarouselKey: string | null = null;
+  private screensaverHostObj: ScreensaverHost | null = null;
+  private settingsHostObj: SettingsHost | null = null;
+  private routingHostObj: RoutingHost | null = null;
+  private bindingsHostObj: BindingsHost | null = null;
+  private wildlifeHostObj: WildlifeHost | null = null;
+  private completeModalHostObj: CompleteModalHost | null = null;
 
   /** Initializes the renderer, audio, narrator, default simulation state, and DOM bindings. */
   constructor() {
@@ -731,233 +736,7 @@ export class DeepForagersApp {
 
   /** Queries and caches all HUD, overlay, Field Guide, and Gemini drawer DOM references once at startup. */
   private _cacheDOM(): DomRefs {
-    return {
-      appRoot: requireElement('app'),
-      btnBrand: requireElement<HTMLButtonElement>('btn-brand'),
-      brandIcon: requireElement('brand-icon'),
-      brandTitle: requireElement('brand-title'),
-      brandSubtitle: requireElement('brand-subtitle'),
-      labelSense: requireElement('label-sense'),
-      zonePill: requireElement('zone-pill'),
-      zoneDot: requireElement('zone-dot'),
-      zoneName: requireElement('zone-name'),
-      zoneRange: requireElement('zone-range'),
-      zoneLightLabel: requireElement('zone-light-label'),
-      depthValue: requireElement('depth-value'),
-      depthSparklineLine: requireElement<SVGPolylineElement>('depth-sparkline-line'),
-      whaleMarker: requireElement('whale-marker'),
-      targetMarker: requireElement('target-marker'),
-      episodeProgressRail: requireElement('episode-progress-rail'),
-      episodeProgressFill: requireElement('episode-progress-fill'),
-      epTick1: requireElement('ep-tick-1'),
-      epTick2: requireElement('ep-tick-2'),
-      epTick3: requireElement('ep-tick-3'),
-      valOxygen: requireElement('val-oxygen'),
-      barOxygen: requireElement('bar-oxygen'),
-      valBpm: requireElement('val-bpm'),
-      barBpm: requireElement('bar-bpm'),
-      valLungs: requireElement('val-lungs'),
-      barLungs: requireElement('bar-lungs'),
-      glideIndicator: requireElement('glide-indicator'),
-      glideEffortText: requireElement('glide-effort-text'),
-      glideTooltipTitle: requireElement('glide-tooltip-title'),
-      glideTooltipBody: requireElement('glide-tooltip-body'),
-      valPressure: requireElement('val-pressure'),
-      barPressure: requireElement('bar-pressure'),
-      valTemp: requireElement('val-temp'),
-      valSonar: requireElement('val-sonar'),
-      valDiveTime: requireElement('val-dive-time'),
-      missionBadge: requireElement('mission-badge'),
-      missionTitle: requireElement('mission-title'),
-      missionPreyEmoji: requireElement('mission-prey-emoji'),
-      missionPreyLabel: requireElement('mission-prey-label'),
-      missionPreyName: requireElement('mission-prey-name'),
-      missionEnvStrip: requireElement('mission-env-strip'),
-      missionEnvDepth: requireElement('mission-env-depth'),
-      missionEnvPressure: requireElement('mission-env-pressure'),
-      missionEnvTemp: requireElement('mission-env-temp'),
-      missionTipText: requireElement('mission-tip-text'),
-      missionCaughtRow: requireElement('mission-caught-row'),
-      missionCaughtBadges: requireElement('mission-caught-badges'),
-      expeditionGlobeCard: requireElement('expedition-globe-card'),
-      globeCanvasBtn: requireElement<HTMLButtonElement>('globe-canvas-btn'),
-      expeditionGlobeCanvas: requireElement<HTMLCanvasElement>('expedition-globe-canvas'),
-      globePlace: requireElement('globe-place'),
-      globeCoords: requireElement('globe-coords'),
-      globeZoomPill: requireElement<HTMLButtonElement>('globe-zoom-pill'),
-      btnGlobeReplay: requireElement<HTMLButtonElement>('btn-globe-replay'),
-      globeTooltipRegion: requireElement('globe-tooltip-region'),
-      globeTooltipTitle: requireElement('globe-tooltip-title'),
-      globeTooltipScale: requireElement('globe-tooltip-scale'),
-      globeTooltipWhy: requireElement('globe-tooltip-why'),
-      storyCard: requireElement('story-card'),
-      storySpotlightBar: requireElement('story-spotlight-bar'),
-      storySpotlightFill: requireElement('story-spotlight-fill'),
-      storyIcon: requireElement('story-icon'),
-      storyBody: requireElement('story-body'),
-      storyPhase: requireElement('story-phase'),
-      storyTitle: requireElement('story-title'),
-      storyText: requireElement('story-text'),
-      btnStoryArchive: requireElement<HTMLButtonElement>('btn-story-archive'),
-      storyArchiveIcon: requireElement('story-archive-icon'),
-      storyArchiveCount: requireElement('story-archive-count'),
-      chapterToast: requireElement<HTMLButtonElement>('chapter-toast'),
-      spottedCount: requireElement('spotted-count'),
-      welcomeOverlay: requireElement('welcome-overlay'),
-      completeOverlay: requireElement('complete-overlay'),
-      completeHero: requireElement('complete-hero'),
-      completeTitle: requireElement('complete-title'),
-      completeSummary: requireElement('complete-summary'),
-      sumLabel1: requireElement('sum-label-1'),
-      sumLabel2: requireElement('sum-label-2'),
-      sumLabel3: requireElement('sum-label-3'),
-      sumDepth: requireElement('sum-depth'),
-      sumPrey: requireElement('sum-prey'),
-      sumSpotted: requireElement('sum-spotted'),
-      factPopup: requireElement('fact-popup'),
-      factEmoji: requireElement('fact-emoji'),
-      factName: requireElement('fact-name'),
-      factDesc: requireElement('fact-desc'),
-      btnFactQuiz: requireElement<HTMLButtonElement>('btn-fact-quiz'),
-      btnFactKame: requireElement<HTMLButtonElement>('btn-fact-kame'),
-      factKameIcon: requireElement('fact-kame-icon'),
-      geminiDrawer: requireElement('gemini-drawer'),
-      geminiZoneBar: requireElement('gemini-zone-bar'),
-      geminiPortrait: requireElement('gemini-portrait'),
-      geminiEyebrowIcon: requireElement('gemini-eyebrow-icon'),
-      geminiEyebrowText: requireElement('gemini-eyebrow-text'),
-      geminiEntityName: requireElement('gemini-entity-name'),
-      geminiEntityMeta: requireElement('gemini-entity-meta'),
-      geminiStoryProgress: requireElement('gemini-story-progress'),
-      geminiProgressLabel: requireElement('gemini-progress-label'),
-      geminiProgressFill: requireElement('gemini-progress-fill'),
-      geminiProgressTelemetry: requireElement('gemini-progress-telemetry'),
-      geminiFactSummary: requireElement('gemini-fact-summary'),
-      geminiStarterChips: requireElement('gemini-starter-chips'),
-      geminiMessages: requireElement('gemini-messages'),
-      geminiVoiceStatus: requireElement('gemini-voice-status'),
-      geminiChatForm: requireElement<HTMLFormElement>('gemini-chat-form'),
-      geminiChatInput: requireElement<HTMLInputElement>('gemini-chat-input'),
-      geminiFooter: requireElement('gemini-footer'),
-      btnMeetKame: requireElement<HTMLButtonElement>('btn-meet-kame'),
-      meetKameCard: requireElement('meet-kame-card'),
-      meetKameAvatar: requireElement('meet-kame-avatar'),
-      btnMeetKamePronounce: requireElement<HTMLButtonElement>('btn-meet-kame-pronounce'),
-      btnCloseMeetKame: requireElement<HTMLButtonElement>('btn-close-meet-kame'),
-      btnGeminiFontToggle: requireElement<HTMLButtonElement>('btn-gemini-font-toggle'),
-      btnExpandGemini: requireElement<HTMLButtonElement>('btn-expand-gemini'),
-      btnCloseGemini: requireElement<HTMLButtonElement>('btn-close-gemini'),
-      btnGeminiSend: requireElement<HTMLButtonElement>('btn-gemini-send'),
-      btnGeminiStartOver: requireElement<HTMLButtonElement>('btn-gemini-start-over'),
-      btnGeminiStartOverBottom: requireElement<HTMLButtonElement>('btn-gemini-start-over-bottom'),
-      geminiStartOverConfirm: requireElement('gemini-start-over-confirm'),
-      btnCancelStartOver: requireElement<HTMLButtonElement>('btn-cancel-start-over'),
-      btnConfirmStartOver: requireElement<HTMLButtonElement>('btn-confirm-start-over'),
-      geminiHistoryBar: requireElement('gemini-history-bar'),
-      geminiHistoryFootnote: requireElement('gemini-history-footnote'),
-      geminiOfflineNotice: requireElement('gemini-offline-notice'),
-      guideOverlay: requireElement('guide-overlay'),
-      guideContent: requireElement('guide-content'),
-      guideFilters: requireElement('guide-filters'),
-      guideProgressText: requireElement('guide-progress-text'),
-      guideProgressFill: requireElement('guide-progress-fill'),
-      tabCountPrey: requireElement('tab-count-prey'),
-      tabCountNeighbors: requireElement('tab-count-neighbors'),
-      playPauseIcon: requireElement('play-pause-icon'),
-      xrayIcon: requireElement('xray-icon'),
-      settingsIcon: requireElement('settings-icon'),
-      settingsDot: requireElement('settings-dot'),
-      soundIcon: requireElement('sound-icon'),
-      narratorIcon: requireElement('narrator-icon'),
-      narratorWave: requireElement('narrator-wave'),
-      cinemaIcon: requireElement('cinema-icon'),
-      shortcutsIcon: requireElement('shortcuts-icon'),
-      installIcon: requireElement('install-icon'),
-      guideIcon: requireElement('guide-icon'),
-      settingsPopover: requireElement('settings-popover'),
-      shortcutsPopover: requireElement('shortcuts-popover'),
-      shortcutsTitle: requireElement('shortcuts-title'),
-      shortcutsGridAtlas: requireElement('shortcuts-grid-atlas'),
-      shortcutsGridExpedition: requireElement('shortcuts-grid-expedition'),
-      stepActionLabel: requireElement('step-action-label'),
-      stepNames: document.querySelectorAll<HTMLElement>('#phase-stepper .step-name'),
-      phaseSteps: document.querySelectorAll<HTMLElement>('#phase-stepper .phase-step'),
-      stepLines: document.querySelectorAll<HTMLElement>('#phase-stepper .step-line'),
-      mobLabel1: requireElement('mob-label-1'),
-      mobDepth: requireElement('mob-depth'),
-      mobLabel2: requireElement('mob-label-2'),
-      mobOxygen: requireElement('mob-oxygen'),
-      mobLabel3: requireElement('mob-label-3'),
-      mobBpm: requireElement('mob-bpm'),
-      mobLabel4: requireElement('mob-label-4'),
-      mobZone: requireElement('mob-zone'),
-      btnPlayPause: requireElement<HTMLButtonElement>('btn-play-pause'),
-      btnXray: requireElement<HTMLButtonElement>('btn-xray'),
-      btnSettings: requireElement<HTMLButtonElement>('btn-settings'),
-      btnCloseSettings: requireElement<HTMLButtonElement>('btn-close-settings'),
-      speedSegBtns: document.querySelectorAll<HTMLButtonElement>('.speed-seg-btn'),
-      btnSound: requireElement<HTMLButtonElement>('btn-sound'),
-      btnNarrator: requireElement<HTMLButtonElement>('btn-narrator'),
-      btnCinema: requireElement<HTMLButtonElement>('btn-cinema'),
-      btnExitCinema: requireElement<HTMLButtonElement>('btn-exit-cinema'),
-      btnShortcuts: requireElement<HTMLButtonElement>('btn-shortcuts'),
-      btnCloseShortcuts: requireElement<HTMLButtonElement>('btn-close-shortcuts'),
-      btnAtlasShortcuts: requireElement<HTMLButtonElement>('btn-atlas-shortcuts'),
-      btnInstall: requireElement<HTMLButtonElement>('btn-install'),
-      btnGuide: requireElement<HTMLButtonElement>('btn-guide'),
-      btnCloseGuide: requireElement<HTMLButtonElement>('btn-close-guide'),
-      btnCloseComplete: requireElement<HTMLButtonElement>('btn-close-complete'),
-      btnCloseFact: requireElement<HTMLButtonElement>('btn-close-fact'),
-      btnLiveProfileChip: requireElement<HTMLButtonElement>('btn-live-profile-chip'),
-      liveProfileChipLabel: requireElement<HTMLElement>('live-profile-chip-label'),
-      liveProfileSwitcher: requireElement('live-profile-switcher'),
-      liveProfileBtns: document.querySelectorAll<HTMLButtonElement>('.live-profile-btn'),
-      btnLiveReplay: requireElement<HTMLButtonElement>('btn-live-replay'),
-      liveReplayIcon: requireElement('live-replay-icon'),
-      atlasStage: requireElement('atlas-stage'),
-      atlasMapWrap: requireElement('atlas-map-wrap'),
-      atlasCanvas: requireElement<HTMLCanvasElement>('atlas-canvas'),
-      atlasMarkerLayer: requireElement('atlas-marker-layer'),
-      atlasPreviewCard: requireElement('atlas-preview-card'),
-      atlasListView: requireElement('atlas-list-view'),
-      btnAtlasBack: requireElement<HTMLButtonElement>('btn-atlas-back'),
-      atlasSectorLabel: requireElement('atlas-sector-label'),
-      atlasMapFooter: requireElement('atlas-map-footer'),
-      atlasSearchInput: requireElement<HTMLInputElement>('atlas-search-input'),
-      atlasSearchCount: requireElement('atlas-search-count'),
-      btnAtlasSearchClear: requireElement<HTMLButtonElement>('btn-atlas-search-clear'),
-      atlasCarousel: requireElement('atlas-carousel'),
-      atlasCarouselCard: requireElement('atlas-carousel-card'),
-      atlasCarouselCanvas: requireElement<HTMLCanvasElement>('atlas-carousel-canvas'),
-      atlasCarouselKind: requireElement('atlas-carousel-kind'),
-      atlasCarouselMeta: requireElement('atlas-carousel-meta'),
-      atlasCarouselTitle: requireElement('atlas-carousel-title'),
-      atlasCarouselDesc: requireElement('atlas-carousel-desc'),
-      atlasCarouselTag: requireElement('atlas-carousel-tag'),
-      atlasCarouselCta: requireElement('atlas-carousel-cta'),
-      atlasCarouselCounter: requireElement('atlas-carousel-counter'),
-      atlasCarouselProgressFill: requireElement('atlas-carousel-progress-fill'),
-      btnCarouselPrev: requireElement<HTMLButtonElement>('btn-carousel-prev'),
-      btnCarouselNext: requireElement<HTMLButtonElement>('btn-carousel-next'),
-      btnViewAtlas: requireElement<HTMLButtonElement>('btn-view-atlas'),
-      btnViewList: requireElement<HTMLButtonElement>('btn-view-list'),
-      btnScreensaver: requireElement<HTMLButtonElement>('btn-screensaver'),
-      screensaverCrossfade: requireElement('screensaver-crossfade'),
-      screensaverPill: requireElement('screensaver-pill'),
-      screensaverPillTitle: requireElement('screensaver-pill-title'),
-      btnScreensaverOpen: requireElement<HTMLButtonElement>('btn-screensaver-open'),
-      screensaverIdleRow: requireElement('screensaver-idle-row'),
-      btnScreensaverIdle: requireElement<HTMLButtonElement>('btn-screensaver-idle'),
-      reelPrompt: requireElement('reel-prompt'),
-      reelPromptBackdrop: requireElement('reel-prompt-backdrop'),
-      reelPromptClip: requireElement('reel-prompt-clip'),
-      reelPromptDiveName: requireElement('reel-prompt-dive-name'),
-      btnReelDive: requireElement<HTMLButtonElement>('btn-reel-dive'),
-      btnReelKeep: requireElement<HTMLButtonElement>('btn-reel-keep'),
-      btnReelExit: requireElement<HTMLButtonElement>('btn-reel-exit'),
-      reelPromptIdle: requireElement('reel-prompt-idle'),
-      btnReelPromptIdle: requireElement<HTMLButtonElement>('btn-reel-prompt-idle'),
-    };
+    return cacheDOM();
   }
 
   /** Injects inline SVG icons into the top-bar and settings control buttons at startup. */
@@ -1130,781 +909,98 @@ export class DeepForagersApp {
 
   // ==================== EVENT LISTENERS & KEYBOARD SHORTCUTS ====================
 
+  private _bindingsHost(): BindingsHost {
+    if (this.bindingsHostObj) return this.bindingsHostObj;
+    const self = this;
+    const ss = this._screensaverHost();
+    const st = this._settingsHost();
+    this.bindingsHostObj = {
+      dom: this.dom,
+      canvas: this.canvas,
+      renderer: this.renderer,
+      audio: this.audio,
+      narrator: this.narrator,
+      hud: this.hud,
+      overlays: this.overlays,
+      atlas: this.atlas,
+      passportWiring: this.passportWiring,
+      voiceDock: this.voiceDock,
+      geoGlobe: this.geoGlobe,
+      reducedMotionQuery: this.reducedMotionQuery,
+      clickTrail: this.clickTrail,
+      speeds: this.speeds,
+      get state() { return self.state; },
+      get screensaverActive() { return self.screensaverActive; },
+      get screensaverFadePhase() { return self.screensaverFadePhase; },
+      get screensaverSavedAtlasView() { return self.screensaverSavedAtlasView; },
+      get reelPromptOpen() { return self.reelPromptOpen; },
+      get reelPromptOpenedMs() { return self.reelPromptOpenedMs; },
+      get reelPromptClip() { return self.reelPromptClip; },
+      get cinemaMode() { return self.cinemaMode; },
+      get started() { return self.started; },
+      get paused() { return self.paused; },
+      get speedIdx() { return self.speedIdx; },
+      get geminiEnabled() { return self.geminiEnabled; },
+      get escLockUntilMs() { return self.escLockUntilMs; }, set escLockUntilMs(v) { self.escLockUntilMs = v; },
+      get selectedMode() { return self.selectedMode; }, set selectedMode(v) { self.selectedMode = v; },
+      get pausedByHeroHover() { return self.pausedByHeroHover; }, set pausedByHeroHover(v) { self.pausedByHeroHover = v; },
+      get heroInspectLatched() { return self.heroInspectLatched; }, set heroInspectLatched(v) { self.heroInspectLatched = v; },
+      get idleReelEnabled() { return self.idleReelEnabled; }, set idleReelEnabled(v) { self.idleReelEnabled = v; },
+      get screensaverOwnsFullscreen() { return self.screensaverOwnsFullscreen; }, set screensaverOwnsFullscreen(v) { self.screensaverOwnsFullscreen = v; },
+      get lastHeroHoverMs() { return self.lastHeroHoverMs; }, set lastHeroHoverMs(v) { self.lastHeroHoverMs = v; },
+      get lastHeroHoverPt() { return self.lastHeroHoverPt; }, set lastHeroHoverPt(v) { self.lastHeroHoverPt = v; },
+      syncGlobeCanvasSize: () => this._syncGlobeCanvasSize(),
+      syncGlobeDom: (settled) => this._syncGlobeDom(settled),
+      markDirty: (hud) => this._markDirty(hud),
+      setProfileDropdownOpen: (open) => setProfileDropdownOpen(st, open),
+      syncProfileLabels: () => this._syncProfileLabels(),
+      startNewTrip: (mode) => this.startNewTrip(mode),
+      replayCurrentExperience: () => this._replayCurrentExperience(),
+      buildStoryLogFactData: () => this._buildStoryLogFactData(),
+      isSettingsOpen: () => this._isSettingsOpen(),
+      setSettingsOpen: (open, opts) => this._setSettingsOpen(open, opts),
+      isShortcutsOpen: () => this._isShortcutsOpen(),
+      setShortcutsOpen: (open) => this._setShortcutsOpen(open),
+      returnToLandingHome: () => this._returnToLandingHome(),
+      isCompleteOpen: () => this._isCompleteOpen(),
+      closeExperienceModals: () => this._closeExperienceModals(),
+      setPaused: (flag) => this._setPaused(flag),
+      moveSettingsRowFocus: (delta) => moveSettingsRowFocus(st, delta),
+      setSpeed: (speed, persist) => this._setSpeed(speed, persist),
+      syncXrayButton: () => this._syncXrayButton(),
+      persistUserSettings: () => persistUserSettings(st),
+      applySoundEnabled: (en, p) => applySoundEnabled(st, en, p),
+      applyNarratorEnabled: (en, p) => applyNarratorEnabled(st, en, p),
+      setCinemaMode: (en) => this._setCinemaMode(en),
+      syncShortcutsContext: () => syncShortcutsContext(st),
+      seekExperienceStep: (idx) => this._seekExperienceStep(idx),
+      syncUrl: (mode) => this._syncUrl(mode),
+      startScreensaver: (isIdle) => startScreensaver(ss, isIdle),
+      stopScreensaver: (reason) => stopScreensaver(ss, reason),
+      applyRoute: (route, init) => this._applyRoute(route, init),
+      openActiveScreensaverEpisode: (clip) => openActiveScreensaverEpisode(ss, clip),
+      syncScreensaverIdleSwitch: () => this._syncScreensaverIdleSwitch(),
+      revealScreensaverPill: () => revealScreensaverPill(ss),
+      openReelPrompt: () => openReelPrompt(ss),
+      closeReelPrompt: (resume) => closeReelPrompt(ss, resume),
+      cycleReelPromptFocus: (back) => cycleReelPromptFocus(ss, back),
+      exitScreensaverViaHistory: () => exitScreensaverViaHistory(ss),
+      restartReelPromptTimer: () => restartReelPromptTimer(ss),
+      clearScreensaverPillTimer: () => clearScreensaverPillTimer(ss),
+      scheduleScreensaverPillHide: () => scheduleScreensaverPillHide(ss),
+      resetScreensaverIdleTimer: () => this._resetScreensaverIdleTimer(),
+      clearScreensaverIdleTimer: () => clearScreensaverIdleTimer(ss),
+      hitTestCanvas: (cx, cy) => this._hitTestCanvas(cx, cy),
+      handleCanvasClick: (cx, cy) => this._handleCanvasClick(cx, cy),
+      cycleEpisode: (delta) => this._cycleEpisode(delta),
+      cycleDiver: (delta) => this._cycleDiver(delta),
+    };
+    return this.bindingsHostObj;
+  }
+
   /** Wires all button clicks, canvas hover/click handlers, Gemini drawer forms, and global keyboard shortcuts. */
   private _bindEvents(): void {
-    window.addEventListener('resize', () => {
-      this.renderer.resize();
-      this.clickTrail.clear();
-      if (this.state.phase === 'IDLE') {
-        this.state.whale.x = this.renderer.width * 0.5;
-      }
-      this._syncGlobeCanvasSize();
-      if (!this.dom.welcomeOverlay.classList.contains('hidden')) {
-        this.atlas.syncLayout(false);
-      }
-      if (this.overlays.isGeminiOpen()) {
-        this.overlays.updateHistoryLayout();
-      }
-      this._markDirty(false);
-    });
-
-    const handleGlobeZoomToggle = (): void => {
-      if (toggleGeoGlobeZoom(this.geoGlobe, { reducedMotion: this.reducedMotionQuery.matches })) {
-        this._syncGlobeDom(isGeoGlobeSettled(this.geoGlobe));
-      }
-    };
-    const handleGlobeReplay = (): void => {
-      if (replayGeoGlobeFromHome(this.geoGlobe, { reducedMotion: this.reducedMotionQuery.matches })) {
-        this._syncGlobeDom(isGeoGlobeSettled(this.geoGlobe));
-      }
-    };
-    this.dom.globeCanvasBtn.addEventListener('click', handleGlobeZoomToggle);
-    this.dom.globeZoomPill.addEventListener('click', handleGlobeZoomToggle);
-    this.dom.globeCanvasBtn.addEventListener('dblclick', handleGlobeReplay);
-    this.dom.btnGlobeReplay.addEventListener('click', (e: MouseEvent) => {
-      e.stopPropagation();
-      this.dom.btnGlobeReplay.blur();
-      handleGlobeReplay();
-    });
-
-    this.dom.btnLiveProfileChip?.addEventListener('click', (e: MouseEvent) => {
-      e.stopPropagation();
-      const next = !this.dom.liveProfileSwitcher.classList.contains('is-open');
-      this._setProfileDropdownOpen(next);
-    });
-
-    document.addEventListener('pointerdown', (e: PointerEvent) => {
-      if (!this.dom.liveProfileSwitcher.classList.contains('is-open')) return;
-      const target = e.target as Node | null;
-      if (
-        target &&
-        !this.dom.liveProfileSwitcher.contains(target) &&
-        !this.dom.btnLiveProfileChip?.contains(target)
-      ) {
-        this._setProfileDropdownOpen(false);
-      }
-    });
-
-    if (typeof window.matchMedia === 'function') {
-      const mql = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
-      const onLandscapeChange = (matches: boolean): void => {
-        if (!matches) {
-          this._setProfileDropdownOpen(false);
-          this.hud.hideChapterToast();
-          return;
-        }
-        const active = document.activeElement;
-        if (
-          active instanceof HTMLElement &&
-          this.dom.storyBody.contains(active)
-        ) {
-          if (!this.dom.btnStoryArchive.disabled) {
-            this.dom.btnStoryArchive.focus();
-          } else {
-            active.blur();
-          }
-        }
-      };
-      mql.addEventListener('change', (ev) => onLandscapeChange(ev.matches));
-    }
-
-    this.dom.liveProfileBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const mode = (btn.dataset.mode as DiveMode | undefined) ?? 'typical';
-        this.audio.init();
-        this.selectedMode = mode;
-        this._syncProfileLabels();
-        this._setProfileDropdownOpen(false);
-        if (this.started && this.state.episode === null) {
-          this.startNewTrip(mode);
-        }
-      });
-    });
-
-    this.dom.chapterToast?.addEventListener('click', () => {
-      this.hud.hideChapterToast();
-      if (!this.dom.btnStoryArchive.disabled) {
-        this.dom.btnStoryArchive.click();
-      }
-    });
-
-    this.dom.btnLiveReplay.addEventListener('click', (e: MouseEvent) => {
-      e.stopPropagation();
-      this.dom.btnLiveReplay.blur();
-      this._replayCurrentExperience();
-    });
-
-    this.dom.btnStoryArchive.addEventListener('click', () => {
-      const log = this.hud.getFullStoryLog();
-      if (log.length === 0) return;
-      this.overlays.openStoryLogDrawer(log, this._buildStoryLogFactData());
-    });
-
-    this.dom.btnBrand.addEventListener('click', () => {
-      this.audio.init();
-      this._setSettingsOpen(false);
-      this._setShortcutsOpen(false);
-      this._returnToLandingHome();
-    });
-
-    this.dom.btnCloseComplete.addEventListener('click', () => this._closeExperienceModals());
-    this.dom.completeOverlay.addEventListener('click', (e: MouseEvent) => {
-      if (e.target === this.dom.completeOverlay) this._closeExperienceModals();
-    });
-
-    this.dom.btnPlayPause.addEventListener('click', () => {
-      this.overlays.clearPauseOwnership();
-      this.pausedByHeroHover = false;
-      this._setPaused(!this.paused);
-    });
-
-    this.dom.settingsPopover.addEventListener('toggle', (e: Event) => {
-      const open = (e as ToggleEvent).newState === 'open';
-      this.dom.btnSettings.classList.toggle('active-toggle', open);
-      this.dom.btnSettings.setAttribute('aria-expanded', String(open));
-      this.dom.appRoot.classList.toggle('settings-open', open);
-      if (!open) {
-        this.escLockUntilMs = performance.now() + 380;
-      }
-    });
-
-    this.dom.btnCloseSettings.addEventListener('click', () => {
-      this._setSettingsOpen(false);
-    });
-
-    this.dom.speedSegBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const nextSpeed = Number(btn.dataset.speed);
-        if (Number.isFinite(nextSpeed)) {
-          this._setSpeed(nextSpeed);
-        }
-      });
-    });
-
-    this.dom.btnXray.addEventListener('click', () => {
-      this.state.xrayMode = !this.state.xrayMode;
-      if (!this.state.xrayMode) {
-        this.heroInspectLatched = false;
-        if (this.pausedByHeroHover && !this.overlays.hasPauseOwnership()) {
-          this.pausedByHeroHover = false;
-          this._setPaused(false);
-        }
-      }
-      this._syncXrayButton();
-      this._persistUserSettings();
-      this._markDirty(false);
-    });
-
-    this.dom.btnSound.addEventListener('click', () => {
-      this.audio.init();
-      this._applySoundEnabled(!this.audio.enabled, true);
-    });
-
-    this.dom.btnNarrator.addEventListener('click', () => {
-      this.audio.init();
-      this._applyNarratorEnabled(!this.narrator.enabled, true);
-    });
-
-    this.dom.btnCinema.addEventListener('click', () => {
-      this._setSettingsOpen(false);
-      this._setShortcutsOpen(false);
-      this._setCinemaMode(!this.cinemaMode);
-    });
-
-    this.dom.btnExitCinema.addEventListener('click', () => {
-      this._setCinemaMode(false);
-    });
-
-    this.dom.shortcutsPopover.addEventListener('beforetoggle', (e: Event) => {
-      if ((e as ToggleEvent).newState === 'open') {
-        this._syncShortcutsContext();
-      }
-    });
-
-    this.dom.shortcutsPopover.addEventListener('toggle', (e: Event) => {
-      const open = (e as ToggleEvent).newState === 'open';
-      if (open) {
-        this._syncShortcutsContext();
-      }
-      this.dom.btnShortcuts.classList.toggle('active-toggle', open);
-      this.dom.btnShortcuts.setAttribute('aria-expanded', String(open));
-      this.dom.btnAtlasShortcuts.classList.toggle('active-toggle', open);
-      this.dom.btnAtlasShortcuts.setAttribute('aria-expanded', String(open));
-      if (!open) {
-        this.escLockUntilMs = performance.now() + 380;
-      }
-    });
-
-    this.dom.btnAtlasShortcuts.addEventListener('click', () => {
-      this._setShortcutsOpen(!this._isShortcutsOpen());
-    });
-
-    this.dom.btnCloseShortcuts.addEventListener('click', () => {
-      this._setShortcutsOpen(false);
-    });
-
-    this.dom.phaseSteps.forEach((stepEl, idx) => {
-      const stepIdx = idx as 0 | 1 | 2 | 3;
-      stepEl.addEventListener('click', () => {
-        if (!this.started) return;
-        this._seekExperienceStep(stepIdx);
-      });
-      stepEl.addEventListener('keydown', (e: KeyboardEvent) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        if (!this.started) return;
-        e.preventDefault();
-        this._seekExperienceStep(stepIdx);
-      });
-    });
-
-    this.dom.btnGuide.addEventListener('click', () => {
-      this.passportWiring.setExplorerMenuOpen(false);
-      this._setSettingsOpen(false);
-      this.pausedByHeroHover = false;
-      this._setPaused(true);
-      this.overlays.openFieldGuide();
-      this._syncUrl('replace');
-    });
-
-    this.dom.btnCloseGuide.addEventListener('click', () => {
-      this.overlays.closeFieldGuide();
-      this._setPaused(false);
-      this._syncUrl('replace');
-    });
-
-    const tabButtons = document.querySelectorAll<HTMLButtonElement>('.tab-btn');
-    tabButtons.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        tabButtons.forEach((t) => t.classList.remove('active'));
-        tab.classList.add('active');
-        this.overlays.selectGuideTab((tab.dataset.tab as GuideTab | undefined) ?? 'prey');
-        this._syncUrl('replace');
-      });
-    });
-
-    window.addEventListener('popstate', () => {
-      const wasScreensaver = this.screensaverActive;
-      if (wasScreensaver) {
-        this._stopScreensaver('popstate');
-      }
-      this._applyRoute(parseAppRoute(window.location.search), false);
-      if (wasScreensaver && this.screensaverSavedAtlasView === 'list') {
-        this.atlas.setViewMode('list');
-      }
-    });
-
-    this.dom.btnScreensaver.addEventListener('click', () => {
-      this._startScreensaver(false);
-    });
-
-    this.dom.btnScreensaverOpen.addEventListener('click', (e: MouseEvent) => {
-      e.stopPropagation();
-      // During the fade-out the next clip is about to replace the one on screen; ignore rather than open the wrong one.
-      if (this.screensaverFadePhase === 'out') return;
-      this._openActiveScreensaverEpisode();
-    });
-
-    const toggleIdleReel = (): void => {
-      this.idleReelEnabled = !this.idleReelEnabled;
-      this._syncScreensaverIdleSwitch();
-      this._persistUserSettings();
-    };
-    this.dom.btnScreensaverIdle.addEventListener('click', (e: MouseEvent) => {
-      e.stopPropagation();
-      toggleIdleReel();
-      this._revealScreensaverPill();
-    });
-
-    // Touch "Leave the Ocean Reel?" prompt (fix ocean-reel-exit-fixes, F1–F5).
-    window.addEventListener('pointerup', (e: PointerEvent) => {
-      if (!this.screensaverActive) return;
-      const target = e.target instanceof Element ? e.target : null;
-      const action = classifyReelTap({
-        pointerType: e.pointerType,
-        onPillControl: target?.closest('#screensaver-pill button') != null,
-        promptOpen: this.reelPromptOpen,
-      });
-      if (action === 'open_prompt') {
-        this._openReelPrompt();
-      }
-    });
-    const promptArmed = (): boolean =>
-      this.reelPromptOpen && performance.now() - this.reelPromptOpenedMs >= SCREENSAVER_TOUCH_PROMPT_ARM_MS;
-    this.dom.btnReelDive.addEventListener('click', () => {
-      if (!promptArmed()) return;
-      const clipId = this.reelPromptClip;
-      this._closeReelPrompt(false);
-      this._openActiveScreensaverEpisode(clipId);
-    });
-    this.dom.btnReelKeep.addEventListener('click', () => {
-      if (promptArmed()) this._closeReelPrompt();
-    });
-    this.dom.reelPromptBackdrop.addEventListener('click', () => {
-      if (promptArmed()) this._closeReelPrompt();
-    });
-    this.dom.btnReelExit.addEventListener('click', () => {
-      if (!promptArmed()) return;
-      this._closeReelPrompt(false);
-      this._exitScreensaverViaHistory();
-    });
-    this.dom.btnReelPromptIdle.addEventListener('click', () => {
-      if (!promptArmed()) return;
-      toggleIdleReel();
-      this._restartReelPromptTimer();
-    });
-
-    this.dom.screensaverPill.addEventListener('focusin', () => {
-      if (this.screensaverActive) {
-        this._clearScreensaverPillTimer();
-        this.dom.screensaverPill.classList.remove('is-faded');
-      }
-    });
-
-    this.dom.screensaverPill.addEventListener('focusout', () => {
-      if (this.screensaverActive) {
-        this._scheduleScreensaverPillHide();
-      }
-    });
-
-    const onScreensaverActivity = (): void => {
-      if (this.screensaverActive) {
-        this._revealScreensaverPill();
-      } else {
-        this._resetScreensaverIdleTimer();
-      }
-    };
-    for (const evtName of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const) {
-      window.addEventListener(evtName, onScreensaverActivity, { passive: true });
-    }
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        this._resetScreensaverIdleTimer();
-      } else {
-        this._clearScreensaverIdleTimer();
-      }
-    });
-    document.addEventListener('fullscreenchange', () => {
-      if (this.screensaverActive && this.screensaverOwnsFullscreen && !document.fullscreenElement) {
-        this.screensaverOwnsFullscreen = false;
-        this._exitScreensaverViaHistory();
-      }
-    });
-
-    this.dom.btnCloseFact.addEventListener('click', () => {
-      this.overlays.closeFactPopup(true);
-    });
-
-    this.dom.btnFactKame.addEventListener('click', () => {
-      this.overlays.openGeminiDrawer();
-    });
-
-    this.dom.btnGeminiFontToggle.addEventListener('click', () => {
-      this.overlays.toggleGeminiFontSize();
-    });
-
-    this.dom.btnExpandGemini.addEventListener('click', () => {
-      this.overlays.setGeminiExpanded(!this.overlays.isGeminiExpanded());
-    });
-
-    this.dom.btnCloseGemini.addEventListener('click', () => {
-      this.overlays.closeGeminiDrawer(true);
-    });
-
-    bindChatHistoryDomEvents(this.dom, this.overlays);
-
-    this.dom.btnMeetKame.addEventListener('click', () => {
-      if (this.overlays.isMeetKameOpen()) {
-        this.overlays.closeMeetKameCard({ restoreFocus: true });
-      } else {
-        this.overlays.openMeetKameCard();
-      }
-    });
-
-    this.dom.btnCloseMeetKame.addEventListener('click', () => {
-      this.overlays.closeMeetKameCard({ restoreFocus: true });
-    });
-
-    this.dom.btnMeetKamePronounce.addEventListener('click', () => {
-      this.overlays.playMeetKamePronunciation();
-    });
-
-    this.dom.geminiChatForm.addEventListener('submit', (e: SubmitEvent) => {
-      e.preventDefault();
-      const q = this.dom.geminiChatInput.value.trim();
-      if (q.length > 0) {
-        this.dom.geminiChatInput.value = '';
-        this.voiceDock.syncActionButtons();
-        void this.overlays.submitGeminiQuestion(q);
-      }
-    });
-
-    this.canvas.addEventListener('mousemove', (e: MouseEvent) => {
-      if (this.screensaverActive) {
-        this._revealScreensaverPill();
-        return;
-      }
-      const rect = this.canvas.getBoundingClientRect();
-      const hx = e.clientX - rect.left;
-      const hy = e.clientY - rect.top;
-      const hit = this._hitTestCanvas(hx, hy);
-      const prevHover = this.state.hoveredTarget;
-      const prevLatched = this.heroInspectLatched;
-      this.state.hoveredTarget = hit;
-      if (isInspectHeroTarget(this.state.episode?.kind ?? null, hit)) {
-        this.lastHeroHoverMs = performance.now();
-        this.lastHeroHoverPt = heroInspectPoint(hx, hy, hit);
-        const canHoverInspect =
-          this.started &&
-          this.state.xrayMode &&
-          this.state.phase !== 'IDLE' &&
-          this.state.phase !== 'COMPLETE' &&
-          !this.overlays.isGuideOpen();
-        if (canHoverInspect) {
-          if (!this.paused) {
-            this.pausedByHeroHover = true;
-            this._setPaused(true);
-          }
-          this.heroInspectLatched = true;
-        }
-      } else {
-        if (this.pausedByHeroHover && !this.overlays.hasPauseOwnership()) {
-          this.pausedByHeroHover = false;
-          this.heroInspectLatched = false;
-          this._setPaused(false);
-        } else if (hit !== null) {
-          this.heroInspectLatched = false;
-        }
-      }
-      if (!sameHoveredTarget(prevHover, hit) || prevLatched !== this.heroInspectLatched) {
-        this._markDirty(false);
-      }
-      this.canvas.classList.toggle('can-click', hit !== null);
-    });
-
-    this.canvas.addEventListener('mouseleave', () => {
-      const hadHover = this.state.hoveredTarget !== null || this.heroInspectLatched;
-      this.state.hoveredTarget = null;
-      if (this.pausedByHeroHover && !this.overlays.hasPauseOwnership()) {
-        this.pausedByHeroHover = false;
-        this.heroInspectLatched = false;
-        this._setPaused(false);
-      }
-      if (hadHover) {
-        this._markDirty(false);
-      }
-      this.canvas.classList.remove('can-click');
-    });
-
-    this.canvas.addEventListener('click', (e: MouseEvent) => {
-      if (this.screensaverActive) {
-        this._revealScreensaverPill();
-        return;
-      }
-      const rect = this.canvas.getBoundingClientRect();
-      this._handleCanvasClick(e.clientX - rect.left, e.clientY - rect.top);
-    });
-
-    window.addEventListener('keydown', (e: KeyboardEvent) => {
-      if (this.screensaverActive) {
-        if (this.reelPromptOpen) {
-          if (e.key === 'Escape') {
-            if (e.repeat || performance.now() < this.escLockUntilMs) return;
-            this.escLockUntilMs = performance.now() + 380;
-            e.preventDefault();
-            this._closeReelPrompt();
-          } else if (e.key === 'Tab') {
-            e.preventDefault();
-            this._cycleReelPromptFocus(e.shiftKey);
-          }
-          return;
-        }
-        if (e.key === 'Escape') {
-          if (e.repeat || performance.now() < this.escLockUntilMs) return;
-          this.escLockUntilMs = performance.now() + 380;
-          e.preventDefault();
-          this._exitScreensaverViaHistory();
-          return;
-        }
-        this._revealScreensaverPill();
-        // Swallow only the app's own hotkeys (letters, digits, Space, arrows); let F5, F11 and Ctrl/Meta combos through.
-        const isAppHotkey = !e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key.startsWith('Arrow'));
-        if (isAppHotkey) {
-          e.preventDefault();
-        }
-        return;
-      }
-      if (!this.dom.welcomeOverlay.classList.contains('hidden')) {
-        if (this.passportWiring.handleGlobalKey(e, true)) return;
-        if (e.key === 'Escape') {
-          if (e.repeat || performance.now() < this.escLockUntilMs) return;
-          const escAction = resolveAtlasEscAction({
-            shortcutsOpen: this._isShortcutsOpen(),
-            guideOpen: this.overlays.isGuideOpen(),
-            previewOpen: !this.dom.atlasPreviewCard.classList.contains('hidden') && this.atlas.getViewMode() === 'atlas',
-            zoomedIn: this.atlas.isZoomedIn(),
-            hasSearchQuery: this.atlas.hasActiveSearch(),
-            searchFocused: this.atlas.isSearchInputFocused(),
-          });
-          if (escAction !== 'none') {
-            e.preventDefault();
-          }
-          if (escAction === 'close-shortcuts') {
-            this.escLockUntilMs = performance.now() + 380;
-            this._setShortcutsOpen(false);
-          } else if (escAction === 'close-guide') {
-            this.escLockUntilMs = performance.now() + 380;
-            this.dom.btnCloseGuide.click();
-          } else if (escAction === 'dismiss-preview') {
-            this.escLockUntilMs = performance.now() + 380;
-            this.atlas.dismissPreview();
-          } else if (escAction === 'step-out-cluster') {
-            this.escLockUntilMs = performance.now() + 380;
-            this.atlas.stepOutCluster();
-          } else if (escAction === 'clear-search') {
-            this.escLockUntilMs = performance.now() + 380;
-            this.atlas.clearSearch(true);
-          } else if (escAction === 'blur-search') {
-            this.atlas.blurSearch();
-          }
-        } else if (
-          !e.ctrlKey &&
-          !e.metaKey &&
-          !e.altKey &&
-          !this.overlays.isGuideOpen() &&
-          !this.overlays.isGeminiOpen() &&
-          !this._isSettingsOpen()
-        ) {
-          const target = e.target as HTMLElement | null;
-          const inInput = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
-          if (e.key === '?' && !inInput) {
-            e.preventDefault();
-            this._setShortcutsOpen(!this._isShortcutsOpen());
-          } else if (!this._isShortcutsOpen()) {
-            if (e.key === 'Enter' && target === this.dom.atlasSearchInput) {
-              if (this.atlas.handleSearchEnter()) {
-                e.preventDefault();
-              }
-            } else if (!inInput) {
-              if (
-                e.key === 'ArrowLeft' ||
-                e.key === 'ArrowRight' ||
-                e.key === 'ArrowUp' ||
-                e.key === 'ArrowDown'
-              ) {
-                if (this.atlas.handleAtlasKey(e.key)) {
-                  e.preventDefault();
-                }
-              } else if (e.key === 'Enter') {
-                const activeEl = document.activeElement as HTMLElement | null;
-                const canActivateMap =
-                  !activeEl ||
-                  activeEl === document.body ||
-                  this.dom.atlasMarkerLayer.contains(activeEl);
-                if (canActivateMap && this.atlas.handleAtlasKey('Enter')) {
-                  e.preventDefault();
-                }
-              } else if (e.key === '/') {
-                e.preventDefault();
-                this.atlas.focusSearch();
-              } else if (e.key.toLowerCase() === 'v') {
-                e.preventDefault();
-                this._startScreensaver(false);
-              } else if (e.key.toLowerCase() === 'p') {
-                e.preventDefault();
-                this.passportWiring.openPassport();
-              }
-            }
-          }
-        }
-        return;
-      }
-      if (this.passportWiring.handleGlobalKey(e, false)) return;
-      if (e.key === 'Escape') {
-        if (e.repeat || performance.now() < this.escLockUntilMs) return;
-        this.escLockUntilMs = performance.now() + 380;
-        if (this.dom.liveProfileSwitcher.classList.contains('is-open')) {
-          e.preventDefault();
-          this._setProfileDropdownOpen(false);
-          this.dom.btnLiveProfileChip?.focus();
-        } else if (this._isSettingsOpen()) {
-          this._setSettingsOpen(false, { restoreFocus: true });
-        } else if (this._isShortcutsOpen()) {
-          this._setShortcutsOpen(false);
-        } else if (this.overlays.isGuideOpen()) {
-          this.dom.btnCloseGuide.click();
-        } else if (this._isCompleteOpen()) {
-          this._closeExperienceModals();
-        } else if (this.overlays.isMeetKameOpen()) {
-          this.overlays.closeMeetKameCard({ restoreFocus: true });
-        } else if (this.overlays.isStartOverConfirmOpen()) {
-          this.overlays.closeStartOverConfirm(true);
-        } else if (this.overlays.isFactOpen()) {
-          this.overlays.closeFactPopup(true);
-        } else if (this.overlays.isGeminiOpen()) {
-          this.overlays.closeGeminiDrawer(true);
-        } else if (this.voiceDock.isActive()) {
-          this.voiceDock.cancelActiveTurn();
-        } else if (this.cinemaMode) {
-          this._setCinemaMode(false);
-        } else if (this.started) {
-          this._returnToLandingHome();
-        }
-        return;
-      }
-
-      if (
-        e.key === 'Tab' &&
-        !e.shiftKey &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey &&
-        this.overlays.isGeminiOpen() &&
-        !this._isSettingsOpen() &&
-        !this._isShortcutsOpen() &&
-        !this.overlays.isGuideOpen() &&
-        !this._isCompleteOpen() &&
-        !this.dom.geminiChatForm.classList.contains('hidden') &&
-        !this.dom.geminiChatInput.disabled
-      ) {
-        const activeEl = document.activeElement;
-        if (activeEl === this.dom.btnGeminiSend) {
-          e.preventDefault();
-          this.dom.geminiChatInput.focus();
-          return;
-        }
-      }
-
-      if (
-        this._isSettingsOpen() &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey
-      ) {
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          e.preventDefault();
-          this._moveSettingsRowFocus(e.key === 'ArrowDown' ? 1 : -1);
-          return;
-        }
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-          const activeEl = document.activeElement as HTMLElement | null;
-          if (activeEl && activeEl.classList.contains('speed-seg-btn')) {
-            const speedBtns = Array.from(this.dom.speedSegBtns);
-            const idx = speedBtns.indexOf(activeEl as HTMLButtonElement);
-            if (idx >= 0) {
-              e.preventDefault();
-              const nextIdx =
-                (idx + (e.key === 'ArrowRight' ? 1 : -1) + speedBtns.length) %
-                speedBtns.length;
-              speedBtns[nextIdx]?.focus();
-              return;
-            }
-          }
-        }
-      }
-
-      const target = e.target as HTMLElement | null;
-      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-      if (
-        !this._isSettingsOpen() &&
-        !this._isShortcutsOpen() &&
-        !this.overlays.isGuideOpen() &&
-        !this._isCompleteOpen() &&
-        this.voiceDock.handleKeyDown(e)
-      ) {
-        return;
-      }
-      const key = e.key.toLowerCase();
-
-      if (e.code === 'Space') {
-        if (this._isSettingsOpen() && target && this.dom.settingsPopover.contains(target)) {
-          return;
-        }
-        if (!this.started) return;
-        e.preventDefault();
-        this.dom.btnPlayPause.click();
-      } else if (key === 's') {
-        const nextIdx = (this.speedIdx + 1) % this.speeds.length;
-        this._setSpeed(this.speeds[nextIdx]!);
-      } else if (key === 'x') {
-        this.dom.btnXray.click();
-      } else if (key === 'm') {
-        this.dom.btnSound.click();
-      } else if (key === 'n') {
-        this.dom.btnNarrator.click();
-      } else if (key === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (this.dom.guideOverlay.classList.contains('hidden')) {
-          this.dom.btnGuide.click();
-        } else {
-          this.dom.btnCloseGuide.click();
-        }
-      } else if (key === 't' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (
-          !this._isSettingsOpen() &&
-          !this._isShortcutsOpen() &&
-          !this.overlays.isGuideOpen() &&
-          !this._isCompleteOpen()
-        ) {
-          if (this.overlays.isGeminiOpen()) {
-            e.preventDefault();
-            this.overlays.setGeminiExpanded(!this.overlays.isGeminiExpanded());
-          } else if (this.overlays.isFactOpen() && this.geminiEnabled && !this.overlays.isGeminiOpen()) {
-            e.preventDefault();
-            this.overlays.openGeminiDrawer();
-            this.overlays.setGeminiExpanded(true);
-          }
-        }
-      } else if (key === 'r') {
-        this._replayCurrentExperience();
-      } else if (key === 'h') {
-        if (!this.started) return;
-        this._setSettingsOpen(false);
-        this._setShortcutsOpen(false);
-        this._setCinemaMode(!this.cinemaMode);
-      } else if (e.key === ',' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (!this.started || this.cinemaMode) return;
-        e.preventDefault();
-        const nextOpen = !this._isSettingsOpen();
-        this._setSettingsOpen(nextOpen, { focusFirst: nextOpen, restoreFocus: !nextOpen });
-      } else if (e.key === '?') {
-        this._setShortcutsOpen(!this._isShortcutsOpen());
-      } else if (this.started && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        const currentIdx = this.state.episode
-          ? this.state.episode.chapter
-          : getDiverPhaseStepIndex(this.state.phase);
-        if (e.key >= '1' && e.key <= '4') {
-          this._seekExperienceStep((Number(e.key) - 1) as 0 | 1 | 2 | 3);
-        } else if (e.key === '[') {
-          this._seekExperienceStep(Math.max(0, currentIdx - 1) as 0 | 1 | 2 | 3);
-        } else if (e.key === ']') {
-          this._seekExperienceStep(Math.min(3, currentIdx + 1) as 0 | 1 | 2 | 3);
-        } else if (
-          (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
-          this.started &&
-          !e.ctrlKey &&
-          !e.metaKey &&
-          !e.altKey &&
-          !e.shiftKey &&
-          !this._isSettingsOpen() &&
-          !this._isShortcutsOpen() &&
-          !this.overlays.isGuideOpen() &&
-          !this._isCompleteOpen() &&
-          !this.overlays.isGeminiOpen() &&
-          !this.overlays.isFactOpen()
-        ) {
-          e.preventDefault();
-          const delta = e.key === 'ArrowRight' ? 1 : -1;
-          if (this.state.episode !== null) {
-            this._cycleEpisode(delta);
-          } else {
-            this._cycleDiver(delta);
-          }
-        }
-      }
-    });
-
-    window.addEventListener('keyup', (e) => {
-      this.voiceDock.handleKeyUp(e);
-    });
+    bindAppEvents(this._bindingsHost());
   }
 
   /** Hidden testing shortcut: cycles to the previous (-1) or next (+1) Hero Diver. */
@@ -2004,324 +1100,43 @@ export class DeepForagersApp {
     this.startNewTrip(mode);
   }
 
-  private _isPopoverOpen(el: HTMLElement): boolean {
-    if (typeof el.matches === 'function') {
-      try {
-        return el.matches(':popover-open');
-      } catch {
-        // Fallback when `:popover-open` selector is unsupported
-      }
-    }
-    return !el.classList.contains('hidden');
-  }
-
-  private _isSettingsOpen(): boolean {
-    return this._isPopoverOpen(this.dom.settingsPopover);
-  }
-
-  private _isShortcutsOpen(): boolean {
-    return this._isPopoverOpen(this.dom.shortcutsPopover);
-  }
-
-  private _isCompleteOpen(): boolean {
-    return this.dom.completeOverlay.open === true;
-  }
-
-  private _setCompleteOpen(open: boolean): void {
-    const dlg = this.dom.completeOverlay;
-    if (open) {
-      if (!dlg.open) {
-        if (typeof dlg.show === 'function') dlg.show();
-        else dlg.setAttribute('open', '');
-      }
-    } else if (dlg.open) {
-      if (typeof dlg.close === 'function') dlg.close();
-      else dlg.removeAttribute('open');
-    }
-  }
-
-  private _setPopoverOpen(el: HTMLElement, open: boolean): void {
-    const currentlyOpen = this._isPopoverOpen(el);
-    if (open === currentlyOpen) return;
-    if (open && typeof el.showPopover === 'function') {
-      el.showPopover();
-    } else if (!open && typeof el.hidePopover === 'function') {
-      el.hidePopover();
-    } else {
-      el.classList.toggle('hidden', !open);
-    }
-  }
-
-  /** Returns the ordered vertical navigation targets inside `#settings-popover`. */
-  private _getSettingsRowTargets(): HTMLButtonElement[] {
-    const targets: HTMLButtonElement[] = [];
-    const speedBtns = Array.from(this.dom.speedSegBtns);
-    const activeSpeedBtn =
-      speedBtns.find((btn) => btn.classList.contains('active')) ?? speedBtns[0];
-    if (activeSpeedBtn && !activeSpeedBtn.disabled) {
-      targets.push(activeSpeedBtn);
-    }
-    const rowBtns = Array.from(
-      this.dom.settingsPopover.querySelectorAll<HTMLButtonElement>('.settings-row-btn')
-    );
-    for (const btn of rowBtns) {
-      if (!btn.classList.contains('hidden') && !btn.disabled) {
-        targets.push(btn);
-      }
-    }
-    return targets;
-  }
-
-  /** Moves keyboard focus vertically between setting rows inside `#settings-popover`. */
-  private _moveSettingsRowFocus(delta: 1 | -1): void {
-    const rows = this._getSettingsRowTargets();
-    if (rows.length === 0) return;
-    const activeEl = document.activeElement as HTMLElement | null;
-    let currentIdx = -1;
-    if (activeEl && this.dom.settingsPopover.contains(activeEl)) {
-      if (activeEl.closest('.speed-segmented')) {
-        currentIdx = 0;
-      } else {
-        currentIdx = rows.indexOf(activeEl as HTMLButtonElement);
-      }
-    }
-    const nextIdx =
-      currentIdx === -1
-        ? delta > 0
-          ? 0
-          : rows.length - 1
-        : (currentIdx + delta + rows.length) % rows.length;
-    rows[nextIdx]?.focus();
-  }
-
-  /** Toggles the Settings & Controls popover (mutually exclusive with `#shortcuts-popover`). */
-  private _setSettingsOpen(
-    open: boolean,
-    options?: { focusFirst?: boolean; restoreFocus?: boolean }
-  ): void {
-    if (open) {
-      this._setShortcutsOpen(false);
-    }
-    const activeBefore = document.activeElement as HTMLElement | null;
-    const hadInnerFocus = Boolean(activeBefore && this.dom.settingsPopover.contains(activeBefore));
-    this._setPopoverOpen(this.dom.settingsPopover, open);
-    this.dom.btnSettings.classList.toggle('active-toggle', open);
-    this.dom.btnSettings.setAttribute('aria-expanded', String(open));
-    this.dom.appRoot.classList.toggle('settings-open', open);
-    if (open && options?.focusFirst) {
-      this._getSettingsRowTargets()[0]?.focus();
-    } else if (!open && (options?.restoreFocus || hadInnerFocus)) {
-      if (!this.cinemaMode) {
-        this.dom.btnSettings.focus();
-      } else if (activeBefore && typeof activeBefore.blur === 'function') {
-        activeBefore.blur();
-      }
-    }
-  }
-
-  /** Restores saved playback speed, audio, narrator, and X-Ray preferences from `localStorage`. */
-  private _initSavedSettings(): void {
-    let raw: string | null = null;
-    try {
-      raw = window.localStorage.getItem(USER_SETTINGS_STORAGE_KEY);
-    } catch {
-      raw = null;
-    }
-    const saved = parseUserSettings(raw);
-    this._setSpeed(saved.speed, false);
-    this._applySoundEnabled(saved.sound, false);
-    this._applyNarratorEnabled(saved.narrator, false);
-    this.state.xrayMode = saved.xray;
-    this.idleReelEnabled = saved.idleReel;
-    this._syncScreensaverIdleSwitch();
-  }
-
-  /** Persists current playback speed, audio, narrator, and X-Ray preferences to `localStorage`. */
-  private _persistUserSettings(): void {
-    try {
-      window.localStorage.setItem(
-        USER_SETTINGS_STORAGE_KEY,
-        JSON.stringify({
-          speed: this.speedMultiplier,
-          sound: this.audio.enabled,
-          narrator: this.narrator.enabled,
-          xray: this.state.xrayMode,
-          idleReel: this.idleReelEnabled,
-        })
-      );
-    } catch {
-      // Ignore storage restrictions in private browsing modes
-    }
-  }
-
-  /** Updates Ocean & Sonar Audio state, switch visuals, badge, and optional `localStorage` persistence. */
-  private _applySoundEnabled(enabled: boolean, persist: boolean): void {
-    this.audio.setEnabled(enabled);
-    this.dom.soundIcon.innerHTML = iconHtml(enabled ? 'volume2' : 'volumeX');
-    this.dom.btnSound.classList.toggle('is-on', enabled);
-    this.dom.btnSound.classList.toggle('muted-toggle', !enabled);
-    this.dom.btnSound.setAttribute('aria-checked', String(enabled));
-    this._syncSettingsBadge();
-    if (persist) {
-      this._persistUserSettings();
-    }
-  }
-
-  /** Updates Documentary Voiceover state, switch visuals, badge, and optional `localStorage` persistence. */
-  private _applyNarratorEnabled(enabled: boolean, persist: boolean): void {
-    this.narrator.setEnabled(enabled);
-    this.dom.narratorIcon.innerHTML = iconHtml(enabled ? 'mic' : 'micOff');
-    this.dom.btnNarrator.classList.toggle('is-on', enabled);
-    this.dom.btnNarrator.classList.toggle('muted-toggle', !enabled);
-    this.dom.btnNarrator.setAttribute('aria-checked', String(enabled));
-    this._syncSettingsBadge();
-    if (persist) {
-      this._persistUserSettings();
-    }
-  }
-
-  /** Lights up the status dot on the Settings gear when speed, audio, or narrator differs from defaults. */
-  private _syncSettingsBadge(): void {
-    const isCustom =
-      this.speedMultiplier !== 1 || !this.audio.enabled || !this.narrator.enabled;
-    this.dom.btnSettings.classList.toggle('has-custom-state', isCustom);
-  }
-
-  /** Applies a playback speed (`0.5`, `1`, `1.5`, or `2`) and synchronizes the segmented selector and badge. */
-  private _setSpeed(speed: number, persist = true): void {
-    const idx = this.speeds.indexOf(speed);
-    const prevSpeed = this.speedMultiplier;
-    this.speedIdx = idx >= 0 ? idx : 1;
-    this.speedMultiplier = this.speeds[this.speedIdx]!;
-    this.dom.speedSegBtns.forEach((btn) => {
-      const isSelected = Number(btn.dataset.speed) === this.speedMultiplier;
-      btn.classList.toggle('active', isSelected);
-      btn.setAttribute('aria-pressed', String(isSelected));
-    });
-    // Narration is muted at 2×: remember the interrupted line and replay it once the user slows down again
-    if (this.speedMultiplier >= 2 && prevSpeed < 2) {
-      this.narrator.suspend('fast_forward');
-    } else if (this.speedMultiplier < 2 && prevSpeed >= 2) {
-      this.narrator.resumeInterrupted(this.paused, this.speedMultiplier);
-    }
-    this._syncSettingsBadge();
-    if (persist) {
-      this._persistUserSettings();
-    }
-  }
-
-  /** Syncs the shortcuts popover heading and rows to either Atlas View or Expedition View. */
-  private _syncShortcutsContext(): void {
-    const isAtlas = !this.dom.welcomeOverlay.classList.contains('hidden');
-    this.dom.shortcutsTitle.textContent = isAtlas ? 'Atlas Shortcuts' : 'Expedition Shortcuts';
-    this.dom.shortcutsPopover.setAttribute(
-      'aria-label',
-      isAtlas ? 'Atlas Keyboard Shortcuts' : 'Expedition Keyboard Shortcuts'
-    );
-    this.dom.shortcutsGridAtlas.classList.toggle('hidden', !isAtlas);
-    this.dom.shortcutsGridExpedition.classList.toggle('hidden', isAtlas);
-  }
-
-  /** Toggles the keyboard shortcuts popover and synchronizes its `aria-expanded` attribute. */
-  private _setShortcutsOpen(open: boolean): void {
-    if (open) {
-      this._setSettingsOpen(false);
-      this._syncShortcutsContext();
-    }
-    this._setPopoverOpen(this.dom.shortcutsPopover, open);
-    this.dom.btnShortcuts.classList.toggle('active-toggle', open);
-    this.dom.btnShortcuts.setAttribute('aria-expanded', String(open));
-    this.dom.btnAtlasShortcuts.classList.toggle('active-toggle', open);
-    this.dom.btnAtlasShortcuts.setAttribute('aria-expanded', String(open));
-  }
-
-  /** Toggles distraction-free Cinema Mode (hiding HUD panels while leaving the live canvas interactive). */
-  private _setCinemaMode(enabled: boolean): void {
-    this.cinemaMode = enabled;
-    this.renderer.setCinemaMode(enabled);
-    this.dom.appRoot.classList.toggle('cinema-mode', enabled);
-    this.dom.btnCinema.classList.toggle('active-toggle', enabled);
-    this.dom.btnCinema.setAttribute('aria-pressed', String(enabled));
-    this._markDirty(false);
-  }
-
-  /** Opens or closes the compact landscape-phone dive-profile dropdown. */
-  private _setProfileDropdownOpen(open: boolean): void {
-    const canOpen = open && isLandscapePhone(window.innerWidth, window.innerHeight) && this.state.episode === null;
-    this.dom.liveProfileSwitcher.classList.toggle('is-open', canOpen);
-    this.dom.btnLiveProfileChip?.setAttribute('aria-expanded', String(canOpen));
-  }
-
-  /** Synchronizes the compact live top-bar Dive Profile strip (`Typical | Deep | Sleep 💤`) and species tooltips. */
-  private _syncProfileLabels(): void {
-    const mode = coerceHeroRouteMode(this.selectedMode);
-    const labels = getDiverSpec(this.selectedDiver).modeLabels;
-    const chipNames: Record<'typical' | 'deep' | 'sleep', string> = {
-      typical: 'Typical',
-      deep: 'Deep',
-      sleep: 'Sleep 💤',
+  private _settingsHost(): SettingsHost {
+    if (this.settingsHostObj) return this.settingsHostObj;
+    const self = this;
+    this.settingsHostObj = {
+      dom: this.dom,
+      audio: this.audio,
+      narrator: this.narrator,
+      renderer: this.renderer,
+      get state() { return self.state; },
+      speeds: this.speeds,
+      get paused() { return self.paused; },
+      get selectedDiver() { return self.selectedDiver; },
+      get selectedMode() { return self.selectedMode; },
+      get cinemaMode() { return self.cinemaMode; }, set cinemaMode(v) { self.cinemaMode = v; },
+      get idleReelEnabled() { return self.idleReelEnabled; }, set idleReelEnabled(v) { self.idleReelEnabled = v; },
+      get speedIdx() { return self.speedIdx; }, set speedIdx(v) { self.speedIdx = v; },
+      get speedMultiplier() { return self.speedMultiplier; }, set speedMultiplier(v) { self.speedMultiplier = v; },
+      syncScreensaverIdleSwitch: () => this._syncScreensaverIdleSwitch(),
+      markDirty: (hud) => this._markDirty(hud),
     };
-    if (this.dom.liveProfileChipLabel) {
-      this.dom.liveProfileChipLabel.textContent = chipNames[mode];
-    }
-    if (this.dom.btnLiveProfileChip) {
-      this.dom.btnLiveProfileChip.title = labels[mode];
-    }
-    this.dom.liveProfileBtns.forEach((btn) => {
-      const btnMode = (btn.dataset.mode as 'typical' | 'deep' | 'sleep' | undefined) ?? 'typical';
-      const isActive = btnMode === mode;
-      btn.classList.toggle('active', isActive);
-      btn.setAttribute('aria-pressed', String(isActive));
-      btn.title = labels[btnMode];
-    });
+    return this.settingsHostObj;
   }
 
-  /** Synchronizes the X-Ray button active glow, `aria-pressed`, `aria-label`, and hover tooltip. */
-  private _syncXrayButton(): void {
-    const on = this.state.xrayMode;
-    this.dom.btnXray.classList.toggle('active-toggle', on);
-    this.dom.btnXray.setAttribute('aria-pressed', String(on));
-    this.dom.btnXray.setAttribute('aria-label', on ? 'X-Ray Physiology: On' : 'X-Ray Physiology: Off');
-    this.dom.btnXray.setAttribute('data-tooltip', on ? 'X-Ray: On · X' : 'X-Ray: Off · X');
-  }
-
-  /** Updates top-bar mode chrome: shows the Dive Profile strip only for Hero Divers and updates Replay aria-label. */
-  private _syncTopSwitcher(episodeKind: RareEpisodeId | null): void {
-    const inEpisode = episodeKind !== null;
-    this.dom.appRoot.classList.toggle('is-rare-episode', inEpisode);
-    this.dom.liveProfileSwitcher.classList.toggle('hidden', inEpisode);
-    this.dom.btnLiveProfileChip?.classList.toggle('hidden', inEpisode);
-    if (inEpisode) {
-      this._setProfileDropdownOpen(false);
-    }
-    if (episodeKind) {
-      this.dom.btnLiveReplay.setAttribute(
-        'aria-label',
-        `Replay ${EPISODE_CATALOG[episodeKind].shortTitle} episode (R)`
-      );
-      this.dom.btnLiveReplay.title = `Replay ${EPISODE_CATALOG[episodeKind].shortTitle} (R)`;
-    } else {
-      const spec = getDiverSpec(this.selectedDiver);
-      this.dom.btnLiveReplay.setAttribute('aria-label', `Start a new ${spec.shortLabel} dive (R)`);
-      this.dom.btnLiveReplay.title = `Start a fresh ${spec.shortLabel} dive (R)`;
-    }
-  }
-
-  /** Synchronizes brand subtitle, depth ruler marker, profile tooltips, and sense labels for `diver`. */
-  private _applyDiverUI(diver: DiverSpecies, episodeId?: RareEpisodeId): void {
-    const spec = getDiverSpec(diver);
-    this.dom.btnLiveReplay.setAttribute('aria-label', `Start a new ${spec.shortLabel} dive (R)`);
-    this.dom.btnLiveReplay.title = `Start a fresh ${spec.shortLabel} dive (R)`;
-
-    this.dom.brandIcon.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-brand');
-    const brand = buildBrandText(diver, episodeId);
-    this.dom.brandTitle.textContent = brand.title;
-    this.dom.brandSubtitle.textContent = brand.subtitle;
-    this.dom.whaleMarker.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-marker');
-    this.dom.labelSense.innerHTML = `${iconHtml(spec.senseLabel.icon, 'icon-2xs')} ${brand.senseLabel}`;
-    this._syncProfileLabels();
-    this._syncXrayButton();
-  }
+  private _isSettingsOpen(): boolean { return isSettingsOpen(this._settingsHost()); }
+  private _isShortcutsOpen(): boolean { return isShortcutsOpen(this._settingsHost()); }
+  private _isCompleteOpen(): boolean { return isCompleteOpen(this._settingsHost()); }
+  private _setCompleteOpen(open: boolean): void { setCompleteOpen(this._settingsHost(), open); }
+  private _setSettingsOpen(open: boolean, options?: { focusFirst?: boolean; restoreFocus?: boolean }): void { setSettingsOpen(this._settingsHost(), open, options); }
+  private _initSavedSettings(): void { initSavedSettings(this._settingsHost()); }
+  private _syncSettingsBadge(): void { syncSettingsBadge(this._settingsHost()); }
+  private _setSpeed(speed: number, persist = true): void { setSpeed(this._settingsHost(), speed, persist); }
+  private _setShortcutsOpen(open: boolean): void { setShortcutsOpen(this._settingsHost(), open); }
+  private _setCinemaMode(enabled: boolean): void { setCinemaMode(this._settingsHost(), enabled); }
+  private _syncProfileLabels(): void { syncProfileLabels(this._settingsHost()); }
+  private _syncXrayButton(): void { syncXrayButton(this._settingsHost()); }
+  private _syncTopSwitcher(episodeKind: RareEpisodeId | null): void { syncTopSwitcher(this._settingsHost(), episodeKind); }
+  private _applyDiverUI(diver: DiverSpecies, episodeId?: RareEpisodeId): void { applyDiverUI(this._settingsHost(), diver, episodeId); }
 
   /** Pauses or resumes the simulation loop; narration is suspended on pause and picks up again on resume. */
   private _setPaused(flag: boolean): void {
@@ -2633,125 +1448,19 @@ export class DeepForagersApp {
 
   /** Populates the specialized wildlife cast for a Rare Ocean Episode anchored around `anchorX`. */
   private _spawnEpisodeWildlife(episodeId: RareEpisodeId, anchorX: number): CreatureInstance[] {
-    const creatures: CreatureInstance[] = [];
-    const byId = new Map(WILDLIFE_CATALOG.map((w) => [w.id, w]));
+    return spawnEpisodeWildlife(this._wildlifeHost(), episodeId, anchorX);
+  }
 
-    const pushItem = (
-      id: string,
-      x: number,
-      depth: number,
-      vx: number
-    ): void => {
-      const data = byId.get(id);
-      if (!data) return;
-      creatures.push({
-        uid: this.nextCreatureUid++,
-        data,
-        x,
-        depth,
-        vx,
-        vy: 0,
-        phase: Math.random() * Math.PI * 2,
-        interacted: false,
-        flashTimer: 0,
-        baseSpeed: Math.abs(vx),
-        yieldFactor: 1,
-        evadeSide: 0,
-        evadeUrgency: 0,
-        visualPitch: 0,
-        frozenProgress: 0,
-      });
+  private _wildlifeHost(): WildlifeHost {
+    if (this.wildlifeHostObj) return this.wildlifeHostObj;
+    const self = this;
+    this.wildlifeHostObj = {
+      get state() { return self.state; },
+      pxPerMeter: this.pxPerMeter,
+      get viewportWidth() { return self.renderer.width; },
+      allocCreatureUid: () => this.nextCreatureUid++,
     };
-
-    if (episodeId === 'brinicle') {
-      // Benthic sea stars & urchins scattered across the shallow 85m continental shelf
-      pushItem('antarctic_sea_star', anchorX - 155, 83, 5);
-      pushItem('antarctic_sea_star', anchorX + 135, 83, -5);
-      pushItem('antarctic_sea_star', anchorX - 68, 83, 4);
-      pushItem('antarctic_sea_urchin', anchorX + 82, 83, -4);
-      pushItem('antarctic_sea_urchin', anchorX - 210, 83, 3.5);
-      pushItem('antarctic_sea_urchin', anchorX + 205, 83, -3.5);
-      // Fast swimmers gliding clear around the freezing brine column
-      pushItem('icefish', anchorX - 120, 42, 74);
-      pushItem('icefish', anchorX + 140, 56, -68);
-      pushItem('penguin', anchorX + 190, 26, -110);
-      pushItem('krill', anchorX - 170, 30, 32);
-    } else if (episodeId === 'whalefall') {
-      // Abyssal whale-fall ecosystem waiting along the 2,200 m seafloor
-      pushItem('sleeper_shark', anchorX + 240, 2145, -34);
-      pushItem('hagfish', anchorX - 145, 2192, 26);
-      pushItem('hagfish', anchorX + 138, 2194, -24);
-      pushItem('rattail_fish', anchorX - 180, 2158, 42);
-      pushItem('rattail_fish', anchorX + 195, 2166, -38);
-      pushItem('giant_isopod', anchorX - 108, 2198, 12);
-      pushItem('giant_isopod', anchorX + 115, 2198, -12);
-      pushItem('osedax_worm', anchorX - 24, 2193, 2);
-      pushItem('osedax_worm', anchorX + 34, 2193, -2);
-      pushItem('vent_octopus', anchorX + 175, 2188, -22);
-    } else if (episodeId === 'dvm') {
-      // Stratified migrating cast that rides the 540 m vertical isolume elevator
-      pushItem('krill', anchorX - 180, 520, 38);
-      pushItem('krill', anchorX + 150, 528, -34);
-      pushItem('lanternfish', anchorX - 240, 542, 54);
-      pushItem('lanternfish', anchorX - 45, 548, -48);
-      pushItem('lanternfish', anchorX + 135, 538, 52);
-      pushItem('lanternfish', anchorX + 260, 552, -56);
-      pushItem('comb_jelly', anchorX - 135, 570, 24);
-      pushItem('comb_jelly', anchorX + 195, 576, -22);
-      pushItem('jellyfish', anchorX + 40, 584, 18);
-    } else if (episodeId === 'bubble_net') {
-      // Dense shallow Antarctic krill swarm + passing surface seabirds/fish
-      for (const [dx, depth, vx] of [
-        [-72, 16, 22],
-        [-28, 19, -24],
-        [18, 15, 26],
-        [68, 21, -20],
-        [4, 24, 18],
-      ] as const) {
-        pushItem('krill', anchorX + dx, depth, vx);
-      }
-      pushItem('penguin', anchorX - 235, 9, 44);
-      pushItem('penguin', anchorX + 245, 11, -46);
-    } else if (
-      episodeId === 'orca_wave_wash' ||
-      episodeId === 'brine_pool' ||
-      episodeId === 'barreleye_thief' ||
-      episodeId === 'thresher_whip' ||
-      episodeId === 'blue_whale_gulp' ||
-      episodeId === 'iguana_cold_dive' ||
-      episodeId === 'swordfish_bullet_time' ||
-      episodeId === 'gannet_plunge_dive' ||
-      episodeId === 'cuttlefish_hypnosis' ||
-      episodeId === 'mantis_shrimp_strike' ||
-      episodeId === 'manta_ricochet' ||
-      episodeId === 'electric_ray_battery' ||
-      episodeId === 'hammerhead_breath_hold' ||
-      episodeId === 'sailfish_invisible_sword' ||
-      episodeId === 'octopus_long_watch' ||
-      episodeId === 'humboldt_squid_double_life' ||
-      episodeId === 'larvacean_mucus_palace' ||
-      episodeId === 'coral_spawning' ||
-      episodeId === 'dolphin_mud_ring'
-    ) {
-      return [];
-    } else {
-      // Fluffy Yeti Crab terraces warming around the 2,400m Black Smoker rift
-      for (const [dx, depth, vx] of [
-        [-152, 2394, 5],
-        [-78, 2388, -6],
-        [-58, 2376, 4],
-        [72, 2384, -5],
-        [152, 2394, 6],
-      ] as const) {
-        pushItem('yeti_crab', anchorX + dx, depth, vx);
-      }
-      pushItem('vent_octopus', anchorX - 195, 2368, 38);
-      pushItem('vent_octopus', anchorX + 185, 2380, -34);
-      pushItem('vent_shrimp', anchorX - 110, 2350, 52);
-      pushItem('vent_shrimp', anchorX + 108, 2358, -48);
-      pushItem('dumbo', anchorX + 225, 2328, -32);
-    }
-    return creatures;
+    return this.wildlifeHostObj;
   }
 
   private _chapterStoryHost(): ChapterStoryHost {
@@ -2775,61 +1484,7 @@ export class DeepForagersApp {
 
   /** Spawns region-authentic polar ocean neighbors distributed across the planned dive depth range. */
   private _spawnWildlife(maxDiveDepth: number, seafloorDepth: number | null): CreatureInstance[] {
-    const creatures: CreatureInstance[] = [];
-    const w = this.renderer.width;
-    const maxSpawnDepth = Math.max(maxDiveDepth + 60, 1000);
-    const activeDiver = this.state.diver;
-    const heroStart = getHeroEnvelope(activeDiver, this.state.whale, this.pxPerMeter);
-
-    for (const data of WILDLIFE_CATALOG) {
-      if (data.episodeOnly) continue;
-      if (!isWildlifeInDiverRegion(data, activeDiver)) continue;
-      if (data.kind === 'elephant_seal' && activeDiver === 'seal') continue;
-      if (data.kind === 'seal' && activeDiver === 'weddell') continue;
-      if (data.kind === 'leopard_seal' && activeDiver === 'penguin') continue;
-      if (data.kind === 'sea_spider' && seafloorDepth === null) continue;
-      if (data.minDepth > maxSpawnDepth) continue;
-      const count =
-        data.kind === 'orca' || data.kind === 'shark' || data.kind === 'leopard_seal' || data.kind === 'sperm_whale'
-          ? 1
-          : 2;
-      for (let i = 0; i < count; i++) {
-        const dMax = Math.min(data.maxDepth, maxSpawnDepth);
-        if (dMax <= data.minDepth) continue;
-        const pos = findClearSpawnPosition(
-          data,
-          creatures,
-          {
-            minX: 120,
-            maxX: Math.max(180, w - 120),
-            minDepth: data.minDepth,
-            maxDepth: dMax,
-            seafloorDepth,
-            pxPerMeter: this.pxPerMeter,
-          },
-          heroStart
-        );
-        const dir = Math.random() < 0.5 ? 1 : -1;
-        const speed = data.speed * (0.6 + Math.random() * 0.45);
-        creatures.push({
-          uid: this.nextCreatureUid++,
-          data,
-          x: pos.x,
-          depth: pos.depth,
-          vx: dir * speed,
-          vy: 0,
-          phase: Math.random() * Math.PI * 2,
-          interacted: false,
-          flashTimer: 0,
-          baseSpeed: speed,
-          yieldFactor: 1,
-          evadeSide: 0,
-          evadeUrgency: 0,
-          visualPitch: 0,
-        });
-      }
-    }
-    return creatures;
+    return spawnWildlife(this._wildlifeHost(), maxDiveDepth, seafloorDepth);
   }
 
   /** Spawns a short-lived floating world-space callout badge at `(x, depth)`. */
@@ -3648,280 +2303,71 @@ export class DeepForagersApp {
     }
   }
 
-  /** Synchronizes `#btn-brand` `aria-expanded` with whether an experience chooser or completion modal is visible. */
-  private _syncBrandToggleState(): void {
-    const isModalOpen =
-      !this.dom.welcomeOverlay.classList.contains('hidden') ||
-      this._isCompleteOpen();
-    this.dom.btnBrand.setAttribute('aria-expanded', String(isModalOpen));
-  }
-
-  /** Hides any open experience modal (`welcome` or `complete`), dropping back cleanly to the live scene underneath. */
-  private _closeExperienceModals(): void {
-    this.dom.welcomeOverlay.classList.add('hidden');
-    this._setCompleteOpen(false);
-    this.dom.appRoot.classList.remove('is-onboarding');
-    this._syncBrandToggleState();
-  }
-
-  /** Clears the top-left brand pill completion highlight when a new dive or episode starts. */
-  private _clearBrandCompleteGlow(): void {
-    this.completeChimePending = false;
-    this.completeChimeQuietSec = 0;
-    this.dom.appRoot.classList.remove('is-experience-complete');
-    this.dom.btnBrand.classList.remove('is-complete-ready');
-    this.dom.btnBrand.setAttribute('aria-label', 'Return to Expedition Atlas');
-    this.dom.btnBrand.title = 'Return to Expedition Atlas';
-  }
-
-  /** Stops active narration/overlays, resets simulation to the calm surface ocean, and opens Landing Home. */
-  private _returnToLandingHome(): void {
-    this._resetToLandingState();
-    this.dom.welcomeOverlay.scrollTop = 0;
-    this.atlas.clearSearch(true);
-    this.atlas.resumeCarousel();
-    this.atlas.zoomToWorld(true, false);
-    this._syncUrl('push');
-    this._markDirty(true);
-  }
-
-  /**
-   * Shared Landing Home teardown. Leaves the Atlas view (cluster zoom, list mode, scroll) and browser history
-   * untouched, so the Ocean Reel can hand back the landing page exactly as the visitor left it.
-   */
-  private _resetToLandingState(): void {
-    this.narrator.stop();
-    this.narrator.resetTrip();
-    this.episodeBoundaryHoldSec = 0;
-    this.audio.setDucking(false);
-    this.audio.setBedMuted(true);
-
-    this._setSettingsOpen(false);
-    this._setShortcutsOpen(false);
-    if (this.overlays.isGuideOpen()) {
-      this.overlays.closeFieldGuide();
-    }
-    this.overlays.closeGeminiDrawer(false);
-    this.overlays.closeFactPopup();
-    this._setCompleteOpen(false);
-
-    if (this.cinemaMode) {
-      this._setCinemaMode(false);
-    }
-
-    this.overlays.clearPauseOwnership();
-    this.heroInspectLatched = false;
-    this.pausedByHeroHover = false;
-    this._setPaused(false);
-    this._clearBrandCompleteGlow();
-
-    this.clickTrail.clear();
-    this.storyRevertTimer = 0;
-    this.lastMainStory = null;
-    this.canvas.classList.remove('can-click');
-
-    this.started = false;
-    resetGeoGlobeToNeutralHome(this.geoGlobe);
-    this.dom.globeCanvasBtn.classList.remove('is-landed');
-    this.lastGlobeLanded = false;
-    const s = this.state;
-    const spec = getDiverSpec(s.diver);
-    s.phase = 'IDLE';
-    s.phaseTimer = 0;
-    s.episode = null;
-    s.cameraX = 0;
-    s.cameraDepth = 0;
-    s.seafloorDepth = null;
-    s.bathymetry = null;
-    s.foragingStops = [];
-    s.currentStopIndex = 0;
-    s.caughtPreyThisTrip = [];
-    s.diveTraceDepths = [];
-    s.repositionWaypoint = null;
-    s.isSleepDive = false;
-    s.sleepDepth = 0;
-    s.prey = null;
-    s.creatures = [];
-    s.sonarWaves = [];
-    s.particles = [];
-    s.popups = [];
-    s.activeSpotlight = null;
-    s.hoveredTarget = null;
-    s.heroInspectZoom = 1;
-    s.heroInspectPivot = null;
-    this.lastHeroHoverPt = null;
-    this.lastHeroHoverMs = -Infinity;
-    s.diveElapsedMinutes = 0;
-    s.sonarTimer = 0;
-    s.sonarLabel = 'Quiet';
-
-    s.whale = {
-      x: this.renderer.width * 0.5,
-      depth: 4,
-      angle: 0,
-      facing: 1,
-      scale: spec.baseScale,
-      swimFreq: spec.kinematics.initialState.swimFreq,
-      swimPhase: 0,
-      glideFactor: 0,
-      flukeEffortPct: 100,
-      jawOpen: 0,
-      upsideDown: false,
-      spermacetiCool: 0,
-      vasoconstriction: 0,
-      whiskerGlow: 0,
-      spleenContraction: 0,
-      trillGlow: 0,
-      tuskPulse: 0.3,
-      sleepHemisphere: 'left',
-      lungVolume: 1.0,
-      heartPhase: 0,
-      sonarFlash: 0,
-      oxygen: 100,
-      bpm: spec.kinematics.initialState.bpm,
+  private _routingHost(): RoutingHost {
+    if (this.routingHostObj) return this.routingHostObj;
+    const self = this;
+    this.routingHostObj = {
+      dom: this.dom,
+      canvas: this.canvas,
+      renderer: this.renderer,
+      audio: this.audio,
+      narrator: this.narrator,
+      hud: this.hud,
+      overlays: this.overlays,
+      atlas: this.atlas,
+      voiceDock: this.voiceDock,
+      geoGlobe: this.geoGlobe,
+      simRuntime: this.simRuntime,
+      clickTrail: this.clickTrail,
+      get state() { return self.state; },
+      preserveTestQuery: this.preserveTestQuery,
+      get cinemaMode() { return self.cinemaMode; },
+      get tripNumber() { return self.tripNumber; },
+      get completeChimePending() { return self.completeChimePending; }, set completeChimePending(v) { self.completeChimePending = v; },
+      get completeChimeQuietSec() { return self.completeChimeQuietSec; }, set completeChimeQuietSec(v) { self.completeChimeQuietSec = v; },
+      get episodeBoundaryHoldSec() { return self.episodeBoundaryHoldSec; }, set episodeBoundaryHoldSec(v) { self.episodeBoundaryHoldSec = v; },
+      get heroInspectLatched() { return self.heroInspectLatched; }, set heroInspectLatched(v) { self.heroInspectLatched = v; },
+      get pausedByHeroHover() { return self.pausedByHeroHover; }, set pausedByHeroHover(v) { self.pausedByHeroHover = v; },
+      get storyRevertTimer() { return self.storyRevertTimer; }, set storyRevertTimer(v) { self.storyRevertTimer = v; },
+      get lastMainStory() { return self.lastMainStory; }, set lastMainStory(v) { self.lastMainStory = v; },
+      get started() { return self.started; }, set started(v) { self.started = v; },
+      get lastGlobeLanded() { return self.lastGlobeLanded; }, set lastGlobeLanded(v) { self.lastGlobeLanded = v; },
+      get lastHeroHoverPt() { return self.lastHeroHoverPt; }, set lastHeroHoverPt(v) { self.lastHeroHoverPt = v; },
+      get lastHeroHoverMs() { return self.lastHeroHoverMs; }, set lastHeroHoverMs(v) { self.lastHeroHoverMs = v; },
+      get selectedDiver() { return self.selectedDiver; }, set selectedDiver(v) { self.selectedDiver = v; },
+      get selectedMode() { return self.selectedMode; }, set selectedMode(v) { self.selectedMode = v; },
+      get isApplyingRoute() { return self.isApplyingRoute; }, set isApplyingRoute(v) { self.isApplyingRoute = v; },
+      isCompleteOpen: () => this._isCompleteOpen(),
+      setCompleteOpen: (open) => this._setCompleteOpen(open),
+      setSettingsOpen: (open) => this._setSettingsOpen(open),
+      setShortcutsOpen: (open) => this._setShortcutsOpen(open),
+      setCinemaMode: (enabled) => this._setCinemaMode(enabled),
+      setPaused: (flag) => this._setPaused(flag),
+      syncTopSwitcher: (epKind) => this._syncTopSwitcher(epKind),
+      syncProfileLabels: () => this._syncProfileLabels(),
+      applyDiverUI: (diver, epId) => this._applyDiverUI(diver, epId),
+      syncXrayButton: () => this._syncXrayButton(),
+      seekExperienceStep: (idx) => this._seekExperienceStep(idx),
+      startNewTrip: (mode) => this.startNewTrip(mode),
+      markDirty: (hud) => this._markDirty(hud),
     };
-
-    resetSimRuntime(this.simRuntime, this.tripNumber, Math.random);
-    this.hud.resetTripProgress();
-    this.hud.resetStoryArchive();
-    this.voiceDock.resetTrip();
-    this.voiceDock.syncVisibility();
-    this.episodeBoundaryHoldSec = 0;
-    this._syncTopSwitcher(null);
-
-    this.dom.appRoot.classList.add('is-onboarding');
-    this.dom.welcomeOverlay.classList.remove('hidden');
-    this._syncProfileLabels();
-    this._syncBrandToggleState();
-    this._markDirty(true);
+    return this.routingHostObj;
   }
 
-  /** Builds the canonical `AppRoute` representing the current UI & simulation state. */
-  private _buildCurrentRoute(): AppRoute {
-    const guideTab = this.overlays.isGuideOpen() ? this.overlays.getActiveGuideTab() : null;
-    if (!this.started || !this.dom.welcomeOverlay.classList.contains('hidden')) {
-      return {
-        kind: 'landing',
-        atlas: this.atlas.getActiveClusterId(),
-        guideTab,
-      };
-    }
-    if (this.state.episode) {
-      return {
-        kind: 'episode',
-        episode: this.state.episode.kind,
-        guideTab,
-        xray: null,
-        chapter: null,
-      };
-    }
-    const mode = coerceHeroRouteMode(this.selectedMode);
-    return {
-      kind: 'diver',
-      diver: this.selectedDiver,
-      mode,
-      guideTab,
-      xray: null,
-      chapter: null,
-    };
-  }
-
-  /** Launches a Hero Diver or Rare Ocean Episode cleanly from the Atlas or URL router. */
+  private _syncBrandToggleState(): void { syncBrandToggleState(this._routingHost()); }
+  private _closeExperienceModals(): void { closeExperienceModals(this._routingHost()); }
+  private _clearBrandCompleteGlow(): void { clearBrandCompleteGlow(this._routingHost()); }
+  private _returnToLandingHome(): void { returnToLandingHome(this._routingHost()); }
+  private _resetToLandingState(): void { resetToLandingState(this._routingHost()); }
   private _launchExperience(
     target:
       | { kind: 'diver'; diver: DiverSpecies; mode: HeroRouteMode }
       | { kind: 'episode'; episode: RareEpisodeId }
   ): void {
-    this.audio.init();
-    this.audio.setBedMuted(false);
-    this._closeExperienceModals();
-    this.started = true;
-    if (target.kind === 'diver') {
-      this.selectedDiver = target.diver;
-      this.selectedMode = target.mode;
-      this._applyDiverUI(target.diver);
-      this.startNewTrip(target.mode);
-    } else {
-      this.startNewTrip(target.episode);
-    }
+    launchExperience(this._routingHost(), target);
   }
-
-  /** Syncs `window.location` with the current route without causing a reload or feedback loop. */
-  private _syncUrl(mode: 'push' | 'replace' = 'push'): void {
-    if (this.isApplyingRoute || typeof window === 'undefined' || !window.history) return;
-    let nextPath = serializeAppRoute(this._buildCurrentRoute());
-    if (this.preserveTestQuery) {
-      const sep = nextPath.includes('?') ? '&' : '?';
-      nextPath = `${nextPath}${sep}test=true`;
-    }
-    const currentPath = `${window.location.pathname}${window.location.search}`;
-    if (nextPath === currentPath) return;
-    if (mode === 'push') {
-      window.history.pushState(null, '', nextPath);
-    } else {
-      window.history.replaceState(null, '', nextPath);
-    }
-  }
-
-  /** Applies a parsed `AppRoute` (from initial load or `popstate`) cleanly in-place. */
-  private _applyRoute(route: AppRoute, isInitial: boolean): void {
-    this.isApplyingRoute = true;
-    try {
-      const activeEl = document.activeElement;
-      if (activeEl instanceof HTMLElement && activeEl !== document.body) {
-        activeEl.blur();
-      }
-
-      const sameExperience = isSameRouteExperience(this._buildCurrentRoute(), route);
-
-      if (route.kind === 'landing') {
-        if (this.started) {
-          this._returnToLandingHome();
-        }
-        if (route.atlas) {
-          this.atlas.zoomToCluster(route.atlas, isInitial, false);
-        } else {
-          this.atlas.zoomToWorld(true, false);
-        }
-      } else {
-        if (!sameExperience) {
-          this._launchExperience(
-            route.kind === 'diver'
-              ? { kind: 'diver', diver: route.diver, mode: route.mode }
-              : { kind: 'episode', episode: route.episode }
-          );
-        }
-        const targetXray = resolveAppliedXray(this.state.xrayMode, route.xray);
-        if (targetXray !== this.state.xrayMode) {
-          this.state.xrayMode = targetXray;
-          this._syncXrayButton();
-        }
-        if (route.chapter !== null) {
-          this._seekExperienceStep((route.chapter - 1) as 0 | 1 | 2 | 3);
-        }
-      }
-
-      if (route.guideTab !== null) {
-        const tabButtons = document.querySelectorAll<HTMLButtonElement>('.tab-btn');
-        tabButtons.forEach((t) => {
-          t.classList.toggle('active', t.dataset.tab === route.guideTab);
-        });
-        this.overlays.selectGuideTab(route.guideTab);
-        if (this.started) {
-          this.pausedByHeroHover = false;
-          this._setPaused(true);
-        }
-        this.overlays.openFieldGuide();
-      } else if (this.overlays.isGuideOpen()) {
-        this.overlays.closeFieldGuide();
-        if (this.started) {
-          this._setPaused(false);
-        }
-      }
-    } finally {
-      this.isApplyingRoute = false;
-    }
-  }
+  private _syncUrl(mode: 'push' | 'replace' = 'push'): void { syncUrl(this._routingHost(), mode); }
+  private _applyRoute(route: AppRoute, isInitial: boolean): void { applyRoute(this._routingHost(), route, isInitial); }
 
   /** Transitions to `COMPLETE` without blocking the scene, lighting up `#btn-brand` to invite the next choice. */
   private _markExperienceComplete(): void {
@@ -3942,171 +2388,19 @@ export class DeepForagersApp {
   }
 
   /** Populates and reveals the translucent Expedition Complete summary overlay tailored to episodes or dives. */
-  private _showCompleteModal(): void {
-    const s = this.state;
-    const spec = getDiverSpec(s.diver);
-    const maxDepth = s.isSleepDive ? s.sleepDepth : s.maxDepthReached;
-    const isDeep = !s.isSleepDive && spec.isDeepBout(maxDepth);
-    const caught = s.caughtPreyThisTrip.length > 0 ? s.caughtPreyThisTrip : [s.targetPreyData];
-    const caughtListText = caught.map((item) => item.name).join(', ');
-    const caughtEmojis = caught.map((item) => item.emoji).join(' ');
+  private _showCompleteModal(): void { showCompleteModal(this._completeModalHost()); }
 
-    const pressureAtTarget = computeHydrostaticPressure(maxDepth);
-    if (s.episode) {
-      const ep = s.episode;
-      const meta = EPISODE_CATALOG[ep.kind];
-      this.dom.completeHero.innerHTML = `<span class="complete-episode-emoji">${meta.emoji}</span> ${iconHtml('sparkles', 'complete-badge-icon')}`;
-      this.dom.completeTitle.textContent = `${meta.title} — Episode Complete!`;
-      this.dom.completeSummary.textContent =
-        ep.kind === 'orca_wave_wash' && ep.outcome === 'capture'
-          ? 'The coordinated Type B1 pod synced their bow wakes, fractured the ice floe across repeated passes, and closed a bubble pincer to share their Weddell seal catch.'
-          : ep.kind === 'octopus_long_watch'
-            ? `${meta.scienceHook} Her whole body was built for one great gift.`
-            : meta.scienceHook;
-      this.dom.sumLabel1.textContent = 'Depth';
-      this.dom.sumLabel2.textContent = 'Key Phenomenon';
-      this.dom.sumLabel3.textContent = 'Location';
-      this.dom.sumDepth.textContent =
-        ep.kind === 'brinicle'
-          ? `${ep.shelfDepth} m`
-          : ep.kind === 'dvm'
-            ? '580 → 38 m'
-            : ep.kind === 'bubble_net'
-              ? '0–60 m'
-              : ep.kind === 'orca_wave_wash'
-                ? '0–40 m'
-                : ep.kind === 'brine_pool'
-                  ? `${ep.haloclineDepthM.toLocaleString()} m`
-                  : ep.kind === 'barreleye_thief'
-                    ? '600–800 m'
-                    : ep.kind === 'thresher_whip'
-                      ? '18–25 m'
-                      : ep.kind === 'blue_whale_gulp'
-                        ? '0–140 m'
-                        : ep.kind === 'iguana_cold_dive'
-                          ? '0–5 m'
-                          : ep.kind === 'swordfish_bullet_time'
-                            ? '0–500 m'
-                            : ep.kind === 'gannet_plunge_dive'
-                              ? '+30 m → 12 m'
-                              : ep.kind === 'cuttlefish_hypnosis'
-                                ? '2–8 m Reef'
-                                : ep.kind === 'mantis_shrimp_strike'
-                                  ? '5–15 m Reef'
-                                  : ep.kind === 'manta_ricochet'
-                                    ? '6–14 m Bay'
-                                    : ep.kind === 'electric_ray_battery'
-                                      ? '8–20 m Sand'
-                                      : ep.kind === 'hammerhead_breath_hold'
-                                        ? '18–800 m'
-                                        : ep.kind === 'sailfish_invisible_sword'
-                                          ? '0–5 m'
-                                          : ep.kind === 'octopus_long_watch'
-                                            ? 'Shallow rocky den'
-                                          : ep.kind === 'humboldt_squid_double_life'
-                                            ? '0–~400 m'
-                                            : ep.kind === 'larvacean_mucus_palace'
-                                              ? '~100 m → canyon floor'
-                                              : ep.kind === 'coral_spawning'
-                                                ? '0–12 m Reef'
-                                                : ep.kind === 'dolphin_mud_ring'
-                                                  ? '0.3–1.0 m Mud Bank'
-                                                  : `${ep.seafloorDepth.toLocaleString()} m`;
-      this.dom.sumPrey.textContent =
-        ep.kind === 'brinicle'
-          ? '-6.2°C Brine Icicle'
-          : ep.kind === 'whalefall'
-            ? '5-Year Abyssal Reef'
-            : ep.kind === 'dvm'
-              ? 'Phantom Seafloor'
-              : ep.kind === 'bubble_net'
-                ? '15,000 Gal • Baleen'
-                : ep.kind === 'orca_wave_wash'
-                  ? ep.outcome === 'capture'
-                    ? `${ep.totalPasses} Passes • Pod Feast`
-                    : `${ep.totalPasses} Passes • Seal Escaped`
-                  : ep.kind === 'brine_pool'
-                    ? '165 PSU • Methane Rim'
-                    : ep.kind === 'barreleye_thief'
-                      ? '475 nm Filter • Dome Shield'
-                      : ep.kind === 'thresher_whip'
-                        ? '~80 km/h Whip • Bubbles'
-                        : ep.kind === 'blue_whale_gulp'
-                          ? '~80 t Gulp • Krill Kept'
-                          : ep.kind === 'iguana_cold_dive'
-                            ? '2× Warm-Up • Salt Sneeze'
-                            : ep.kind === 'swordfish_bullet_time'
-                              ? '+12°C Eyes • Bullet-Time'
-                              : ep.kind === 'gannet_plunge_dive'
-                                ? '98 km/h • Chest Airbags'
-                                : ep.kind === 'cuttlefish_hypnosis'
-                                  ? '2.5 Hz Cloud • 3 Hearts'
-                                  : ep.kind === 'mantis_shrimp_strike'
-                                    ? '23 m/s • 4,700°C Flash'
-                                    : ep.kind === 'manta_ricochet'
-                                      ? '0% Clog • Ricochet Filter'
-                                      : ep.kind === 'electric_ray_battery'
-                                        ? '200 V • 500-Cell Battery'
-                                        : ep.kind === 'hammerhead_breath_hold'
-                                          ? '+20.5°C Thermos • 290 m Chill'
-                                          : ep.kind === 'sailfish_invisible_sword'
-                                            ? 'Round sardinella (sardines)'
-                                            : ep.kind === 'octopus_long_watch'
-                                              ? '1 crab — then nothing for months'
-                                            : ep.kind === 'humboldt_squid_double_life'
-                                              ? '1 lanternfish'
-                                              : ep.kind === 'larvacean_mucus_palace'
-                                                ? 'Bacteria & tiny food specks'
-                                                : ep.kind === 'coral_spawning'
-                                                  ? 'Buoyant Egg–Sperm Bundles'
-                                                  : ep.kind === 'dolphin_mud_ring'
-                                                    ? `${ep.mulletCaught} Leaping Mullet`
-                                                    : '380°C • 241 atm';
-      this.dom.sumSpotted.textContent = meta.location.region;
-      this.passportWiring.syncCompletionActions(ep.kind);
-      this._setCompleteOpen(true);
-      this._syncBrandToggleState();
-      return;
-    }
-
-    if (s.isSleepDive) {
-      this.dom.completeHero.innerHTML = `${diverSilhouetteSvg(s.diver, 'welcome-svg')} ${iconHtml('moon', 'complete-badge-icon')}`;
-      this.dom.completeTitle.textContent = spec.story.complete.sleepTitle(s.diveElapsedMinutes);
-      this.dom.completeSummary.textContent = spec.story.complete.sleepSummary({
-        minutes: s.diveElapsedMinutes,
-        sleepDepth: s.sleepDepth,
-        pressureAtm: pressureAtTarget,
-      });
-      this.dom.sumLabel1.textContent = 'Sleep Depth';
-      this.dom.sumLabel2.textContent = 'Rest Pattern';
-      this.dom.sumLabel3.textContent = 'Creatures Met';
-      this.dom.sumDepth.textContent = `${s.sleepDepth} m`;
-      this.dom.sumPrey.textContent = spec.story.sleepMission.completePreyLabel;
-    } else {
-      this.dom.completeHero.innerHTML = `${diverSilhouetteSvg(s.diver, 'welcome-svg')} ${iconHtml(isDeep ? 'trophy' : 'sparkles', 'complete-badge-icon')}`;
-      this.dom.completeTitle.textContent = spec.story.complete.huntTitle({
-        isDeep,
-        maxDepth,
-        caughtCount: caught.length,
-      });
-      this.dom.completeSummary.textContent = spec.story.complete.huntSummary({
-        isDeep,
-        minutes: s.diveElapsedMinutes,
-        maxDepth,
-        pressureAtm: pressureAtTarget,
-        caughtCount: caught.length,
-        caughtListText,
-      });
-      this.dom.sumLabel1.textContent = 'Max Depth';
-      this.dom.sumLabel2.textContent = 'Prey Caught';
-      this.dom.sumLabel3.textContent = 'Creatures Met';
-      this.dom.sumDepth.textContent = `${maxDepth.toLocaleString()} m`;
-      this.dom.sumPrey.innerHTML = `${caughtEmojis}<br><span style="font-size:0.78rem;opacity:0.9">${caught.length} caught</span>`;
-    }
-    this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
-    this.passportWiring.syncCompletionActions(s.diver);
-    this._setCompleteOpen(true);
-    this._syncBrandToggleState();
+  private _completeModalHost(): CompleteModalHost {
+    if (this.completeModalHostObj) return this.completeModalHostObj;
+    const self = this;
+    this.completeModalHostObj = {
+      dom: this.dom,
+      get state() { return self.state; },
+      passportWiring: this.passportWiring,
+      setCompleteOpen: (open) => this._setCompleteOpen(open),
+      syncBrandToggleState: () => this._syncBrandToggleState(),
+    };
+    return this.completeModalHostObj;
   }
 
   /** Flags the canvas and optionally HUD DOM for refresh on the next animation frame. */
@@ -4117,431 +2411,70 @@ export class DeepForagersApp {
 
   // ==================== OCEAN REEL SCREENSAVER ====================
 
-  private _syncScreensaverIdleSwitch(): void {
-    for (const btn of [this.dom.btnScreensaverIdle, this.dom.btnReelPromptIdle]) {
-      btn.setAttribute('aria-checked', String(this.idleReelEnabled));
-      btn.textContent = this.idleReelEnabled ? 'On' : 'Off';
-    }
-  }
-
-  /** Touch tap on the running reel: freeze it and ask "Leave the Ocean Reel?" (fix ocean-reel-exit-fixes). */
-  private _openReelPrompt(): void {
-    if (!this.screensaverActive || this.reelPromptOpen) return;
-    const clipId = this.screensaverCurrentClip;
-    if (!clipId) return;
-    this.reelPromptOpen = true;
-    this.reelPromptClip = clipId;
-    this.reelPromptOpenedMs = performance.now();
-
-    const title = this.dom.screensaverPillTitle.textContent ?? '';
-    this.dom.reelPromptClip.textContent = title;
-    this.dom.reelPromptDiveName.textContent = title;
-    this.dom.btnReelDive.setAttribute('aria-label', `Dive in: open ${title}`);
-    this.dom.reelPromptIdle.classList.toggle('hidden', !this.screensaverIdleStarted);
-    this._syncScreensaverIdleSwitch();
-
-    this._clearScreensaverPillTimer();
-    this.dom.screensaverPill.classList.add('is-faded');
-    this.dom.screensaverPill.inert = true;
-    this.canvas.inert = true;
-    this.audio.setDucking(true);
-
-    this.dom.reelPrompt.classList.remove('hidden');
-    this._restartReelPromptTimer();
-    this.dom.btnReelKeep.focus({ preventScroll: true });
-  }
-
-  /** Closes the touch prompt; `resume` (Keep watching / backdrop / Esc / timeout) un-freezes the reel and shows the pill. */
-  private _closeReelPrompt(resume = true): void {
-    if (!this.reelPromptOpen) return;
-    this.reelPromptOpen = false;
-    if (this.reelPromptTimer !== null) {
-      window.clearTimeout(this.reelPromptTimer);
-      this.reelPromptTimer = null;
-    }
-    this.dom.reelPrompt.classList.add('hidden');
-    this.dom.screensaverPill.inert = false;
-    this.canvas.inert = false;
-    const activeEl = document.activeElement;
-    if (activeEl instanceof HTMLElement && this.dom.reelPrompt.contains(activeEl)) {
-      activeEl.blur();
-    }
-    if (resume && this.screensaverActive) {
-      // Mid-crossfade the overlay is still dark; keep the sound ducked until the swap un-ducks it.
-      if (this.screensaverFadePhase !== 'out') {
-        this.audio.setDucking(false);
-      }
-      this._revealScreensaverPill();
-    }
-  }
-
-  /** (Re)starts the 10 s auto-resume timer and its draining bar on Keep watching. */
-  private _restartReelPromptTimer(): void {
-    if (this.reelPromptTimer !== null) {
-      window.clearTimeout(this.reelPromptTimer);
-    }
-    this.reelPromptTimer = window.setTimeout(() => {
-      this.reelPromptTimer = null;
-      this._closeReelPrompt();
-    }, SCREENSAVER_TOUCH_PROMPT_MS);
-    const bar = this.dom.btnReelKeep.querySelector<HTMLElement>('.reel-prompt-timer');
-    if (bar) {
-      bar.style.animation = 'none';
-      void bar.offsetWidth;
-      bar.style.animation = '';
-    }
-  }
-
-  /** Keeps keyboard focus inside the prompt card (Tab / Shift+Tab). */
-  private _cycleReelPromptFocus(backwards: boolean): void {
-    const buttons = Array.from(this.dom.reelPrompt.querySelectorAll<HTMLButtonElement>('button')).filter(
-      (b) => b.offsetParent !== null
-    );
-    if (buttons.length === 0) return;
-    const idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    const next = idx < 0 ? 0 : (idx + (backwards ? buttons.length - 1 : 1)) % buttons.length;
-    buttons[next]!.focus();
-  }
-
-  private _clearScreensaverIdleTimer(): void {
-    if (this.screensaverIdleTimer !== null) {
-      window.clearTimeout(this.screensaverIdleTimer);
-      this.screensaverIdleTimer = null;
-    }
-  }
-
-  private _resetScreensaverIdleTimer(): void {
-    this._clearScreensaverIdleTimer();
-    if (
-      !this.idleReelEnabled ||
-      this.screensaverActive ||
-      this.started ||
-      document.visibilityState !== 'visible'
-    ) {
-      return;
-    }
-    this.screensaverIdleTimer = window.setTimeout(() => {
-      this.screensaverIdleTimer = null;
-      if (
-        this.idleReelEnabled &&
-        !this.screensaverActive &&
-        !this.started &&
-        document.visibilityState === 'visible' &&
-        !this.overlays.isGuideOpen() &&
-        !this.overlays.isGeminiOpen() &&
-        !this._isSettingsOpen() &&
-        !this._isShortcutsOpen()
-      ) {
-        this._startScreensaver(true);
-      }
-    }, SCREENSAVER_IDLE_TIMEOUT_MS);
-  }
-
-  private _clearScreensaverPillTimer(): void {
-    if (this.screensaverPillTimer !== null) {
-      window.clearTimeout(this.screensaverPillTimer);
-      this.screensaverPillTimer = null;
-    }
-  }
-
-  private _scheduleScreensaverPillHide(): void {
-    this._clearScreensaverPillTimer();
-    this.screensaverPillTimer = window.setTimeout(() => {
-      this.screensaverPillTimer = null;
-      if (this.screensaverActive && !this.dom.screensaverPill.contains(document.activeElement)) {
-        this.dom.screensaverPill.classList.add('is-faded');
-      }
-    }, SCREENSAVER_PILL_VISIBLE_MS);
-  }
-
-  private _revealScreensaverPill(): void {
-    if (!this.screensaverActive || this.reelPromptOpen) return;
-    this.dom.screensaverPill.classList.remove('is-faded');
-    this._scheduleScreensaverPillHide();
-  }
-
-  private _measureScreensaverPillRect(): void {
-    if (this.dom.screensaverPill.classList.contains('hidden')) {
-      this.screensaverPillRect = null;
-      return;
-    }
-    const r = this.dom.screensaverPill.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) {
-      this.screensaverPillRect = {
-        x: Math.floor(r.left),
-        y: Math.floor(r.top),
-        w: Math.ceil(r.width),
-        h: Math.ceil(r.height),
-      };
-    }
-  }
-
-  private _startScreensaver(isIdle: boolean): void {
-    if (this.screensaverActive || this.started) return;
-    this._clearScreensaverIdleTimer();
-
-    this.screensaverSavedAtlasView = this.atlas.getViewMode();
-    this.screensaverSavedSpeed = this.speedMultiplier as 0.5 | 1 | 1.5 | 2;
-    this.screensaverSavedXray = this.state.xrayMode;
-    this.screensaverActive = true;
-    this.voiceDock.cancelActiveTurn();
-    this.voiceDock.syncVisibility();
-    this.screensaverIdleStarted = isIdle;
-    this.screensaverOwnsFullscreen = false;
-    this.screensaverStartToken += 1;
-    const token = this.screensaverStartToken;
-
-    if (!isIdle) {
-      this.audio.init();
-      this.audio.setBedMuted(false);
-    } else if (this.audio.getContext()?.state === 'running') {
-      this.audio.setBedMuted(false);
-    }
-
-    let requestedFullscreen = false;
-    if (!isIdle && typeof this.dom.appRoot.requestFullscreen === 'function') {
-      requestedFullscreen = true;
-      try {
-        const p = this.dom.appRoot.requestFullscreen();
-        if (p && typeof p.then === 'function') {
-          void p
-            .then(() => {
-              if (this.screensaverActive && this.screensaverStartToken === token) {
-                this.screensaverOwnsFullscreen = true;
-              }
-            })
-            .catch(() => {
-              this.screensaverOwnsFullscreen = false;
-            });
-        }
-      } catch {
-        requestedFullscreen = false;
-      }
-    }
-
-    const reelUrl = new URL(window.location.href);
-    reelUrl.searchParams.set('reel', '1');
-    window.history.pushState(null, '', `${reelUrl.pathname}${reelUrl.search}`);
-
-    this.narrator.stop();
-    this._closeExperienceModals();
-    this.dom.appRoot.classList.add('screensaver-active');
-    this._setCinemaMode(true);
-    this.started = true;
-    this.paused = false;
-    this.heroInspectLatched = false;
-    this.state.heroInspectZoom = 1;
-    this.state.heroInspectPivot = null;
-
-    this.dom.screensaverPill.classList.remove('hidden', 'is-faded');
-    this.dom.screensaverIdleRow.classList.toggle('hidden', !isIdle);
-    this._syncScreensaverIdleSwitch();
-    this.dom.screensaverCrossfade.classList.add('active');
-
-    const beginFirstClip = (): void => {
-      if (!this.screensaverActive || this.screensaverStartToken !== token) return;
-      this._loadNextScreensaverClip();
-      this.dom.screensaverCrossfade.classList.remove('active');
+  private _screensaverHost(): ScreensaverHost {
+    if (this.screensaverHostObj) return this.screensaverHostObj;
+    const self = this;
+    this.screensaverHostObj = {
+      dom: this.dom,
+      canvas: this.canvas,
+      renderer: this.renderer,
+      audio: this.audio,
+      narrator: this.narrator,
+      overlays: this.overlays,
+      atlas: this.atlas,
+      voiceDock: this.voiceDock,
+      simRuntime: this.simRuntime,
+      get state() { return self.state; },
+      pxPerMeter: this.pxPerMeter,
+      get idleReelEnabled() { return self.idleReelEnabled; },
+      get speedMultiplier() { return self.speedMultiplier; },
+      get screensaverActive() { return self.screensaverActive; }, set screensaverActive(v) { self.screensaverActive = v; },
+      get screensaverOwnsFullscreen() { return self.screensaverOwnsFullscreen; }, set screensaverOwnsFullscreen(v) { self.screensaverOwnsFullscreen = v; },
+      get screensaverBag() { return self.screensaverBag; }, set screensaverBag(v) { self.screensaverBag = v; },
+      get screensaverCurrentClip() { return self.screensaverCurrentClip; }, set screensaverCurrentClip(v) { self.screensaverCurrentClip = v; },
+      get screensaverLastBagClip() { return self.screensaverLastBagClip; }, set screensaverLastBagClip(v) { self.screensaverLastBagClip = v; },
+      get screensaverClipElapsedSec() { return self.screensaverClipElapsedSec; }, set screensaverClipElapsedSec(v) { self.screensaverClipElapsedSec = v; },
+      get screensaverClipDurationSec() { return self.screensaverClipDurationSec; }, set screensaverClipDurationSec(v) { self.screensaverClipDurationSec = v; },
+      get screensaverFadePhase() { return self.screensaverFadePhase; }, set screensaverFadePhase(v) { self.screensaverFadePhase = v; },
+      get screensaverFadeSec() { return self.screensaverFadeSec; }, set screensaverFadeSec(v) { self.screensaverFadeSec = v; },
+      get screensaverPillTimer() { return self.screensaverPillTimer; }, set screensaverPillTimer(v) { self.screensaverPillTimer = v; },
+      get screensaverIdleTimer() { return self.screensaverIdleTimer; }, set screensaverIdleTimer(v) { self.screensaverIdleTimer = v; },
+      get screensaverSavedAtlasView() { return self.screensaverSavedAtlasView; }, set screensaverSavedAtlasView(v) { self.screensaverSavedAtlasView = v; },
+      get screensaverSavedSpeed() { return self.screensaverSavedSpeed; }, set screensaverSavedSpeed(v) { self.screensaverSavedSpeed = v; },
+      get screensaverSavedXray() { return self.screensaverSavedXray; }, set screensaverSavedXray(v) { self.screensaverSavedXray = v; },
+      get screensaverPillRect() { return self.screensaverPillRect; }, set screensaverPillRect(v) { self.screensaverPillRect = v; },
+      get screensaverStartToken() { return self.screensaverStartToken; }, set screensaverStartToken(v) { self.screensaverStartToken = v; },
+      get screensaverIdleStarted() { return self.screensaverIdleStarted; }, set screensaverIdleStarted(v) { self.screensaverIdleStarted = v; },
+      get reelPromptOpen() { return self.reelPromptOpen; }, set reelPromptOpen(v) { self.reelPromptOpen = v; },
+      get reelPromptClip() { return self.reelPromptClip; }, set reelPromptClip(v) { self.reelPromptClip = v; },
+      get reelPromptOpenedMs() { return self.reelPromptOpenedMs; }, set reelPromptOpenedMs(v) { self.reelPromptOpenedMs = v; },
+      get reelPromptTimer() { return self.reelPromptTimer; }, set reelPromptTimer(v) { self.reelPromptTimer = v; },
+      get started() { return self.started; }, set started(v) { self.started = v; },
+      get paused() { return self.paused; }, set paused(v) { self.paused = v; },
+      get heroInspectLatched() { return self.heroInspectLatched; }, set heroInspectLatched(v) { self.heroInspectLatched = v; },
+      get selectedDiver() { return self.selectedDiver; }, set selectedDiver(v) { self.selectedDiver = v; },
+      get selectedMode() { return self.selectedMode; }, set selectedMode(v) { self.selectedMode = v; },
+      isSettingsOpen: () => this._isSettingsOpen(),
+      isShortcutsOpen: () => this._isShortcutsOpen(),
+      closeExperienceModals: () => this._closeExperienceModals(),
+      setCinemaMode: (enabled) => this._setCinemaMode(enabled),
+      spawnWildlife: (maxDepth, floor) => this._spawnWildlife(maxDepth, floor),
+      spawnEpisodeWildlife: (epId, anchorX) => this._spawnEpisodeWildlife(epId, anchorX),
+      markDirty: (hud) => this._markDirty(hud),
+      syncXrayButton: () => this._syncXrayButton(),
+      setSpeed: (speed, persist) => this._setSpeed(speed, persist),
+      resetToLandingState: () => this._resetToLandingState(),
+      applyDiverUI: (diver, epId) => this._applyDiverUI(diver, epId),
+      startNewTrip: (mode) => this.startNewTrip(mode),
+      startEpisodeTrip: (epId, isSurprise) => this._startEpisodeTrip(epId, isSurprise),
     };
-
-    if (requestedFullscreen) {
-      let settled = false;
-      const finish = (): void => {
-        if (settled) return;
-        settled = true;
-        document.removeEventListener('fullscreenchange', onFsChange);
-        beginFirstClip();
-      };
-      const onFsChange = (): void => finish();
-      document.addEventListener('fullscreenchange', onFsChange, { once: true });
-      window.setTimeout(finish, 300);
-    } else {
-      beginFirstClip();
-    }
+    return this.screensaverHostObj;
   }
 
-  private _loadNextScreensaverClip(): void {
-    if (this.screensaverBag.length === 0) {
-      this.screensaverBag = createScreensaverBag(Math.random, this.screensaverLastBagClip);
-    }
-    const clipId = this.screensaverBag.shift()!;
-    this.screensaverLastBagClip = clipId;
-    this.screensaverCurrentClip = clipId;
-    this.screensaverClipElapsedSec = 0;
-    this.screensaverFadePhase = 'none';
-    this.screensaverFadeSec = 0;
-
-    this.heroInspectLatched = false;
-    this.state.heroInspectZoom = 1;
-    this.state.heroInspectPivot = null;
-
-    if (isScreensaverDiver(clipId)) {
-      const spec = SCREENSAVER_DIVER_CLIPS[clipId];
-      this.screensaverClipDurationSec = spec.durationSec;
-      const fresh = createDiveTripState(clipId, spec.mode, {
-        viewportWidth: this.renderer.width,
-        pxPerMeter: this.pxPerMeter,
-        xrayMode: spec.xray,
-      });
-      Object.assign(this.state, fresh);
-      const s = this.state;
-      const maxWildlifeDepth = s.isSleepDive
-        ? Math.max(s.sleepDepth + 80, 400)
-        : Math.max(s.targetDepth, ...s.foragingStops.map((st) => st.depth));
-      const anyBenthicStop = s.foragingStops.find((st) => st.preyData.habitat === 'benthic');
-      const wildlifeSeafloor =
-        s.seafloorDepth ?? (anyBenthicStop ? anyBenthicStop.depth + 14 : null);
-      const creatures = this._spawnWildlife(maxWildlifeDepth, wildlifeSeafloor);
-      seekDiverToStep(
-        s,
-        spec.stepIndex,
-        { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter, rng: Math.random },
-        this.simRuntime,
-        { creatures }
-      );
-      s.popups = [];
-      s.activeSpotlight = null;
-      this.simRuntime.pendingSpotlight = null;
-      this.dom.screensaverPillTitle.textContent = getDiverSpec(clipId).shortLabel;
-    } else {
-      const spec = SCREENSAVER_CLIPS[clipId];
-      this.screensaverClipDurationSec = spec.durationSec;
-      const anchorX = Math.max(260, this.renderer.width * 0.56);
-      const creatures = this._spawnEpisodeWildlife(clipId, anchorX);
-      seekEpisodeToSec(
-        this.state,
-        clipId,
-        spec.startSec,
-        { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter, rng: Math.random },
-        this.simRuntime,
-        { xray: spec.xray, creatures }
-      );
-      this.dom.screensaverPillTitle.textContent = EPISODE_CATALOG[clipId].shortTitle;
-    }
-
-    this.dom.btnScreensaverOpen.setAttribute('aria-label', `Open ${this.dom.screensaverPillTitle.textContent ?? ''}`);
-    this._measureScreensaverPillRect();
-    this.renderer.setHudLayout({
-      topInset: 12,
-      bottomInset: 12,
-      obstacles: this.screensaverPillRect ? [this.screensaverPillRect] : [],
-      viewportW: this.renderer.width,
-      viewportH: this.renderer.height,
-    });
-    this._revealScreensaverPill();
-    this._markDirty(true);
-  }
-
-  private _stepScreensaver(rawDt: number): void {
-    this.screensaverClipElapsedSec += rawDt;
-    if (
-      this.screensaverFadePhase === 'none' &&
-      this.screensaverClipElapsedSec >= this.screensaverClipDurationSec - 0.3
-    ) {
-      this.screensaverFadePhase = 'out';
-      this.screensaverFadeSec = 0;
-      this.dom.screensaverCrossfade.classList.add('active');
-      this.audio.setDucking(true);
-    } else if (this.screensaverFadePhase === 'out') {
-      this.screensaverFadeSec += rawDt;
-      if (this.screensaverFadeSec >= 0.3) {
-        this._loadNextScreensaverClip();
-        this.screensaverFadePhase = 'in';
-        this.screensaverFadeSec = 0;
-        this.dom.screensaverCrossfade.classList.remove('active');
-        this.audio.setDucking(false);
-      }
-    } else if (this.screensaverFadePhase === 'in') {
-      this.screensaverFadeSec += rawDt;
-      if (this.screensaverFadeSec >= 0.3) {
-        this.screensaverFadePhase = 'none';
-      }
-    }
-  }
-
-  private _stopScreensaver(reason: 'popstate' | 'open_episode' | 'exit'): void {
-    if (!this.screensaverActive) return;
-    this._closeReelPrompt(false);
-    this.screensaverActive = false;
-    this.voiceDock.syncVisibility();
-    // A later session must never show or open this session's clip before its own first clip loads.
-    this.screensaverCurrentClip = null;
-    this.screensaverStartToken += 1;
-    this._clearScreensaverPillTimer();
-    this.dom.screensaverCrossfade.classList.remove('active');
-    this.dom.screensaverPill.classList.add('hidden');
-    this.dom.screensaverPill.classList.remove('is-faded');
-    this.dom.appRoot.classList.remove('screensaver-active');
-    this.screensaverPillRect = null;
-    this.audio.setDucking(false);
-    this.audio.setBedMuted(true);
-
-    this.state.xrayMode = this.screensaverSavedXray;
-    this._syncXrayButton();
-    this._setSpeed(this.screensaverSavedSpeed, false);
-
-    if (this.screensaverOwnsFullscreen) {
-      this.screensaverOwnsFullscreen = false;
-      if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
-        void document.exitFullscreen().catch(() => undefined);
-      }
-    }
-
-    // Not `_returnToLandingHome()`: that zooms the Atlas to World View and pushes a history entry (D8, D15).
-    this._resetToLandingState();
-    if (reason === 'exit' && this.screensaverSavedAtlasView === 'list') {
-      this.atlas.setViewMode('list');
-    }
-    this._resetScreensaverIdleTimer();
-  }
-
-  private _exitScreensaverViaHistory(): void {
-    if (!this.screensaverActive) return;
-    if (new URLSearchParams(window.location.search).has('reel')) {
-      window.history.back();
-    } else {
-      this._stopScreensaver('exit');
-    }
-  }
-
-  private _openActiveScreensaverEpisode(clipOverride: ScreensaverClipId | null = null): void {
-    const clipId = clipOverride ?? this.screensaverCurrentClip;
-    if (!clipId) {
-      this._exitScreensaverViaHistory();
-      return;
-    }
-    this._stopScreensaver('open_episode');
-    this._closeExperienceModals();
-    this.audio.init();
-    this.audio.setBedMuted(false);
-    this.started = true;
-    if (isScreensaverDiver(clipId)) {
-      const mode = SCREENSAVER_DIVER_CLIPS[clipId].mode;
-      const diverUrl = serializeAppRoute({
-        kind: 'diver',
-        diver: clipId,
-        mode,
-        guideTab: null,
-        xray: null,
-        chapter: null,
-      });
-      window.history.replaceState(null, '', diverUrl);
-      this.selectedDiver = clipId;
-      this.selectedMode = mode;
-      this._applyDiverUI(clipId);
-      this.startNewTrip(mode);
-    } else {
-      const epUrl = serializeAppRoute({
-        kind: 'episode',
-        episode: clipId,
-        guideTab: null,
-        xray: null,
-        chapter: null,
-      });
-      window.history.replaceState(null, '', epUrl);
-      this._startEpisodeTrip(clipId, false);
-    }
-  }
+  private _syncScreensaverIdleSwitch(): void { syncScreensaverIdleSwitch(this._screensaverHost()); }
+  private _resetScreensaverIdleTimer(): void { resetScreensaverIdleTimer(this._screensaverHost()); }
+  private _measureScreensaverPillRect(): void { measureScreensaverPillRect(this._screensaverHost()); }
+  private _stepScreensaver(rawDt: number): void { stepScreensaver(this._screensaverHost(), rawDt); }
 
 }
 

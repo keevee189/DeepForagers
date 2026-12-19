@@ -53,7 +53,7 @@ _None._
 ### 1. Monolith Split & Render Chrome Deduplication · `[Backlog]`
 - **Goal**: Reduce bug surface and cut agent/human context cost when touching shared UI across all 32 experiences.
 - **What**:
-  - Complete the queued architectural cleanups in [plans/fixes/split-hotties](../fixes/split-hotties/) and [plans/fixes/dedupe-render-chrome](../fixes/dedupe-render-chrome/).
+  - Complete the queued architectural cleanups in [plans/fixes/shipped/split-hotties](../fixes/shipped/split-hotties/) (shipped 2026-12-18) and [plans/fixes/dedupe-render-chrome](../fixes/dedupe-render-chrome/).
 
 ### 2. Viewport & Collision Regression Assertions in `test:ui` · `[Backlog]`
 - **Goal**: Catch clipped buttons, overlapping text, and mobile layout breaks automatically across all 32 experiences.

@@ -1,0 +1,576 @@
+import type { OceanAudio } from '../audio.js';
+import { isInspectHeroTarget } from '../data.js';
+import {
+  isGeoGlobeSettled,
+  replayGeoGlobeFromHome,
+  toggleGeoGlobeZoom,
+  type GeoGlobeState,
+} from '../geoMap.js';
+import type { DocumentaryNarrator } from '../narrator.js';
+import type { OceanRenderer } from '../renderer.js';
+import { parseAppRoute, type AppRoute } from '../routing.js';
+import {
+  SCREENSAVER_TOUCH_PROMPT_ARM_MS,
+  classifyReelTap,
+  type ScreensaverClipId,
+} from '../screensaver.js';
+import type {
+  DiveMode,
+  EpisodeFeatureId,
+  GuideTab,
+  HoveredTarget,
+} from '../types.js';
+import { bindChatHistoryDomEvents } from '../ui/chatHistoryUi.js';
+import type { FactPopupData, HudController } from '../ui/controllers.js';
+import { handleGlobalKeyDown, type KeyboardHost } from './keyboard.js';
+
+export interface BindingsHost extends KeyboardHost {
+  readonly canvas: HTMLCanvasElement;
+  readonly renderer: OceanRenderer;
+  readonly audio: OceanAudio;
+  readonly narrator: DocumentaryNarrator;
+  readonly hud: HudController;
+  readonly geoGlobe: GeoGlobeState;
+  readonly reducedMotionQuery: MediaQueryList;
+  readonly clickTrail: { clear(): void };
+  readonly screensaverFadePhase: 'none' | 'out' | 'in';
+  readonly screensaverSavedAtlasView: 'atlas' | 'list';
+  readonly reelPromptOpenedMs: number;
+  readonly reelPromptClip: ScreensaverClipId | null;
+  readonly paused: boolean;
+  selectedMode: DiveMode;
+  pausedByHeroHover: boolean;
+  heroInspectLatched: boolean;
+  idleReelEnabled: boolean;
+  screensaverOwnsFullscreen: boolean;
+  lastHeroHoverMs: number;
+  lastHeroHoverPt: { x: number; y: number; featureId?: EpisodeFeatureId } | null;
+  syncGlobeCanvasSize(): void;
+  syncGlobeDom(settled: boolean): void;
+  markDirty(hud?: boolean): void;
+  syncProfileLabels(): void;
+  startNewTrip(mode?: DiveMode): void;
+  buildStoryLogFactData(): FactPopupData;
+  setPaused(flag: boolean): void;
+  syncXrayButton(): void;
+  persistUserSettings(): void;
+  applySoundEnabled(enabled: boolean, persist: boolean): void;
+  applyNarratorEnabled(enabled: boolean, persist: boolean): void;
+  syncShortcutsContext(): void;
+  syncUrl(mode?: 'push' | 'replace'): void;
+  stopScreensaver(reason: 'popstate' | 'open_episode' | 'exit'): void;
+  applyRoute(route: AppRoute, isInitial: boolean): void;
+  openActiveScreensaverEpisode(clipOverride?: ScreensaverClipId | null): void;
+  syncScreensaverIdleSwitch(): void;
+  openReelPrompt(): void;
+  restartReelPromptTimer(): void;
+  clearScreensaverPillTimer(): void;
+  scheduleScreensaverPillHide(): void;
+  resetScreensaverIdleTimer(): void;
+  clearScreensaverIdleTimer(): void;
+  hitTestCanvas(cx: number, cy: number): HoveredTarget | null;
+  handleCanvasClick(cx: number, cy: number): void;
+}
+
+/** Inspect Zoom pivot for a hero hit: the point plus the hero feature, so two-hero episodes zoom the right one. */
+export function heroInspectPoint(
+  x: number,
+  y: number,
+  hit: HoveredTarget | null
+): { x: number; y: number; featureId?: EpisodeFeatureId } {
+  return hit?.kind === 'episode_feature' ? { x, y, featureId: hit.featureId } : { x, y };
+}
+
+/** Returns true when two optional canvas hover targets refer to the same entity. */
+function sameHoveredTarget(a: HoveredTarget | null, b: HoveredTarget | null): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.kind !== b.kind) return false;
+  if (a.kind === 'creature' && b.kind === 'creature') return a.creatureId === b.creatureId;
+  if (a.kind === 'episode_feature' && b.kind === 'episode_feature') {
+    return a.featureId === b.featureId && a.groupMember === b.groupMember;
+  }
+  return true;
+}
+
+/** Wires all button clicks, canvas hover/click handlers, Gemini drawer forms, and global keyboard shortcuts. */
+export function bindAppEvents(host: BindingsHost): void {
+  window.addEventListener('resize', () => {
+    host.renderer.resize();
+    host.clickTrail.clear();
+    if (host.state.phase === 'IDLE') {
+      host.state.whale.x = host.renderer.width * 0.5;
+    }
+    host.syncGlobeCanvasSize();
+    if (!host.dom.welcomeOverlay.classList.contains('hidden')) {
+      host.atlas.syncLayout(false);
+    }
+    if (host.overlays.isGeminiOpen()) {
+      host.overlays.updateHistoryLayout();
+    }
+    host.markDirty(false);
+  });
+
+  const handleGlobeZoomToggle = (): void => {
+    if (toggleGeoGlobeZoom(host.geoGlobe, { reducedMotion: host.reducedMotionQuery.matches })) {
+      host.syncGlobeDom(isGeoGlobeSettled(host.geoGlobe));
+    }
+  };
+  const handleGlobeReplay = (): void => {
+    if (replayGeoGlobeFromHome(host.geoGlobe, { reducedMotion: host.reducedMotionQuery.matches })) {
+      host.syncGlobeDom(isGeoGlobeSettled(host.geoGlobe));
+    }
+  };
+  host.dom.globeCanvasBtn.addEventListener('click', handleGlobeZoomToggle);
+  host.dom.globeZoomPill.addEventListener('click', handleGlobeZoomToggle);
+  host.dom.globeCanvasBtn.addEventListener('dblclick', handleGlobeReplay);
+  host.dom.btnGlobeReplay.addEventListener('click', (e: MouseEvent) => {
+    e.stopPropagation();
+    host.dom.btnGlobeReplay.blur();
+    handleGlobeReplay();
+  });
+
+  host.dom.btnLiveProfileChip?.addEventListener('click', (e: MouseEvent) => {
+    e.stopPropagation();
+    const next = !host.dom.liveProfileSwitcher.classList.contains('is-open');
+    host.setProfileDropdownOpen(next);
+  });
+
+  document.addEventListener('pointerdown', (e: PointerEvent) => {
+    if (!host.dom.liveProfileSwitcher.classList.contains('is-open')) return;
+    const target = e.target as Node | null;
+    if (
+      target &&
+      !host.dom.liveProfileSwitcher.contains(target) &&
+      !host.dom.btnLiveProfileChip?.contains(target)
+    ) {
+      host.setProfileDropdownOpen(false);
+    }
+  });
+
+  if (typeof window.matchMedia === 'function') {
+    const mql = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+    const onLandscapeChange = (matches: boolean): void => {
+      if (!matches) {
+        host.setProfileDropdownOpen(false);
+        host.hud.hideChapterToast();
+        return;
+      }
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLElement &&
+        host.dom.storyBody.contains(active)
+      ) {
+        if (!host.dom.btnStoryArchive.disabled) {
+          host.dom.btnStoryArchive.focus();
+        } else {
+          active.blur();
+        }
+      }
+    };
+    mql.addEventListener('change', (ev) => onLandscapeChange(ev.matches));
+  }
+
+  host.dom.liveProfileBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = (btn.dataset.mode as DiveMode | undefined) ?? 'typical';
+      host.audio.init();
+      host.selectedMode = mode;
+      host.syncProfileLabels();
+      host.setProfileDropdownOpen(false);
+      if (host.started && host.state.episode === null) {
+        host.startNewTrip(mode);
+      }
+    });
+  });
+
+  host.dom.chapterToast?.addEventListener('click', () => {
+    host.hud.hideChapterToast();
+    if (!host.dom.btnStoryArchive.disabled) {
+      host.dom.btnStoryArchive.click();
+    }
+  });
+
+  host.dom.btnLiveReplay.addEventListener('click', (e: MouseEvent) => {
+    e.stopPropagation();
+    host.dom.btnLiveReplay.blur();
+    host.replayCurrentExperience();
+  });
+
+  host.dom.btnStoryArchive.addEventListener('click', () => {
+    const log = host.hud.getFullStoryLog();
+    if (log.length === 0) return;
+    host.overlays.openStoryLogDrawer(log, host.buildStoryLogFactData());
+  });
+
+  host.dom.btnBrand.addEventListener('click', () => {
+    host.audio.init();
+    host.setSettingsOpen(false);
+    host.setShortcutsOpen(false);
+    host.returnToLandingHome();
+  });
+
+  host.dom.btnCloseComplete.addEventListener('click', () => host.closeExperienceModals());
+  host.dom.completeOverlay.addEventListener('click', (e: MouseEvent) => {
+    if (e.target === host.dom.completeOverlay) host.closeExperienceModals();
+  });
+
+  host.dom.btnPlayPause.addEventListener('click', () => {
+    host.overlays.clearPauseOwnership();
+    host.pausedByHeroHover = false;
+    host.setPaused(!host.paused);
+  });
+
+  host.dom.settingsPopover.addEventListener('toggle', (e: Event) => {
+    const open = (e as ToggleEvent).newState === 'open';
+    host.dom.btnSettings.classList.toggle('active-toggle', open);
+    host.dom.btnSettings.setAttribute('aria-expanded', String(open));
+    host.dom.appRoot.classList.toggle('settings-open', open);
+    if (!open) {
+      host.escLockUntilMs = performance.now() + 380;
+    }
+  });
+
+  host.dom.btnCloseSettings.addEventListener('click', () => {
+    host.setSettingsOpen(false);
+  });
+
+  host.dom.speedSegBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextSpeed = Number(btn.dataset.speed);
+      if (Number.isFinite(nextSpeed)) {
+        host.setSpeed(nextSpeed);
+      }
+    });
+  });
+
+  host.dom.btnXray.addEventListener('click', () => {
+    host.state.xrayMode = !host.state.xrayMode;
+    if (!host.state.xrayMode) {
+      host.heroInspectLatched = false;
+      if (host.pausedByHeroHover && !host.overlays.hasPauseOwnership()) {
+        host.pausedByHeroHover = false;
+        host.setPaused(false);
+      }
+    }
+    host.syncXrayButton();
+    host.persistUserSettings();
+    host.markDirty(false);
+  });
+
+  host.dom.btnSound.addEventListener('click', () => {
+    host.audio.init();
+    host.applySoundEnabled(!host.audio.enabled, true);
+  });
+
+  host.dom.btnNarrator.addEventListener('click', () => {
+    host.audio.init();
+    host.applyNarratorEnabled(!host.narrator.enabled, true);
+  });
+
+  host.dom.btnCinema.addEventListener('click', () => {
+    host.setSettingsOpen(false);
+    host.setShortcutsOpen(false);
+    host.setCinemaMode(!host.cinemaMode);
+  });
+
+  host.dom.btnExitCinema.addEventListener('click', () => {
+    host.setCinemaMode(false);
+  });
+
+  host.dom.shortcutsPopover.addEventListener('beforetoggle', (e: Event) => {
+    if ((e as ToggleEvent).newState === 'open') {
+      host.syncShortcutsContext();
+    }
+  });
+
+  host.dom.shortcutsPopover.addEventListener('toggle', (e: Event) => {
+    const open = (e as ToggleEvent).newState === 'open';
+    if (open) {
+      host.syncShortcutsContext();
+    }
+    host.dom.btnShortcuts.classList.toggle('active-toggle', open);
+    host.dom.btnShortcuts.setAttribute('aria-expanded', String(open));
+    host.dom.btnAtlasShortcuts.classList.toggle('active-toggle', open);
+    host.dom.btnAtlasShortcuts.setAttribute('aria-expanded', String(open));
+    if (!open) {
+      host.escLockUntilMs = performance.now() + 380;
+    }
+  });
+
+  host.dom.btnAtlasShortcuts.addEventListener('click', () => {
+    host.setShortcutsOpen(!host.isShortcutsOpen());
+  });
+
+  host.dom.btnCloseShortcuts.addEventListener('click', () => {
+    host.setShortcutsOpen(false);
+  });
+
+  host.dom.phaseSteps.forEach((stepEl, idx) => {
+    const stepIdx = idx as 0 | 1 | 2 | 3;
+    stepEl.addEventListener('click', () => {
+      if (!host.started) return;
+      host.seekExperienceStep(stepIdx);
+    });
+    stepEl.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      if (!host.started) return;
+      e.preventDefault();
+      host.seekExperienceStep(stepIdx);
+    });
+  });
+
+  host.dom.btnGuide.addEventListener('click', () => {
+    host.passportWiring.setExplorerMenuOpen(false);
+    host.setSettingsOpen(false);
+    host.pausedByHeroHover = false;
+    host.setPaused(true);
+    host.overlays.openFieldGuide();
+    host.syncUrl('replace');
+  });
+
+  host.dom.btnCloseGuide.addEventListener('click', () => {
+    host.overlays.closeFieldGuide();
+    host.setPaused(false);
+    host.syncUrl('replace');
+  });
+
+  const tabButtons = document.querySelectorAll<HTMLButtonElement>('.tab-btn');
+  tabButtons.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      tabButtons.forEach((t) => t.classList.remove('active'));
+      tab.classList.add('active');
+      host.overlays.selectGuideTab((tab.dataset.tab as GuideTab | undefined) ?? 'prey');
+      host.syncUrl('replace');
+    });
+  });
+
+  window.addEventListener('popstate', () => {
+    const wasScreensaver = host.screensaverActive;
+    if (wasScreensaver) {
+      host.stopScreensaver('popstate');
+    }
+    host.applyRoute(parseAppRoute(window.location.search), false);
+    if (wasScreensaver && host.screensaverSavedAtlasView === 'list') {
+      host.atlas.setViewMode('list');
+    }
+  });
+
+  host.dom.btnScreensaver.addEventListener('click', () => {
+    host.startScreensaver(false);
+  });
+
+  host.dom.btnScreensaverOpen.addEventListener('click', (e: MouseEvent) => {
+    e.stopPropagation();
+    // During the fade-out the next clip is about to replace the one on screen; ignore rather than open the wrong one.
+    if (host.screensaverFadePhase === 'out') return;
+    host.openActiveScreensaverEpisode();
+  });
+
+  const toggleIdleReel = (): void => {
+    host.idleReelEnabled = !host.idleReelEnabled;
+    host.syncScreensaverIdleSwitch();
+    host.persistUserSettings();
+  };
+  host.dom.btnScreensaverIdle.addEventListener('click', (e: MouseEvent) => {
+    e.stopPropagation();
+    toggleIdleReel();
+    host.revealScreensaverPill();
+  });
+
+  // Touch "Leave the Ocean Reel?" prompt (fix ocean-reel-exit-fixes, F1–F5).
+  window.addEventListener('pointerup', (e: PointerEvent) => {
+    if (!host.screensaverActive) return;
+    const target = e.target instanceof Element ? e.target : null;
+    const action = classifyReelTap({
+      pointerType: e.pointerType,
+      onPillControl: target?.closest('#screensaver-pill button') != null,
+      promptOpen: host.reelPromptOpen,
+    });
+    if (action === 'open_prompt') {
+      host.openReelPrompt();
+    }
+  });
+  const promptArmed = (): boolean =>
+    host.reelPromptOpen && performance.now() - host.reelPromptOpenedMs >= SCREENSAVER_TOUCH_PROMPT_ARM_MS;
+  host.dom.btnReelDive.addEventListener('click', () => {
+    if (!promptArmed()) return;
+    const clipId = host.reelPromptClip;
+    host.closeReelPrompt(false);
+    host.openActiveScreensaverEpisode(clipId);
+  });
+  host.dom.btnReelKeep.addEventListener('click', () => {
+    if (promptArmed()) host.closeReelPrompt();
+  });
+  host.dom.reelPromptBackdrop.addEventListener('click', () => {
+    if (promptArmed()) host.closeReelPrompt();
+  });
+  host.dom.btnReelExit.addEventListener('click', () => {
+    if (!promptArmed()) return;
+    host.closeReelPrompt(false);
+    host.exitScreensaverViaHistory();
+  });
+  host.dom.btnReelPromptIdle.addEventListener('click', () => {
+    if (!promptArmed()) return;
+    toggleIdleReel();
+    host.restartReelPromptTimer();
+  });
+
+  host.dom.screensaverPill.addEventListener('focusin', () => {
+    if (host.screensaverActive) {
+      host.clearScreensaverPillTimer();
+      host.dom.screensaverPill.classList.remove('is-faded');
+    }
+  });
+
+  host.dom.screensaverPill.addEventListener('focusout', () => {
+    if (host.screensaverActive) {
+      host.scheduleScreensaverPillHide();
+    }
+  });
+
+  const onScreensaverActivity = (): void => {
+    if (host.screensaverActive) {
+      host.revealScreensaverPill();
+    } else {
+      host.resetScreensaverIdleTimer();
+    }
+  };
+  for (const evtName of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const) {
+    window.addEventListener(evtName, onScreensaverActivity, { passive: true });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      host.resetScreensaverIdleTimer();
+    } else {
+      host.clearScreensaverIdleTimer();
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (host.screensaverActive && host.screensaverOwnsFullscreen && !document.fullscreenElement) {
+      host.screensaverOwnsFullscreen = false;
+      host.exitScreensaverViaHistory();
+    }
+  });
+
+  host.dom.btnCloseFact.addEventListener('click', () => {
+    host.overlays.closeFactPopup(true);
+  });
+
+  host.dom.btnFactKame.addEventListener('click', () => {
+    host.overlays.openGeminiDrawer();
+  });
+
+  host.dom.btnGeminiFontToggle.addEventListener('click', () => {
+    host.overlays.toggleGeminiFontSize();
+  });
+
+  host.dom.btnExpandGemini.addEventListener('click', () => {
+    host.overlays.setGeminiExpanded(!host.overlays.isGeminiExpanded());
+  });
+
+  host.dom.btnCloseGemini.addEventListener('click', () => {
+    host.overlays.closeGeminiDrawer(true);
+  });
+
+  bindChatHistoryDomEvents(host.dom, host.overlays);
+
+  host.dom.btnMeetKame.addEventListener('click', () => {
+    if (host.overlays.isMeetKameOpen()) {
+      host.overlays.closeMeetKameCard({ restoreFocus: true });
+    } else {
+      host.overlays.openMeetKameCard();
+    }
+  });
+
+  host.dom.btnCloseMeetKame.addEventListener('click', () => {
+    host.overlays.closeMeetKameCard({ restoreFocus: true });
+  });
+
+  host.dom.btnMeetKamePronounce.addEventListener('click', () => {
+    host.overlays.playMeetKamePronunciation();
+  });
+
+  host.dom.geminiChatForm.addEventListener('submit', (e: SubmitEvent) => {
+    e.preventDefault();
+    const q = host.dom.geminiChatInput.value.trim();
+    if (q.length > 0) {
+      host.dom.geminiChatInput.value = '';
+      host.voiceDock.syncActionButtons();
+      void host.overlays.submitGeminiQuestion(q);
+    }
+  });
+
+  host.canvas.addEventListener('mousemove', (e: MouseEvent) => {
+    if (host.screensaverActive) {
+      host.revealScreensaverPill();
+      return;
+    }
+    const rect = host.canvas.getBoundingClientRect();
+    const hx = e.clientX - rect.left;
+    const hy = e.clientY - rect.top;
+    const hit = host.hitTestCanvas(hx, hy);
+    const prevHover = host.state.hoveredTarget;
+    const prevLatched = host.heroInspectLatched;
+    host.state.hoveredTarget = hit;
+    if (isInspectHeroTarget(host.state.episode?.kind ?? null, hit)) {
+      host.lastHeroHoverMs = performance.now();
+      host.lastHeroHoverPt = heroInspectPoint(hx, hy, hit);
+      const canHoverInspect =
+        host.started &&
+        host.state.xrayMode &&
+        host.state.phase !== 'IDLE' &&
+        host.state.phase !== 'COMPLETE' &&
+        !host.overlays.isGuideOpen();
+      if (canHoverInspect) {
+        if (!host.paused) {
+          host.pausedByHeroHover = true;
+          host.setPaused(true);
+        }
+        host.heroInspectLatched = true;
+      }
+    } else {
+      if (host.pausedByHeroHover && !host.overlays.hasPauseOwnership()) {
+        host.pausedByHeroHover = false;
+        host.heroInspectLatched = false;
+        host.setPaused(false);
+      } else if (hit !== null) {
+        host.heroInspectLatched = false;
+      }
+    }
+    if (!sameHoveredTarget(prevHover, hit) || prevLatched !== host.heroInspectLatched) {
+      host.markDirty(false);
+    }
+    host.canvas.classList.toggle('can-click', hit !== null);
+  });
+
+  host.canvas.addEventListener('mouseleave', () => {
+    const hadHover = host.state.hoveredTarget !== null || host.heroInspectLatched;
+    host.state.hoveredTarget = null;
+    if (host.pausedByHeroHover && !host.overlays.hasPauseOwnership()) {
+      host.pausedByHeroHover = false;
+      host.heroInspectLatched = false;
+      host.setPaused(false);
+    }
+    if (hadHover) {
+      host.markDirty(false);
+    }
+    host.canvas.classList.remove('can-click');
+  });
+
+  host.canvas.addEventListener('click', (e: MouseEvent) => {
+    if (host.screensaverActive) {
+      host.revealScreensaverPill();
+      return;
+    }
+    const rect = host.canvas.getBoundingClientRect();
+    host.handleCanvasClick(e.clientX - rect.left, e.clientY - rect.top);
+  });
+
+  window.addEventListener('keydown', (e: KeyboardEvent) => {
+    handleGlobalKeyDown(host, e);
+  });
+
+  window.addEventListener('keyup', (e) => {
+    host.voiceDock.handleKeyUp(e);
+  });
+}
