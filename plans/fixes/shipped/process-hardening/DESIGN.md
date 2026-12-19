@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2026-12-18 | Items discussed one by one with Vijay on Dec 18 and each agreed (decisions below). Vijay: *"i agree with you on the 7 items, lets write it down to another "fix" spec that we will come back to after all the current activities have been merged back into a stable main branch"*. **Parked until** `split-hotties` and `passport-full-rollout` are merged and `main` is stable. | · Unparked once `20261218` merged into `main` (`821a034`). **Approved**, Vijay (Dec 18, 11:37 PM ET): *"spec approved for process-hardening"*. Order: builds **before** `quiz-shuffle-voice-hygiene` (Vijay: *"we will run yours first"*). Builder: Claude.
 | 2a — Build & Polish | Done (awaiting review) | 2026-12-19 | Started on Vijay's *"start implementation"* (Dec 18, 11:40 PM ET) |
 | 2b — Checkpoint & Review | PASS | 2026-12-19 | Commit (`fix(process-hardening): implemented`): `ccc9c3a` + `agents@8aa3a1a`; fix `agents@9b06e91`. `/check-code` PASS; `/check-ui` N/A — nothing shipped changed |
-| Archived | Pending | | |
+| Archived | Implemented (archived 2026-12-19) | 2026-12-19 | Vijay: *"verified, archive the fix"* (Dec 18, 11:53 PM ET). Should-Fix → none (no open Should-Fix or accepted Must-Fix in the 2b rows). |
 
 - **Track:** `Process / Tooling` (Track A and Track B: `N/A — no app code; skills, AGENTS/CLAUDE rules, README, one repo test`)
 - **Repos:** `$AGENT_HOME/agents` (skills, global `AGENTS.md`) and DeepForagers (`AGENTS.md`, `README.md`, one test, new `plans/merge_gates.md`). Commit both and name both shas in review rows.
@@ -95,7 +95,7 @@ Nothing to build. See §5 for the related pre-benchmark chore.
 | `npm run typecheck && npm run build && npm test` | PASS (`543/543`) | 2026-12-19 | Phase 2a; includes `tests/review-rows.test.ts` (4 cases) |
 | Paper dry-runs (Process checklist) | PASS | 2026-12-19 | (1) Spec approval: both ideate references now defer to `ideate/SKILL.md` → Final spec merge & handoff (auto `-d`). (2) Archive with 2 Should-Fixes, one duplicate: Mode A step 2 links the existing card, cards the other, and the row reads `Should-Fix → <ids>`. (3) `merge-main` after a stale gate: Mode C step 1 sha ≠ tip, so it stops and re-runs Mode B. (4) `:8123` row: unit case fails; with `per Vijay` it passes. | |
 | Local checkpoint commit (`fix(process-hardening): implemented`) | | | DeepForagers sha + `agents@<sha>` |
-| `/check-code 20261219 plans/fixes/process-hardening` | PASS | 2026-12-19 | Reviewed `ccc9c3a`, `agents@8aa3a1a`; first pass PASS AFTER FIXES (Must-Fix 1: `merge-main` record on `main` blocks the next fast-forward), fixes verified at `agents@9b06e91` + `20261219@3585be0`. Self-review: Claude built and reviewed (Antigravity queued behind this spec). Deferred: none |
+| `/check-code 20261219 plans/fixes/process-hardening` | PASS | 2026-12-19 | Reviewed `ccc9c3a`, `agents@8aa3a1a`; first pass PASS AFTER FIXES (Must-Fix 1: `merge-main` record on `main` blocks the next fast-forward), fixes verified at `agents@9b06e91` + `20261219@3585be0`. Self-review: Claude built and reviewed (Antigravity queued behind this spec). Deferred: none; Should-Fix → none |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-19 | Process/docs + one repo test; no app code |
 
 ## 5. Related, out of scope: pre-benchmark micro-card cleanup
