@@ -520,9 +520,7 @@ export class PassportModalController {
 
   private handleResize(): void {
     if (!this.isOpen()) return;
-    const pageSize = getPassportPageSize(window.innerWidth);
-    if (pageSize === this.lastPageSize) return;
-    this.lastPageSize = pageSize;
+    if (!shouldReflowPassportOnResize(this.lastPageSize, window.innerWidth)) return;
     this.render();
   }
 }
