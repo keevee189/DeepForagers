@@ -34,6 +34,6 @@ Add a unit test (or helper test) verifying that a pure `shouldReflowPassportOnRe
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-19 | 548 pass, 0 fail; added `shouldReflowPassportOnResize` + resize listener |
 | `/check-fixes <batch>` (or `/check-code <base-branch> plans/fixes/micro/passport-live-resize-reflow` if built by a big model) | | | Reviewed sha; verdict; deferred |
 | `/check-ui` | | | Batch run if visible, else `N/A — nothing shipped changed` |

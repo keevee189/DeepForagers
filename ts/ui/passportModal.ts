@@ -42,6 +42,13 @@ export function getPassportPageSize(viewportWidth: number): number {
   return viewportWidth < 640 ? 4 : 8;
 }
 
+export function shouldReflowPassportOnResize(
+  prevPageSize: number,
+  nextViewportWidth: number,
+): boolean {
+  return getPassportPageSize(nextViewportWidth) !== prevPageSize;
+}
+
 export function computeTotalPages(itemCount: number, pageSize: number): number {
   if (itemCount <= 0) return 1;
   return Math.max(1, Math.ceil(itemCount / Math.max(1, pageSize)));
@@ -57,6 +64,7 @@ export class PassportModalController {
   private testTargetStampId: ExperienceId | null = null;
   private returnFocusEl: HTMLElement | null = null;
   private pageTurnTimer: number | null = null;
+  private lastPageSize = 0;
 
   constructor(root: HTMLElement, callbacks: PassportModalCallbacks) {
     this.root = root;
@@ -66,6 +74,7 @@ export class PassportModalController {
         this.close();
       }
     });
+    window.addEventListener('resize', this.handleResize.bind(this));
   }
 
   public isOpen(): boolean {
@@ -161,6 +170,7 @@ export class PassportModalController {
     const summary = passportStore.getPassportSummary();
     const state = passportStore.getState();
     const pageSize = getPassportPageSize(window.innerWidth);
+    this.lastPageSize = pageSize;
     const earnedIds = summary.earnedIds;
     const totalPages = computeTotalPages(earnedIds.length, pageSize);
     if (this.currentPage >= totalPages) {
@@ -506,5 +516,13 @@ export class PassportModalController {
         this.callbacks.onNavigateToExperience(id);
       });
     });
+  }
+
+  private handleResize(): void {
+    if (!this.isOpen()) return;
+    const pageSize = getPassportPageSize(window.innerWidth);
+    if (pageSize === this.lastPageSize) return;
+    this.lastPageSize = pageSize;
+    this.render();
   }
 }

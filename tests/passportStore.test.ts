@@ -7,6 +7,7 @@ import {
   parsePassportState,
   PassportStore,
 } from '../ts/passportStore.js';
+import { shouldReflowPassportOnResize } from '../ts/ui/passportModal.js';
 
 test('ALL_EXPERIENCE_IDS includes all 32 experiences (8 divers + 24 episodes)', () => {
   assert.equal(ALL_EXPERIENCE_IDS.length, 32);
@@ -101,4 +102,24 @@ test('PassportStore.seedTestModeIfEmpty populates missing experiences while pres
 
   // Calling again when all 32 are already present is a no-op
   assert.equal(store.seedTestModeIfEmpty(6000), false);
+});
+
+test('shouldReflowPassportOnResize returns true when crossing 640px breakpoint', () => {
+  // Desktop → phone (8 → 4 tiles): should reflow
+  assert.equal(shouldReflowPassportOnResize(8, 390), true);
+  // Phone → desktop (4 → 8 tiles): should reflow
+  assert.equal(shouldReflowPassportOnResize(4, 1280), true);
+  // Exact boundary: 640 → 639 crosses (8 → 4)
+  assert.equal(shouldReflowPassportOnResize(8, 639), true);
+  // Exact boundary: 639 → 640 crosses (4 → 8, since 640 is NOT < 640)
+  assert.equal(shouldReflowPassportOnResize(4, 640), true);
+});
+
+test('shouldReflowPassportOnResize returns false when staying on same side of 640px', () => {
+  // Both desktop: 1280 → 1024 (8 → 8)
+  assert.equal(shouldReflowPassportOnResize(8, 1024), false);
+  // Both phone: 390 → 360 (4 → 4)
+  assert.equal(shouldReflowPassportOnResize(4, 360), false);
+  // Same width
+  assert.equal(shouldReflowPassportOnResize(8, 800), false);
 });
