@@ -39,6 +39,7 @@ import {
 import { getKameLifeStage, kameIconSvg, kameVentralIconSvg } from '../ts/icons.js';
 import { HUD_OBSTACLE_SELECTORS, HudController, measureHudLayout } from '../ts/ui/controllers.js';
 import { layoutXrayOrganPills } from '../ts/render/hudLayout.js';
+import { listSources, scanSources } from './helpers/repo.js';
 
 async function withServer(
   options: Parameters<typeof createAppServer>[0],
@@ -330,10 +331,9 @@ describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
 });
 
 describe('kame-hold-to-talk: hold timing and life stages', () => {
-  it('defines 600ms latch threshold, 3s first-time hint, and hint storage key', () => {
+  it('defines 600ms latch threshold and 3s first-time hint', () => {
     assert.equal(KAME_LATCH_THRESHOLD_MS, 600);
     assert.equal(KAME_HOLD_HINT_MS, 3000);
-    assert.equal(VOICE_QA_STORAGE_KEYS.holdHintShown, 'deepforagers.kameHoldHintShown');
   });
 
   it('maps chapter progress to 4 Kame life stages from hatchling to elder', () => {
@@ -879,7 +879,6 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
 
     const store = new Map<string, string>([
       [VOICE_QA_STORAGE_KEYS.enabled, 'true'],
-      [VOICE_QA_STORAGE_KEYS.holdHintShown, 'true'],
     ]);
     const prevWindow = (globalThis as Record<string, unknown>).window;
     const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
@@ -1503,6 +1502,229 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
     });
     assert.ok(prompt.includes('Kame'));
     assert.ok(!prompt.includes('Gemini Marine Guide'));
+  });
+
+  describe('per-episode hold hint (ask-out-loud-hint-tests)', () => {
+    const HINT_TEXT = 'Tap to chat · Hold to start talking';
+    const FADE_MS = 260;
+
+    function makeClassList(initial: string[] = []) {
+      const set = new Set(initial);
+      return {
+        add: (...cls: string[]) => cls.forEach((c) => set.add(c)),
+        remove: (...cls: string[]) => cls.forEach((c) => set.delete(c)),
+        toggle: (c: string, force?: boolean) => {
+          if (force === undefined) {
+            if (set.has(c)) set.delete(c);
+            else set.add(c);
+          } else if (force) set.add(c);
+          else set.delete(c);
+        },
+        contains: (c: string) => set.has(c),
+      };
+    }
+    function makeEl(extra: Record<string, unknown> = {}) {
+      const attrs = new Map<string, string>();
+      return {
+        classList: makeClassList(),
+        dataset: {} as Record<string, string>,
+        style: { setProperty: () => {} } as Record<string, unknown>,
+        textContent: '',
+        title: '',
+        value: '',
+        type: 'submit',
+        disabled: false,
+        checked: false,
+        options: [{ value: '4' }],
+        scrollLeft: 0,
+        scrollWidth: 100,
+        clientWidth: 100,
+        setAttribute: (k: string, v: string) => attrs.set(k, v),
+        getAttribute: (k: string) => attrs.get(k) ?? null,
+        addEventListener: () => {},
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        getBoundingClientRect: () => ({ width: 52, height: 52 }),
+        hasPointerCapture: () => false,
+        releasePointerCapture: () => {},
+        setPointerCapture: () => {},
+        focus: () => {},
+        ...extra,
+      };
+    }
+    function makeDom(kameHoldHint: ReturnType<typeof makeEl>): VoiceDockDom {
+      const hidden = () => makeEl({ classList: makeClassList(['hidden']) });
+      const withHiddenChild = () => makeEl({ querySelector: () => hidden() });
+      return {
+        kameBtn: makeEl(),
+        kameMicBadge: hidden(),
+        kameHoldRingArc: makeEl(),
+        kameVoiceCount: hidden(),
+        kameHoldHint,
+        storyCard: makeEl(),
+        storyIcon: makeEl(),
+        storyBody: makeEl(),
+        storyVoiceLimitMsg: hidden(),
+        qaPanel: hidden(),
+        qaBadge: makeEl(),
+        qaQuestion: makeEl(),
+        qaAnswer: makeEl(),
+        qaStatus: makeEl(),
+        qaBars: makeEl(),
+        btnTypeInstead: makeEl(),
+        btnGeminiSend: withHiddenChild(),
+        geminiChatInput: makeEl(),
+        geminiVoiceStatus: hidden(),
+        geminiVoiceQuestion: hidden(),
+        geminiVoiceAnswer: makeEl(),
+        geminiVoiceQuota: hidden(),
+        btnFactAskSend: withHiddenChild(),
+        factAskInput: makeEl(),
+        factVoiceQuota: hidden(),
+        btnSettingsVoice: makeEl(),
+        settingsVoiceGate: makeEl(),
+        settingsVoiceChallenge: makeEl(),
+        settingsVoiceAnswer: makeEl(),
+        settingsVoiceConsent: makeEl(),
+        btnUnlockVoice: makeEl(),
+        settingsVoiceError: makeEl(),
+        settingsVoiceLimitRow: makeEl(),
+        settingsVoiceLimitSelect: makeEl({ value: '4' }),
+      } as unknown as VoiceDockDom;
+    }
+
+    /** Builds a controller on fake timers; the chapter key is read from `env.chapterKey` on every call. */
+    function withHintHarness(fn: (env: {
+      ctrl: VoiceDockController;
+      hint: ReturnType<typeof makeEl>;
+      pendingTimers: () => number;
+      advance: (ms: number) => void;
+      setChapter: (key: string) => void;
+    }) => void) {
+      let now = 0;
+      let nextId = 1;
+      const timers = new Map<number, { at: number; cb: () => void }>();
+      const advance = (ms: number) => {
+        const end = now + ms;
+        for (;;) {
+          let dueId = -1;
+          let dueAt = Infinity;
+          for (const [id, t] of timers) {
+            if (t.at <= end && t.at < dueAt) {
+              dueId = id;
+              dueAt = t.at;
+            }
+          }
+          if (dueId < 0) break;
+          const t = timers.get(dueId)!;
+          timers.delete(dueId);
+          now = t.at;
+          t.cb();
+        }
+        now = end;
+      };
+      const store = new Map<string, string>([
+        [VOICE_QA_STORAGE_KEYS.enabled, 'true'],
+        // A stale global flag from the old storage key must not suppress the per-episode hint.
+        ['deepforagers.kameHoldHintShown', 'true'],
+      ]);
+      const prevWindow = (globalThis as Record<string, unknown>).window;
+      const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+      let chapterKey = 'episode:brinicle';
+      try {
+        (globalThis as Record<string, unknown>).window = {
+          localStorage: {
+            getItem: (k: string) => store.get(k) ?? null,
+            setItem: (k: string, v: string) => store.set(k, v),
+          },
+          setTimeout: (cb: () => void, ms = 0) => {
+            const id = nextId++;
+            timers.set(id, { at: now + ms, cb });
+            return id;
+          },
+          clearTimeout: (id: number) => {
+            timers.delete(id);
+          },
+          addEventListener: () => {},
+        };
+        Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
+        const hint = makeEl({ classList: makeClassList(['hidden']) });
+        const ctrl = new VoiceDockController(makeDom(hint), {
+          getSystemInstruction: () => 'SCENE',
+          getChapterKey: () => chapterKey,
+          isDiveStarted: () => true,
+          isScreensaverActive: () => false,
+          isGeminiEnabled: () => true,
+          isGeminiDrawerOpen: () => false,
+          isChatStreaming: () => false,
+          onSuspendStory: () => {},
+          onResumeStory: () => {},
+          onRecordQa: () => {},
+          onRecordChatQa: () => {},
+          onTapKame: () => {},
+          onOpenTypeInstead: () => {},
+          onOpenFactDrawerForVoice: () => {},
+        });
+        fn({
+          ctrl,
+          hint,
+          pendingTimers: () => timers.size,
+          advance,
+          setChapter: (key) => {
+            chapterKey = key;
+          },
+        });
+      } finally {
+        timers.clear();
+        (globalThis as Record<string, unknown>).window = prevWindow;
+        if (prevNavigatorDesc) Object.defineProperty(globalThis, 'navigator', prevNavigatorDesc);
+        else delete (globalThis as Record<string, unknown>).navigator;
+      }
+    }
+
+    it('shows the hold hint once per episode, ignoring the old global storage flag', () => {
+      withHintHarness(({ ctrl, hint, advance, setChapter }) => {
+        // The constructor's syncVisibility() shows the hint for the first episode.
+        assert.equal(hint.classList.contains('hidden'), false);
+        assert.equal(hint.textContent, HINT_TEXT);
+        advance(KAME_HOLD_HINT_MS);
+        assert.equal(hint.classList.contains('is-fading'), true);
+        advance(FADE_MS);
+        assert.equal(hint.classList.contains('hidden'), true);
+
+        ctrl.syncVisibility();
+        assert.equal(hint.classList.contains('hidden'), true, 'not shown twice in the same episode');
+
+        setChapter('episode:mantis_shrimp_strike');
+        ctrl.syncVisibility();
+        assert.equal(hint.classList.contains('hidden'), false, 'shown once for a new episode');
+        advance(KAME_HOLD_HINT_MS + FADE_MS);
+        assert.equal(hint.classList.contains('hidden'), true);
+
+        setChapter('episode:brinicle');
+        ctrl.syncVisibility();
+        assert.equal(hint.classList.contains('hidden'), true, 'not re-shown on returning to an episode');
+      });
+    });
+
+    it('resetTrip() hides an active hint and clears its timer, keeping shown episodes', () => {
+      withHintHarness(({ ctrl, hint, pendingTimers, advance }) => {
+        assert.equal(hint.classList.contains('hidden'), false);
+        assert.ok(pendingTimers() > 0, 'hint fade timer is pending');
+        ctrl.resetTrip();
+        assert.equal(hint.classList.contains('hidden'), true);
+        assert.equal(pendingTimers(), 0, 'hint timer cleared');
+        advance(KAME_HOLD_HINT_MS + FADE_MS);
+        ctrl.syncVisibility();
+        assert.equal(hint.classList.contains('hidden'), true, 'episode stays marked as shown after resetTrip()');
+      });
+    });
+
+    it('removes the dead holdHintShown storage key', () => {
+      assert.equal('holdHintShown' in VOICE_QA_STORAGE_KEYS, false);
+      assert.ok(listSources('ts').length > 0, 'scan found ts sources');
+      assert.deepEqual(scanSources('ts', 'holdHintShown'), []);
+    });
   });
 });
 

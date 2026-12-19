@@ -1151,7 +1151,6 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
       await touchContext.addInitScript(() => {
         Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true });
         window.localStorage.setItem('deepforagers.voiceQaEnabled', 'true');
-        window.localStorage.removeItem('deepforagers.kameHoldHintShown');
       });
       const page = await touchContext.newPage();
       let liveTokenRequests = 0;

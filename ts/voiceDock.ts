@@ -9,7 +9,6 @@ export const VOICE_QA_STORAGE_KEYS = {
   enabled: 'deepforagers.voiceQaEnabled',
   limitPerChapter: 'deepforagers.voiceQaLimitPerEpisode',
   inputLanguage: 'deepforagers.voiceQaInputLanguage',
-  holdHintShown: 'deepforagers.kameHoldHintShown',
 } as const;
 
 export const DEFAULT_VOICE_LIMIT_PER_CHAPTER = 4;
@@ -384,6 +383,7 @@ export class VoiceDockController {
     this.budget.reset();
     this.shortTapTimes = [];
     this.cancelActiveTurn();
+    this.hideHoldBubble();
   }
 
   /** Cancels any in-flight voice turn or pending mic permission and restores the Story Dock / chat to idle. */
