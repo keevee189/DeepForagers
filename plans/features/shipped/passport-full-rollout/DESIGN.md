@@ -1,6 +1,6 @@
 # Feature Spec: Ocean Field Passport & Quiz Full Rollout (`passport-full-rollout`)
 
-> **How to use:** `Status: Implementation Ready`. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(passport-full-rollout): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive it"* → move to `plans/features/shipped/passport-full-rollout/`).
+> **How to use:** `Status: Implemented`. Archived on `2026-12-18` after Phase 2b `PASS` (`/check-code`, `/check-ui`, and Claude adversarial re-check at `ebe1e9e`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2026-12-18 | *"spec approved"* — 3-wave rollout (`31` masters → `124` PNGs, `310` episode Qs, target quizzes, lazy `STAMP_CACHE`) |
 | 2a — Build & Polish | Approved | 2026-12-18 | *"2a approved"* — `32/32` stamps (`130` PNGs), `537/537` unit tests, `46/46` UI smoke guard |
 | 2b — Checkpoint & Review | PASS | 2026-12-18 | Commit `feat(passport-full-rollout): implemented` (`160c253`): `/check-code` PASS, `/check-ui` PASS |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-18 | *"/ship-build"* — moved to `plans/features/shipped/passport-full-rollout/` |
 
 - **Track:** `Track A — UI / Routing / State` *(Track B: `N/A — static quiz banks, duotone PNG stamp assets, and Service Worker lazy-caching only; zero changes to episode canvas rendering, physics, narration WAVs, or soundscape`)*
 
