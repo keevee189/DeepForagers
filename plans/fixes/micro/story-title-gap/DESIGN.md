@@ -1,5 +1,5 @@
 # Micro-Spec: Consistent Story Card Title-to-Body Spacing (`story-title-gap`)
-- **Status:** Approved (2026-12-16 — spec approved)
+- **Status:** Implemented (2026-12-19 — `/check-fixes 20261219-micro-bench` PASS; approved 2026-12-16)
 - **Suitability:** local-ok — one-line CSS removal in `styles.css` plus a CSS source-assertion test.
 - **Track:** A (UI / Routing / State)
 - **Source:** User visual inspection of `.story-card` during Bull Sperm Whale dive (`2026-12-16`).
@@ -54,6 +54,6 @@ npm run typecheck && npm run build && npm test
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-19 | 550 pass, 0 fail |
-| `/check-code <base-branch> plans/fixes/micro/story-title-gap` | | | Reviewed sha; verdict; deferred |
-| `/check-ui plans/fixes/micro/story-title-gap <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-19 | Builder ran typecheck + test (550, `npm run build` denied to opencode); check-fixes re-ran the full line on the batch tip: 550 pass |
+| `/check-fixes 20261219-micro-bench` | PASS | 2026-12-19 | Reviewed eb35f62; scope OK; 0 flags / 0 false; test fails on base. Note: test takes the first `.story-title` text match, which is the base rule today (line 2923) |
+| `/check-ui --merge 20261219-micro-refresh-spec http://localhost:8124/?test=true` | PASS | 2026-12-19 | Claude :8124, batch built from 38300d8; Playwright Chromium 1280×800 + 390×844; desktop narwhal + coral cards: meta→title 6 px, title→text 6 px, 1-line titles; phone compact rule unchanged (2-line clamp, text hidden) as scoped; Must-Fix: 0; deferred: none |

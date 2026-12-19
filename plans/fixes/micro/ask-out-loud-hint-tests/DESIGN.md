@@ -2,6 +2,7 @@
 - **Status:** Approved — Vijay, 2026-12-16: *"approve ask-out-loud-hint-tests"*
 - **Suitability:** local-ok — 2-line production edit in `ts/voiceDock.ts`, 1-line dead-key cleanup in `tests/ui/smoke.ui.ts`, and unit tests reusing the existing `VoiceDockController` mock harness in `tests/askOutLoud.test.ts`.
 - **Track:** A (UI / Routing / State)
+- **Attempt 1:** 2026-12-19, batch `20261219-micro-bench` — FAIL (fix-bug timed out at 40 min, 58 turns, no commit). The builder hand-built a reduced `dom` mock instead of copying the existing one, so `new VoiceDockController(...)` threw `Cannot read properties of undefined (reading 'addEventListener')` in `bindEvents()` on every run; it also imported `../helpers/repo.js` (wrong path). Card rewritten below (harness copy rule, work order, retry stop). WIP diff kept at `/data/agent-home/scratch/claude/20261219-micro-bench/ask-out-loud-hint-tests-wip.patch`. Queued for the next batch.
 - **Source:** Dry Run 1 (`/check-code 15491df..9388f87`) recorded in [`check-skills-followup/DESIGN.md`](../../shipped/check-skills-followup/DESIGN.md) §4–§5.
 
 ## Goal
@@ -22,7 +23,10 @@ Add unit tests for per-episode `shownHintChapters` hold-hint gating, remove the 
 3. `tests/ui/smoke.ui.ts` — remove dead `removeItem('deepforagers.kameHoldHintShown')` (`line 1154`).
 
 ## Failing test first
-Write the new tests in `tests/askOutLoud.test.ts` **before** editing `ts/voiceDock.ts`:
+Write the new tests in `tests/askOutLoud.test.ts` **before** editing `ts/voiceDock.ts`, in this order: test 3 first (no harness), then tests 2 and 1.
+
+**Harness rule (read first):** the `VoiceDockController` constructor calls `bindEvents()`, which reads ~40 `dom` fields. Do **not** write a new or reduced mock. In your new `it(...)`, copy the existing `makeEl`/`makeClassList` helpers (`function makeEl` at `line 834`) and the **entire** `dom` object literal (`line 918` to its closing `};`) verbatim, then change only `kameHoldHint` and the `getChapterKey` hook (`line 966`, make it `() => chapterKey` with `let chapterKey = 'episode:brinicle'`). If the constructor throws `Cannot read properties of undefined`, a `dom` field is missing: re-copy the literal, do not add fields one by one. Import `scanSources` from `./helpers/repo.js` (same folder as the test, not `../`).
+
 1. **Per-episode gating (using mutable `chapterKey` hook):**
    - On `'episode:brinicle'` (even if `localStorage` contains `'deepforagers.kameHoldHintShown' = 'true'`), `kameHoldHint` unhides with `'Tap to chat · Hold to start talking'` and hides after the 3 s + 260 ms fade timers.
    - Calling `ctrl.syncVisibility()` again on `'episode:brinicle'` keeps `kameHoldHint` hidden (does not show twice in the same episode).
@@ -36,8 +40,9 @@ Run `npm run build:tests 2>&1 | tail -30 && node --test dist-test/tests/askOutLo
 ## Acceptance
 ```bash
 npm run build:tests 2>&1 | tail -30 && node --test dist-test/tests/askOutLoud.test.js 2>&1 | tail -30
-npm run typecheck 2>&1 | tail -30 && npm run build 2>&1 | tail -30 && npm test 2>&1 | tail -30
+npm run typecheck 2>&1 | tail -30 && npm test 2>&1 | tail -30
 ```
+(`npm run build` is denied to the local agent; check-fixes runs it on the batch tip.)
 
 ## Out of scope
 - Renaming `shownHintChapters` (Nice-to-have; leave as-is to avoid churn).
@@ -47,10 +52,12 @@ npm run typecheck 2>&1 | tail -30 && npm run build 2>&1 | tail -30 && npm test 2
 - Any file outside the 3 Allowed files references `holdHintShown` or `kameHoldHintShown`.
 - Calling `this.hideHoldBubble()` in `resetTrip()` causes any existing `tests/askOutLoud.test.ts` case to fail.
 - Any test leaves an uncancelled `setTimeout` hanging the Node test runner.
+- The same new test fails with the same error on 3 runs in a row: stop, write the error and your last change under `## Builder notes`, leave the work uncommitted, and hand back.
 
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
-| `/check-code 20261216 plans/fixes/micro/ask-out-loud-hint-tests` | | | Reviewed sha; verdict; deferred |
+| `/check-fixes 20261219-micro-bench` | FAIL (Attempt 1) | 2026-12-19 | fix-bug timed out (2400 s, 58 turns, 32k generated tokens); no commit; card rewritten and re-queued |
+| `/check-fixes <next batch>` | | | Reviewed sha; verdict; deferred |
 | `/check-ui plans/fixes/micro/ask-out-loud-hint-tests 20261216 <url>` | | | |

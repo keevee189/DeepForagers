@@ -52,6 +52,12 @@ On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the 
 5. Commit locally as `fix(<id>): implemented`. Do not push. Review afterwards via `/check-fixes <batch>` (local-agent batches) or `/verify-build` (big-model cards), including `/check-ui` when shipped files changed.
 6. If a stop-and-ask trigger fires, stop, write what you found under a `## Builder notes` heading in the card, and hand back.
 
+**Card-writing rules for `local-ok` cards (from batch `20261219-micro-bench`):**
+- Acceptance lists only commands the local agent may run: `npm run build:tests`, `node --test …`, `npm run typecheck`, `npm test`. Never `npm run build` (opencode denies it; check-fixes runs it on the batch tip). All three cards in that batch listed it and the builders hit 2–3 denials each.
+- A test that constructs a controller with a big mock (`dom`, hooks) must say "copy the existing literal at `line N` verbatim" and name the one or two fields to change. A builder told only to "reuse the harness pattern" hand-built a reduced mock and spent 40 minutes on constructor crashes (`ask-out-loud-hint-tests`, Attempt 1).
+- Add a retry stop to every card with more than one new test: "the same test fails with the same error on 3 runs → stop, write `## Builder notes`, hand back." The oc-card timeout is 40 minutes; without this the agent burns all of it.
+- When the card adds a pure helper, say in Acceptance that the production code must call it (precheck C13 draft).
+
 ## Status (2026-12-19, re-checked at `8374bfb`)
 Every open card was re-read against today's code after this week's file splits; paths and line numbers are current as of `8374bfb`. The dated tables below are the history.
 

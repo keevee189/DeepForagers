@@ -1,5 +1,5 @@
 # Micro-Spec: Passport live-resize reflow (`passport-live-resize-reflow`)
-- **Status:** Approved *(2026-12-18 — Vijay: "spec approved")*
+- **Status:** Implemented *(2026-12-19 — `/check-fixes 20261219-micro-bench` PASS; approved 2026-12-18 — Vijay: "spec approved")*
 - **Suitability:** local-ok — single controller resize listener + pure pagination test
 - **Track:** A (UI / Routing / State)
 - **Source:** `/ship-build merge-gate` on `20261218` (`f1b3fc1`), `/check-ui --merge main http://localhost:8129` T3 Should-Fix #2
@@ -34,6 +34,6 @@ Add a unit test (or helper test) verifying that a pure `shouldReflowPassportOnRe
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-19 | 548 pass, 0 fail; added `shouldReflowPassportOnResize` + resize listener |
-| `/check-fixes <batch>` (or `/check-code <base-branch> plans/fixes/micro/passport-live-resize-reflow` if built by a big model) | | | Reviewed sha; verdict; deferred |
-| `/check-ui` | | | Batch run if visible, else `N/A — nothing shipped changed` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-19 | Builder ran typecheck + test (548); `npm run build` is denied to opencode, so check-fixes ran the full line on the batch tip: 550 pass, 0 fail |
+| `/check-fixes 20261219-micro-bench` | PASS (check-fixes fixed: `handleResize` now calls the tested `shouldReflowPassportOnResize` helper instead of an inline copy) | 2026-12-19 | Reviewed 74e3cf8, fix 38300d8; scope OK; 0 flags / 0 false; test fails on base (helper missing) |
+| `/check-ui --merge 20261219-micro-refresh-spec http://localhost:8124/?test=true` | PASS | 2026-12-19 | Claude :8124, batch built from 38300d8; Playwright Chromium 1280×800 + 390×844; live 1280→1024→390→360→1280: 8→8→4→4→8 tiles, page 8/8 clamps to 4/4, 0 overflow; Must-Fix: 0; deferred: none |
