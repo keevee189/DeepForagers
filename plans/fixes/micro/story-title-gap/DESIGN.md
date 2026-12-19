@@ -7,9 +7,9 @@
 ## Goal
 Make the vertical gap between `.story-title` (line 2) and `.story-text` (line 3) match the `6px` gap between `.story-meta-row` (line 1) and `.story-title` (line 2).
 
-## Background & evidence
-- `styles.css` (`.story-meta-row`, around line 2764): `margin-bottom: 6px;` produces a crisp `6px` gap between line 1 (`SHALLOW EXCURSION · NEXT CATCH 4/4`) and line 2 (`Swimming Up Closer to the Sunlit Surface!`).
-- `styles.css` (`.story-title`, around line 2915):
+## Background & evidence (re-checked at `8374bfb` on 2026-12-19)
+- `styles.css` (`.story-meta-row`, line 2772): `margin-bottom: 6px;` produces a crisp `6px` gap between line 1 (`SHALLOW EXCURSION · NEXT CATCH 4/4`) and line 2 (`Swimming Up Closer to the Sunlit Surface!`).
+- `styles.css` (`.story-title`, lines 2923–2932; the `min-height` is line 2928):
   ```css
   .story-title {
     font-family: var(--font-display);
@@ -30,7 +30,7 @@ Make the vertical gap between `.story-title` (line 2) and `.story-text` (line 3)
 
 ## Failing test first
 `tests/story-title-gap.test.ts` (`node:test` + `node:assert/strict`):
-- Read `styles.css` with `readFileSync` (using `repoRoot()` from `tests/test-helpers.ts` or `process.cwd()`).
+- Read `styles.css` with `readFileSync` (using `repoRoot()` imported from `./helpers/repo.js`, defined in `tests/helpers/repo.ts`; do not use `process.cwd()`).
 - Extract the base `.story-title { ... }` block (before any `@media` rules) and assert:
   - It does **not** contain `min-height: calc(1.3em * 2)`.
   - It retains `margin: 0 0 6px`.
@@ -44,7 +44,7 @@ npm run typecheck && npm run build && npm test
 ```
 
 ## Out of scope
-- The landscape-phone `.story-title` rule (`styles.css` around line 8270, where `.story-text` is `display: none`).
+- The landscape-phone `.story-title` rule (`styles.css` line 8242, where `.story-text` is `display: none`) and the compact `.story-title` font-size rule at line 5709.
 - `.story-text` `min-height`, `.story-meta-row`, `.story-card` padding/width, or any TypeScript files.
 
 ## Stop-and-ask triggers

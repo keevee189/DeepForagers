@@ -52,6 +52,35 @@ On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the 
 5. Commit locally as `fix(<id>): implemented`. Do not push. Review afterwards via `/check-fixes <batch>` (local-agent batches) or `/verify-build` (big-model cards), including `/check-ui` when shipped files changed.
 6. If a stop-and-ask trigger fires, stop, write what you found under a `## Builder notes` heading in the card, and hand back.
 
+## Status (2026-12-19, re-checked at `8374bfb`)
+Every open card was re-read against today's code after this week's file splits; paths and line numbers are current as of `8374bfb`. The dated tables below are the history.
+
+**Ready for the local-agent benchmark (Approved, `local-ok`, refreshed):**
+
+| Card | Shape | Comparable Dec 14 baseline |
+| :--- | :--- | :--- |
+| [`passport-live-resize-reflow`](./passport-live-resize-reflow/DESIGN.md) | pure helper + one listener + test | `replay-badge-below-pill` (553 s) |
+| [`story-title-gap`](./story-title-gap/DESIGN.md) | one CSS line + source-assertion test | `canvas-type-scale-guard` (699 s, cold cache) |
+| [`ask-out-loud-hint-tests`](./ask-out-loud-hint-tests/DESIGN.md) | 2-line fix + several harness tests | none (largest card) |
+
+**Need Vijay's *"Spec approved"* (Exploring, `local-ok`):**
+
+| Card | Shape | Comparable baseline |
+| :--- | :--- | :--- |
+| [`real-speed-badge-clear-telemetry`](./real-speed-badge-clear-telemetry/DESIGN.md) | shared helper + 4 call sites + test (redrafted as local-ok) | `replay-pill-top-clamp` (673 s) |
+| [`narwhal-tusk-tap-prey`](./narwhal-tusk-tap-prey/DESIGN.md) | predicate + gate + 3 copy branches + catalog refresh (new) | none |
+| [`cuttlefish-pill-vs-tier4-card`](./cuttlefish-pill-vs-tier4-card/DESIGN.md) | pure helper + one call + test; **also needs the option pick** (1 = shorter phone label, default) | `replay-badge-below-pill` |
+| [`voice-mock-budget-unit-test`](./voice-mock-budget-unit-test/DESIGN.md) | one unit test (carded from `quiz-shuffle-voice-hygiene` review) | none |
+
+**Needs a decision or a bigger model (not for the benchmark):**
+- [`barreleye-lens-compact`](./barreleye-lens-compact/DESIGN.md): **Needs decision.** Still reproduces at 390×844, but `r = 56` would clip the inset's own labels and probably not clear the dome label. Options in the card (recommended: move the inset above the Story Dock on phones).
+- [`barreleye-dome-label-clearance`](./barreleye-dome-label-clearance/DESIGN.md): needs bigger model; paths refreshed; waits on the lens decision.
+- [`depth25d-all-chapters-test`](./depth25d-all-chapters-test/DESIGN.md) (new): widening the 2.5D test to all 4 chapters exposes a real `orca_wave_wash` chapter 4 seek drift (+13 px); cause not traced.
+
+**Built but never closed out:**
+- Dec 14 afternoon batch, built by opencode, **never reviewed** with `/check-fixes`: `test-helpers` (`8891f2b`), `font-floor-iguana-thermometer` (`96c2b01`, `1054b1d`), `font-floor-mantis-phase-badge` (`416d4fd`, `6edd5a4`), `font-floor-manta-lens-caption` (`f88251e`), `font-floor-manta-card-labels` (`bc7dd82`), `font-floor-ray-card-labels` (`b4bd332`, code already fixed), `font-floor-dolphin-card-labels` (`1d0cb5c`). The new font sizes are in today's code (no 8.6 / 8.8 / 9.6 px left in `ts/render/`).
+- Built and reviewed `PASS`, not archived: `replay-pill-top-clamp`, `replay-badge-below-pill`, `canvas-type-scale-guard`, `field-guide-hunter-tag`, `bluefin-waterline-pill-clearance`.
+
 ## Index (2026-12-14, cut from `20261214` @ `77013ac`)
 
 | # | Id | Goal | Status | Suitability |

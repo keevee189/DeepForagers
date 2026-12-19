@@ -7,10 +7,10 @@
 ## Goal
 Re-render `PassportModalController` when `window.innerWidth` crosses the `640px` breakpoint while the passport modal is open, so live desktop ↔ phone resizing never leaves a stale 8-stamp desktop grid overflowing a phone viewport.
 
-## Background & evidence
-- `PassportModalController` (`ts/ui/passportModal.ts:50-169`, `getPassportPageSize` at `:41-43`) calls `getPassportPageSize(window.innerWidth)` only inside `render()` (invoked by `open()`, `goToPage()`, tab/filter clicks).
+## Background & evidence (re-checked at `8374bfb` on 2026-12-19)
+- `PassportModalController` (`ts/ui/passportModal.ts:50-510`, `getPassportPageSize` at `:41-43`) calls `getPassportPageSize(window.innerWidth)` only inside `goToPage()` (`:151`) and `render()` (`:160`, page size at `:163`; invoked by `open()`, `goToPage()`, tab/filter clicks).
 - Its constructor (`:61-69`) registers no `window` `resize` listener. Resizing `1280×800` → `390×844` while open keeps 8 tiles rendered in the DOM and caused `bodyBox.width = 1068` overflow during the merge-gate UI walk; reloading at `390×844` rendered the 4-tile 2×2 mobile grid cleanly (`358px` dialog, `390px` body).
-- CSS already has `.passport-stamp-grid` switching to 2 columns at `@media (max-width: 639px)` (`styles.css:9779-9794`) and `width: min(860px, 100%)` (`styles.css:8950`).
+- CSS already has `.passport-stamp-grid` switching to 2 columns at `@media (max-width: 639px)` (`styles.css:9808-9826`, the grid rule at `:9820`) and `.passport-booklet { width: min(860px, 100%) }` (`styles.css:8949-8950`).
 
 ## Allowed files
 - `ts/ui/passportModal.ts`
@@ -24,7 +24,7 @@ Add a unit test (or helper test) verifying that a pure `shouldReflowPassportOnRe
 - `npm run typecheck && npm run build && npm test | tail -30`
 
 ## Out of scope
-- Changing `.passport-stamp-grid` CSS breakpoints (`styles.css:9779`).
+- Changing `.passport-stamp-grid` CSS breakpoints (`styles.css:9820`).
 - Changing `getPassportPageSize` threshold (`640px`).
 - Adding a `"Clear passport"` button or touching `?test=true` seeding.
 

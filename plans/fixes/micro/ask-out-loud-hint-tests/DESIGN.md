@@ -7,19 +7,19 @@
 ## Goal
 Add unit tests for per-episode `shownHintChapters` hold-hint gating, remove the dead `VOICE_QA_STORAGE_KEYS.holdHintShown` key, and clear any active hold-hint bubble inside `VoiceDockController.resetTrip()`.
 
-## Background & evidence (checked at `2774d02` — read each site once)
-- **Must-Fix (missing unit tests):** Commits `15491df..9388f87` replaced `localStorage`-based hint suppression with `VoiceDockController.shownHintChapters` (`ts/voiceDock.ts:260`, `hasShownHoldHint`/`markHoldHintShown` at `ts/voiceDock.ts:863–869`, triggered from `syncVisibility()` at `ts/voiceDock.ts:416–425`), but `tests/askOutLoud.test.ts` has no test for this gating.
-- **Should-Fix 1 (dead key):** Confirmed via repo-wide grep outside `plans/` that nothing reads `VOICE_QA_STORAGE_KEYS.holdHintShown` (`ts/voiceDock.ts:12`); only three stale test/smoke lines reference it:
+## Background & evidence (re-checked at `8374bfb` on 2026-12-19 after the split-hotties and quiz-shuffle changes — read each site once)
+- **Must-Fix (missing unit tests):** Commits `15491df..9388f87` replaced `localStorage`-based hint suppression with `VoiceDockController.shownHintChapters` (`ts/voiceDock.ts:268`, `hasShownHoldHint`/`markHoldHintShown` at `ts/voiceDock.ts:916–922`, keyed by `this.hooks.getChapterKey()`, triggered from `syncVisibility()` (`ts/voiceDock.ts:405`) at `ts/voiceDock.ts:444–450`), but `tests/askOutLoud.test.ts` has no test for this gating.
+- **Should-Fix 1 (dead key):** Confirmed via repo-wide grep outside `plans/` that nothing reads `VOICE_QA_STORAGE_KEYS.holdHintShown` (`ts/voiceDock.ts:12`); only three stale test/smoke lines reference it (grep `holdHintShown\|kameHoldHintShown` over `ts/` and `tests/` returns exactly these 4 lines):
   1. `ts/voiceDock.ts:8–13` (`VOICE_QA_STORAGE_KEYS.holdHintShown` at line `12`)
-  2. `tests/askOutLoud.test.ts:325–329` (line `328` asserts `VOICE_QA_STORAGE_KEYS.holdHintShown`)
-  3. `tests/askOutLoud.test.ts:871–874` (line `873` seeds `[VOICE_QA_STORAGE_KEYS.holdHintShown, 'true']`)
-  4. `tests/ui/smoke.ui.ts:1109–1113` (line `1112` calls `window.localStorage.removeItem('deepforagers.kameHoldHintShown')`)
-- **Should-Fix 2 (in-flight bubble leak on episode switch):** `VoiceDockController.resetTrip()` (`ts/voiceDock.ts:364–368`) resets `budget`, `shortTapTimes`, and calls `cancelActiveTurn()`, but never calls `this.hideHoldBubble()` (`ts/voiceDock.ts:887–895`). Switching mid-hint from episode A directly to an already-seen episode B leaves episode A's bubble visible over B for the rest of the 3 s timer. Add `this.hideHoldBubble();` inside `resetTrip()` without clearing `shownHintChapters`.
+  2. `tests/askOutLoud.test.ts:333–337` (line `336` asserts `VOICE_QA_STORAGE_KEYS.holdHintShown`)
+  3. `tests/askOutLoud.test.ts:880–883` (line `882` seeds `[VOICE_QA_STORAGE_KEYS.holdHintShown, 'true']`)
+  4. `tests/ui/smoke.ui.ts:1150–1155` (line `1154` calls `window.localStorage.removeItem('deepforagers.kameHoldHintShown')`)
+- **Should-Fix 2 (in-flight bubble leak on episode switch):** `VoiceDockController.resetTrip()` (`ts/voiceDock.ts:383–387`) resets `budget`, `shortTapTimes`, and calls `cancelActiveTurn()`, but never calls `this.hideHoldBubble()` (`ts/voiceDock.ts:940–948`, private; it also clears `hintTimer`). Switching mid-hint from episode A directly to an already-seen episode B leaves episode A's bubble visible over B for the rest of the 3 s timer. Add `this.hideHoldBubble();` inside `resetTrip()` without clearing `shownHintChapters`.
 
 ## Allowed files
-1. `ts/voiceDock.ts` — remove `holdHintShown` (`line 12`); call `this.hideHoldBubble();` in `resetTrip()` (`lines 364–368`).
-2. `tests/askOutLoud.test.ts` — remove stale `holdHintShown` references (`lines 328, 873`; update test description at `line 325`); add per-episode hint + `resetTrip()` + dead-key tests near the end of the file (`lines 1221–1239`), reusing the `VoiceDockController` mock harness pattern (`lines 835–970`) with captured/mocked `setTimeout`/`clearTimeout` (clear all timers in `finally`).
-3. `tests/ui/smoke.ui.ts` — remove dead `removeItem('deepforagers.kameHoldHintShown')` (`line 1112`).
+1. `ts/voiceDock.ts` — remove `holdHintShown` (`line 12`); call `this.hideHoldBubble();` in `resetTrip()` (`lines 383–387`).
+2. `tests/askOutLoud.test.ts` — remove stale `holdHintShown` references (`lines 336, 882`; update the test description at `line 334`); add the per-episode hint + `resetTrip()` + dead-key tests as new `it(...)` cases at the end of the `kame-hold-to-talk` describe block (it closes at `line 1507`; the `quiz-shuffle-voice-hygiene` block after it is not yours), reusing the `VoiceDockController` mock harness pattern from the big latch test (`lines 818–1154`: `dom` at `918`, controller at `961`, `getChapterKey` hook at `966` — make it read a mutable `let chapterKey`) with captured/mocked `setTimeout`/`clearTimeout` (clear all timers in `finally`).
+3. `tests/ui/smoke.ui.ts` — remove dead `removeItem('deepforagers.kameHoldHintShown')` (`line 1154`).
 
 ## Failing test first
 Write the new tests in `tests/askOutLoud.test.ts` **before** editing `ts/voiceDock.ts`:

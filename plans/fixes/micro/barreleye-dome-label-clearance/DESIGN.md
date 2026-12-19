@@ -4,6 +4,9 @@
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2 (Tier 3 badges never overlap Tier 1/2 labels)
 - **Source:** [`plans/weekly_checks/20261207/report.md`](../../../weekly_checks/20261207/report.md) Must-Fix 3 (first half). Still open on `19cb474`.
 
+## Re-check 2026-12-19 (at `8374bfb`)
+Paths moved: the labels are drawn in `ts/render/episodes/sensoryReef/barreleyeThief.ts:440-466` (`domeLabelY` / `pitchLabelY` at `:449-450`); `getEpisodeCanvasExclusions` is now `ts/episodes/canvasExclusions.ts:17` (still no `barreleye_thief` branch; `ts/episodes.ts` is a 39-line barrel); `placeSpotlightBadge` is still in `ts/render/hudLayout.ts`. At 390×844 the visible clash today is the Emerald Lens inset over the dome label (see `barreleye-lens-compact`, now Needs decision); the badge was not on screen in the 6 s sample. Allowed files below now mean `canvasExclusions.ts` and `barreleyeThief.ts`.
+
 ## Goal
 In `barreleye_thief` chapter 3 the `GIMBAL LOCK 90° → 0°!` spotlight badge never covers the `FLUID SHIELD DOME` X-Ray label, at 1280×800 and 390×844.
 
