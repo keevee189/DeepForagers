@@ -50,6 +50,8 @@ export function isMockVoiceTestMode(search: string | undefined): boolean {
 }
 
 export const SILENCE_EXIT_MS = 5_000;
+export const END_OF_SPEECH_MS = 900;
+export const THINKING_TIMEOUT_MS = 12_000;
 export const MAX_TURNS_PER_CONVERSATION = 5;
 export const MAX_CONVERSATION_MS = 180_000;
 export const MAX_UTTERANCE_MS = 30_000;
@@ -155,8 +157,11 @@ export class LiveVoiceClient {
   private conversationStartedAtMs = 0;
   private turnCount = 0;
   private silenceExitTimer: ReturnType<typeof setTimeout> | null = null;
+  private endOfSpeechTimer: ReturnType<typeof setTimeout> | null = null;
+  private thinkingTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
   private utteranceCapTimer: ReturnType<typeof setTimeout> | null = null;
   private conversationCapTimer: ReturnType<typeof setTimeout> | null = null;
+  private heardSpeech = false;
   private peakMicRms = 0;
   private inputTranscript = '';
   private outputTranscript = '';
@@ -257,6 +262,9 @@ export class LiveVoiceClient {
     this.sessionStarting = false;
     this.cancelledBeforeReady = false;
     if (cancelled) {
+      this.releaseCapture();
+      this.closeSocket();
+      this.closePlaybackCtxIfIdle();
       this.callbacks.onNotice?.('mic-ready', 'Mic ready — hold Kame again');
       return false;
     }
@@ -265,6 +273,7 @@ export class LiveVoiceClient {
     this.conversationStartedAtMs = performance.now();
     this.inputTranscript = '';
     this.outputTranscript = '';
+    this.heardSpeech = false;
     this.peakMicRms = 0;
     this.modelTurnComplete = false;
     this.endedWhileConnecting = false;
@@ -276,7 +285,7 @@ export class LiveVoiceClient {
       globalThis.clearTimeout(this.conversationCapTimer);
     }
     this.conversationCapTimer = globalThis.setTimeout(() => {
-      if (this.phase === 'listening') {
+      if (this.phase === 'listening' || this.phase === 'thinking') {
         this.exitToIdle();
       }
     }, MAX_CONVERSATION_MS);
@@ -285,6 +294,9 @@ export class LiveVoiceClient {
       await this.ensureConnected(systemInstruction, inputLanguageCode);
       if (this.endedWhileConnecting || (this.phase as VoiceClientPhase) !== 'listening') {
         this.pendingAudioChunks = [];
+        this.releaseCapture();
+        this.closeSocket();
+        this.closePlaybackCtxIfIdle();
         return false;
       }
       this.audioStreamingActive = true;
@@ -300,6 +312,9 @@ export class LiveVoiceClient {
       this.pendingAudioChunks = [];
       this.cleanupListeningTimers();
       this.cleanupConversationTimer();
+      this.releaseCapture();
+      this.closeSocket();
+      this.closePlaybackCtxIfIdle();
       this.setPhase('idle');
       this.callbacks.onNotice?.('network-error', 'Lost connection — check Wi-Fi');
       return false;
@@ -323,22 +338,19 @@ export class LiveVoiceClient {
     const answer = this.outputTranscript.trim();
     this.inputTranscript = '';
     this.outputTranscript = '';
+    this.heardSpeech = false;
 
+    this.releaseCapture();
+    this.closeSocket();
     this.setPhase('idle');
+    this.closePlaybackCtxIfIdle();
     if (hadContent) {
       this.callbacks.onTurnComplete?.({ question, answer, interrupted: true });
     }
   }
 
-  /** Releases microphone, audio contexts, and WebSocket resources. */
-  dispose(): void {
-    this.clearMockTimers();
-    this.audioStreamingActive = false;
-    this.pendingAudioChunks = [];
-    this.cleanupListeningTimers();
-    this.cleanupConversationTimer();
-    this.stopScheduledAudio();
-
+  /** Stops microphone capture tracks and closes the capture AudioContext. */
+  private releaseCapture(): void {
     if (this.processorNode) {
       this.processorNode.disconnect();
       this.processorNode = null;
@@ -357,28 +369,60 @@ export class LiveVoiceClient {
       void this.captureCtx.close();
       this.captureCtx = null;
     }
-    if (this.playbackCtx) {
-      void this.playbackCtx.close();
-      this.playbackCtx = null;
-    }
+  }
+
+  /** Closes the active Gemini Live WebSocket session if open. */
+  private closeSocket(): void {
     if (this.ws) {
-      this.ws.close(1000, 'dispose');
+      try {
+        this.ws.close(1000, 'idle');
+      } catch {
+        // ignore close errors
+      }
       this.ws = null;
     }
     this.setupComplete = false;
     this.connectedSystemInstruction = '';
+  }
+
+  /** Closes the playback AudioContext once no scheduled audio sources remain. */
+  private closePlaybackCtxIfIdle(): void {
+    if (this.phase === 'idle' && this.scheduledSources.size === 0 && this.playbackCtx) {
+      void this.playbackCtx.close();
+      this.playbackCtx = null;
+    }
+  }
+
+  /** Releases microphone, audio contexts, and WebSocket resources. */
+  dispose(): void {
+    this.clearMockTimers();
+    this.audioStreamingActive = false;
+    this.pendingAudioChunks = [];
+    this.cleanupListeningTimers();
+    this.cleanupConversationTimer();
+    this.stopScheduledAudio();
+
+    this.releaseCapture();
+    if (this.playbackCtx) {
+      void this.playbackCtx.close();
+      this.playbackCtx = null;
+    }
+    this.closeSocket();
+    this.heardSpeech = false;
     this.setPhase('idle');
   }
 
   private startMockHandsFree(): boolean {
     this.clearMockTimers();
-    const question = 'Why do penguins dive deep?';
-    const answer = 'Emperor penguins dive deep to hunt fish and squid!';
+    const q1 = 'Why do penguins dive deep?';
+    const a1 = 'Emperor penguins dive deep to hunt fish and squid!';
+    const q2 = 'How do they stay warm?';
+    const a2 = 'Dense waterproof feathers and thick fat trap body heat!';
     this.turnCount = 0;
-    this.inputTranscript = question;
+    this.inputTranscript = q1;
     this.outputTranscript = '';
     this.setPhase('listening');
-    this.callbacks.onInputTranscript?.(question);
+    this.callbacks.onInputTranscript?.(q1);
     this.callbacks.onAudioLevel?.(0.45, 'mic');
 
     this.mockTimers.push(
@@ -388,19 +432,46 @@ export class LiveVoiceClient {
       }, 450),
       globalThis.setTimeout(() => {
         if (this.phase !== 'thinking') return;
-        this.outputTranscript = answer;
+        this.outputTranscript = a1;
         this.setPhase('answering');
-        this.callbacks.onOutputTranscript?.(answer);
+        this.callbacks.onOutputTranscript?.(a1);
       }, 750),
       globalThis.setTimeout(() => {
         if (this.phase !== 'answering') return;
-        this.clearMockTimers();
-        this.turnCount = 1;
+        this.turnCount += 1;
         this.inputTranscript = '';
         this.outputTranscript = '';
-        this.setPhase('idle');
-        this.callbacks.onTurnComplete?.({ question, answer, interrupted: false });
-      }, 1250)
+        this.setPhase('listening');
+        this.callbacks.onTurnComplete?.({ question: q1, answer: a1, interrupted: false });
+      }, 1250),
+      // Second scripted follow-up turn (+1.5 s after turn 1)
+      globalThis.setTimeout(() => {
+        if (this.phase !== 'listening') return;
+        this.inputTranscript = q2;
+        this.outputTranscript = '';
+        this.callbacks.onInputTranscript?.(q2);
+        this.callbacks.onAudioLevel?.(0.45, 'mic');
+      }, 2750),
+      globalThis.setTimeout(() => {
+        if (this.phase !== 'listening') return;
+        this.setPhase('thinking');
+      }, 3200),
+      globalThis.setTimeout(() => {
+        if (this.phase !== 'thinking') return;
+        this.outputTranscript = a2;
+        this.setPhase('answering');
+        this.callbacks.onOutputTranscript?.(a2);
+      }, 3500),
+      globalThis.setTimeout(() => {
+        if (this.phase !== 'answering') return;
+        this.turnCount += 1;
+        this.inputTranscript = '';
+        this.outputTranscript = '';
+        this.setPhase('listening');
+        this.callbacks.onTurnComplete?.({ question: q2, answer: a2, interrupted: false });
+        // After the follow-up turn, normal silence exit ends at idle.
+        this.resetSilenceExitTimer();
+      }, 4000)
     );
     return true;
   }
@@ -425,7 +496,58 @@ export class LiveVoiceClient {
     this.cleanupConversationTimer();
     this.inputTranscript = '';
     this.outputTranscript = '';
+    this.heardSpeech = false;
+    this.releaseCapture();
+    this.closeSocket();
     this.setPhase('idle');
+    this.closePlaybackCtxIfIdle();
+  }
+
+  private enterThinkingPhase(): void {
+    if (this.phase !== 'listening') return;
+    this.cleanupListeningTimers();
+    this.setPhase('thinking');
+    this.thinkingTimeoutTimer = globalThis.setTimeout(() => {
+      this.thinkingTimeoutTimer = null;
+      if (this.phase !== 'thinking') return;
+      this.heardSpeech = false;
+      this.setPhase('listening');
+      this.resetSilenceExitTimer();
+      this.startUtteranceCapTimer();
+      this.callbacks.onNotice?.('no-speech', "Kame didn't catch that — ask again?");
+    }, THINKING_TIMEOUT_MS);
+  }
+
+  private returnToListeningFromThinking(): void {
+    if (this.phase !== 'thinking') return;
+    this.clearThinkingTimer();
+    this.setPhase('listening');
+    this.resetSilenceExitTimer();
+    this.startUtteranceCapTimer();
+  }
+
+  private clearEndOfSpeechTimer(): void {
+    if (this.endOfSpeechTimer !== null) {
+      globalThis.clearTimeout(this.endOfSpeechTimer);
+      this.endOfSpeechTimer = null;
+    }
+  }
+
+  private clearThinkingTimer(): void {
+    if (this.thinkingTimeoutTimer !== null) {
+      globalThis.clearTimeout(this.thinkingTimeoutTimer);
+      this.thinkingTimeoutTimer = null;
+    }
+  }
+
+  private scheduleEndOfSpeechTimer(): void {
+    if (this.endOfSpeechTimer !== null) return;
+    this.endOfSpeechTimer = globalThis.setTimeout(() => {
+      this.endOfSpeechTimer = null;
+      if (this.phase === 'listening' && this.heardSpeech) {
+        this.enterThinkingPhase();
+      }
+    }, END_OF_SPEECH_MS);
   }
 
   private resetSilenceExitTimer(): void {
@@ -457,6 +579,8 @@ export class LiveVoiceClient {
       globalThis.clearTimeout(this.silenceExitTimer);
       this.silenceExitTimer = null;
     }
+    this.clearEndOfSpeechTimer();
+    this.clearThinkingTimer();
     if (this.utteranceCapTimer !== null) {
       globalThis.clearTimeout(this.utteranceCapTimer);
       this.utteranceCapTimer = null;
@@ -594,7 +718,11 @@ export class LiveVoiceClient {
           this.audioStreamingActive = false;
           this.cleanupListeningTimers();
           this.cleanupConversationTimer();
+          this.releaseCapture();
+          this.closeSocket();
+          this.heardSpeech = false;
           this.setPhase('idle');
+          this.closePlaybackCtxIfIdle();
           this.callbacks.onNotice?.('network-error', 'Lost connection — check Wi-Fi');
         } else if (this.phase === 'answering') {
           this.modelTurnComplete = true;
@@ -611,7 +739,11 @@ export class LiveVoiceClient {
     const inputTx = serverContent.inputTranscription as { text?: string } | undefined;
     if (inputTx?.text) {
       this.inputTranscript = (this.inputTranscript + ' ' + inputTx.text).trim();
-      if (this.phase === 'listening' && this.audioStreamingActive) {
+      this.heardSpeech = true;
+      this.clearEndOfSpeechTimer();
+      if (this.phase === 'thinking' && this.audioStreamingActive) {
+        this.returnToListeningFromThinking();
+      } else if (this.phase === 'listening' && this.audioStreamingActive) {
         this.resetSilenceExitTimer();
       }
       this.callbacks.onInputTranscript?.(this.inputTranscript);
@@ -681,6 +813,7 @@ export class LiveVoiceClient {
       // Return to listening for follow-up questions in the same hands-free conversation.
       this.inputTranscript = '';
       this.outputTranscript = '';
+      this.heardSpeech = false;
       this.peakMicRms = 0;
       this.modelTurnComplete = false;
       this.pendingAudioChunks = [];
@@ -719,14 +852,22 @@ export class LiveVoiceClient {
       this.micSource = this.captureCtx.createMediaStreamSource(this.micStream);
       this.processorNode = this.captureCtx.createScriptProcessor(2048, 1, 1);
       this.processorNode.onaudioprocess = (event) => {
-        if (this.phase !== 'listening') return;
+        if (this.phase !== 'listening' && this.phase !== 'thinking') return;
         const floatData = event.inputBuffer.getChannelData(0);
         const { pcm, rms } = downsampleTo16kPcm(floatData, this.captureCtx?.sampleRate ?? 48_000);
         if (rms > this.peakMicRms) {
           this.peakMicRms = rms;
         }
-        if (rms >= LISTENING_RMS_THRESHOLD && this.audioStreamingActive) {
-          this.resetSilenceExitTimer();
+        if (rms >= LISTENING_RMS_THRESHOLD) {
+          this.heardSpeech = true;
+          this.clearEndOfSpeechTimer();
+          if (this.phase === 'thinking' && this.audioStreamingActive) {
+            this.returnToListeningFromThinking();
+          } else if (this.phase === 'listening' && this.audioStreamingActive) {
+            this.resetSilenceExitTimer();
+          }
+        } else if (this.phase === 'listening' && this.heardSpeech && this.audioStreamingActive) {
+          this.scheduleEndOfSpeechTimer();
         }
         this.callbacks.onAudioLevel?.(Math.min(1, rms * 6), 'mic');
 
@@ -804,6 +945,7 @@ export class LiveVoiceClient {
     source.onended = () => {
       this.scheduledSources.delete(source);
       this.maybeFinishAnswering();
+      this.closePlaybackCtxIfIdle();
     };
   }
 

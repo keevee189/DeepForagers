@@ -22,6 +22,7 @@ import {
 import { DIVER_SPECS } from '../../ts/divers.js';
 import { EPISODE_CATALOG } from '../../ts/episodes.js';
 import { SHELL_CACHE } from '../../ts/pwa.js';
+import { getEpisodeQuiz } from '../../ts/quizData.js';
 import { createAppServer, type InteractionStreamFn } from '../../ts/server.js';
 
 type SmokeTag = 'systemic' | 'crash' | 'interaction' | 'layout';
@@ -1440,5 +1441,70 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
     } finally {
       await context.close();
     }
+  });
+
+  it('[interaction] Quiz shuffle opens penguin quiz twice and authored answer text marks correct', async () => {
+    await runSmokeCheck('interaction', 'quiz-shuffle-correct-by-text', async () => {
+      const penguinQuiz = getEpisodeQuiz('penguin');
+      assert.ok(penguinQuiz && penguinQuiz.length > 0, 'Expected penguin quiz bank');
+      const answerByPrompt = new Map<string, string>(
+        penguinQuiz.map((q) => [q.prompt, q.options[q.correctIndex]!])
+      );
+
+      const session = await createTrackedSession(DESKTOP_VIEWPORT);
+      try {
+        const { page } = session;
+        await page.goto(`${baseUrl}/?diver=penguin`, { waitUntil: 'domcontentloaded' });
+        await page.evaluate(() => {
+          localStorage.setItem(
+            'deepforagers.passport.v1',
+            JSON.stringify({
+              version: 1,
+              episodes: {
+                penguin: {
+                  visited: true,
+                  lastScore: null,
+                  bestScore: null,
+                  medal: 'none',
+                  updatedAt: 1000,
+                },
+              },
+              spottedSpecies: [],
+            })
+          );
+        });
+
+        for (let run = 0; run < 2; run += 1) {
+          await page.keyboard.press('p');
+          await page.waitForSelector('#passport-modal:not(.hidden)');
+          await page.click('[data-stamp-flip="penguin"]');
+          await page.waitForSelector('[data-stamp-id="penguin"].is-flipped');
+          await page.click('[data-stamp-quiz="penguin"]');
+          await page.waitForSelector('#quiz-modal:not(.hidden)');
+
+          const prompt = (await page.locator('.quiz-question-prompt').textContent())?.trim() ?? '';
+          const expectedAnswer = answerByPrompt.get(prompt);
+          assert.ok(expectedAnswer, `Expected authored answer for prompt: "${prompt}"`);
+
+          const targetBtn = page.locator('.quiz-option-btn', {
+            has: page.locator('.quiz-opt-text', { hasText: expectedAnswer }),
+          }).first();
+          await targetBtn.click();
+
+          const feedbackClass = await page.locator('.quiz-feedback').getAttribute('class');
+          assert.ok(
+            feedbackClass?.includes('is-correct'),
+            `Run ${run + 1}: picking authored answer text "${expectedAnswer}" must mark it correct`
+          );
+
+          await page.click('#btn-close-quiz');
+          await page.waitForSelector('#quiz-modal', { state: 'hidden' });
+        }
+
+        session.assertClean('[interaction] quiz shuffle correct by text');
+      } finally {
+        await session.context.close();
+      }
+    });
   });
 });

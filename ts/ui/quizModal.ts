@@ -17,6 +17,8 @@ export interface OpenQuizOptions {
   emoji: string;
   questions: readonly QuizQuestion[];
   triggerEl?: HTMLElement | null;
+  /** Optional PRNG hook for deterministic tests only; defaults to `Math.random`. */
+  rng?: () => number;
 }
 
 export interface QuizKameHandoffPayload {
@@ -62,6 +64,24 @@ export function shuffleQuizQuestionOptions(
   return { ...q, options, correctIndex };
 }
 
+/**
+ * Returns a shuffled copy of `questions` with each question's answer options
+ * also Fisher-Yates shuffled. Never mutates the source array or questions.
+ */
+export function shuffleQuiz(
+  questions: readonly QuizQuestion[],
+  rng: () => number = Math.random
+): QuizQuestion[] {
+  const copy = [...questions];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = copy[i]!;
+    copy[i] = copy[j]!;
+    copy[j] = tmp;
+  }
+  return copy.map((q) => shuffleQuizQuestionOptions(q, rng));
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
@@ -81,6 +101,7 @@ export class QuizModalController {
   private root: HTMLElement;
   private callbacks: QuizModalCallbacks;
   private session: OpenQuizOptions | null = null;
+  private sourceQuestions: readonly QuizQuestion[] = [];
   private questionIndex = 0;
   private score = 0;
   private chosenIndex: number | null = null;
@@ -106,9 +127,10 @@ export class QuizModalController {
     if (opts.questions.length === 0) return;
     this.returnFocusEl =
       opts.triggerEl ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    this.sourceQuestions = opts.questions;
     this.session = {
       ...opts,
-      questions: opts.questions.map((q) => shuffleQuizQuestionOptions(q)),
+      questions: shuffleQuiz(this.sourceQuestions, opts.rng),
     };
     this.questionIndex = 0;
     this.score = 0;
@@ -125,6 +147,7 @@ export class QuizModalController {
     this.root.classList.add('hidden');
     this.suspendedForKame = false;
     this.session = null;
+    this.sourceQuestions = [];
     this.callbacks.onClose?.();
     if (this.returnFocusEl && document.contains(this.returnFocusEl)) {
       this.returnFocusEl.focus();
@@ -369,9 +392,10 @@ export class QuizModalController {
     this.root.querySelector('#btn-quiz-done')?.addEventListener('click', () => this.close());
     this.root.querySelector('#btn-quiz-retake')?.addEventListener('click', () => {
       if (!this.session) return;
+      const source = this.sourceQuestions.length > 0 ? this.sourceQuestions : this.session.questions;
       this.session = {
         ...this.session,
-        questions: this.session.questions.map((q) => shuffleQuizQuestionOptions(q)),
+        questions: shuffleQuiz(source, this.session.rng),
       };
       this.questionIndex = 0;
       this.score = 0;

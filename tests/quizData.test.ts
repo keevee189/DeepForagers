@@ -5,7 +5,7 @@ import { PREY_CATALOG, WILDLIFE_CATALOG } from '../ts/data.js';
 import { DIVER_ORDER } from '../ts/divers.js';
 import { EPISODE_SUB_FEATURE_FACTS } from '../ts/episodeFeatureFacts.js';
 import { ALL_EXPERIENCE_IDS } from '../ts/passportStore.js';
-import { shuffleQuizQuestionOptions } from '../ts/ui/quizModal.js';
+import { shuffleQuiz, shuffleQuizQuestionOptions } from '../ts/ui/quizModal.js';
 import { PREGENERATED_STAMP_IDS } from '../ts/ui/stampArt.js';
 import {
   ANIMAL_LEARNING_QUIZZES,
@@ -111,4 +111,59 @@ test('shuffleQuizQuestionOptions preserves options, remaps correctIndex, never m
   assert.deepEqual([...shuffled.options].sort(), [...origOptions].sort(), 'must preserve all options');
   assert.equal(shuffled.options[shuffled.correctIndex], 'Right', 'remapped correctIndex must point to winning answer');
   assert.notEqual(shuffled.correctIndex, 0, 'deterministic shuffle should move option out of slot 0');
+});
+
+test('shuffleQuiz shuffles question order & options uniformly without mutating sources', () => {
+  function mulberry32(seed: number): () => number {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const base: QuizQuestion[] = Array.from({ length: 6 }, (_, i) => ({
+    id: `q-${i}`,
+    prompt: `Question ${i}`,
+    options: [`Right ${i}`, `W1-${i}`, `W2-${i}`, `W3-${i}`],
+    correctIndex: 0,
+    explanation: `Exp ${i}`,
+    kameContext: `Ctx ${i}`,
+  }));
+  const origIds = base.map((q) => q.id);
+  const origOptions = base.map((q) => [...q.options]);
+
+  const s1 = shuffleQuiz(base, mulberry32(101));
+  const s2 = shuffleQuiz(base, mulberry32(202));
+
+  // Source unchanged
+  assert.deepEqual(base.map((q) => q.id), origIds, 'source question order must not mutate');
+  assert.deepEqual(base.map((q) => q.options), origOptions, 'source options must not mutate');
+  assert.ok(base.every((q) => q.correctIndex === 0), 'source correctIndex must not mutate');
+
+  // Same multiset of IDs & every correctIndex points to authored answer
+  assert.deepEqual(s1.map((q) => q.id).sort(), [...origIds].sort());
+  assert.deepEqual(s2.map((q) => q.id).sort(), [...origIds].sort());
+  for (const q of [...s1, ...s2]) {
+    const idxNum = q.id.slice(2);
+    assert.equal(q.options[q.correctIndex], `Right ${idxNum}`);
+  }
+
+  // Question order varies across seeds
+  assert.notDeepEqual(s1.map((q) => q.id), s2.map((q) => q.id));
+
+  // Over 2,000 runs, each slot holds the correct answer 20–30% of the time
+  const slotCounts = [0, 0, 0, 0];
+  const single = base[0]!;
+  const rng = mulberry32(424242);
+  for (let i = 0; i < 2000; i += 1) {
+    const out = shuffleQuiz([single], rng)[0]!;
+    slotCounts[out.correctIndex]! += 1;
+  }
+  for (let slot = 0; slot < 4; slot += 1) {
+    const pct = slotCounts[slot]! / 2000;
+    assert.ok(pct >= 0.2 && pct <= 0.3, `slot ${slot} expected 20–30%, got ${(pct * 100).toFixed(1)}%`);
+  }
 });

@@ -18,6 +18,7 @@ import {
   DEFAULT_GEMINI_MODEL,
   MAX_BODY_BYTES,
   SlidingWindowRateLimiter,
+  buildQuestionWithRecentTurns,
   buildSystemInstruction,
   getGenerationConfigForModel,
   isRetryableCapacityError,
@@ -584,8 +585,7 @@ async function handleChat(
 
   const systemInstruction = buildSystemInstruction(
     validated.data.snapshot,
-    validated.data.storyLog,
-    validated.data.recentTurns
+    validated.data.storyLog
   );
   const hasFallback = Boolean(ctx.fallbackModel && ctx.fallbackModel !== ctx.model);
   const candidates =
@@ -604,17 +604,20 @@ async function handleChat(
       let emittedAnyDelta = false;
       let shouldRetryFallback = false;
       const prevId = validated.data.previousInteractionId;
+      const questionText = prevId
+        ? validated.data.question
+        : buildQuestionWithRecentTurns(validated.data.question, validated.data.recentTurns);
       const input =
         !prevId && validated.data.screenshot
           ? [
-              { type: 'text' as const, text: validated.data.question },
+              { type: 'text' as const, text: questionText },
               {
                 type: 'image' as const,
                 data: validated.data.screenshot.data,
                 mime_type: validated.data.screenshot.mimeType,
               },
             ]
-          : validated.data.question;
+          : questionText;
 
       try {
         const stream = ctx.interactionRunner({

@@ -142,7 +142,7 @@ export async function streamChatQuestion(options: StreamChatOptions): Promise<vo
         ...(previousInteractionId ? { previousInteractionId } : {}),
         ...(screenshot ? { screenshot } : {}),
         ...(storyLog && storyLog.length > 0 ? { storyLog } : {}),
-        ...(recentTurns && recentTurns.length > 0 ? { recentTurns } : {}),
+        ...(!previousInteractionId && recentTurns && recentTurns.length > 0 ? { recentTurns } : {}),
       }),
       signal,
     });

@@ -9481,11 +9481,18 @@ dialog.overlay.complete-overlay:not([open]) {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 1 1 auto;
   min-width: 0;
+}
+
+.quiz-header-title > div {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .quiz-header-emoji {
   font-size: 1.4rem;
+  flex-shrink: 0;
 }
 
 .quiz-eyebrow {
@@ -9500,9 +9507,8 @@ dialog.overlay.complete-overlay:not([open]) {
   font-size: 1rem;
   font-weight: 800;
   color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.22;
+  overflow-wrap: anywhere;
 }
 
 .quiz-header-meta {
@@ -9510,6 +9516,29 @@ dialog.overlay.complete-overlay:not([open]) {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+@media (max-width: 479px) {
+  .quiz-header {
+    position: relative;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    padding-right: 48px;
+  }
+
+  .quiz-header-title {
+    flex: 1 1 100%;
+  }
+
+  .quiz-header-meta {
+    flex-wrap: wrap;
+  }
+
+  .quiz-header .quiz-close-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+  }
 }
 
 .quiz-progress-pill,
