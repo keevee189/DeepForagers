@@ -1,0 +1,113 @@
+# Feature Spec: Quick Tour & Episode Highlights (`quick-tour`)
+
+> **How to use:** Copy to `plans/features/<id>/DESIGN.md` with `Status: Exploring`. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(<id>): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/features/shipped/<id>/`).
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Implementation Ready | 2026-12-19 | *"spec approved."* — all 6 slides reviewed and accepted/draft-accepted; ready for Phase 2a |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(quick-tour): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Track A — UI / Routing / State` *(Track B: `N/A — no simulation, physics, canvas creature rendering, or narration changes`)*
+- **Decision Log:**
+  - `2026-12-19` · Ideation · Name the onboarding carousel **Quick Tour** (replaces informal "feature modal") · Rejected: *Field Guide* (ambiguous with species catalog), *Dive Briefing* (less clear in Settings) · Clear on first load and as a replay button in Settings.
+  - `2026-12-19` · Ideation · **6 slides** (one idea per slide, adding dedicated Quiz & Passport Stamps slide) · Rejected: 5 slides (merging Tap + Quiz + Stamps felt crowded) · Gives each major discoverable loop room to breathe.
+  - `2026-12-19` · Ideation · **Silent looping real video clips** for all 6 slides (no audio, `muted autoplay loop playsinline`, lazy-loaded, excluded from `ts/sw.ts` precache) · Rejected: text-only modal (misses visual strength), audio autoplay (blocked by browsers before user gesture), hybrid UI mockups (user requested video) · Reliable autoplay across desktop/mobile without bloating initial load.
+  - `2026-12-19` · Ideation · **Explicit Slide 6 handover** (`Watch Episode Highlights →` + `Explore Atlas`), **no auto-launch** · Rejected: auto-launching Episode Highlights after Slide 6 · Prevents hijacking first-time users who want to explore the Atlas directly.
+  - `2026-12-19` · Ideation · Rename user-facing `✦ Screensaver` → **`✦ Episode Highlights`** (internal IDs/symbols unchanged) and **remove the auto-idle screensaver timer & `#btn-screensaver-idle` switch completely** · Rejected: keeping an opt-in idle auto-start toggle defaulting to `false` (user found it boring and wants it gone); renaming internal symbols (unnecessary churn) · Cleaner UI and simpler state.
+  - `2026-12-19` · Ideation · **User records the 6 silent clips** and shares them one at a time for critique & per-slide acceptance · Rejected: automated capture upfront · Ensures each slide feels curated and authentic.
+  - `2026-12-19` · Ideation · Keep existing Episode Highlights clip durations as-is (`7–9 s`, up to `12 s` for replay) · Rejected: extending every clip to `10–15 s` · Keeps full loop length brisk.
+  - `2026-12-19` · Ideation · Adopt **Candidate C** top-left borderless documentary title (`HERO FORAGER` / `DEEP-SEA STORY` eyebrow + bold `Outfit` title + 3px cyan accent bar + sunlit scrim) for Episode Highlights · Rejected: Candidate A (boxed top-left chyron — heavier), Candidate B (single unified bottom-left card — user preferred C's BBC/documentary aesthetic) · Most cinematic presentation; radial corner scrim guarantees contrast on sunlit episodes.
+
+## 1. Problem & Root Cause
+First-time DeepForagers users struggle to discover the app's headline interactive features:
+- No onboarding walkthrough exists on first launch or in `#settings-popover` (`ts/app/settings.ts`).
+- High-value capabilities — **X-Ray (`X`)**, **tapping swimming creatures for facts & stickers**, **10-question quizzes & Ocean Field Passport stamps (`P`)**, **Ask Kame push-to-talk (`K`, which requires unlocking voice in Settings 18+ first)**, and **Settings / Keyboard Shortcuts (`,` / `?`)** — are easy to miss.
+- The Atlas toolbar still labels the live highlight reel **`✦ Screensaver`** (`index.html:691`, shortcut hint `index.html:329`), even though the pill already calls it `Ocean Reel` (`index.html:1119`), and includes an auto-idle timer/switch (`SCREENSAVER_IDLE_TIMEOUT_MS` in `ts/screensaver.ts`, `#btn-screensaver-idle` in `index.html:1125-1130`) that the user wants removed.
+- During Episode Highlights playback, `#screensaver-pill` (`styles.css:447-469`) sits at bottom-left, displays only a single line, and fades out after `3 s` (`SCREENSAVER_PILL_VISIBLE_MS = 3_000`), leaving viewers unsure what animal/episode they are watching.
+
+## 2. Proposed Fix & Files Touched
+
+### A. Quick Tour Modal (`6` Slides, Silent Video Carousel)
+1. **Slides (one idea per slide, silent looping WebM/MP4):**
+   1. **Explore the Ocean Atlas** — Picking dives/episodes on the map (and launching **Episode Highlights** with `V`).
+   2. **X-Ray & Chapters (`X` / `1–4`)** — Toggling exterior ↔ translucent Radiographic X-Ray anatomy and jumping chapters.
+   3. **Tap Sea Life for Facts & Stickers** — Clicking swimming wildlife for Fun Fact Cards (auto-pauses) and Species Stickers.
+   4. **Quizzes & Passport Stamps (`P`)** — Earning a Base Stamp on visit and **Bronze (`6–7/10`) / Silver (`8–9/10`) / Gold (`10/10`)** medals via the 10-question quiz.
+   5. **Ask Kame (`K`) — Chat or Push-to-Talk** — Tapping for live depth-aware Q&A; holding `K` / Kame (`600 ms`) for voice *(explicit caption note: unlock voice in Settings 18+ first)*.
+   6. **Settings & Shortcuts (`,` / `?`)** — Speed, Documentary Voice (`N`), Cinema Mode (`H`), voice unlock, replay **Quick Tour**, and Keyboard Shortcuts (`?`).
+      - **Handover actions (no auto-launch):** primary button **`Watch Episode Highlights →`** (closes Quick Tour and launches Episode Highlights immediately) and secondary button **`Explore Atlas`** (dismisses back to Atlas).
+2. **Trigger & Replay:**
+   - First-time auto-open **once** on the Atlas landing page (never mid-dive, never over an active Episode Highlights reel), delayed briefly after initial Atlas paint.
+   - Persist seen state in `localStorage` (separate key or explicit optional field on user settings — omitted preserves existing state).
+   - Add a **Quick Tour** `.settings-row-btn` inside `#settings-popover` (`ts/app/settings.ts`), wired into `moveSettingsRowFocus()` for `↑` / `↓` keyboard navigation.
+3. **Timing & Controls:**
+   - Auto-advance every **`~5–6 s`** with a thin progress bar segment per slide.
+   - Pause auto-advance on hover, focus, tap, or after clicking Prev / Next.
+   - Respect `prefers-reduced-motion: reduce` (disable auto-advance; keep manual controls).
+   - Controls: top-right **`×`**, `Esc`, Prev / Next buttons, clickable 6-segment progress bar, `←` / `→` arrow keys.
+4. **Media Loading & PWA Cache Hygiene:**
+   - Short muted looping clips (`autoplay muted loop playsinline`, poster frame first) lazy-loaded only when Quick Tour opens (fetch active slide + next slide).
+   - Store under `media/quick-tour/` (or agreed static path) and explicitly **exclude from `ts/sw.ts` precache** so first-load bandwidth stays light.
+
+### B. Episode Highlights Rename, Idle Default & Candidate C Title
+1. **UI Copy Rename (internals unchanged):**
+   - Update `#btn-screensaver` label from `✦ Screensaver` → **`✦ Episode Highlights`** (`index.html:691`, `title="Start Episode Highlights (V)"`).
+   - Update shortcut row (`index.html:329`), `README.md`, and `REQUIREMENTS.md` to refer to **Episode Highlights** (keep internal IDs/symbols like `#btn-screensaver`, `ts/screensaver.ts`, `SCREENSAVER_CLIPS` untouched).
+2. **Remove Auto-Start When Idle Completely:**
+   - Remove the 60 s idle timer (`SCREENSAVER_IDLE_TIMEOUT_MS` / `clearScreensaverIdleTimer` / idle scheduling), the `#screensaver-idle-row` / `#btn-screensaver-idle` toggle in `index.html`, and the `idleReelEnabled` / `idleReel` settings wiring in `ts/app/settings.ts` and `ts/chatContext.ts` (ignoring any legacy `idleReel` field in saved `localStorage` gracefully).
+3. **Keep Clip Durations As-Is:**
+   - Leave `SCREENSAVER_CLIPS` / `SCREENSAVER_DIVER_CLIPS` durations unchanged (`7–9 s`, up to `12 s` for replay).
+4. **Candidate C Top-Left Editorial Title (`pointer-events: none`):**
+   - Add a borderless documentary title overlay anchored top-left during Episode Highlights:
+     - `3px` vertical glowing cyan accent bar on the left.
+     - Line 1 (small uppercase cyan eyebrow): `HERO FORAGER` (for divers) or `DEEP-SEA STORY` (for rare episodes) — avoids fragile `"Episode 12"` numbering on Hero Divers.
+     - Line 2 (bold `Outfit` display title): exact diver/episode display name (e.g., `Sperm Whale Foraging`).
+     - Subtle multi-layered `text-shadow` **plus** an ultra-soft corner radial scrim (`rgba(4, 14, 28, 0.35)` fading to transparent) so white text stays crisp on sunlit reef/shallow clips.
+   - Keep `#screensaver-pill` compact at bottom-left for interactive `Open` / `Exit Esc` controls.
+   - Title crossfades smoothly with each clip transition (`SCREENSAVER_CROSSFADE_SEC`) and stays readable for the clip duration (does not fade out after `3 s`).
+
+### Exact Files Likely Touched
+- `index.html` — Quick Tour dialog markup, Settings row button, `#btn-screensaver` label, shortcut row copy, Episode Highlights top-left title element.
+- `styles.css` — Quick Tour modal/carousel/progress bar styles, Candidate C top-left title & sunlit corner scrim styles.
+- `ts/ui/quickTourModal.ts` *(new)* — carousel state machine, lazy video loading, auto-advance timer with pause/reduced-motion rules, keyboard/focus handling.
+- `ts/app/settings.ts` — **Quick Tour** row button handler; remove `idleReelEnabled` / `syncScreensaverIdleSwitch`.
+- `ts/app/domCache.ts`, `ts/app/bindings.ts`, `ts/app/keyboard.ts` — DOM refs (remove `#btn-screensaver-idle` / `#screensaver-idle-row`), event wiring, `Esc` layer ordering, `←` / `→` inside Quick Tour.
+- `ts/chatContext.ts` — drop `idleReel` from active user settings (gracefully ignore legacy stored `idleReel` keys without throwing).
+- `ts/screensaver.ts` — remove idle timeout constant/timer scheduling helpers; add helper returning `{ eyebrow, title }` for any `ScreensaverClipId` (clip durations unchanged).
+- `ts/sw.ts` — ensure `media/quick-tour/*` is never precached on initial install.
+- `media/quick-tour/*.webm` / `*.mp4` + posters *(new)* — 6 silent looping feature highlight clips (provided by user, reviewed & accepted one by one).
+- `README.md`, `REQUIREMENTS.md` — document Quick Tour & Episode Highlights rename / idle removal.
+- `tests/` — unit tests for Quick Tour carousel timing/tri-state persistence, graceful handling of legacy `localStorage` settings containing `idleReel`, and `eyebrow`/`title` formatter.
+
+### Clip Delivery Workflow
+- User records and shares the 6 silent clips one at a time; we critique each for framing, legibility, pacing (`~5–9 s` loop feel), and accuracy before accepting it into `media/quick-tour/`.
+- **Slide Status:**
+  - **Slide 1 (Ocean Atlas):** Draft accepted (`~4 s → ~13 s` trim: Atlas → Antarctic cluster → Whale → Breach/Spout, crop bottom 1–2 px green strip, compress to `1280×720` `30 fps` `≤ 1.5 MB`). **TODO:** re-record after `✦ Screensaver` → **`✦ Episode Highlights`** rename ships so the toolbar label matches.
+  - **Slide 2 (X-Ray & Chapters):** **Accepted** (`20.6 s` Elephant Seal exterior → X-Ray + jellyfish alarm → chapter jump `Ascent` / `Descent` to sunlit zone; in Phase 2a trim/tighten to `~9–11 s`, crop right-edge sliver, compress to `1280×720` `30 fps` `≤ 1.5 MB`).
+  - **Slide 3 (Tap Sea Life for Facts & Stickers):** Draft accepted (`13.4 s` Leatherback sunlit scene with hover halos + Fact Card; trims to `~8–9 s`, crop right-edge sliver, compress `≤ 1.2 MB`). **TODO:** re-record clicking Leatherback or Lion's Mane Jellyfish (current card opened `Antarctic Krill Swarm` off Nova Scotia — separate data bug noted).
+  - **Slide 4 (Quizzes & Passport Stamps):** **Accepted** (two-clip stitch: 4A completion modal → Quiz `1/10` → green `Spot on!`, crossfade into 4B tail `8/10 SILVER` stamp seal → `View Passport` → `Kame's Ocean Field Passport`; in Phase 2a trim 4B to tail, crossfade, crop bottom green sliver, compress to `1280×720` `30 fps` `≤ 1 MB`).
+  - **Slide 5 (Ask Kame — Chat or Push-to-Talk):** **Accepted** (four-clip Giant Cuttlefish stitch: Adult Voice unlock → Story Dock listening/answer → Ask Kame drawer → Fact Card Kame handoff; in Phase 2a trim each beat to `~3–3.5 s` (`~12 s` total), crossfade, compress to `1280×720` `30 fps` `≤ 1.5 MB`).
+  - **Slide 6 (Settings & Shortcuts + Highlights Handover):** **Accepted** (`29.0 s` Giant Cuttlefish backdrop → top-right menu → `Settings & Controls` walkthrough → `Expedition Shortcuts` sheet; zero stale `Screensaver` labels; in Phase 2a trim to `~9–11 s` starting at menu click, crop bottom 1–2 px green strip, compress to `1280×720` `30 fps` `≤ 1.5 MB`).
+
+## 3. Track Checklists
+
+### Track A — UI, Routing & State Edge Cases
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** Legacy `localStorage` settings containing an old `idleReel` field are ignored cleanly without resetting other settings. Quick Tour `seen` flag is persisted separately (or as an optional boolean) so saving unrelated settings never resets `seen` to `false`.
+- [x] **Idempotency & Re-Entry:** Clicking **Quick Tour** in Settings while already open is a no-op (does not stack overlays); pressing `Watch Episode Highlights →` closes Quick Tour cleanly before launching Episode Highlights without restarting an already-active reel.
+- [x] **History & Focus Hygiene:** Opening/closing Quick Tour never pushes browser history entries (`Esc` closes the modal layer before backing out of Atlas). Focus moves into the modal on open (e.g., close `×` or dialog container) and returns cleanly to the triggering Settings row button (or Atlas focus target on first-load dismiss) on close.
+- [x] **Panel-Swap Consistency:** Replaying Quick Tour from `#settings-popover` closes the popover before showing the modal so two overlays do not overlap. In Episode Highlights, the Candidate C top-left title (`pointer-events: none`) stays cleanly separated from the bottom-left `#screensaver-pill` (`Open` / `Exit Esc`) on both `1280×800` desktop and `390×844` mobile.
+
+### Track B — Visual, Simulation & Standards Retrofit
+- `N/A — no simulation, physics, canvas creature rendering, or narration changes` *(Candidate C title uses bundled `Outfit` font per `canvas-callouts-spec.md` and respects `pointer-events: none`.)*
+
+## 4. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| Local checkpoint commit (`fix(quick-tour): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/features/quick-tour` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-ui plans/features/quick-tour <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
