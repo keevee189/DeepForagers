@@ -13,7 +13,7 @@
 - **Track:** `Track A — UI / Routing / State`
 - **Governing standards (if Track B):** `N/A — Track A only (quiz modal DOM, voice client lifecycle, chat request shape, quiz header CSS; no canvas, narration, X-Ray or soundscape change).`
 - **Follows:** [`ocean-field-passport`](../../features/shipped/ocean-field-passport/DESIGN.md), [`kame-hands-free-voice`](../../features/shipped/kame-hands-free-voice/DESIGN.md), [`local-chat-history`](../../features/shipped/local-chat-history/DESIGN.md).
-- **Order vs. open work:** None of the files below are touched by `20261218-passport-full-rollout` (it changes `ts/quizData.ts`, `ts/quizzes/*`, `ts/ui/passportWiring.ts`) or by `split-hotties` H3/H4 (`ts/app.ts`, `ts/app/*`, `ts/renderer.ts`). F1 deliberately adds a new module instead of editing `ts/quizData.ts`, so this fix can land before or after the rollout without conflicts. Build it after both merge into the day branch to keep one moving target at a time.
+- **Order vs. open work:** None of the files below are touched by `20261218-passport-full-rollout` (it changes `ts/quizData.ts`, `ts/quizzes/*`, `ts/ui/passportWiring.ts`) or by `split-hotties` H3/H4 (`ts/app.ts`, `ts/app/*`, `ts/renderer.ts`). Both have now merged into `20261218` (`e35aee0`). The rollout changed `ts/ui/quizModal.ts` (option shuffle), so F1 builds on that code.
 
 ## Decision Log
 | Date | Decision | Rejected | Why |
@@ -22,10 +22,11 @@
 | 2026-12-18 | Release the microphone (and close the Live socket) whenever hands-free voice returns to `idle`. | Keep mic warm for faster re-latch; close only on page unload. | Kids' app: the browser/OS "mic in use" light must not stay on after Kame stops listening. Re-acquiring a granted mic is ~100–300 ms, and the existing `pendingAudioChunks` buffer (~2.5 s) already covers the socket reconnect. |
 | 2026-12-18 | Add a real-mode `thinking` phase from a local end-of-speech heuristic, keep streaming mic audio during `thinking`, and mute only during `answering`. | Pause upload during `thinking` (original D2 wording). | Gemini Live's automatic VAD sends no end-of-speech event, so `thinking` is a local guess; if the guess is early, pausing upload would clip the child mid-question. Echo protection only needs the mute while Kame's audio plays (`answering`). Reopens part of `kame-hands-free-voice` D2 on new evidence (code review); accepted by Vijay at approval ("makes sense with respect to the muting"). |
 | 2026-12-18 | Move saved chat turns out of the Gemini **system instruction** into the user-turn input, and send them only when there is no `previousInteractionId`. | Keep in system instruction with the "not new instructions" label. | `recentTurns` is client-supplied text (including the "Kame" side), so it must not carry system-level authority. With a `previousInteractionId` the Interactions API already has the thread, so resending it is duplicate tokens. |
+| 2026-12-18 | **Post-merge trim (plan change, Vijay: *"do you want to take care of item 2"*).** F1 keeps only the **question-order** shuffle and reuses `shuffleQuizQuestionOptions()` (already in `ts/ui/quizModal.ts` from `passport-full-rollout` `ebe1e9e`, which shuffles options on `open()` and retake). F5 absorbs the abandoned micro card `quiz-title-phone-clip` (root cause + measurements) and also covers desktop. | A new `ts/quizShuffle.ts` duplicating the option shuffle; keeping the micro card as a second F5. | The rollout already landed half of F1 with a unit test. Two specs for one header bug would conflict (the card used a 2-line ellipsis clamp; F5 wraps with no ellipsis). F5's design stands. |
 
 ## 1. Problem & Root Cause
 
-**F1. Quiz answers sit in a predictable position, and questions never shuffle.** `QuizModal.open()` (`ts/ui/quizModal.ts:80`) stores `opts.questions` as-is, and `render()` (`:187–215`) lists `q.options` in authored order with letters `A–D` from the index. There is no shuffle anywhere (`git grep -i shuffle` → none on `20261218` or the rollout branch). Correct-answer positions: pilot `ts/quizData.ts` 3×A, 18×B, 4×C, 0×D; rollout branch 432×A, 76×B, 33×C, 0×D. A child can score Gold by always picking one letter.
+**F1. Quiz answers sit in a predictable position, and questions never shuffle.** `QuizModal.open()` (`ts/ui/quizModal.ts:80`) stores `opts.questions` as-is, and `render()` (`:187–215`) lists `q.options` in authored order with letters `A–D` from the index. *(Update after the merge: `ebe1e9e` now shuffles the options; question order still never shuffles.)* At spec time there was no shuffle anywhere (`git grep -i shuffle` → none on `20261218` or the rollout branch). Correct-answer positions: pilot `ts/quizData.ts` 3×A, 18×B, 4×C, 0×D; rollout branch 432×A, 76×B, 33×C, 0×D. A child can score Gold by always picking one letter.
 
 **F2. The mic stays on after the first voice use.** `LiveVoiceClient.ensureMicStream()` (`ts/liveVoiceClient.ts`, ~`:694`) opens `getUserMedia`, a `ScriptProcessorNode` and the capture `AudioContext` once and keeps them. Only `dispose()` (`~:330`) stops the tracks and closes the socket, and nothing calls `dispose()` (`git grep "\.dispose()"` → no caller in `ts/voiceDock.ts` or `ts/app.ts`). So after one conversation, the mic light stays on and the Live WebSocket stays open for the whole visit. This predates hands-free mode, but hands-free makes it far more visible.
 
@@ -33,19 +34,18 @@
 
 **F4. Saved chat turns are injected into the system instruction.** `buildSystemInstruction(snapshot, storyLog, recentTurns)` (`ts/chatContext.ts:192`, block at `:321–331`) appends `Explorer:` / `Kame:` lines that come from the request body (`validateChatRequest`, `:1474`). `ts/server.ts:585` passes them as `systemInstruction`, and does so even when `previousInteractionId` is set.
 
-**F5. The quiz header clips the title on phones.** At `390×844` the `.quiz-header-title` (`styles.css:9480`) shrinks under the `1 / 10` and `Score` pills and the close button, so "Emperor Penguin" shows as "Emperor Pengu". This was logged as a Should-Fix in the `ocean-field-passport` check-ui row and is still present (Claude's live check, Dec 18, `:8124`).
+**F5. The quiz header clips the title (phones always; desktop on long titles).** At `390×844` the `.quiz-header-title` (`styles.css:9480`) shrinks under the `1 / 10` and `Score` pills and the close button, so "Emperor Penguin" shows as "Emperor Pengu". This was logged as a Should-Fix in the `ocean-field-passport` check-ui row and is still present (Claude's live check, Dec 18, `:8124`).
 
 ## 2. Proposed Fix & Files Touched
 
-### F1. Shuffle questions and answers on every open
-- **New `ts/quizShuffle.ts`** (pure, no DOM):
-  - `shuffleInPlace<T>(arr, rng)`: Fisher–Yates.
-  - `shuffleQuiz(questions: readonly QuizQuestion[], rng: () => number = Math.random): QuizQuestion[]` returns **new** question objects in shuffled order, each with its `options` permuted and `correctIndex` remapped to the correct option's new slot. It never mutates the source banks (they are module-level constants).
-- **`ts/ui/quizModal.ts`:** in `open()`, set `this.session = { ...opts, questions: shuffleQuiz(opts.questions) }`. Everything downstream (`render()`, the Kame hand-off text at `:320`, scoring) already reads `session.questions[i].correctIndex`, so it follows the shuffled order automatically. Letters `A–D` keep labelling **displayed** slots.
-  - **Retake / Redo Quiz** goes through `open()` again, so it reshuffles.
+### F1. Shuffle question order on every open (options already shuffle)
+- **Already done (`passport-full-rollout`, `ebe1e9e`):** `shuffleQuizQuestionOptions(q, rng = Math.random)` in `ts/ui/quizModal.ts` (Fisher–Yates on options, remaps `correctIndex`, never mutates the source). `open()` and the retake button map every question through it. A unit test in `tests/quizData.test.ts` covers it. Do not re-implement it.
+- **Remaining work in `ts/ui/quizModal.ts`:**
+  - Add exported `shuffleQuiz(questions: readonly QuizQuestion[], rng: () => number = Math.random): QuizQuestion[]`. It Fisher–Yates shuffles a **copy** of the question array, then maps each question through `shuffleQuizQuestionOptions(q, rng)`.
+  - In `open()` and in the retake handler, replace `questions.map((q) => shuffleQuizQuestionOptions(q))` with `shuffleQuiz(questions)`. In the retake handler, shuffle from the **original** `opts.questions` (keep a reference) rather than the already-shuffled session copy, so repeat retakes stay uniform.
   - **`resumeFromKameDrawer()`** keeps the current `session`, so order is unchanged while the child is mid-quiz with Kame.
   - **`?test=true` determinism:** add an optional `rng` on `OpenQuizOptions` for tests only. Do not seed from the URL; smoke tests find options by text, not position.
-- **Tests (`tests/quizShuffle.test.ts`, new):** with a seeded RNG, (a) every question and every option survives (same multisets), (b) `options[correctIndex]` is the same string as before, (c) source arrays are unchanged, (d) over 2,000 runs on a 4-option question, every slot holds the correct answer 20–30 % of the time, and (e) question order varies across seeds. Add one `tests/ui/smoke.ui.ts` case: open the penguin quiz twice and assert that picking the option whose **text** matches the authored answer marks it correct.
+- **Tests:** in `tests/quizData.test.ts`, next to the existing shuffle test, with a seeded RNG: (a) the same multiset of question ids comes back and every `options[correctIndex]` keeps its authored answer, (b) source arrays are unchanged, (c) question order varies across seeds, and (d) over 2,000 runs on a 4-option question, every slot holds the correct answer 20–30 % of the time. Add one `tests/ui/smoke.ui.ts` case: open the penguin quiz twice and assert that picking the option whose **text** matches the authored answer marks it correct.
 
 ### F2. Release the mic when voice goes idle
 - **`ts/liveVoiceClient.ts`:** split `dispose()` into `releaseCapture()` (stop the tracks, disconnect `micSource` / `processorNode`, close `captureCtx`, null them) and `closeSocket()`. Call both from `exitToIdle()`, from `stopEarly()`, from the `ws.onclose` → idle path, and from the `startHandsFree` failure / cancel paths. Keep `playbackCtx` until the last scheduled source ends, then close it too, so a tapped-off answer can't keep audio hardware busy. `dispose()` = both plus playback.
@@ -71,10 +71,13 @@
 - **`API.md`:** update the `/api/chat` `recentTurns` row ("used only on the first turn of a session; passed as user-turn context").
 - **Tests (`tests/chat.test.ts`):** `buildSystemInstruction` output contains no `Explorer:` lines; the server input contains them when there is no id; with an id, `recentTurns` is ignored.
 
-### F5. Quiz header fits on phones
-- **`styles.css` (`.quiz-header` / `.quiz-header-title` / `.quiz-header-meta`, ~`:9469–9520`):** below `480px` wide, wrap the header into two rows: emoji + eyebrow + full title on row 1, then the `n / 10` and `Score` pills on row 2, left-aligned under the title, with `×` staying top-right. Give the title `min-width: 0; overflow-wrap: anywhere` so even long names ("Antarctic Toothfish", "Giant Pacific Octopus") wrap rather than clip. No ellipsis.
+### F5. Quiz header title never hides under the pills
+- **Root cause (measured by Claude, Dec 18, `:8124`, from the abandoned micro card `quiz-title-phone-clip`):** the title sits in an unnamed `<div>` inside `.quiz-header-title` (`ts/ui/quizModal.ts`, both header templates; search `quiz-header-title`). That `<div>` is a flex item with the default `min-width: auto`, so it never shrinks and the `h2` runs under `.quiz-header-meta`. At 390 px, "Bull Sperm Whale" ends at x = 208 while the pills start at 184. At 320 px the pills start at 114. At 1280 px, long fact-card titles overlap too ("Abyssal Frontier Patrollers (Sixgill Shark & Deep-Sea Squid)" ends at 898; pills start at 710).
+- **`styles.css` (`.quiz-header` / `.quiz-header-title` / `.quiz-header-meta`, ~`:9469–9520`):**
+  - All widths: `.quiz-header-title > div { min-width: 0; flex: 1 1 auto; }`. The `h2` drops `white-space: nowrap` / `text-overflow: ellipsis` in favour of `overflow-wrap: anywhere`, so long titles wrap and never run under the pills. No ellipsis.
+  - Below `480px` wide: wrap the header into two rows. Row 1 has the emoji, eyebrow and full title. Row 2 has the `n / 10` and `Score` pills, left-aligned under the title. The `×` stays top-right.
 - The header height change is absorbed inside the fixed-height card (body scrolls), so no question-to-question jump.
-- **Check:** `390×844`, `360×740` and landscape `740×360`, with the longest rollout title.
+- **Check:** `390×844`, `360×740`, `320×700`, landscape `740×360` and `1280×800`, with "Bull Sperm Whale" and the 60-character fact-card title above. Pass when the title's right edge is left of `.quiz-header-meta` (or the pills sit on their own row) and no characters are hidden.
 
 ### Out of scope
 - Re-authoring quiz banks (F1 makes position irrelevant).

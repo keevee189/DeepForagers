@@ -1,5 +1,5 @@
 # Micro-Spec: Quiz Header Title Never Hidden Under the Pills (`quiz-title-phone-clip`)
-- **Status:** Approved (2026-12-18 — Vijay: *"spec approved."*)
+- **Status:** Abandoned (2026-12-18). Duplicate of `quiz-shuffle-voice-hygiene` F5, which was already approved. Its root cause and measurements were folded into F5, and F5's design (wrap, no ellipsis) stands. Approved earlier the same day (Vijay: *"spec approved."*) before the overlap was noticed. Abandon agreed with Vijay: *"do you want to take care of item 2"*.
 - **Suitability:** local-ok — two CSS rules in `styles.css` plus a CSS source-assertion test; no TypeScript.
 - **Track:** A (UI / Routing / State)
 - **Source:** Claude re-check of `passport-full-rollout` at `ebe1e9e` (2026-12-18), left open as Should-Fix: the phone quiz title is clipped by the `1 / 10` pill. Vijay: *"lets record that as a micro issue if it qualifies as so"*.

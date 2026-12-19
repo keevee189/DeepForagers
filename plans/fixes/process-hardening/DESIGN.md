@@ -22,8 +22,9 @@
 | 2026-12-18 | 3 | When a build plan changes mid-way (builder, gate, phase order, scope), add **one Decision Log line** to `DESIGN.md` before continuing. Default for phased work stays **phased development + a review per phase**. | A mandatory `## Phases` table in `/build`. | Dec 18: Vijay moved `split-hotties` to one full Claude review at the end because Claude was out of compute (a one-time exception), but the spec still says per-phase "Neon → Opus gate" and 2a "Not started". The gap was the unrecorded plan change, not missing machinery. |
 | 2026-12-18 | 4 | Every open **Should-Fix** from `/check-code` and `/check-ui`, and every **Must-Fix the user accepts** at the retry cap, becomes a **deduped `Exploring` card** (micro or fix, per the micro README rules) **before archival**. *"Drop it"* from Vijay is the only exception (recorded in the row). `/check-weekly` gains a triage step for `Exploring` cards older than 7 days (fix or abandon). `plans/fixes/ui-issues/` stays as history only. | Triage at archive (card / log / drop); log-only. | The passport quiz-header clip was a check-ui Should-Fix on Dec 18, archived the same morning, and resurfaced only by chance. Vijay: *"any of those should fixes should be also created either as a "fix" or a "micro" fix before the archival happens"*; *"we can periodically (once a week) go through those and decide if we will fix or abandon them"*. |
 | 2026-12-18 | 5 | Enforce agent ports in two layers: (a) a line in `check-ui/SKILL.md` and the README run section (agents use their own port; record whose server was used), (b) a repo test that fails an **active** (non-`shipped/`, non-`abandoned/`) `DESIGN.md` review row citing `:8123` unless it says `per Vijay`. | Written rule only. | Three check-ui rows (Dec 15–16: `kame-hands-free-voice`, `local-chat-history`, `audio-off-icon-permanent`) ran on `:8123`. Likely cause: `README.md:98,131` gives `npm start` → `:8123` as *the* URL, and `check-ui` (unlike `check-weekly` / `dispatch-fixes`) never names the ports. Vijay: *"I was under the impression all the agents are using their own ports. So we have to fix this."* |
-| 2026-12-18 | 6 | `/ship merge-gate` appends a record to `plans/merge_gates.md`; new **`/ship merge-main`** fast-forwards `main` to the day branch on Vijay's explicit *"merge to main"*, only after a `PASS` gate on the exact tip; push only if his words include push. Global Guardrail #3 is reworded to match. Vijay stops merging `main` by hand. | Keep manual `main` merges with no record. | No record exists of which sha was gated before `main` moved this week. Vijay: *"I sometimes manually merge, that is why there is no record. Lets also create a clean process and i will not do this manually"*; approved loosening Guardrail #3 as worded below (*"sure"*). |
+| 2026-12-18 | 6 | `/ship-build merge-gate` appends a record to `plans/merge_gates.md`; new **`/ship-build merge-main`** fast-forwards `main` to the day branch on Vijay's explicit *"merge to main"*, only after a `PASS` gate on the exact tip; push only if his words include push. Global Guardrail #3 is reworded to match. Vijay stops merging `main` by hand. | Keep manual `main` merges with no record. | No record exists of which sha was gated before `main` moved this week. Vijay: *"I sometimes manually merge, that is why there is no record. Lets also create a clean process and i will not do this manually"*; approved loosening Guardrail #3 as worded below (*"sure"*). |
 | 2026-12-18 | 7 | **No process change** for the stalled micro queue; the pause was deliberate while three big rewrites landed. The batch runs as a benchmark once things settle. `project-summary-skill` stays the planned morning nudge. | A `/check-weekly` stale-card stopgap. | Vijay: *"i was waiting for you as well as the process to settle"*. The pre-benchmark card cleanup is a chore, not part of this spec (see §5). |
+| 2026-12-18 | — | **Rename sync:** every `/ship` and `ship/SKILL.md` reference now reads `/ship-build` and `ship-build/SKILL.md` (Modes B/C become `/ship-build merge-gate` and `/ship-build merge-main`). | Keep `/ship`. | The skill was renamed on Dec 18 (`agents@c395d91`) because Claude Code's built-in `/ship` shadows a custom skill with that name. Spec text only; no decision changed. |
 
 ## 1. Problem & Root Cause
 After the lifecycle-skills refactor (Dec 17) the flow works, but real runs from Dec 15–18 exposed six small gaps and one stale-doc drift: an inherited dirty main checkout (#1), contradicting ideate references (#2), unrecorded mid-build plan changes (#3), Should-Fixes lost at archive (#4), agents testing on Vijay's port (#5), and `main` merges with no gate record (#6). Evidence for each is in the Decision Log row of the same number.
@@ -32,7 +33,7 @@ After the lifecycle-skills refactor (Dec 17) the flow works, but real runs from 
 
 ### #1 Branch-switch safety line
 - `$AGENT_HOME/agents/AGENTS.md` (Core Guardrails): add *"Never switch branches (`git switch`/`checkout`) over uncommitted or untracked changes you did not make in this session; stop and ask. Before stopping for any reason with work in progress, WIP-commit it on your own branch."*
-- `ideate/SKILL.md`, `build/SKILL.md`, `ship/SKILL.md`: at each step that switches branches, reference that guardrail in one clause (no restated text).
+- `ideate/SKILL.md`, `build/SKILL.md`, `ship-build/SKILL.md`: at each step that switches branches, reference that guardrail in one clause (no restated text).
 
 ### #2 ideate references
 - `skills/ideate/references/fix-feature-spec.md:25` and `skills/ideate/references/episode-spec.md:34`: replace the merge/"ask before `git branch -d`" clause with *"then run the **Final spec merge & handoff** step in `ideate/SKILL.md`"*. No git commands in the references.
@@ -42,7 +43,7 @@ After the lifecycle-skills refactor (Dec 17) the flow works, but real runs from 
 - Global `AGENTS.md` Guardrail #5 (Approvals): extend "Log every sign-off" to "every sign-off and every agreed plan change".
 
 ### #4 Should-Fixes become cards before archive
-- `ship/SKILL.md` Mode A, new prerequisite step before `git mv`:
+- `ship-build/SKILL.md` Mode A, new prerequisite step before `git mv`:
   1. Collect open Should-Fix items from the `/check-code` and `/check-ui` rows and reports, plus user-accepted Must-Fix items.
   2. **Dedupe:** search open `plans/fixes/*/` and `plans/fixes/micro/*/` for a card covering the same defect; link it instead of creating one.
   3. Create each new card with `Status: Exploring` (micro card if it meets `plans/fixes/micro/README.md` criteria, else `plans/fixes/<id>/` from `FIX_TEMPLATE.md`), carrying the repro, `file:line` and suggested fix from the review.
@@ -57,17 +58,17 @@ After the lifecycle-skills refactor (Dec 17) the flow works, but real runs from 
 - DeepForagers `README.md` run section: add *"Agents: run `PORT=<your port> node --env-file-if-exists=.env dist-server/server.js` (ports in `AGENTS.md` → Local Servers); `8123` is Vijay's."*
 - DeepForagers test (extend `tests/standards-sync.test.ts` or add `tests/review-rows.test.ts`): scan active `plans/**/DESIGN.md` (exclude `shipped/`, `abandoned/`) review tables; fail any row containing `:8123` without `per Vijay`.
 
-### #6 Merge record and `/ship merge-main`
-- `ship/SKILL.md` Mode B (`/ship merge-gate`): after reporting, append one line to `plans/merge_gates.md` and commit it as `chore(merge-gate): <day-branch> <PASS|FAIL>`:
+### #6 Merge record and `/ship-build merge-main`
+- `ship-build/SKILL.md` Mode B (`/ship-build merge-gate`): after reporting, append one line to `plans/merge_gates.md` and commit it as `chore(merge-gate): <day-branch> <PASS|FAIL>`:
   `| <date time> | <day-branch> | <sha tested> | npm test <p>/<t> | test:ui <p>/<t> | check-ui <verdict> | <PASS|FAIL> |`
-- New Mode C, `/ship merge-main` (trigger: the user's explicit *"merge to main"*, never implied by a green gate):
+- New Mode C, `/ship-build merge-main` (trigger: the user's explicit *"merge to main"*, never implied by a green gate):
   1. Read the last `plans/merge_gates.md` row: it must be `PASS`, and its sha must equal the day-branch tip ignoring the gate-record commit itself; otherwise stop and re-run the gate.
   2. Check that the main checkout is clean and the branch switch is safe (#1).
   3. `git switch main && git merge --ff-only <day-branch>` (stop if not fast-forwardable; never create a merge commit unless the user asks).
   4. Append `| <date time> | main ← <day-branch> | <sha> | merged (ff) |` to `plans/merge_gates.md` on `main` and commit it.
   5. Push only if the user's words included push; otherwise stop with a Next Steps line.
   6. Verify with `git merge-base --is-ancestor <day-branch> main` before reporting.
-- Global `AGENTS.md` / `~/.claude/CLAUDE.md` Guardrail #3: reword *"never merge into `main` yourself"* → *"merge into `main` only via `/ship merge-main`, on the user's explicit 'merge to main', after a `PASS` gate on the exact tip, fast-forward only; never push without explicit OK."*
+- Global `AGENTS.md` / `~/.claude/CLAUDE.md` Guardrail #3: reword *"never merge into `main` yourself"* → *"merge into `main` only via `/ship-build merge-main`, on the user's explicit 'merge to main', after a `PASS` gate on the exact tip, fast-forward only; never push without explicit OK."*
 - Lifecycle router table in global `AGENTS.md`: add `merge-main` to the Ship row.
 - DeepForagers: create `plans/merge_gates.md` with the table header.
 
