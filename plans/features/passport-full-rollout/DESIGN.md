@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-18 | *"spec approved"* — 3-wave rollout (`31` masters → `124` PNGs, `310` episode Qs, target quizzes, lazy `STAMP_CACHE`) |
 | 2a — Build & Polish | Approved | 2026-12-18 | *"2a approved"* — `32/32` stamps (`130` PNGs), `537/537` unit tests, `46/46` UI smoke guard |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(passport-full-rollout): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-18 | Commit `feat(passport-full-rollout): implemented` (`160c253`): `/check-code` PASS, `/check-ui` PASS |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State` *(Track B: `N/A — static quiz banks, duotone PNG stamp assets, and Service Worker lazy-caching only; zero changes to episode canvas rendering, physics, narration WAVs, or soundscape`)*
@@ -73,6 +73,6 @@ The `ocean-field-passport` pilot shipped end-to-end for `penguin` (Emperor Pengu
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (`537/537`) | 2026-12-18 | Includes `PREGENERATED_STAMP_IDS.size === 32` |
 | `npm run test:ui` (Beat 1 UI smoke guard) | PASS (`46/46`) | 2026-12-18 | Fixed `smoke.ui.ts` empty-passport test to omit `?test=true` |
-| Local checkpoint commit (`feat(passport-full-rollout): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/passport-full-rollout` | | | |
-| `/check-ui plans/features/passport-full-rollout <base-branch> <url>` | | | |
+| Local checkpoint commit (`feat(passport-full-rollout): implemented`) | `160c253` | 2026-12-18 | Clean tree (`icons/stamps/` 130 PNGs, `stampArt.ts`, `quizData.test.ts`, `smoke.ui.ts`, `DESIGN.md`) |
+| `/check-code 20261218 plans/features/passport-full-rollout` | PASS | 2026-12-18 | Reviewed `160c253`; Must-Fix: 0; deferred: visual check to `/check-ui` |
+| `/check-ui plans/features/passport-full-rollout 20261218 http://localhost:8129` | PASS | 2026-12-18 | Reviewed `160c253` (built from `160c253`); 32/32 stamps rendered across 4 desktop + 8 mobile pages, 0 console/network errors, `?test=true` swatch controls shown/hidden correctly |
