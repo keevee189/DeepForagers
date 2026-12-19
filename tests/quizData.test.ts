@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { ALL_EXPERIENCE_IDS } from '../ts/passportStore.js';
+import { PREGENERATED_STAMP_IDS } from '../ts/ui/stampArt.js';
 import {
   ANIMAL_LEARNING_QUIZZES,
   SPECIES_STICKER_META,
@@ -63,4 +64,11 @@ test('ANIMAL_LEARNING_QUIZZES covers all diver & episode targets, normalizes kri
     assert.ok(q && q.length >= 2, `Expected learning quiz for ${target}`);
   }
   assert.equal(getAnimalLearningQuiz('unknown_creature'), null);
+});
+
+test('PREGENERATED_STAMP_IDS covers all 32 experiences', () => {
+  assert.equal(PREGENERATED_STAMP_IDS.size, 32);
+  for (const id of ALL_EXPERIENCE_IDS) {
+    assert.ok(PREGENERATED_STAMP_IDS.has(id), `Expected pregenerated stamp for ${id}`);
+  }
 });

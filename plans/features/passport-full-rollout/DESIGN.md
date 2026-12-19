@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-18 | *"spec approved"* — 3-wave rollout (`31` masters → `124` PNGs, `310` episode Qs, target quizzes, lazy `STAMP_CACHE`) |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* (executed in 3 waves) |
+| 2a — Build & Polish | Approved | 2026-12-18 | *"2a approved"* — `32/32` stamps (`130` PNGs), `537/537` unit tests, `46/46` UI smoke guard |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(passport-full-rollout): implemented`): |
 | Archived | Pending | | |
 
@@ -19,6 +19,8 @@
 - `2026-12-18` (Ideation): **Full clickable-target coverage (`#btn-fact-quiz` + `SPECIES_STICKER_META`).** Every clickable creature and phenomenon target in `ts/episodeFeatureFacts.ts` and `ts/data.ts` gets `2–3` science-verified learning questions and `SPECIES_STICKER_META` ecosystem cross-links, alongside `10` questions per episode (`310` new episode questions total).
 - `2026-12-18` (Phase 2a): **Split `pelagicReef.ts` into `ts/quizzes/pelagicHunters.ts` & `ts/quizzes/sensoryReef.ts`.** Keeps every TypeScript file under the 1,600-line `file-size-budget.test.ts` cap (`1,031` and `1,312` lines) while matching the `ts/render/episodes/` domain split.
 - `2026-12-18` (Phase 2a): **Partial stamp PNG rollout (`11/32` experiences = `44` PNGs) due to `gemini-nano-banana-3` quota exhaustion.** Completed all `7` Wave 1 Hero Divers (`whale`, `seal`, `weddell`, `narwhal`, `leatherback`, `beaked_whale`, `bluefin_tuna`) plus `brinicle`, `whalefall`, and `blue_whale_gulp` (`10` new masters → `40` new `256×256` PNGs alongside `penguin`); remaining `21` episodes retain `stampArt.ts` SVG fallback until image-generation quota resets (~5 h).
+- `2026-12-18` (Phase 2a, Batch 2): **Advanced stamp PNG rollout to `24/32` experiences (`96` PNGs) before hitting next HTTP 429 quota reset (~4h59m).** Generated `13` more vintage woodcut masters and deterministically composited `52` `256×256` transparent PNGs via `rsvg-convert` + ImageMagick (`hydrothermal`, `dvm`, `brine_pool`, `bubble_net`, `orca_wave_wash`, `gannet_plunge_dive`, `dolphin_mud_ring`, `thresher_whip`, `swordfish_bullet_time`, `hammerhead_breath_hold`, `iguana_cold_dive`, `mantis_shrimp_strike`, `manta_ricochet`); wired all `24/32` into `PREGENERATED_STAMP_IDS`. Remaining `8`: `sailfish_invisible_sword`, `cuttlefish_hypnosis`, `electric_ray_battery`, `barreleye_thief`, `octopus_long_watch`, `humboldt_squid_double_life`, `larvacean_mucus_palace`, `coral_spawning`.
+- `2026-12-18` (Phase 2a, Batch 3): **Completed `32/32` stamp PNG rollout (`128` experience PNGs + `kame-medallion.png` + `certified-by-kame.png` = `130` files).** Generated the final `8` masters (`sailfish_invisible_sword`, `cuttlefish_hypnosis`, `electric_ray_battery`, `barreleye_thief`, `octopus_long_watch`, `humboldt_squid_double_life`, `larvacean_mucus_palace`, `coral_spawning`) via `@google/genai` `gemini-nano-banana-3` (`apiVersion: 'v1beta'`), composited all `32` `256×256` PNGs, wired `32/32` in `PREGENERATED_STAMP_IDS`, and added the `PREGENERATED_STAMP_IDS.size === 32` assertion in `tests/quizData.test.ts`.
 
 ## 1. Problem & Root Cause
 The `ocean-field-passport` pilot shipped end-to-end for `penguin` (Emperor Penguin), but the remaining **31 experiences** (`7` Hero Divers + `24` Rare Ocean Episodes) still:
@@ -69,8 +71,8 @@ The `ocean-field-passport` pilot shipped end-to-end for `penguin` (Emperor Pengu
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; sample Wave 1–3 stamps, `?test=true` tier swatches, `#btn-fact-quiz`, 10-Q quiz) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS (`537/537`) | 2026-12-18 | Includes `PREGENERATED_STAMP_IDS.size === 32` |
+| `npm run test:ui` (Beat 1 UI smoke guard) | PASS (`46/46`) | 2026-12-18 | Fixed `smoke.ui.ts` empty-passport test to omit `?test=true` |
 | Local checkpoint commit (`feat(passport-full-rollout): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/features/passport-full-rollout` | | | |
 | `/check-ui plans/features/passport-full-rollout <base-branch> <url>` | | | |

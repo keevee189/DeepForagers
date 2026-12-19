@@ -1377,7 +1377,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     try {
       const page = await context.newPage();
-      await page.goto(`${baseUrl}/?diver=penguin&test=true`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${baseUrl}/?diver=penguin`, { waitUntil: 'domcontentloaded' });
       // 1. Far-right Explorer menu sits right of X-Ray and opens Field Guide, Passport & Settings
       const orderOk = await page.evaluate(() => {
         const xray = document.getElementById('btn-xray');
