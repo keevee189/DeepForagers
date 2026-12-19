@@ -6,9 +6,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-18 | Items discussed one by one with Vijay on Dec 18 and each agreed (decisions below). Vijay: *"i agree with you on the 7 items, lets write it down to another "fix" spec that we will come back to after all the current activities have been merged back into a stable main branch"*. **Parked until** `split-hotties` and `passport-full-rollout` are merged and `main` is stable. | · Unparked once `20261218` merged into `main` (`821a034`). **Approved**, Vijay (Dec 18, 11:37 PM ET): *"spec approved for process-hardening"*. Order: builds **before** `quiz-shuffle-voice-hygiene` (Vijay: *"we will run yours first"*). Builder: Claude.
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(process-hardening): implemented`): |
-| Archived | Pending | | |
+| 2a — Build & Polish | Done (awaiting review) | 2026-12-19 | Started on Vijay's *"start implementation"* (Dec 18, 11:40 PM ET) |
+| 2b — Checkpoint & Review | PASS | 2026-12-19 | Commit (`fix(process-hardening): implemented`): `ccc9c3a` + `agents@8aa3a1a`; fix `agents@9b06e91`. `/check-code` PASS; `/check-ui` N/A — nothing shipped changed |
+| Archived | Implemented (archived 2026-12-19) | 2026-12-19 | Vijay: *"verified, archive the fix"* (Dec 18, 11:53 PM ET). Should-Fix → none (no open Should-Fix or accepted Must-Fix in the 2b rows). |
 
 - **Track:** `Process / Tooling` (Track A and Track B: `N/A — no app code; skills, AGENTS/CLAUDE rules, README, one repo test`)
 - **Repos:** `$AGENT_HOME/agents` (skills, global `AGENTS.md`) and DeepForagers (`AGENTS.md`, `README.md`, one test, new `plans/merge_gates.md`). Commit both and name both shas in review rows.
@@ -25,6 +25,8 @@
 | 2026-12-18 | 6 | `/ship-build merge-gate` appends a record to `plans/merge_gates.md`; new **`/ship-build merge-main`** fast-forwards `main` to the day branch on Vijay's explicit *"merge to main"*, only after a `PASS` gate on the exact tip; push only if his words include push. Global Guardrail #3 is reworded to match. Vijay stops merging `main` by hand. | Keep manual `main` merges with no record. | No record exists of which sha was gated before `main` moved this week. Vijay: *"I sometimes manually merge, that is why there is no record. Lets also create a clean process and i will not do this manually"*; approved loosening Guardrail #3 as worded below (*"sure"*). |
 | 2026-12-18 | 7 | **No process change** for the stalled micro queue; the pause was deliberate while three big rewrites landed. The batch runs as a benchmark once things settle. `project-summary-skill` stays the planned morning nudge. | A `/check-weekly` stale-card stopgap. | Vijay: *"i was waiting for you as well as the process to settle"*. The pre-benchmark card cleanup is a chore, not part of this spec (see §5). |
 | 2026-12-18 | — | **Rename sync:** every `/ship` and `ship/SKILL.md` reference now reads `/ship-build` and `ship-build/SKILL.md` (Modes B/C become `/ship-build merge-gate` and `/ship-build merge-main`). | Keep `/ship`. | The skill was renamed on Dec 18 (`agents@c395d91`) because Claude Code's built-in `/ship` shadows a custom skill with that name. Spec text only; no decision changed. |
+| 2026-12-19 | — | **Phase 2a build notes (plan detail, no decision changed).** (a) Built on new day branch `20261219` cut from `402c8a4` (Vijay: *"start implementation and we will start tomorrow's daily branch for that work"*); agents repo on `20261219-process-hardening`. (b) #5's test checks only **filled** rows (non-empty Result cell) under `Review` / `Verification` headings, so planned rows and history notes that mention `:8123` don't trip it. (c) #4 also updates `check-ui/SKILL.md`'s re-check hand-off, which wrote to `plans/fixes/ui-issues/` too, so the two skills don't contradict. (d) The stale-card triage sits in `check-weekly` Phase 3's report. (e) `plans/merge_gates.md` starts empty; earlier merges are not backfilled. (f) The guardrail has one source: `~/.claude/CLAUDE.md` is a symlink to `$AGENT_HOME/agents/AGENTS.md`. | Testing every row; leaving `ui-issues` in `check-ui`. | Keeps the rule precise and every rule in one place (Process checklist). |
+| 2026-12-19 | 6 | **2b Must-Fix (check-code): Mode C records on the day branch before the fast-forward, and each new day branch is cut from `main`.** As first built, the `merge-main` record was committed on `main`, which would leave `main` with a commit the day branch lacks and block the next `--ff-only`. Tonight's hand-made merge commit `821a034` had the same effect, so `main` was merged into `20261219` (`3585be0`, tree unchanged) so tomorrow's `merge-main` can fast-forward. Fixed in `agents@9b06e91`. | Record on `main` after the merge; allow merge commits on `main`. | Keeps `main` a pure fast-forward of gated day branches. |
 
 ## 1. Problem & Root Cause
 After the lifecycle-skills refactor (Dec 17) the flow works, but real runs from Dec 15–18 exposed six small gaps and one stale-doc drift: an inherited dirty main checkout (#1), contradicting ideate references (#2), unrecorded mid-build plan changes (#3), Should-Fixes lost at archive (#4), agents testing on Vijay's port (#5), and `main` merges with no gate record (#6). Evidence for each is in the Decision Log row of the same number.
@@ -82,19 +84,19 @@ Nothing to build. See §5 for the related pre-benchmark chore.
 - `N/A — no rendering or standards change.` (`tests/standards-sync.test.ts` must still pass; #5 may extend it.)
 
 ### Process checklist
-- [ ] Every rule lives in exactly one place; other files point to it (#2's lesson).
-- [ ] Global `AGENTS.md` and `~/.claude/CLAUDE.md` copies stay in sync (both carry the guardrails).
-- [ ] Antigravity and opencode read the same skill files (`$AGENT_HOME/agents/skills/`); nothing Claude-only is added to shared skills.
-- [ ] Dry-run each changed flow on paper in the PR notes: spec approval + merge, archive with 2 Should-Fixes (one duplicate), gate → merge-main with a stale gate (must refuse), `:8123` row in an active spec (test fails), the same row with `per Vijay` (test passes).
+- [x] Every rule lives in exactly one place; other files point to it (#2's lesson).
+- [x] Global `AGENTS.md` and `~/.claude/CLAUDE.md` copies stay in sync (both carry the guardrails).
+- [x] Antigravity and opencode read the same skill files (`$AGENT_HOME/agents/skills/`); nothing Claude-only is added to shared skills.
+- [x] Dry-run each changed flow on paper in the PR notes: spec approval + merge, archive with 2 Should-Fixes (one duplicate), gate → merge-main with a stale gate (must refuse), `:8123` row in an active spec (test fails), the same row with `per Vijay` (test passes).
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | Includes the new `:8123` review-row test |
-| Paper dry-runs (Process checklist) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS (`543/543`) | 2026-12-19 | Phase 2a; includes `tests/review-rows.test.ts` (4 cases) |
+| Paper dry-runs (Process checklist) | PASS | 2026-12-19 | (1) Spec approval: both ideate references now defer to `ideate/SKILL.md` → Final spec merge & handoff (auto `-d`). (2) Archive with 2 Should-Fixes, one duplicate: Mode A step 2 links the existing card, cards the other, and the row reads `Should-Fix → <ids>`. (3) `merge-main` after a stale gate: Mode C step 1 sha ≠ tip, so it stops and re-runs Mode B. (4) `:8123` row: unit case fails; with `per Vijay` it passes. | |
 | Local checkpoint commit (`fix(process-hardening): implemented`) | | | DeepForagers sha + `agents@<sha>` |
-| `/check-code <base-branch> plans/fixes/process-hardening` | | | Diff both repos |
-| `/check-ui` | N/A — nothing shipped changed | | |
+| `/check-code 20261219 plans/fixes/process-hardening` | PASS | 2026-12-19 | Reviewed `ccc9c3a`, `agents@8aa3a1a`; first pass PASS AFTER FIXES (Must-Fix 1: `merge-main` record on `main` blocks the next fast-forward), fixes verified at `agents@9b06e91` + `20261219@3585be0`. Self-review: Claude built and reviewed (Antigravity queued behind this spec). Deferred: none; Should-Fix → none |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-19 | Process/docs + one repo test; no app code |
 
 ## 5. Related, out of scope: pre-benchmark micro-card cleanup
 Before the next local-agent batch (benchmark), reconcile micro-card status against git: e.g. `font-floor-iguana-thermometer` is already implemented (`96c2b01`, in the day branch) but still `Approved` with a half-filled review record; re-check line references on the rest after the Dec 15–18 file splits (paths still resolve, line numbers likely drifted). This is a chore, not part of this spec.

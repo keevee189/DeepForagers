@@ -27,7 +27,7 @@ Before designing, implementing, or modifying any **Hero Diver**, **Rare Ocean Ep
 ## Local Servers
 Each agent runs its own port so parallel sessions never disturb each other:
 - Claude: `8124` · Antigravity: `8129` · opencode: `8125`
-- Vijay: `8123` (manual checks — agents **never** start, stop, or test against `:8123`)
+- Vijay: `8123` (manual checks — agents **never** start, stop, or test against `:8123`). Review rows record whose server was used; `tests/review-rows.test.ts` enforces this for active specs (`per Vijay` is the only exception).
 
 > **Overrides global §1/§3 stop command:** Agents never run `npm run stop` in DeepForagers because it kills every `dist-server` on the machine (including Vijay's `:8123` and sibling agents). Use only your own port and stop only your own server with `fuser -k <port>/tcp`.
 
