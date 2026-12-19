@@ -1,8 +1,9 @@
 # Micro-Spec: Ask Out Loud Per-Episode Hint Tests, Dead Key Removal & `resetTrip()` Cleanup (`ask-out-loud-hint-tests`)
-- **Status:** Approved — Vijay, 2026-12-16: *"approve ask-out-loud-hint-tests"*
+- **Status:** Implemented (2026-12-19 — built by the big model in `/check-fixes 20261219-micro-bench-2` after two local timeouts; approved 2026-12-16 — Vijay: *"approve ask-out-loud-hint-tests"*)
 - **Suitability:** local-ok — 2-line production edit in `ts/voiceDock.ts`, 1-line dead-key cleanup in `tests/ui/smoke.ui.ts`, and unit tests reusing the existing `VoiceDockController` mock harness in `tests/askOutLoud.test.ts`.
 - **Track:** A (UI / Routing / State)
 - **Attempt 1:** 2026-12-19, batch `20261219-micro-bench` — FAIL (fix-bug timed out at 40 min, 58 turns, no commit). The builder hand-built a reduced `dom` mock instead of copying the existing one, so `new VoiceDockController(...)` threw `Cannot read properties of undefined (reading 'addEventListener')` in `bindEvents()` on every run; it also imported `../helpers/repo.js` (wrong path). Card rewritten below (harness copy rule, work order, retry stop). WIP diff kept at `/data/agent-home/scratch/claude/20261219-micro-bench/ask-out-loud-hint-tests-wip.patch`. Queued for the next batch.
+- **Attempt 2:** 2026-12-19, batch `20261219-micro-bench-2` — FAIL (timed out again at 40 min, 40 turns, no commit). The verbatim harness copy worked (by run 3 the tests failed on assertions, as intended), but copying the ~40-field `dom` literal into each test made every edit 2–11k tokens; one edit took 591 s. It never reached the 2-line production edit. WIP: `/data/agent-home/scratch/claude/20261219-micro-bench/ask-out-loud-hint-tests-wip-attempt2.patch`. Built directly by the big model (fd96018) with one shared fake-timer harness for the three tests.
 - **Source:** Dry Run 1 (`/check-code 15491df..9388f87`) recorded in [`check-skills-followup/DESIGN.md`](../../shipped/check-skills-followup/DESIGN.md) §4–§5.
 
 ## Goal
@@ -57,7 +58,7 @@ npm run typecheck 2>&1 | tail -30 && npm test 2>&1 | tail -30
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-19 | 553 pass, 0 fail (Claude, batch worktree) |
 | `/check-fixes 20261219-micro-bench` | FAIL (Attempt 1) | 2026-12-19 | fix-bug timed out (2400 s, 58 turns, 32k generated tokens); no commit; card rewritten and re-queued |
-| `/check-fixes <next batch>` | | | Reviewed sha; verdict; deferred |
-| `/check-ui plans/fixes/micro/ask-out-loud-hint-tests 20261216 <url>` | | | |
+| `/check-fixes 20261219-micro-bench-2` | PASS (check-fixes fixed: big-model build after Attempt 2 timeout) | 2026-12-19 | Built fd96018; scope = 3 Allowed files; fail-first: resetTrip + dead-key tests failed on unfixed code, gating test passed; `npm run build && npm run typecheck && npm test` 553 pass |
+| `/check-ui` | N/A — no visible change (batch marked visible: no; the hint only hides on resetTrip) | 2026-12-19 | `tests/ui/smoke.ui.ts` lost one dead `removeItem` line: not run here, covered by `npm run test:ui` at the merge gate |

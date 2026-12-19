@@ -54,7 +54,7 @@ On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the 
 
 **Card-writing rules for `local-ok` cards (from batch `20261219-micro-bench`):**
 - Acceptance lists only commands the local agent may run: `npm run build:tests`, `node --test …`, `npm run typecheck`, `npm test`. Never `npm run build` (opencode denies it; check-fixes runs it on the batch tip). All three cards in that batch listed it and the builders hit 2–3 denials each.
-- A test that constructs a controller with a big mock (`dom`, hooks) must say "copy the existing literal at `line N` verbatim" and name the one or two fields to change. A builder told only to "reuse the harness pattern" hand-built a reduced mock and spent 40 minutes on constructor crashes (`ask-out-loud-hint-tests`, Attempt 1).
+- A test that needs a big mock (`dom`, hooks, fake timers) is not `local-ok` unless a shared harness factory already exists in the test file. Either land the factory first (big model, tiny card) or keep the card with the big model; the local agent writes assertions, not harnesses. `ask-out-loud-hint-tests` timed out twice: Attempt 1 hand-built a reduced mock (constructor crashes); Attempt 2 copied the ~40-field literal into each test, which made every edit 2–11k tokens (one took 591 s) on a machine that generates at ~13 tok/s past 50k context.
 - Add a retry stop to every card with more than one new test: "the same test fails with the same error on 3 runs → stop, write `## Builder notes`, hand back." The oc-card timeout is 40 minutes; without this the agent burns all of it.
 - When the card adds a pure helper, say in Acceptance that the production code must call it (precheck C13 draft).
 
