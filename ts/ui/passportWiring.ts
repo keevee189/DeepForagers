@@ -46,9 +46,6 @@ function reqEl<T extends HTMLElement = HTMLElement>(id: string): T {
 
 export function initPassportAndQuizWiring(host: PassportWiringHost): PassportWiringHandle {
   const isTestMode = new URLSearchParams(window.location.search).get('test') === 'true';
-  if (isTestMode) {
-    passportStore.seedTestModeIfEmpty();
-  }
 
   const btnExplorerMenu = reqEl<HTMLButtonElement>('btn-explorer-menu');
   const explorerMenuPopover = reqEl<HTMLElement>('explorer-menu-popover');

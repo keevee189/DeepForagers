@@ -638,6 +638,31 @@ export const PELAGIC_HUNTERS_ANIMAL_QUIZZES: Record<string, readonly QuizQuestio
       kameContext: 'Pescador Island 10-25 m baitball depth.',
     },
   ],
+  swordfish_heater: [
+    {
+      id: 'animal-swordfish_heater-q1',
+      prompt: 'What organ turned into the swordfish’s brown, mitochondria-packed eye heater?',
+      options: [
+        'A modified eye muscle that makes heat instead of moving the eye',
+        'A hollow gill arch filled with warm air',
+        'A fatty pouch inside the dorsal sail',
+        'A specialized tooth root behind the jaw',
+      ],
+      correctIndex: 0,
+      explanation:
+        'One of the swordfish’s eye muscles evolved into a brown, mitochondria-packed heater organ that generates heat rather than moving the eye.',
+      kameContext: 'Swordfish modified eye muscle heater organ.',
+    },
+    {
+      id: 'animal-swordfish_heater-q2',
+      prompt: 'How much warmer than the surrounding water does the heater keep the swordfish’s eyes and brain?',
+      options: ['About 1–2°C warmer', 'About 10–15°C warmer', 'About 35–40°C warmer', 'It cools them by 10°C'],
+      correctIndex: 1,
+      explanation:
+        'Wrapped in fat and fed by a heat-saving blood exchanger, the heater keeps the eyes and brain about 10–15°C warmer than the water while the rest of the body stays cold (Carey, 1982).',
+      kameContext: 'Swordfish eye heater ~10–15°C above ambient water (Carey, 1982).',
+    },
+  ],
   swordfish_eye: [
     {
       id: 'animal-swordfish_eye-q1',
@@ -946,6 +971,13 @@ export const PELAGIC_HUNTERS_STICKER_META: Record<string, SpeciesStickerMeta> = 
     emoji: '🐟',
     zoneLabel: 'Sunlit Column • 10–25 m',
     relatedExperiences: [{ id: 'thresher_whip', label: 'Pelagic Thresher Whip' }],
+  },
+  swordfish_heater: {
+    key: 'swordfish_heater',
+    name: 'Eye Heater Organ',
+    emoji: '🔥',
+    zoneLabel: 'Behind the Eye • ~+12°C',
+    relatedExperiences: [{ id: 'swordfish_bullet_time', label: 'Swordfish Bullet-Time' }],
   },
   swordfish_eye: {
     key: 'swordfish_eye',

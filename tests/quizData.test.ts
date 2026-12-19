@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { PREY_CATALOG, WILDLIFE_CATALOG } from '../ts/data.js';
+import { DIVER_ORDER } from '../ts/divers.js';
+import { EPISODE_SUB_FEATURE_FACTS } from '../ts/episodeFeatureFacts.js';
 import { ALL_EXPERIENCE_IDS } from '../ts/passportStore.js';
+import { shuffleQuizQuestionOptions } from '../ts/ui/quizModal.js';
 import { PREGENERATED_STAMP_IDS } from '../ts/ui/stampArt.js';
 import {
   ANIMAL_LEARNING_QUIZZES,
@@ -71,4 +75,40 @@ test('PREGENERATED_STAMP_IDS covers all 32 experiences', () => {
   for (const id of ALL_EXPERIENCE_IDS) {
     assert.ok(PREGENERATED_STAMP_IDS.has(id), `Expected pregenerated stamp for ${id}`);
   }
+});
+
+test('ANIMAL_LEARNING_QUIZZES exhaustively covers DIVER_ORDER, PREY_CATALOG, WILDLIFE_CATALOG, and EPISODE_SUB_FEATURE_FACTS', () => {
+  const catalogIds = new Set<string>([
+    ...DIVER_ORDER,
+    ...PREY_CATALOG.map((p) => p.id),
+    ...WILDLIFE_CATALOG.map((w) => w.id),
+    ...Object.keys(EPISODE_SUB_FEATURE_FACTS),
+  ]);
+  for (const id of catalogIds) {
+    const quiz = getAnimalLearningQuiz(id);
+    assert.ok(quiz && quiz.length >= 2, `Expected learning quiz (>=2 Qs) for catalog target "${id}"`);
+  }
+});
+
+test('shuffleQuizQuestionOptions preserves options, remaps correctIndex, never mutates input, and permutes slots', () => {
+  const base: QuizQuestion = {
+    id: 'shuffle-test',
+    prompt: 'Pick the right answer',
+    options: ['Right', 'Wrong 1', 'Wrong 2', 'Wrong 3'],
+    correctIndex: 0,
+    explanation: 'Because Right is right.',
+    kameContext: 'Shuffle unit test.',
+  };
+  const origOptions = [...base.options];
+
+  // Deterministic RNG that reverses order on each step
+  let step = 0;
+  const values = [0.0, 0.0, 0.0];
+  const shuffled = shuffleQuizQuestionOptions(base, () => values[step++] ?? 0);
+
+  assert.deepEqual(base.options, origOptions, 'must not mutate input options');
+  assert.equal(base.correctIndex, 0, 'must not mutate input correctIndex');
+  assert.deepEqual([...shuffled.options].sort(), [...origOptions].sort(), 'must preserve all options');
+  assert.equal(shuffled.options[shuffled.correctIndex], 'Right', 'remapped correctIndex must point to winning answer');
+  assert.notEqual(shuffled.correctIndex, 0, 'deterministic shuffle should move option out of slot 0');
 });

@@ -2,6 +2,10 @@ import type { ExperienceId } from './passportStore.js';
 import type { QuizQuestion, SpeciesStickerMeta } from './quizzes/types.js';
 import { DIVER_ANIMAL_QUIZZES, DIVER_EPISODE_QUIZZES, DIVER_STICKER_META } from './quizzes/divers.js';
 import {
+  DIVER_TARGET_ANIMAL_QUIZZES,
+  DIVER_TARGET_STICKER_META,
+} from './quizzes/diverTargets.js';
+import {
   POLAR_ABYSSAL_ANIMAL_QUIZZES,
   POLAR_ABYSSAL_EPISODE_QUIZZES,
   POLAR_ABYSSAL_STICKER_META,
@@ -198,6 +202,7 @@ const KRILL_QUIZ: readonly QuizQuestion[] = [
 
 export const ANIMAL_LEARNING_QUIZZES: Record<string, readonly QuizQuestion[]> = {
   ...DIVER_ANIMAL_QUIZZES,
+  ...DIVER_TARGET_ANIMAL_QUIZZES,
   ...POLAR_ABYSSAL_ANIMAL_QUIZZES,
   ...CETACEAN_ANIMAL_QUIZZES,
   ...PELAGIC_HUNTERS_ANIMAL_QUIZZES,
@@ -394,6 +399,7 @@ export function getEpisodeQuiz(id: ExperienceId): readonly QuizQuestion[] | null
 
 export const SPECIES_STICKER_META: Record<string, SpeciesStickerMeta> = {
   ...DIVER_STICKER_META,
+  ...DIVER_TARGET_STICKER_META,
   ...POLAR_ABYSSAL_STICKER_META,
   ...CETACEAN_STICKER_META,
   ...PELAGIC_HUNTERS_STICKER_META,
