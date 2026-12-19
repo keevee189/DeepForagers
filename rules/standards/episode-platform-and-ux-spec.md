@@ -19,7 +19,7 @@
 
 ### 1.3 Expedition Atlas Geo-Location Pin (`EPISODE_CATALOG[id].location`)
 - Every episode MUST define a real-world `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) corresponding to the primary geographic location where the featured marine behavior is observed in nature.
-- The pin MUST be registered in `EPISODE_CATALOG[id].location` and `ts/atlasMap.ts` with valid cluster membership / standalone pin parity in `tests/simulation.test.ts` and fly-to globe support (`flyGeoGlobeTo`).
+- The pin MUST be registered in `EPISODE_CATALOG[id].location` and `ts/atlasMap.ts` with valid cluster membership / standalone pin parity in `tests/sim-*.test.ts` and fly-to globe support (`flyGeoGlobeTo`).
 
 ### 1.4 Bottom Story Dock & Clickable Story Archive → Gemini Debrief
 - Every chapter's narration text and live beat updates MUST display in the bottom Story Dock (`hud.setStory(...)`).

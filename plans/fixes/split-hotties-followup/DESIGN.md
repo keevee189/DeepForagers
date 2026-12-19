@@ -1,6 +1,6 @@
 # Fix Spec: Split the hot files — follow-up (`split-hotties-followup`)
 
-> **How to use:** `Status: Exploring`. Runs **after** [`plans/fixes/split-hotties/DESIGN.md`](../split-hotties/DESIGN.md) lands. Do not modify production code until signed off (*"Fix spec approved"*). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/split-hotties-followup/`).
+> **How to use:** `Status: Exploring`. Runs **after** [`plans/fixes/shipped/split-hotties/DESIGN.md`](../shipped/split-hotties/DESIGN.md) lands. Do not modify production code until signed off (*"Fix spec approved"*). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/split-hotties-followup/`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -11,8 +11,13 @@
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` (pure CSS move + test/tooling/docs; zero behavior or visual change)
-- **Follows:** [`plans/fixes/split-hotties/DESIGN.md`](../split-hotties/DESIGN.md) (H0–H4) and [`plans/fixes/shipped/split-giant-files/DESIGN.md`](../shipped/split-giant-files/DESIGN.md)
+- **Follows:** [`plans/fixes/shipped/split-hotties/DESIGN.md`](../shipped/split-hotties/DESIGN.md) (H0–H4) and [`plans/fixes/shipped/split-giant-files/DESIGN.md`](../shipped/split-giant-files/DESIGN.md)
 - **Branch:** `20261215-refactor-plan` (or successor day branch once `split-hotties` lands)
+
+## Decision Log
+| Date | Decision | Rejected | Why |
+| :--- | :--- | :--- | :--- |
+| 2026-12-18 | **Postponed to the end of the week of 2026-12-21, as the final refactor.** Before then, run a batch of micro cards as a local-agent benchmark on the post-`split-hotties` code (Vijay: *"can we postpone that to end of next week as the final refactor. i want this week to do a bunch of our micros to evaluate how much better the performance has gotten from the two big refactors we did this week"*). | Split `styles.css` now. | A CSS split mid-benchmark would mix a third change into the measurement and clash with pending CSS edits (`quiz-shuffle-voice-hygiene` F5, `story-title-gap`). **Before approval, redo the F1 cut table:** `styles.css` is now 9,794 lines at `e35aee0` (was 8,374), so every range and section below is stale. |
 
 ## 1. Problem & Root Cause
 Even after `split-hotties` (H0–H4) breaks up `tests/simulation.test.ts`, `ts/ui/controllers.ts`, `ts/app.ts`, and `ts/renderer.ts`, four remaining bottlenecks still slow down small local-agent (opencode + Qwen) micro cards past the ~5-minute target:

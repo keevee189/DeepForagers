@@ -82,3 +82,23 @@ test('parsePassportState tolerates corrupt JSON and partial/tri-state records', 
   assert.equal((parsed.episodes as Record<string, unknown>).unknown_id, undefined);
   assert.deepEqual(parsed.spottedSpecies, ['seal', 'orca']);
 });
+
+test('PassportStore.seedTestModeIfEmpty populates missing experiences while preserving existing earned medals', () => {
+  const store = new PassportStore();
+  store.reset();
+  store.recordEpisodeQuizScore('penguin', 8, 10, 1000);
+
+  assert.equal(store.seedTestModeIfEmpty(5000), true);
+  assert.equal(store.getEpisodeRecord('penguin')?.bestScore, 8);
+  assert.equal(store.getEpisodeRecord('penguin')?.medal, 'silver');
+
+  const summary = store.getPassportSummary();
+  assert.equal(summary.visitedCount, 32);
+  assert.equal(summary.totalExperiences, 32);
+  assert.equal(summary.completionPercent, 100);
+  assert.ok(summary.goldCount > 0 && summary.silverCount > 0 && summary.bronzeCount > 0);
+  assert.ok(summary.spottedSpeciesCount > 0);
+
+  // Calling again when all 32 are already present is a no-op
+  assert.equal(store.seedTestModeIfEmpty(6000), false);
+});

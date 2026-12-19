@@ -4,8 +4,9 @@
  * and unit tests share a single source of truth for offline caching and build-version checks.
  */
 
-export const SHELL_CACHE = 'deepforagers-shell-v144';
+export const SHELL_CACHE = 'deepforagers-shell-v154';
 export const AUDIO_CACHE = 'deepforagers-audio-v2';
+export const STAMP_CACHE = 'deepforagers-stamps-v1';
 
 export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/',
@@ -21,12 +22,16 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/icons/icon-512.png',
   '/icons/stamps/certified-by-kame.png',
   '/icons/stamps/kame-medallion.png',
-  '/icons/stamps/penguin-watched.png',
-  '/icons/stamps/penguin-bronze.png',
-  '/icons/stamps/penguin-silver.png',
-  '/icons/stamps/penguin-gold.png',
   '/dist/app.js',
   '/dist/app.js?v=83',
+  '/dist/app/bindings.js',
+  '/dist/app/completeModal.js',
+  '/dist/app/domCache.js',
+  '/dist/app/keyboard.js',
+  '/dist/app/routing.js',
+  '/dist/app/screensaver.js',
+  '/dist/app/settings.js',
+  '/dist/app/wildlife.js',
   '/dist/atlasMap.js',
   '/dist/audio.js',
   '/dist/chatClient.js',
@@ -78,6 +83,14 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/passportStore.js',
   '/dist/pwa.js',
   '/dist/quizData.js',
+  '/dist/quizzes/cetacean.js',
+  '/dist/quizzes/deepLife.js',
+  '/dist/quizzes/divers.js',
+  '/dist/quizzes/diverTargets.js',
+  '/dist/quizzes/pelagicHunters.js',
+  '/dist/quizzes/polarAbyssal.js',
+  '/dist/quizzes/sensoryReef.js',
+  '/dist/quizzes/types.js',
   '/dist/voiceDock.js',
   '/dist/render/creatures.js',
   '/dist/render/depth25d.js',
@@ -146,6 +159,11 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/types.js',
   '/dist/ui/chatHistoryUi.js',
   '/dist/ui/controllers.js',
+  '/dist/ui/controllers/domRefs.js',
+  '/dist/ui/controllers/expeditionAtlas.js',
+  '/dist/ui/controllers/hud.js',
+  '/dist/ui/controllers/hudLayout.js',
+  '/dist/ui/controllers/overlays.js',
   '/dist/ui/episodeChapterStory.js',
   '/dist/ui/hudText.js',
   '/dist/ui/passportModal.js',
@@ -155,7 +173,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/ui/stampArt.js',
 ];
 
-export type SwRouteStrategy = 'bypass' | 'navigate' | 'audio' | 'shell';
+export type SwRouteStrategy = 'bypass' | 'navigate' | 'audio' | 'stamp' | 'shell';
 
 export interface SwClassifyInput {
   pathname: string;
@@ -196,6 +214,14 @@ export function classifySwRequest(input: SwClassifyInput): SwRouteStrategy {
     return 'audio';
   }
 
+  if (
+    pathname.startsWith('/icons/stamps/') &&
+    pathname !== '/icons/stamps/kame-medallion.png' &&
+    pathname !== '/icons/stamps/certified-by-kame.png'
+  ) {
+    return 'stamp';
+  }
+
   if (EXACT_SHELL_PATHS.has(pathname) || SHELL_PATH_PREFIXES.some((p) => pathname.startsWith(p))) {
     return 'shell';
   }
@@ -203,9 +229,9 @@ export function classifySwRequest(input: SwClassifyInput): SwRouteStrategy {
   return 'bypass';
 }
 
-/** Returns true if a CacheStorage key matches the active shell or audio cache version. */
+/** Returns true if a CacheStorage key matches the active shell, audio, or stamp cache version. */
 export function isCurrentCacheName(name: string): boolean {
-  return name === SHELL_CACHE || name === AUDIO_CACHE;
+  return name === SHELL_CACHE || name === AUDIO_CACHE || name === STAMP_CACHE;
 }
 
 /**

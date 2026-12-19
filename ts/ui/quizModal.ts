@@ -37,6 +37,31 @@ export interface QuizModalCallbacks {
   onClose?: () => void;
 }
 
+/**
+ * Returns a copy of `q` with its options Fisher-Yates shuffled and `correctIndex`
+ * remapped to the correct answer's new slot. Never mutates the input question.
+ */
+export function shuffleQuizQuestionOptions(
+  q: QuizQuestion,
+  rng: () => number = Math.random
+): QuizQuestion {
+  const order = q.options.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = order[i]!;
+    order[i] = order[j]!;
+    order[j] = tmp;
+  }
+  const options = order.map((i) => q.options[i]!) as unknown as readonly [
+    string,
+    string,
+    string,
+    string,
+  ];
+  const correctIndex = order.indexOf(q.correctIndex) as 0 | 1 | 2 | 3;
+  return { ...q, options, correctIndex };
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
@@ -81,7 +106,10 @@ export class QuizModalController {
     if (opts.questions.length === 0) return;
     this.returnFocusEl =
       opts.triggerEl ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-    this.session = opts;
+    this.session = {
+      ...opts,
+      questions: opts.questions.map((q) => shuffleQuizQuestionOptions(q)),
+    };
     this.questionIndex = 0;
     this.score = 0;
     this.chosenIndex = null;
@@ -341,6 +369,10 @@ export class QuizModalController {
     this.root.querySelector('#btn-quiz-done')?.addEventListener('click', () => this.close());
     this.root.querySelector('#btn-quiz-retake')?.addEventListener('click', () => {
       if (!this.session) return;
+      this.session = {
+        ...this.session,
+        questions: this.session.questions.map((q) => shuffleQuizQuestionOptions(q)),
+      };
       this.questionIndex = 0;
       this.score = 0;
       this.chosenIndex = null;

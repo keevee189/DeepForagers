@@ -82,7 +82,40 @@ const TIER_PALETTES: Record<StampVisualTier, TierPalette> = {
   },
 };
 
-export const PREGENERATED_STAMP_IDS: ReadonlySet<ExperienceId> = new Set<ExperienceId>(['penguin']);
+export const PREGENERATED_STAMP_IDS: ReadonlySet<ExperienceId> = new Set<ExperienceId>([
+  'penguin',
+  'whale',
+  'seal',
+  'weddell',
+  'narwhal',
+  'leatherback',
+  'beaked_whale',
+  'bluefin_tuna',
+  'brinicle',
+  'hydrothermal',
+  'whalefall',
+  'dvm',
+  'brine_pool',
+  'bubble_net',
+  'orca_wave_wash',
+  'blue_whale_gulp',
+  'gannet_plunge_dive',
+  'dolphin_mud_ring',
+  'thresher_whip',
+  'swordfish_bullet_time',
+  'hammerhead_breath_hold',
+  'sailfish_invisible_sword',
+  'iguana_cold_dive',
+  'cuttlefish_hypnosis',
+  'mantis_shrimp_strike',
+  'manta_ricochet',
+  'electric_ray_battery',
+  'barreleye_thief',
+  'octopus_long_watch',
+  'humboldt_squid_double_life',
+  'larvacean_mucus_palace',
+  'coral_spawning',
+]);
 
 export function medalToStampTier(medal: PassportMedal): StampVisualTier {
   if (medal === 'gold') return 'gold';

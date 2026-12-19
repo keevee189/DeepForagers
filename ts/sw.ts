@@ -11,6 +11,7 @@ import {
   AUDIO_CACHE,
   SHELL_CACHE,
   SHELL_PRECACHE_URLS,
+  STAMP_CACHE,
   canIgnoreShellSearch,
   classifySwRequest,
   isCurrentCacheName,
@@ -87,6 +88,22 @@ async function handleAudio(request: Request): Promise<Response> {
 }
 
 /**
+ * Cache-first handler for passport stamp `.png` assets under `/icons/stamps/`.
+ * Cached lazily on first view in `STAMP_CACHE` so initial PWA install stays fast.
+ */
+async function handleStamp(request: Request): Promise<Response> {
+  const cache = await caches.open(STAMP_CACHE);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  if (cached) return cached;
+
+  const networkResponse = await fetch(request);
+  if (networkResponse.ok && networkResponse.status === 200) {
+    await cache.put(request, networkResponse.clone());
+  }
+  return networkResponse;
+}
+
+/**
  * Stale-while-revalidate handler for static app-shell assets (`/dist/*`, `/styles.css`, `/fonts/*`).
  * Returns any cached copy immediately for instant startup while refreshing the cache in the background.
  */
@@ -139,6 +156,11 @@ sw.addEventListener('fetch', (event: FetchEvent) => {
 
   if (strategy === 'audio') {
     event.respondWith(handleAudio(request));
+    return;
+  }
+
+  if (strategy === 'stamp') {
+    event.respondWith(handleStamp(request));
     return;
   }
 

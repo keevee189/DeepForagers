@@ -84,6 +84,13 @@ The 6 `font-floor-*` cards are deliberately the same shape (one font string + on
 | [`ask-out-loud-hint-tests`](./ask-out-loud-hint-tests/DESIGN.md) | Per-episode Kame hold-hint tests, remove dead `holdHintShown` key, clear active bubble in `resetTrip()` | Approved | local-ok |
 | [`story-title-gap`](./story-title-gap/DESIGN.md) | Consistent `6px` gap between `.story-title` and `.story-text` | Approved | local-ok |
 
+### 2026-12-18 (cut from `20261218`)
+
+| Id | Goal | Status | Suitability |
+| :--- | :--- | :--- | :--- |
+| [`quiz-title-phone-clip`](../abandoned/quiz-title-phone-clip/DESIGN.md) | Quiz modal title never slides under the `1 / 10` · Score pills | Abandoned: duplicate of [`quiz-shuffle-voice-hygiene`](../quiz-shuffle-voice-hygiene/DESIGN.md) F5 | — |
+| [`passport-live-resize-reflow`](./passport-live-resize-reflow/DESIGN.md) | Re-render Passport modal when `window.innerWidth` crosses `640px` while open | Approved | local-ok |
+
 Recommended order: `test-helpers` → the 6 `font-floor-*` (`canvas-type-scale-guard` landed in `5903d33`) → `barreleye-lens-compact`. Then [`dedupe-render-chrome`](../dedupe-render-chrome/DESIGN.md), a full fix spec for Claude or Gemini Neon, not a micro card; it lands before `split-giant-files`.
 
 ## Local agent playbook (opencode + Qwen 3.6 35B via Ollama)
