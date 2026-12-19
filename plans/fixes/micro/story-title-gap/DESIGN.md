@@ -54,6 +54,6 @@ npm run typecheck && npm run build && npm test
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-19 | 550 pass, 0 fail |
 | `/check-code <base-branch> plans/fixes/micro/story-title-gap` | | | Reviewed sha; verdict; deferred |
 | `/check-ui plans/fixes/micro/story-title-gap <base-branch> <url>` | | | |
