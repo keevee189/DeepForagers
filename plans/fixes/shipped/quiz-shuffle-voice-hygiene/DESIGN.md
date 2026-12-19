@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-18 | Drafted by Claude from its Dec 18 review of the Kame / card / passport work on `20261218`. Vijay: *"yes lets write a fix spec here for the feature(s). looks ike a few minor things that could be quickly taken care off"* · Approved, Vijay (Dec 18, 3:21 PM ET): *"Ok. makes sense with respect to the muting. spec aproved."* |
+| Fix Spec | Implemented | 2026-12-18 | Drafted by Claude from its Dec 18 review of the Kame / card / passport work on `20261218`. Vijay: *"yes lets write a fix spec here for the feature(s). looks ike a few minor things that could be quickly taken care off"* · Approved, Vijay (Dec 18, 3:21 PM ET): *"Ok. makes sense with respect to the muting. spec aproved."* |
 | 2a — Build & Polish | Complete | 2026-12-19 | F1–F5 implemented + M1 stub completed (no `?.` on teardown) |
 | 2b — Checkpoint & Review | PASS | 2026-12-19 | Commit (`fix(quiz-shuffle-voice-hygiene): implemented`): `c2c1faf`; `/check-code` PASS, `/check-ui` PASS (simulated input; real-phone mic check stays with Vijay) |
-| Archived | Pending | | |
+| Archived | Archived | 2026-12-19 | Moved to `plans/fixes/shipped/quiz-shuffle-voice-hygiene/` on `20261219-quiz-shuffle-voice-hygiene` |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Governing standards (if Track B):** `N/A — Track A only (quiz modal DOM, voice client lifecycle, chat request shape, quiz header CSS; no canvas, narration, X-Ray or soundscape change).`
@@ -103,6 +103,6 @@
 | Live browser check (`1280×800` & `390×844`, also `360×740`, `740×360`; quiz open → answer → Kame → resume → retake; `Esc` ignored on quiz) | PASS | 2026-12-19 | Antigravity `:8129` (in-process `createAppServer`, `c2c1faf`); T1/T2/T6/T7 PASS, zero console/page/network errors |
 | Voice walk with `?test=true&mockVoice=1`, plus the Playwright fake-mic recipe for real-mode `thinking` and mic release | PASS (simulated input) | 2026-12-19 | T3 saw `listening`/`thinking`/`answering` & badge `1/1`; T4 real `getUserMedia` fake mic recorded `stoppedTracks: 1` on exit |
 | Local checkpoint commit (`fix(quiz-shuffle-voice-hygiene): implemented`) | PASS | 2026-12-19 | `c2c1faf` |
-| `/check-code 20261219 plans/fixes/quiz-shuffle-voice-hygiene` | PASS | 2026-12-19 | Reviewed `c2c1faf`; Must-Fix: 0; deferred: none (Should-Fix: add direct unit test for `VoiceDockController` budget=1 on 2-turn mock) |
+| `/check-code 20261219 plans/fixes/quiz-shuffle-voice-hygiene` | PASS | 2026-12-19 | Reviewed `c2c1faf`; Must-Fix: 0; deferred: none; Should-Fix → `voice-mock-budget-unit-test` |
 | `/check-ui plans/fixes/quiz-shuffle-voice-hygiene 20261219 http://127.0.0.1:8129` | PASS | 2026-12-19 | Reviewed `c2c1faf` (built from `c2c1faf`); Must-Fix: 0; simulated input; blocked: T5 (real-phone mic light manual check) |
 | Real-phone voice check (mic light off after Kame stops) | Pending | | Vijay |
