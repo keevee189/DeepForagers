@@ -29,6 +29,6 @@ Add a fake-timer unit test instantiating `VoiceDockController` with `mockVoice=1
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS (567 pass, 0 fail) | 2026-12-20 | |
+| `npm run typecheck && npm run build && npm test` | | | |
 | `/check-fixes <batch>` (or `/check-code <base-branch> plans/fixes/micro/voice-mock-budget-unit-test` if built by a big model) | | | Reviewed sha; verdict; deferred |
 | `/check-ui` | | | `N/A — nothing shipped changed` |
