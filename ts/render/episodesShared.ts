@@ -557,6 +557,12 @@ export function cuttlefishTelemetryCardRect(w: number, h: number): HudRect {
 }
 
 
+/** Centre y for a top Beat A "1.0× REAL SPEED" badge: 108 on desktop, below the measured top HUD on phones. */
+export function realSpeedBadgeY(hud: HudLayout | null | undefined): number {
+  return Math.max(108, (hud?.topInset ?? HUD_FALLBACK_TOP_INSET) + 22);
+}
+
+
 export function drawCuttlefishKineticBadge(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,

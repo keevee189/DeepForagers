@@ -57,6 +57,6 @@ npm run typecheck 2>&1 | tail -30 && npm test 2>&1 | tail -30
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS (558 pass, 0 fail; typecheck clean) | 2026-12-20 | opencode |
 | `/check-fixes <batch>` | | | Reviewed sha; verdict; deferred |
 | `/check-ui` | | | Batch run at 390×844: cuttlefish ch 3, electric ray ch 3, gannet ch 2 Beat A; desktop unchanged |

@@ -4,6 +4,7 @@ import {
   endHeroInspect,
   drawXrayOrganPills,
   drawCuttlefishKineticBadge,
+  realSpeedBadgeY,
   drawReplayPill,
   REWIND_PILL_STYLE,
   SLOW_MO_PILL_STYLE,
@@ -1430,7 +1431,7 @@ export function drawCuttlefishHypnosisEpisode(
 
   // Tier 3 Transient Kinetic Story-Beat Badges (stacked cleanly below replay pill at y >= 138!)
   if (ep.chapter === 2 && ep.ch3Beat === 'real_speed' && storyT >= 49.6 && storyT < 52.1) {
-    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, 108, '1.0× REAL SPEED • 25 ms STRIKE!', '#38e8ff', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, realSpeedBadgeY(rctx.hudLayout), '1.0× REAL SPEED • 25 ms STRIKE!', '#38e8ff', w, h);
   } else if (ep.replayActive && ep.strikeU >= 0.22 && ep.strikeU <= 0.52) {
     drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, replayBadgeY(rctx.hudLayout, w, h), 'SUCKER-PAD LOCK • 25 ms', '#fbbf24', w, h);
   } else if (ep.crabFrozen > 0.8 && storyT >= 34 && storyT < 44 && ep.crabX >= 0) {

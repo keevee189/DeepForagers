@@ -4,6 +4,7 @@ import {
   endHeroInspect,
   drawXrayOrganPills,
   drawCuttlefishKineticBadge,
+  realSpeedBadgeY,
   drawReplayPill,
   REWIND_PILL_STYLE,
   SLOW_MO_PILL_STYLE,
@@ -1388,7 +1389,7 @@ export function drawMantisShrimpStrikeEpisode(
   }
 
   // Tier 3 Transient Kinetic Story-Beat Badges (respects measured top HUD inset on mobile so banner never clips)
-  const mantisSafeTopY = Math.max(108, (rctx.hudLayout?.topInset ?? 108) + 22);
+  const mantisSafeTopY = realSpeedBadgeY(rctx.hudLayout);
   if (ep.chapter === 2 && ep.ch3Beat === 'real_speed' && storyT >= 49.05 && storyT < 51.65) {
     drawCuttlefishKineticBadge(
       ctx,
