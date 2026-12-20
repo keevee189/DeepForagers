@@ -8,4 +8,5 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | real-speed-badge-clear-telemetry | 1 | yes | (pending) | (pending) | |
 | cuttlefish-pill-vs-tier4-card | 1 | yes | (pending) | (pending) | option 1 |
-| narwhal-tusk-tap-prey | 1 | yes | (pending) | (pending) | |
+| narwhal-tusk-tap-prey | 1 | yes | (pending) | (pending) | run 2 (batch stopped on dirty tree) |
+| voice-mock-budget-unit-test | 1 | no | (pending) | (pending) | hard case, run 2 |

@@ -1,5 +1,5 @@
 # Micro-Spec: Direct unit test for VoiceDockController budget=1 on 2-turn mock (`voice-mock-budget-unit-test`)
-- **Status:** Exploring
+- **Status:** Approved *(2026-12-20 — Vijay: "lets run them all"; dispatched as the deliberate hard case of batch `20261220-micro-calib`)*
 - **Suitability:** local-ok — single unit test in `tests/askOutLoud.test.ts`
 - **Track:** Test-only
 - **Source:** `quiz-shuffle-voice-hygiene` `/check-code` 2026-12-19
@@ -18,7 +18,7 @@ Add a fake-timer unit test instantiating `VoiceDockController` with `mockVoice=1
 
 ## Acceptance
 - `npm run build:tests && node --test dist-test/tests/askOutLoud.test.js`
-- `npm run typecheck && npm run build && npm test`
+- `npm run typecheck && npm test` (`npm run build` is denied to the local agent; check-fixes runs it)
 
 ## Out of scope
 - Any production code changes to `ts/voiceDock.ts` or `ts/liveVoiceClient.ts`.
