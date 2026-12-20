@@ -95,7 +95,9 @@ describe('source scan: replay pills use drawReplayPill', () => {
       lines.forEach((line, idx) => {
         if (
           (line.includes('↺  REWINDING') || line.includes('SLOW-MO REPLAY •')) &&
-          !line.includes('drawReplayPill(')
+          !line.includes('drawReplayPill(') &&
+          // A pure label helper may return the label for drawReplayPill (e.g. cuttlefishSlowMoPill).
+          !/return \{ label: `/.test(line)
         ) {
           badHits.push(`${file}:${idx + 1}`);
         }
