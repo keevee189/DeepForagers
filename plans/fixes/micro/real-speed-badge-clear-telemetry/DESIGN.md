@@ -1,5 +1,5 @@
 # Micro-Spec: "1.0× REAL SPEED" badges clear the phone telemetry bar (`real-speed-badge-clear-telemetry`)
-- **Status:** Exploring
+- **Status:** Approved *(2026-12-20 — Vijay: "spec approved")*
 - **Suitability:** local-ok — one shared pure helper, three one-argument swaps plus one refactor to the helper, one table-driven test. *(Redrafted 2026-12-19 from the uncommitted 2026-12-15 draft; the earlier "needs bigger model" version changed the shared badge clamp, which this version leaves alone.)*
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2 rule 1: "Tier 2–3 callouts, badges … MUST also stay clear of the same live HUD".
 - **Source:** `/check-ui` on `replay-pill-top-clamp` (2026-12-14, Should-Fix).
@@ -41,8 +41,9 @@ Fails today: the export does not exist. Record the failing run.
 ## Acceptance
 ```bash
 npm run build:tests 2>&1 | tail -30 && node --test dist-test/tests/real-speed-badge.test.js 2>&1 | tail -30
-npm run typecheck 2>&1 | tail -30 && npm run build 2>&1 | tail -30 && npm test 2>&1 | tail -30
+npm run typecheck 2>&1 | tail -30 && npm test 2>&1 | tail -30
 ```
+(`npm run build` is denied to the local agent; check-fixes runs it on the batch tip.)
 
 ## Out of scope
 - The clamp inside `drawCuttlefishKineticBadge` (moves 33 badges).

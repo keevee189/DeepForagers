@@ -1,5 +1,5 @@
 # Micro-Spec: Cuttlefish slow-mo pill clears its Tier 4 card on phones (`cuttlefish-pill-vs-tier4-card`)
-- **Status:** Exploring — waits on Vijay's pick of option 1 (shorter label on phones, the default below), 2 (pill below the card) or 3 (generic clamp). Only option 1 is local-ok.
+- **Status:** Approved *(2026-12-20 — Vijay: "spec approved")* — option 1 (card default: shorter phone label)
 - **Suitability:** local-ok with option 1 — one pure helper for the label and minimum width, one call-site swap, one test. *(Redrafted 2026-12-19 from the uncommitted 2026-12-15 draft.)*
 - **Track:** B (Visual) — `high-speed-replay-spec.md` §3 Beat C: pill "clear of any Tier 4 card rect"; `canvas-callouts-spec.md` §2.
 - **Source:** `/check-ui` on `replay-pill-top-clamp` (2026-12-14, Should-Fix).
@@ -33,8 +33,9 @@ Fails today: the export does not exist. Record the failing run.
 ## Acceptance
 ```bash
 npm run build:tests 2>&1 | tail -30 && node --test dist-test/tests/cuttlefish-slowmo-pill.test.js 2>&1 | tail -30
-npm run typecheck 2>&1 | tail -30 && npm run build 2>&1 | tail -30 && npm test 2>&1 | tail -30
+npm run typecheck 2>&1 | tail -30 && npm test 2>&1 | tail -30
 ```
+(`npm run build` is denied to the local agent; check-fixes runs it on the batch tip.)
 
 ## Out of scope
 `drawReplayPill`, the rewind pill, the REAL SPEED badge (card `real-speed-badge-clear-telemetry`), mantis and electric ray pills (check them at 390×844 in the batch `/check-ui`, card follow-ups if they clash).

@@ -1,5 +1,5 @@
 # Micro-Spec: Narwhal tusk-tap copy only for Arctic cod (`narwhal-tusk-tap-prey`)
-- **Status:** Exploring
+- **Status:** Approved *(2026-12-20 — Vijay: "spec approved")*
 - **Suitability:** local-ok — one pure predicate, one gate in the hunt step, three copy branches, one test update, catalog refresh.
 - **Track:** C (Copy / science)
 - **Source:** [`plans/fixes/ui-issues/20261215/report.md`](../../ui-issues/20261215/report.md) #1 (narwhal hunt spotlight names the wrong prey). Redrafted 2026-12-19 from the uncommitted 2026-12-15 draft.
@@ -34,8 +34,9 @@ Write the armhook squid case and the `narwhalTuskTapsPrey` / `huntStart` tests f
 ```bash
 npm run build:tests 2>&1 | tail -30 && node --test dist-test/tests/sim-spotlights.test.js 2>&1 | tail -30
 npm run update:text-catalog 2>&1 | tail -10
-npm run typecheck 2>&1 | tail -30 && npm run build 2>&1 | tail -30 && npm test 2>&1 | tail -30
+npm run typecheck 2>&1 | tail -30 && npm test 2>&1 | tail -30
 ```
+(`npm run build` is denied to the local agent; check-fixes runs it on the batch tip.)
 
 ## Out of scope
 - `ts/content.ts:1303`, which says the tusk taps "Arctic cod and halibut" (the halibut half is not documented either): note it in your summary for a follow-up card; do not edit it.
