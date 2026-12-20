@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-19 | *"spec approved."* — ready for Phase 2a |
 | 2a — Build & Polish | Complete | 2026-12-20 | Trigger: *"/build do you want to take a crack at the implementation of #1 ."* |
-| 2b — Checkpoint & Review | In progress | 2026-12-20 | Commit (`feat(expressive-routes): implemented`): pending |
+| 2b — Checkpoint & Review | PASS | 2026-12-20 | Commit (`feat(expressive-routes): implemented`): `bf419d6` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State` *(Track B: `N/A — no simulation, physics, canvas creature rendering, or narration changes`)*
@@ -102,7 +102,7 @@
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-20 | 568 / 568 pass (89 suites, 0 failed) |
-| Live browser check (`1280×800` & `390×844`; URL flags, `replaceState`, `Esc`, `Share Episode`, autoplay pill) | | | |
-| Local checkpoint commit (`fix(expressive-routes): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/expressive-routes` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/features/expressive-routes <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Live browser check (`1280×800` & `390×844`; URL flags, `replaceState`, `Esc`, `Share Episode`, autoplay pill) | PASS | 2026-12-20 | Built-in browser + Playwright (`--autoplay-policy=document-user-activation-required`) on `http://localhost:8129`; 0 console/page/network errors |
+| Local checkpoint commit (`feat(expressive-routes): implemented`) | PASS | 2026-12-20 | `bf419d6` (clean tree on `20261220-expressive-routes`) |
+| `/check-code 20261220 plans/features/expressive-routes` | PASS | 2026-12-20 | Reviewed `bf419d6`; Must-Fix: 0; deferred: 2 Should-Fix (stale 5-flag comments; first-click mute before unlock) |
+| `/check-ui plans/features/expressive-routes 20261220 http://localhost:8129` | PASS | 2026-12-20 | Reviewed `bf419d6` (built from `bf419d6`) on `:8129` + Playwright autoplay-blocked check for T2 `history.length`, T5, T6; Must-Fix: 0; deferred: none |
