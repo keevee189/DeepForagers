@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Tour — 6-Slide Interactive Mockup</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .df-modal {
+      background: #e1eef6;
+      border: 1.5px solid rgba(15, 92, 115, 0.34);
+      box-shadow: 0 28px 64px rgba(0, 14, 30, 0.42);
+      color: #0d2a40;
+    }
+    .df-keycap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      background: #d0e6f2;
+      border: 1px solid rgba(15, 92, 115, 0.30);
+      color: #0c4152;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .df-cyan-bar {
+      width: 3.5px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #0c98ab 0%, #0d627a 100%);
+    }
+    .df-scrim {
+      background: linear-gradient(180deg, rgba(8, 28, 52, 0) 0%, rgba(8, 28, 52, 0.22) 38%, rgba(8, 28, 52, 0.76) 78%, rgba(8, 28, 52, 0.90) 100%);
+    }
+    .df-copy-band {
+      background: linear-gradient(180deg, #e7f2f9 0%, #ddebf4 100%);
+      border-top: 1px solid rgba(15, 92, 115, 0.20);
+    }
+    .df-footer-band {
+      background: #d4e5f0;
+      border-top: 1px solid rgba(15, 92, 115, 0.16);
+    }
+    .df-progress-fill {
+      transition: width 0.3s ease;
+    }
+    .df-btn-primary {
+      background: linear-gradient(135deg, #0e6b85 0%, #138fa6 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(14, 107, 133, 0.28);
+    }
+    .df-btn-secondary {
+      background: #ffffff;
+      border: 1.5px solid rgba(15, 92, 115, 0.28);
+      color: #0e4759;
+    }
+    .df-close {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(15, 92, 115, 0.25);
+      color: #0e4759;
+      box-shadow: 0 4px 12px rgba(0, 18, 36, 0.22);
+      backdrop-filter: blur(8px);
+    }
+    .df-close:hover {
+      background: #ffffff;
+      border-color: #0e6b85;
+      color: #0e2d44;
+    }
+    .tab-active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto space-y-5">
+    <!-- Top bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-lg font-semibold tracking-tight">Quick Tour — 6-Slide Visual &amp; Copy Mockup</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Built from your real recorded keyframes. Compare layouts, inspect proposed copy, and step through Slides 1–6.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5">
+          <button id="btn-style-a" class="px-3 py-1.5 rounded-md font-medium transition tab-active">Style A: Cinema Card</button>
+          <button id="btn-style-b" class="px-3 py-1.5 rounded-md font-medium transition text-[var(--muted-foreground)]">Style B: Overlay</button>
+        </div>
+        <button id="btn-view-grid" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium hover:opacity-90 transition">All 6 Grid</button>
+      </div>
+    </div>
+
+    <!-- Style callout -->
+    <div id="style-note" class="text-xs px-3.5 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]"></div>
+
+    <!-- Single Carousel View -->
+    <div id="carousel-view" class="space-y-4">
+      <div class="flex items-center justify-center rounded-2xl p-4 sm:p-8" style="background: radial-gradient(circle at 50% 20%, rgba(21, 114, 148, 0.35) 0%, #163f5b 60%, #0e2e45 100%);">
+        <div id="modal-shell" class="df-modal w-full max-w-[780px] rounded-2xl overflow-hidden relative">
+          <!-- Close button -->
+          <button id="mock-close" title="Dismiss (Esc)" class="df-close absolute top-3 right-3 z-20 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition">×</button>
+
+          <!-- Slide media container -->
+          <div id="slide-stage" class="relative w-full aspect-video bg-[#081d33] overflow-hidden">
+            <img id="slide-img" src="quick_tour_s1.jpg" alt="Quick Tour slide preview" class="w-full h-full object-cover" />
+            <!-- Subtle video badge removed per finalized Style A design so recorded HUD header stays clean -->
+            <!-- Overlay copy (Style B only) -->
+            <div id="overlay-copy" class="hidden absolute inset-x-0 bottom-0 z-10 p-5 pt-16 df-scrim">
+              <div class="flex items-stretch gap-3 max-w-xl">
+                <div class="df-cyan-bar shrink-0"></div>
+                <div>
+                  <div id="overlay-eyebrow" class="text-[11px] font-bold tracking-[0.14em] uppercase" style="color:#38e8ff;"></div>
+                  <h2 id="overlay-title" class="text-xl font-bold mt-0.5 leading-tight" style="color:#f0f7ff; text-shadow:0 2px 14px rgba(0,0,0,0.8);"></h2>
+                  <p id="overlay-body" class="text-xs mt-1.5 leading-relaxed" style="color:#d6e9fb; text-shadow:0 1px 8px rgba(0,0,0,0.85);"></p>
+                  <div id="overlay-chips" class="flex flex-wrap gap-1.5 mt-2.5"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Copy band below video (Style A only) -->
+          <div id="below-copy" class="df-copy-band px-5 sm:px-6 pt-4 pb-3.5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex items-stretch gap-3 max-w-[540px]">
+                <div class="df-cyan-bar shrink-0"></div>
+                <div>
+                  <div id="below-eyebrow" class="text-[11px] font-bold tracking-[0.14em] uppercase" style="color:#0f7690;"></div>
+                  <h2 id="below-title" class="text-xl font-bold mt-0.5 leading-tight" style="color:#0e2d44;"></h2>
+                  <p id="below-body" class="text-sm mt-1.5 leading-relaxed" style="color:#2b5570;"></p>
+                </div>
+              </div>
+              <div id="below-chips" class="hidden sm:flex flex-wrap gap-1.5 pt-1"></div>
+            </div>
+            <p id="below-note" class="hidden text-xs mt-2.5 px-2.5 py-1.5 rounded-lg" style="background: #fff7e6; border: 1px solid rgba(217, 152, 26, 0.35); color: #7c5100;"></p>
+          </div>
+
+          <!-- Footer: 6-segment progress rail + nav / handover -->
+          <div class="df-footer-band px-5 sm:px-6 pb-4 pt-3 flex flex-col gap-3">
+            <!-- 6 clickable progress segments -->
+            <div id="progress-rail" class="grid grid-cols-6 gap-1.5"></div>
+
+            <!-- Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <button id="btn-prev" class="df-btn-secondary px-3.5 py-1.5 rounded-lg text-xs font-semibold transition hover:opacity-90 disabled:opacity-35">← Back</button>
+              <div id="footer-right" class="flex flex-wrap items-center gap-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide quick-jump pills -->
+      <div id="slide-pills" class="flex flex-wrap justify-center gap-2"></div>
+    </div>
+
+    <!-- All 6 Grid View -->
+    <div id="grid-view" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+  </div>
+
+  <script>
+    const SLIDES = [
+      {
+        num: 1,
+        eyebrow: 'SLIDE 1 · OCEAN ATLAS',
+        title: 'Explore the Living Ocean Atlas',
+        body: 'Pick any pin on the globe to dive from sunlit reefs to polar trenches.',
+        note: 'TODO before final ship: re-record after ✦ Screensaver → ✦ Episode Highlights rename.',
+        chips: ['V · Highlights'],
+        img: 'quick_tour_s1.jpg',
+        isFinal: false,
+      },
+      {
+        num: 2,
+        eyebrow: 'SLIDE 2 · ANATOMY & CHAPTERS',
+        title: 'See Inside with Live X-Ray',
+        body: 'Flip on X-Ray anytime to watch beating hearts, lungs, and prey strikes—or jump between chapters.',
+        note: '',
+        chips: ['X · X-Ray', '1–4 · Chapters'],
+        img: 'quick_tour_s2.jpg',
+        isFinal: false,
+      },
+      {
+        num: 3,
+        eyebrow: 'SLIDE 3 · DISCOVERY',
+        title: 'Tap Sea Life for Facts & Stickers',
+        body: 'Click any swimming creature to pause the dive, read its story, and collect its sticker.',
+        note: 'TODO before final ship: re-record clicking Leatherback or Lion’s Mane Jellyfish.',
+        chips: ['F · Field Guide'],
+        img: 'quick_tour_s3.jpg',
+        isFinal: false,
+      },
+      {
+        num: 4,
+        eyebrow: 'SLIDE 4 · QUIZZES & STAMPS',
+        title: 'Quizzes & Passport Stamps',
+        body: 'Finish an episode to take a quick quiz and upgrade your stamp from Bronze to Silver or Gold.',
+        note: '',
+        chips: ['P · Passport'],
+        img: 'quick_tour_s4.jpg',
+        isFinal: false,
+      },
+      {
+        num: 5,
+        eyebrow: 'SLIDE 5 · AI GUIDE',
+        title: 'Ask Kame Anything',
+        body: 'Tap Kame to chat, or hold K to ask by voice.',
+        note: 'Voice tip: unlock Voice Questions (Adult Setup) in Settings first.',
+        chips: ['Hold K · Voice'],
+        img: 'quick_tour_s5.jpg',
+        isFinal: false,
+      },
+      {
+        num: 6,
+        eyebrow: 'SLIDE 6 · CONTROLS & SHORTCUTS',
+        title: 'Make It Yours',
+        body: 'Adjust speed, narrator voice, Cinema Mode, or replay this tour anytime in Settings.',
+        note: '',
+        chips: [', · Settings', '? · Shortcuts'],
+        img: 'quick_tour_s6.jpg',
+        isFinal: true,
+      },
+    ];
+
+    let currentIndex = 0;
+    let currentStyle = 'A';
+    let viewMode = 'carousel';
+
+    const styleNote = document.getElementById('style-note');
+    const btnA = document.getElementById('btn-style-a');
+    const btnB = document.getElementById('btn-style-b');
+    const btnGrid = document.getElementById('btn-view-grid');
+    const carouselView = document.getElementById('carousel-view');
+    const gridView = document.getElementById('grid-view');
+
+    function renderChips(el, chips) {
+      el.innerHTML = chips.map(c => `<span class="df-keycap">${c}</span>`).join('');
+    }
+
+    function render() {
+      // Top toggles
+      btnA.className = `px-3 py-1.5 rounded-md font-medium transition ${currentStyle === 'A' ? 'tab-active' : 'text-[var(--muted-foreground)]'}`;
+      btnB.className = `px-3 py-1.5 rounded-md font-medium transition ${currentStyle === 'B' ? 'tab-active' : 'text-[var(--muted-foreground)]'}`;
+      btnGrid.className = `px-3 py-1.5 rounded-lg border border-[var(--border)] font-medium transition ${viewMode === 'grid' ? 'tab-active' : 'bg-[var(--card)] hover:opacity-90'}`;
+      btnGrid.textContent = viewMode === 'grid' ? 'Back to Carousel' : 'All 6 Grid';
+
+      if (currentStyle === 'A') {
+        styleNote.innerHTML = '<strong style="color:var(--foreground)">Style A — Cinema Card (Recommended):</strong> Keeps the 16:9 recorded video 100% unobstructed so viewers can actually read the Story Dock, Fact Cards, and Expedition Shortcuts sheet inside the clips. Copy sits cleanly below in DeepForagers glass.';
+      } else {
+        styleNote.innerHTML = '<strong style="color:var(--foreground)">Style B — Documentary Overlay:</strong> Mirrors Candidate C with an editorial title + cyan bar overlaid bottom-left. More dramatic on raw ocean footage, but notice how the scrim covers the Story Dock (Slides 1–3, 5) and lower Settings buttons (Slide 6).';
+      }
+
+      carouselView.classList.toggle('hidden', viewMode !== 'carousel');
+      gridView.classList.toggle('hidden', viewMode !== 'grid');
+
+      if (viewMode === 'carousel') {
+        const s = SLIDES[currentIndex];
+        document.getElementById('slide-img').src = s.img;
+
+        const belowCopy = document.getElementById('below-copy');
+        const overlayCopy = document.getElementById('overlay-copy');
+
+        if (currentStyle === 'A') {
+          belowCopy.classList.remove('hidden');
+          overlayCopy.classList.add('hidden');
+          document.getElementById('below-eyebrow').textContent = s.eyebrow;
+          document.getElementById('below-title').textContent = s.title;
+          document.getElementById('below-body').textContent = s.body;
+          renderChips(document.getElementById('below-chips'), s.chips);
+          const noteEl = document.getElementById('below-note');
+          if (s.note) {
+            noteEl.textContent = s.note;
+            noteEl.classList.remove('hidden');
+          } else {
+            noteEl.classList.add('hidden');
+          }
+        } else {
+          belowCopy.classList.add('hidden');
+          overlayCopy.classList.remove('hidden');
+          document.getElementById('overlay-eyebrow').textContent = s.eyebrow;
+          document.getElementById('overlay-title').textContent = s.title;
+          document.getElementById('overlay-body').textContent = s.body;
+          renderChips(document.getElementById('overlay-chips'), s.chips);
+        }
+
+        // Progress rail
+        const rail = document.getElementById('progress-rail');
+        rail.innerHTML = SLIDES.map((sl, i) => {
+          const active = i === currentIndex;
+          const done = i < currentIndex;
+          const width = done ? '100%' : active ? '62%' : '0%';
+          return `<button onclick="goTo(${i})" title="Slide ${sl.num}" class="h-1.5 rounded-full overflow-hidden" style="background: rgba(15, 92, 115, 0.16);">
+            <div class="h-full df-progress-fill" style="width:${width}; background: ${active ? '#0ea5b7' : '#0f5c73'};"></div>
+          </button>`;
+        }).join('');
+
+        // Prev / Next / Handover
+        document.getElementById('btn-prev').disabled = currentIndex === 0;
+        const right = document.getElementById('footer-right');
+        if (s.isFinal) {
+          right.innerHTML = `
+            <button class="df-btn-secondary px-3.5 py-1.5 rounded-lg text-xs font-semibold">Explore Atlas</button>
+            <button class="df-btn-primary px-4 py-1.5 rounded-lg text-xs font-bold">Watch Episode Highlights →</button>
+          `;
+        } else {
+          right.innerHTML = `<button onclick="goTo(${currentIndex + 1})" class="df-btn-primary px-4 py-1.5 rounded-lg text-xs font-bold">Next →</button>`;
+        }
+
+        // Quick-jump pills
+        document.getElementById('slide-pills').innerHTML = SLIDES.map((sl, i) => `
+          <button onclick="goTo(${i})" class="px-2.5 py-1 rounded-full text-xs border transition ${i === currentIndex ? 'tab-active border-transparent font-semibold' : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">
+            ${sl.num}. ${sl.title.split(' ').slice(0, 2).join(' ')}
+          </button>
+        `).join('');
+      } else {
+        gridView.innerHTML = SLIDES.map((s, i) => `
+          <div onclick="openSlide(${i})" class="df-modal rounded-xl overflow-hidden cursor-pointer hover:opacity-95 transition flex flex-col">
+            <div class="relative aspect-video bg-[#020814]">
+              <img src="${s.img}" alt="${s.title}" class="w-full h-full object-cover" />
+              <div class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[11px] font-bold" style="background:rgba(4,14,28,0.75); color:#38e8ff; border:1px solid rgba(56,232,255,0.35);">${s.num} / 6</div>
+              ${currentStyle === 'B' ? `
+                <div class="absolute inset-x-0 bottom-0 p-3 pt-10 df-scrim">
+                  <div class="flex items-stretch gap-2">
+                    <div class="df-cyan-bar shrink-0"></div>
+                    <div>
+                      <div class="text-[10px] font-bold uppercase tracking-wider" style="color:#38e8ff;">${s.eyebrow}</div>
+                      <div class="text-sm font-bold leading-snug" style="color:#f0f7ff;">${s.title}</div>
+                    </div>
+                  </div>
+                </div>` : ''}
+            </div>
+            ${currentStyle === 'A' ? `
+              <div class="p-3.5 space-y-1.5 flex-1" style="background: linear-gradient(180deg, #e7f2f9 0%, #ddebf4 100%);">
+                <div class="text-[10px] font-bold uppercase tracking-wider" style="color:#0f7690;">${s.eyebrow}</div>
+                <div class="text-sm font-bold leading-snug" style="color:#0e2d44;">${s.title}</div>
+                <p class="text-xs leading-relaxed" style="color:#2b5570;">${s.body}</p>
+                <div class="flex flex-wrap gap-1 pt-1">${s.chips.map(c => `<span class="df-keycap">${c}</span>`).join('')}</div>
+              </div>` : ''}
+          </div>
+        `).join('');
+      }
+    }
+
+    window.goTo = function(i) {
+      currentIndex = Math.max(0, Math.min(SLIDES.length - 1, i));
+      render();
+    };
+    window.openSlide = function(i) {
+      currentIndex = i;
+      viewMode = 'carousel';
+      render();
+    };
+
+    document.getElementById('btn-prev').onclick = () => goTo(currentIndex - 1);
+    btnA.onclick = () => { currentStyle = 'A'; render(); };
+    btnB.onclick = () => { currentStyle = 'B'; render(); };
+    btnGrid.onclick = () => { viewMode = viewMode === 'grid' ? 'carousel' : 'grid'; render(); };
+
+    window.addEventListener('keydown', (e) => {
+      if (viewMode !== 'carousel') return;
+      if (e.key === 'ArrowRight') goTo(currentIndex + 1);
+      if (e.key === 'ArrowLeft') goTo(currentIndex - 1);
+    });
+
+    render();
+  </script>
+</body>
+</html>
