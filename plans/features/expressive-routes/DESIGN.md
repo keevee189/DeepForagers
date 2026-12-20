@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-19 | *"spec approved."* — ready for Phase 2a |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(expressive-routes): implemented`): |
+| 2a — Build & Polish | Complete | 2026-12-20 | Trigger: *"/build do you want to take a crack at the implementation of #1 ."* |
+| 2b — Checkpoint & Review | In progress | 2026-12-20 | Commit (`feat(expressive-routes): implemented`): pending |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State` *(Track B: `N/A — no simulation, physics, canvas creature rendering, or narration changes`)*
@@ -18,6 +18,7 @@
   - `2026-12-19` · Ideation · **Live address bar mirroring (`history.replaceState`)** with compact **defaults-omitted** URLs · Rejected: static URL bar while toggling (surprises power users; breaks direct `Cmd+C` sharing & refresh preservation) · Zero Back-button spam while always reflecting live state.
   - `2026-12-19` · Ideation · Add **`Share Episode`** inside the top-right **Explorer Menu** (`#explorer-menu-popover`, alongside `Field Guide`, `Ocean Passport`, `Settings`) — emits the **explicit 5-flag snapshot URL** (`chapter`, `xray`, `hud`, `commentary`, `audio`) via `navigator.share` on mobile or clipboard copy + toast on desktop · Rejected: extra icon on the dive HUD (adds visual clutter); relying on default-omitted bar alone (recipients' own saved defaults could differ from sender's view) · Zero HUD clutter and faithful cross-device sharing.
   - `2026-12-20` · Spec Patch · Simplify URL flag persistence so explicit `audio=0|1`, `commentary=0|1`, and `xray=0|1` flags persist directly to `localStorage` (last-viewed state wins), removing session-only override tracking and Atlas-return restoration; `hud=0` (Cinema Mode) remains session-only (exits on `Esc` or returning to Atlas). Also retain `'true'`/`'false'` parsing in `parseBinaryFlag` for backward compatibility with existing `xray` tests, and preserve `?test=true` / `?mockVoice` in `syncLiveRouteUrl()`. *(User: "can we make all of this easier, by just keeping the last viewed state in local storage, even if it comes from a url from your friend. seems like unncessary complication for not a very clearly served use case.")*
+  - `2026-12-20` · Phase 2a Polish · Add tri-state **`speed=0.5|1|1.5|2`** to `diver`/`episode` routes (omitted when `1` in compact live `replaceState`, emitted as the 6th explicit flag in `Share Episode`, persisted to `localStorage` as last-viewed state, and suppressing the commentary portion of the autoplay-unlock pill when effective speed is `2×`). Also anchor `#share-toast` top-right below `#btn-explorer-menu` so it never overlaps the top-center zone pill. *(User: "i inspected and found that the speed is not part of the url param. it makes sense to also add that , right?" → "yes please")*
 
 ## 1. Problem & Root Cause
 - [ts/routing.ts](../../../ts/routing.ts) already parses, serializes, and applies `chapter=1..4` and `xray=0|1` on `diver` and `episode` routes (`resolveAppliedXray`), but lacks URL parameters for **HUD visibility (`hud=0|1`)**, **Documentary Voiceover (`commentary=0|1`)**, and **Ocean & Sonar Audio (`audio=0|1`)**.
@@ -32,13 +33,16 @@
   - `readonly hud: boolean | null` (`0` → Cinema Mode ON, `1` → HUD visible, `null` → omitted)
   - `readonly commentary: boolean | null` (`0` → narrator OFF, `1` → narrator ON, `null` → omitted)
   - `readonly audio: boolean | null` (`0` → ocean/sonar audio OFF, `1` → audio ON, `null` → omitted)
+  - `readonly speed: PlaybackSpeed | null` (`0.5 | 1 | 1.5 | 2`, `null` → omitted)
 - Reuse one pure `parseBinaryFlag(raw: string | null): boolean | null` helper for `xray`, `hud`, `commentary`, and `audio` (`'1' | 'true'` → `true`, `'0' | 'false'` → `false`, anything else → `null`), while `serializeAppRoute` always emits canonical `'1'` / `'0'`.
+- Add `parseSpeedFlag(raw: string | null): PlaybackSpeed | null` (`'0.5' | '1' | '1.5' | '2'`, anything else → `null`).
 - Add pure resolver helpers mirroring `resolveAppliedXray`:
   - `resolveAppliedFlag(saved: boolean, routeFlag: boolean | null): boolean`
+  - `resolveAppliedSpeed(saved: PlaybackSpeed, routeSpeed: PlaybackSpeed | null): PlaybackSpeed`
 - Add serialization mode option to `serializeAppRoute(route, options?: { explicitFlags?: boolean })`:
-  - **Default (`explicitFlags: false`, used for live `replaceState`):** compact defaults-omitted query string (only includes non-default values such as `xray=1`, `hud=0`, `commentary=0`, `audio=0`, `chapter=2..4`).
-  - **Explicit (`explicitFlags: true`, used by `Share Episode`):** emits all 5 flags (`chapter`, `xray`, `hud`, `commentary`, `audio`) so recipients always see the sender's exact setup regardless of their own saved `localStorage` preferences.
-- Keep `isSameRouteExperience()` ignoring `guideTab`, `xray`, `chapter`, `hud`, `commentary`, and `audio` so `popstate` or live flag updates never restart an active dive.
+  - **Default (`explicitFlags: false`, used for live `replaceState`):** compact defaults-omitted query string (only includes non-default values such as `xray=1`, `hud=0`, `commentary=0`, `audio=0`, `speed=0.5`, `chapter=2..4`).
+  - **Explicit (`explicitFlags: true`, used by `Share Episode`):** emits all 6 flags (`chapter`, `xray`, `hud`, `commentary`, `audio`, `speed`) so recipients always see the sender's exact setup regardless of their own saved `localStorage` preferences.
+- Keep `isSameRouteExperience()` ignoring `guideTab`, `xray`, `chapter`, `hud`, `commentary`, `audio`, and `speed` so `popstate` or live flag updates never restart an active dive.
 
 ### B. URL Flag Application & Persistence (`ts/app/routing.ts`, `ts/app/settings.ts`)
 - Apply explicit URL flags on route entry with `persist: true` (last-viewed state wins):
@@ -97,7 +101,7 @@
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-20 | 568 / 568 pass (89 suites, 0 failed) |
 | Live browser check (`1280×800` & `390×844`; URL flags, `replaceState`, `Esc`, `Share Episode`, autoplay pill) | | | |
 | Local checkpoint commit (`fix(expressive-routes): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/features/expressive-routes` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |

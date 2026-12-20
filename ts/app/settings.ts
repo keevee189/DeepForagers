@@ -26,6 +26,7 @@ export interface SettingsHost {
   speedIdx: number;
   speedMultiplier: number;
   syncScreensaverIdleSwitch(): void;
+  syncLiveRouteUrl?(): void;
   markDirty(hud?: boolean): void;
 }
 
@@ -191,6 +192,7 @@ export function applySoundEnabled(host: SettingsHost, enabled: boolean, persist:
   if (persist) {
     persistUserSettings(host);
   }
+  host.syncLiveRouteUrl?.();
 }
 
 /** Updates Documentary Voiceover state, switch visuals, badge, and optional `localStorage` persistence. */
@@ -204,6 +206,7 @@ export function applyNarratorEnabled(host: SettingsHost, enabled: boolean, persi
   if (persist) {
     persistUserSettings(host);
   }
+  host.syncLiveRouteUrl?.();
 }
 
 /** Lights up the status dot on the Settings gear when speed, audio, or narrator differs from defaults. */
@@ -234,6 +237,7 @@ export function setSpeed(host: SettingsHost, speed: number, persist = true): voi
   if (persist) {
     persistUserSettings(host);
   }
+  host.syncLiveRouteUrl?.();
 }
 
 /** Syncs the shortcuts popover heading and rows to either Atlas View or Expedition View. */
@@ -269,6 +273,7 @@ export function setCinemaMode(host: SettingsHost, enabled: boolean): void {
   host.dom.btnCinema.classList.toggle('active-toggle', enabled);
   host.dom.btnCinema.setAttribute('aria-pressed', String(enabled));
   host.markDirty(false);
+  host.syncLiveRouteUrl?.();
 }
 
 /** Opens or closes the compact landscape-phone dive-profile dropdown. */

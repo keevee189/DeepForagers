@@ -450,7 +450,6 @@ export function stopScreensaver(host: ScreensaverHost, reason: 'popstate' | 'ope
 
   host.state.xrayMode = host.screensaverSavedXray;
   host.syncXrayButton();
-  host.setSpeed(host.screensaverSavedSpeed, false);
 
   if (host.screensaverOwnsFullscreen) {
     host.screensaverOwnsFullscreen = false;
@@ -461,6 +460,7 @@ export function stopScreensaver(host: ScreensaverHost, reason: 'popstate' | 'ope
 
   // Not `_returnToLandingHome()`: that zooms the Atlas to World View and pushes a history entry (D8, D15).
   host.resetToLandingState();
+  host.setSpeed(host.screensaverSavedSpeed, false);
   if (reason === 'exit' && host.screensaverSavedAtlasView === 'list') {
     host.atlas.setViewMode('list');
   }
@@ -499,6 +499,10 @@ export function openActiveScreensaverEpisode(
       guideTab: null,
       xray: null,
       chapter: null,
+      hud: null,
+      commentary: null,
+      audio: null,
+      speed: null,
     });
     window.history.replaceState(null, '', diverUrl);
     host.selectedDiver = clipId;
@@ -512,6 +516,10 @@ export function openActiveScreensaverEpisode(
       guideTab: null,
       xray: null,
       chapter: null,
+      hud: null,
+      commentary: null,
+      audio: null,
+      speed: null,
     });
     window.history.replaceState(null, '', epUrl);
     host.startEpisodeTrip(clipId, false);

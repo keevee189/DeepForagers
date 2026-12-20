@@ -169,6 +169,12 @@ export interface DomRefs {
   btnNarrator: HTMLButtonElement;
   btnCinema: HTMLButtonElement;
   btnExitCinema: HTMLButtonElement;
+  btnShareEpisode: HTMLButtonElement;
+  shareEpisodeIcon: HTMLElement;
+  shareToast: HTMLElement;
+  autoplayUnlockPill: HTMLButtonElement;
+  autoplayUnlockIcon: HTMLElement;
+  autoplayUnlockLabel: HTMLElement;
   btnShortcuts: HTMLButtonElement;
   btnCloseShortcuts: HTMLButtonElement;
   btnAtlasShortcuts: HTMLButtonElement;

@@ -6,10 +6,15 @@
  */
 
 import type { AtlasClusterId } from './atlasMap.js';
+import type { PlaybackSpeed } from './chatContext.js';
 import type { DiverSpecies, GuideTab, RareEpisodeId } from './types.js';
 
 export type HeroRouteMode = 'typical' | 'deep' | 'sleep';
 export type RouteChapter = 1 | 2 | 3 | 4;
+
+export interface SerializeAppRouteOptions {
+  readonly explicitFlags?: boolean;
+}
 
 export type AppRoute =
   | {
@@ -24,6 +29,10 @@ export type AppRoute =
       readonly guideTab: GuideTab | null;
       readonly xray: boolean | null;
       readonly chapter: RouteChapter | null;
+      readonly hud: boolean | null;
+      readonly commentary: boolean | null;
+      readonly audio: boolean | null;
+      readonly speed: PlaybackSpeed | null;
     }
   | {
       readonly kind: 'episode';
@@ -31,6 +40,10 @@ export type AppRoute =
       readonly guideTab: GuideTab | null;
       readonly xray: boolean | null;
       readonly chapter: RouteChapter | null;
+      readonly hud: boolean | null;
+      readonly commentary: boolean | null;
+      readonly audio: boolean | null;
+      readonly speed: PlaybackSpeed | null;
     };
 
 const VALID_DIVERS: Readonly<Record<DiverSpecies, true>> = {
@@ -109,9 +122,25 @@ function parseChapter(raw: string | null): RouteChapter | null {
   return null;
 }
 
-function parseXray(raw: string | null): boolean | null {
+/**
+ * Parses a binary URL flag (`'1' | 'true'` → `true`, `'0' | 'false'` → `false`,
+ * anything else → `null`). Canonical serialization always emits `'1'` / `'0'`.
+ */
+export function parseBinaryFlag(raw: string | null): boolean | null {
   if (raw === '1' || raw === 'true') return true;
   if (raw === '0' || raw === 'false') return false;
+  return null;
+}
+
+/**
+ * Parses a playback speed URL flag (`'0.5' | '1' | '1.5' | '2'`).
+ * Anything else (including `'1.0'` or out-of-range values) returns `null`.
+ */
+export function parseSpeedFlag(raw: string | null): PlaybackSpeed | null {
+  if (raw === '0.5') return 0.5;
+  if (raw === '1') return 1;
+  if (raw === '1.5') return 1.5;
+  if (raw === '2') return 2;
   return null;
 }
 
@@ -130,8 +159,12 @@ function parseGuideTab(params: URLSearchParams): GuideTab | null {
 export function parseAppRoute(search: string): AppRoute {
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
   const guideTab = parseGuideTab(params);
-  const xray = parseXray(params.get('xray'));
+  const xray = parseBinaryFlag(params.get('xray'));
   const chapter = parseChapter(params.get('chapter'));
+  const hud = parseBinaryFlag(params.get('hud'));
+  const commentary = parseBinaryFlag(params.get('commentary'));
+  const audio = parseBinaryFlag(params.get('audio'));
+  const speed = parseSpeedFlag(params.get('speed'));
 
   const episodeParam = params.get('episode');
   if (isValidKey(VALID_EPISODES, episodeParam)) {
@@ -141,6 +174,10 @@ export function parseAppRoute(search: string): AppRoute {
       guideTab,
       xray,
       chapter,
+      hud,
+      commentary,
+      audio,
+      speed,
     };
   }
 
@@ -155,6 +192,10 @@ export function parseAppRoute(search: string): AppRoute {
       guideTab,
       xray,
       chapter,
+      hud,
+      commentary,
+      audio,
+      speed,
     };
   }
 
@@ -166,24 +207,47 @@ export function parseAppRoute(search: string): AppRoute {
   };
 }
 
+function appendExperienceFlags(
+  params: URLSearchParams,
+  route: Extract<AppRoute, { kind: 'episode' | 'diver' }>,
+  explicitFlags: boolean
+): void {
+  if (explicitFlags) {
+    params.set('chapter', String(route.chapter ?? 1));
+    params.set('xray', (route.xray ?? true) ? '1' : '0');
+    params.set('hud', (route.hud ?? true) ? '1' : '0');
+    params.set('commentary', (route.commentary ?? true) ? '1' : '0');
+    params.set('audio', (route.audio ?? true) ? '1' : '0');
+    params.set('speed', String(route.speed ?? 1));
+    return;
+  }
+  if (route.xray !== null) params.set('xray', route.xray ? '1' : '0');
+  if (route.chapter !== null) params.set('chapter', String(route.chapter));
+  if (route.hud !== null) params.set('hud', route.hud ? '1' : '0');
+  if (route.commentary !== null) params.set('commentary', route.commentary ? '1' : '0');
+  if (route.audio !== null) params.set('audio', route.audio ? '1' : '0');
+  if (route.speed !== null) params.set('speed', String(route.speed));
+}
+
 /**
  * Serializes an `AppRoute` to a canonical URL path + query string (relative to `/`).
  * Default landing (`atlas: null`, `guideTab: null`) serializes to `'/'`.
+ * When `options.explicitFlags` is true (used by Share Episode), all 5 flags are emitted
+ * explicitly with defaults filled in.
  */
-export function serializeAppRoute(route: AppRoute): string {
+export function serializeAppRoute(route: AppRoute, options?: SerializeAppRouteOptions): string {
   const params = new URLSearchParams();
+  const explicitFlags = options?.explicitFlags === true;
 
   if (route.kind === 'episode') {
     params.set('episode', route.episode);
-    if (route.xray !== null) params.set('xray', route.xray ? '1' : '0');
-    if (route.chapter !== null) params.set('chapter', String(route.chapter));
+    appendExperienceFlags(params, route, explicitFlags);
   } else if (route.kind === 'diver') {
     params.set('diver', route.diver);
     if (route.mode !== 'typical') {
       params.set('mode', route.mode);
     }
-    if (route.xray !== null) params.set('xray', route.xray ? '1' : '0');
-    if (route.chapter !== null) params.set('chapter', String(route.chapter));
+    appendExperienceFlags(params, route, explicitFlags);
   } else if (route.atlas !== null) {
     params.set('atlas', route.atlas);
   }
@@ -201,8 +265,8 @@ export function serializeAppRoute(route: AppRoute): string {
 
 /**
  * Returns true when `target` represents the same active experience as `current`
- * (ignoring subsidiary `guideTab`, `xray`, and `chapter` flags), so `popstate`
- * toggling the Field Guide does not restart an active dive.
+ * (ignoring subsidiary `guideTab`, `xray`, `chapter`, `hud`, `commentary`, and `audio` flags),
+ * so `popstate` or live URL mirroring never restarts an active dive.
  */
 export function isSameRouteExperience(current: AppRoute, target: AppRoute): boolean {
   if (current.kind !== target.kind) return false;
@@ -216,9 +280,28 @@ export function isSameRouteExperience(current: AppRoute, target: AppRoute): bool
 }
 
 /**
+ * Resolves the effective boolean flag state for a route: preserves `saved` when
+ * `routeFlag` is `null` (omitted from URL), and overrides only when explicit.
+ */
+export function resolveAppliedFlag(saved: boolean, routeFlag: boolean | null): boolean {
+  return routeFlag === null ? saved : routeFlag;
+}
+
+/**
+ * Resolves the effective playback speed for a route: preserves `saved` when
+ * `routeSpeed` is `null` (omitted from URL), and overrides only when explicit.
+ */
+export function resolveAppliedSpeed(
+  saved: PlaybackSpeed,
+  routeSpeed: PlaybackSpeed | null
+): PlaybackSpeed {
+  return routeSpeed === null ? saved : routeSpeed;
+}
+
+/**
  * Resolves the effective X-Ray state for a route: preserves `savedXray` when
  * `routeXray` is `null` (omitted from URL), and overrides only when explicit.
  */
 export function resolveAppliedXray(savedXray: boolean, routeXray: boolean | null): boolean {
-  return routeXray === null ? savedXray : routeXray;
+  return resolveAppliedFlag(savedXray, routeXray);
 }

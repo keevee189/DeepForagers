@@ -72,6 +72,11 @@ export class OceanAudio {
     return this.ctx;
   }
 
+  /** Returns true when Web Audio has not yet been unlocked by a user gesture. */
+  public isLocked(): boolean {
+    return !this.ctx || this.ctx.state !== 'running';
+  }
+
   /** Smoothly ducks ambient ocean rumble & SFX by ~8 dB while documentary narration speaks. */
   public setDucking(active: boolean): void {
     this.isDucked = active;

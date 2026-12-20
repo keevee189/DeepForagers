@@ -1506,4 +1506,79 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
       }
     });
   });
+
+  it('expressive routes apply flags, mirror replaceState on Esc, share explicit URL, and handle autoplay pill', async () => {
+    await runSmokeCheck('interaction', 'expressive routes contract', async () => {
+      const session = await createTrackedSession(DESKTOP_VIEWPORT);
+      try {
+        const { page } = session;
+        await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseUrl });
+        await page.goto(`${baseUrl}/?episode=brinicle&hud=0&xray=0&audio=0&commentary=0&chapter=2&speed=0.5&test=true`, {
+          waitUntil: 'domcontentloaded',
+        });
+        await page.waitForSelector('#ocean-canvas');
+        assert.equal(
+          await page.locator('#app').evaluate((el) => el.classList.contains('cinema-mode')),
+          true,
+          'hud=0 must enable cinema-mode'
+        );
+        assert.equal(
+          await page.locator('#btn-xray').getAttribute('aria-pressed'),
+          'false',
+          'xray=0 must disable X-Ray'
+        );
+        assert.equal(
+          await page.locator('.speed-seg-btn[data-speed="0.5"]').getAttribute('aria-pressed'),
+          'true',
+          'speed=0.5 must select the 0.5x speed button'
+        );
+        assert.equal(
+          await page.locator('#autoplay-unlock-pill').evaluate((el) => el.classList.contains('hidden')),
+          true,
+          'autoplay pill must stay hidden when audio=0 & commentary=0'
+        );
+
+        await page.waitForTimeout(450);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => !document.getElementById('app')?.classList.contains('cinema-mode'));
+        const afterEscUrl = new URL(page.url());
+        assert.equal(afterEscUrl.searchParams.get('hud'), null, 'exiting cinema mode should omit default hud');
+        assert.equal(afterEscUrl.searchParams.get('speed'), '0.5', 'live replaceState must preserve non-default speed');
+        assert.equal(afterEscUrl.searchParams.get('test'), 'true', 'live replaceState must preserve test=true');
+
+        await page.click('#btn-explorer-menu');
+        await page.waitForSelector('#btn-share-episode:visible');
+        await page.click('#btn-share-episode');
+        await page.waitForSelector('#share-toast.is-visible');
+        assert.equal((await page.locator('#share-toast').textContent())?.trim(), 'Link copied!');
+        const focusedId = await page.evaluate(() => document.activeElement?.id ?? '');
+        assert.equal(focusedId, 'btn-explorer-menu', 'Share Episode must restore focus to #btn-explorer-menu');
+
+        await page.goto(`${baseUrl}/?episode=brinicle&commentary=1&speed=2&test=true`, {
+          waitUntil: 'domcontentloaded',
+        });
+        await page.waitForSelector('#ocean-canvas');
+        assert.equal(
+          await page.locator('#autoplay-unlock-pill').evaluate((el) => el.classList.contains('hidden')),
+          true,
+          'autoplay pill must stay hidden for commentary=1 when speed=2 suppresses narration'
+        );
+
+        await page.goto(`${baseUrl}/?episode=brinicle&audio=1&commentary=1&speed=1&test=true`, {
+          waitUntil: 'domcontentloaded',
+        });
+        await page.waitForSelector('#autoplay-unlock-pill:not(.hidden)');
+        assert.equal(
+          (await page.locator('#autoplay-unlock-label').textContent())?.trim(),
+          'Tap screen for narration & ocean sounds'
+        );
+        await page.click('#autoplay-unlock-pill');
+        await page.waitForSelector('#autoplay-unlock-pill', { state: 'hidden' });
+
+        session.assertClean('[interaction] expressive routes contract');
+      } finally {
+        await session.context.close();
+      }
+    });
+  });
 });

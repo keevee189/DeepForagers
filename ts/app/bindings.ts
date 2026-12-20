@@ -58,6 +58,9 @@ export interface BindingsHost extends KeyboardHost {
   applyNarratorEnabled(enabled: boolean, persist: boolean): void;
   syncShortcutsContext(): void;
   syncUrl(mode?: 'push' | 'replace'): void;
+  syncLiveRouteUrl(): void;
+  shareCurrentEpisode(): void;
+  unlockAutoplayIfArmed(): void;
   stopScreensaver(reason: 'popstate' | 'open_episode' | 'exit'): void;
   applyRoute(route: AppRoute, isInitial: boolean): void;
   openActiveScreensaverEpisode(clipOverride?: ScreensaverClipId | null): void;
@@ -254,6 +257,7 @@ export function bindAppEvents(host: BindingsHost): void {
     }
     host.syncXrayButton();
     host.persistUserSettings();
+    host.syncLiveRouteUrl();
     host.markDirty(false);
   });
 
@@ -271,6 +275,15 @@ export function bindAppEvents(host: BindingsHost): void {
     host.setSettingsOpen(false);
     host.setShortcutsOpen(false);
     host.setCinemaMode(!host.cinemaMode);
+  });
+
+  host.dom.btnShareEpisode.addEventListener('click', () => {
+    host.shareCurrentEpisode();
+  });
+
+  host.dom.autoplayUnlockPill.addEventListener('click', (e: MouseEvent) => {
+    e.stopPropagation();
+    host.unlockAutoplayIfArmed();
   });
 
   host.dom.btnExitCinema.addEventListener('click', () => {
@@ -566,7 +579,12 @@ export function bindAppEvents(host: BindingsHost): void {
     host.handleCanvasClick(e.clientX - rect.left, e.clientY - rect.top);
   });
 
+  window.addEventListener('pointerdown', () => {
+    host.unlockAutoplayIfArmed();
+  }, { passive: true });
+
   window.addEventListener('keydown', (e: KeyboardEvent) => {
+    host.unlockAutoplayIfArmed();
     handleGlobalKeyDown(host, e);
   });
 

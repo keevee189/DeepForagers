@@ -60,6 +60,20 @@
       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
     </button>
 
+    <!-- Autoplay-Unlock Pill (Shown only when URL requests audio=1 / commentary=1 while locked) -->
+    <button
+      type="button"
+      class="autoplay-unlock-pill hidden"
+      id="autoplay-unlock-pill"
+      aria-live="polite"
+    >
+      <span class="btn-icon" id="autoplay-unlock-icon" aria-hidden="true"></span>
+      <span id="autoplay-unlock-label">Tap screen for narration &amp; ocean sounds</span>
+    </button>
+
+    <!-- Transient Share Confirmation Toast -->
+    <div class="share-toast" id="share-toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
     <!-- Top Bar: Brand + Live Profile / Replay | Ocean Zone Pill | Controls -->
     <header class="top-bar">
       <div class="brand-cluster">
@@ -131,6 +145,10 @@
               <span class="explorer-menu-emoji" aria-hidden="true">🛂</span>
               <span class="explorer-menu-label">Ocean Passport</span>
               <kbd class="explorer-menu-kbd">P</kbd>
+            </button>
+            <button type="button" id="btn-share-episode" class="explorer-menu-item" role="menuitem">
+              <span class="btn-icon" id="share-episode-icon" aria-hidden="true"></span>
+              <span class="explorer-menu-label">Share Episode</span>
             </button>
             <button type="button" id="btn-settings" popovertarget="settings-popover" class="explorer-menu-item settings-menu-item" role="menuitem" aria-label="Settings &amp; Controls (,)" aria-haspopup="dialog" aria-expanded="false">
               <span class="btn-icon" id="settings-icon" aria-hidden="true"></span>

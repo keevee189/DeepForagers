@@ -429,6 +429,76 @@ html, body {
   display: none;
 }
 
+.autoplay-unlock-pill {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(114, 214, 255, 0.42);
+  background: rgba(8, 22, 42, 0.88);
+  color: var(--text);
+  box-shadow: var(--glass-shadow), var(--glass-highlight);
+  backdrop-filter: blur(16px) saturate(135%);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.autoplay-unlock-pill:hover {
+  border-color: rgba(114, 214, 255, 0.72);
+  background: rgba(14, 34, 62, 0.94);
+}
+
+.autoplay-unlock-pill > .btn-icon {
+  display: inline-flex;
+  align-items: center;
+  color: #7cd8ff;
+}
+
+.autoplay-unlock-pill.hidden,
+#app.is-onboarding .autoplay-unlock-pill,
+#app.screensaver-active .autoplay-unlock-pill {
+  display: none;
+}
+
+.share-toast {
+  position: fixed;
+  right: 16px;
+  top: max(64px, calc(env(safe-area-inset-top, 0px) + 56px));
+  transform: translateY(-8px);
+  z-index: 45;
+  max-width: calc(100vw - 32px);
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(114, 214, 255, 0.45);
+  background: rgba(8, 24, 44, 0.92);
+  color: var(--text);
+  box-shadow: var(--glass-shadow), var(--glass-highlight);
+  backdrop-filter: blur(16px) saturate(135%);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.share-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 /* ==================== OCEAN REEL SCREENSAVER ==================== */
 .screensaver-crossfade {
   position: absolute;

@@ -4,6 +4,10 @@ import assert from 'node:assert/strict';
 import {
   isSameRouteExperience,
   parseAppRoute,
+  parseBinaryFlag,
+  parseSpeedFlag,
+  resolveAppliedFlag,
+  resolveAppliedSpeed,
   resolveAppliedXray,
   serializeAppRoute,
   type AppRoute,
@@ -43,6 +47,10 @@ test('all 5 hero divers and all 4 modes round-trip cleanly', () => {
         guideTab: null,
         xray: null,
         chapter: null,
+        hud: null,
+        commentary: null,
+        audio: null,
+        speed: null,
       };
       const url = serializeAppRoute(route);
       assert.equal(url, mode === 'typical' ? `/?diver=${diver}` : `/?diver=${diver}&mode=${mode}`);
@@ -60,6 +68,10 @@ test('all rare ocean episodes in EPISODE_CATALOG round-trip cleanly', () => {
       guideTab: null,
       xray: null,
       chapter: null,
+      hud: null,
+      commentary: null,
+      audio: null,
+      speed: null,
     };
     const url = serializeAppRoute(route);
     assert.equal(url, `/?episode=${episode}`);
@@ -88,6 +100,10 @@ test('field guide subsidiary view composes with landing, diver, and episode rout
       guideTab: tab,
       xray: null,
       chapter: null,
+      hud: null,
+      commentary: null,
+      audio: null,
+      speed: null,
     };
     const episodeUrl = serializeAppRoute(episodeGuide);
     assert.deepEqual(parseAppRoute(episodeUrl.slice(1)), episodeGuide);
@@ -112,6 +128,10 @@ test('tri-state xray and chapter test-hook flags parse and serialize determinist
     guideTab: null,
     xray: true,
     chapter: 3,
+    hud: null,
+    commentary: null,
+    audio: null,
+    speed: null,
   });
   assert.equal(serializeAppRoute(route), '/?episode=mantis_shrimp_strike&xray=1&chapter=3');
 
@@ -137,6 +157,10 @@ test('precedence, prototype keys, and invalid inputs resolve safely', () => {
     guideTab: null,
     xray: null,
     chapter: null,
+    hud: null,
+    commentary: null,
+    audio: null,
+    speed: null,
   });
   // atlas is ignored when diver is present
   assert.deepEqual(parseAppRoute('?diver=narwhal&atlas=ross_sea'), {
@@ -146,6 +170,10 @@ test('precedence, prototype keys, and invalid inputs resolve safely', () => {
     guideTab: null,
     xray: null,
     chapter: null,
+    hud: null,
+    commentary: null,
+    audio: null,
+    speed: null,
   });
   // prototype keys never match
   for (const key of ['__proto__', 'constructor', 'toString']) {
@@ -173,6 +201,10 @@ test('precedence, prototype keys, and invalid inputs resolve safely', () => {
     guideTab: null,
     xray: null,
     chapter: null,
+    hud: null,
+    commentary: null,
+    audio: null,
+    speed: null,
   });
   // invalid chapter values (0, 5, 03) are ignored
   for (const ch of ['0', '5', '03', '99']) {
@@ -209,4 +241,76 @@ test('same-experience guide transitions do not restart and omitted xray preserve
   assert.equal(resolveAppliedXray(false, null), false);
   assert.equal(resolveAppliedXray(true, false), false);
   assert.equal(resolveAppliedXray(false, true), true);
+});
+
+test('expressive route flags (hud, commentary, audio) parse, validate, and serialize in compact and explicit modes', () => {
+  assert.equal(parseBinaryFlag('1'), true);
+  assert.equal(parseBinaryFlag('true'), true);
+  assert.equal(parseBinaryFlag('0'), false);
+  assert.equal(parseBinaryFlag('false'), false);
+  assert.equal(parseBinaryFlag('yes'), null);
+  assert.equal(parseBinaryFlag('2'), null);
+  assert.equal(parseBinaryFlag(null), null);
+
+  assert.equal(resolveAppliedFlag(true, null), true);
+  assert.equal(resolveAppliedFlag(false, null), false);
+  assert.equal(resolveAppliedFlag(true, false), false);
+  assert.equal(resolveAppliedFlag(false, true), true);
+
+  assert.equal(parseSpeedFlag('0.5'), 0.5);
+  assert.equal(parseSpeedFlag('1'), 1);
+  assert.equal(parseSpeedFlag('1.5'), 1.5);
+  assert.equal(parseSpeedFlag('2'), 2);
+  assert.equal(parseSpeedFlag('1.0'), null);
+  assert.equal(parseSpeedFlag('3'), null);
+  assert.equal(parseSpeedFlag('fast'), null);
+  assert.equal(parseSpeedFlag(null), null);
+
+  assert.equal(resolveAppliedSpeed(1.5, null), 1.5);
+  assert.equal(resolveAppliedSpeed(1, 0.5), 0.5);
+  assert.equal(resolveAppliedSpeed(2, 1), 1);
+
+  const parsed = parseAppRoute('?episode=brinicle&hud=0&commentary=1&audio=0&xray=0&chapter=2&speed=0.5');
+  assert.deepEqual(parsed, {
+    kind: 'episode',
+    episode: 'brinicle',
+    guideTab: null,
+    xray: false,
+    chapter: 2,
+    hud: false,
+    commentary: true,
+    audio: false,
+    speed: 0.5,
+  });
+  assert.equal(
+    serializeAppRoute(parsed),
+    '/?episode=brinicle&xray=0&chapter=2&hud=0&commentary=1&audio=0&speed=0.5'
+  );
+  assert.equal(
+    serializeAppRoute(parsed, { explicitFlags: true }),
+    '/?episode=brinicle&chapter=2&xray=0&hud=0&commentary=1&audio=0&speed=0.5'
+  );
+
+  // Invalid values safely parse to null
+  const invalid = parseAppRoute('?diver=whale&hud=yes&commentary=2&audio=nope&speed=3');
+  assert.deepEqual(invalid, {
+    kind: 'diver',
+    diver: 'whale',
+    mode: 'typical',
+    guideTab: null,
+    xray: null,
+    chapter: null,
+    hud: null,
+    commentary: null,
+    audio: null,
+    speed: null,
+  });
+  assert.equal(serializeAppRoute(invalid), '/?diver=whale');
+  assert.equal(
+    serializeAppRoute(invalid, { explicitFlags: true }),
+    '/?diver=whale&chapter=1&xray=1&hud=1&commentary=1&audio=1&speed=1'
+  );
+
+  // isSameRouteExperience ignores all 6 flags and guideTab
+  assert.equal(isSameRouteExperience(parsed, parseAppRoute('?episode=brinicle')), true);
 });

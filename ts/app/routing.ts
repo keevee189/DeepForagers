@@ -1,4 +1,5 @@
 import type { OceanAudio } from '../audio.js';
+import type { PlaybackSpeed } from '../chatContext.js';
 import { getDiverSpec } from '../divers.js';
 import { resetGeoGlobeToNeutralHome, type GeoGlobeState } from '../geoMap.js';
 import type { DocumentaryNarrator } from '../narrator.js';
@@ -6,12 +7,13 @@ import type { OceanRenderer } from '../renderer.js';
 import {
   coerceHeroRouteMode,
   isSameRouteExperience,
-  resolveAppliedXray,
+  resolveAppliedFlag,
   serializeAppRoute,
   type AppRoute,
   type HeroRouteMode,
+  type RouteChapter,
 } from '../routing.js';
-import { resetSimRuntime, type SimRuntime } from '../simEngine.js';
+import { getDiverPhaseStepIndex, resetSimRuntime, type SimRuntime } from '../simEngine.js';
 import type {
   DiveMode,
   DiverSpecies,
@@ -33,6 +35,9 @@ export interface RoutingHost {
   readonly renderer: OceanRenderer;
   readonly audio: OceanAudio;
   readonly narrator: DocumentaryNarrator;
+  readonly paused: boolean;
+  readonly speedMultiplier: number;
+  autoplayUnlockArmed: boolean;
   readonly hud: HudController;
   readonly overlays: OverlaysController;
   readonly atlas: ExpeditionAtlasController;
@@ -42,6 +47,8 @@ export interface RoutingHost {
   readonly clickTrail: { clear(): void };
   readonly state: SimulationState;
   readonly preserveTestQuery: boolean;
+  readonly preserveMockVoice: string | null;
+  readonly screensaverActive: boolean;
   readonly cinemaMode: boolean;
   readonly tripNumber: number;
   completeChimePending: boolean;
@@ -64,10 +71,16 @@ export interface RoutingHost {
   setShortcutsOpen(open: boolean): void;
   setCinemaMode(enabled: boolean): void;
   setPaused(flag: boolean): void;
+  setSpeed(speed: number, persist?: boolean): void;
   syncTopSwitcher(episodeKind: RareEpisodeId | null): void;
   syncProfileLabels(): void;
   applyDiverUI(diver: DiverSpecies, episodeId?: RareEpisodeId): void;
   syncXrayButton(): void;
+  applySoundEnabled(enabled: boolean, persist: boolean): void;
+  applyNarratorEnabled(enabled: boolean, persist: boolean): void;
+  persistUserSettings(): void;
+  showAutoplayUnlockPill(needsAudio: boolean, needsCommentary: boolean): void;
+  dismissAutoplayUnlockPill(): void;
   seekExperienceStep(stepIndex: 0 | 1 | 2 | 3): void;
   startNewTrip(mode?: DiveMode): void;
   markDirty(hud?: boolean): void;
@@ -115,114 +128,121 @@ export function returnToLandingHome(host: RoutingHost): void {
  * untouched, so the Ocean Reel can hand back the landing page exactly as the visitor left it.
  */
 export function resetToLandingState(host: RoutingHost): void {
-  host.narrator.stop();
-  host.narrator.resetTrip();
-  host.episodeBoundaryHoldSec = 0;
-  host.audio.setDucking(false);
-  host.audio.setBedMuted(true);
+  const prevApplying = host.isApplyingRoute;
+  host.isApplyingRoute = true;
+  try {
+    host.narrator.stop();
+    host.narrator.resetTrip();
+    host.episodeBoundaryHoldSec = 0;
+    host.audio.setDucking(false);
+    host.audio.setBedMuted(true);
 
-  host.setSettingsOpen(false);
-  host.setShortcutsOpen(false);
-  if (host.overlays.isGuideOpen()) {
-    host.overlays.closeFieldGuide();
+    host.setSettingsOpen(false);
+    host.setShortcutsOpen(false);
+    if (host.overlays.isGuideOpen()) {
+      host.overlays.closeFieldGuide();
+    }
+    host.overlays.closeGeminiDrawer(false);
+    host.overlays.closeFactPopup();
+    host.setCompleteOpen(false);
+
+    if (host.cinemaMode) {
+      host.setCinemaMode(false);
+    }
+    host.dismissAutoplayUnlockPill();
+
+    host.overlays.clearPauseOwnership();
+    host.heroInspectLatched = false;
+    host.pausedByHeroHover = false;
+    host.setPaused(false);
+    clearBrandCompleteGlow(host);
+
+    host.clickTrail.clear();
+    host.storyRevertTimer = 0;
+    host.lastMainStory = null;
+    host.canvas.classList.remove('can-click');
+
+    host.started = false;
+    resetGeoGlobeToNeutralHome(host.geoGlobe);
+    host.dom.globeCanvasBtn.classList.remove('is-landed');
+    host.lastGlobeLanded = false;
+    const s = host.state;
+    const spec = getDiverSpec(s.diver);
+    s.phase = 'IDLE';
+    s.phaseTimer = 0;
+    s.episode = null;
+    s.cameraX = 0;
+    s.cameraDepth = 0;
+    s.seafloorDepth = null;
+    s.bathymetry = null;
+    s.foragingStops = [];
+    s.currentStopIndex = 0;
+    s.caughtPreyThisTrip = [];
+    s.diveTraceDepths = [];
+    s.repositionWaypoint = null;
+    s.isSleepDive = false;
+    s.sleepDepth = 0;
+    s.prey = null;
+    s.creatures = [];
+    s.sonarWaves = [];
+    s.particles = [];
+    s.popups = [];
+    s.activeSpotlight = null;
+    s.hoveredTarget = null;
+    s.heroInspectZoom = 1;
+    s.heroInspectPivot = null;
+    host.lastHeroHoverPt = null;
+    host.lastHeroHoverMs = -Infinity;
+    s.diveElapsedMinutes = 0;
+    s.sonarTimer = 0;
+    s.sonarLabel = 'Quiet';
+
+    s.whale = {
+      x: host.renderer.width * 0.5,
+      depth: 4,
+      angle: 0,
+      facing: 1,
+      scale: spec.baseScale,
+      swimFreq: spec.kinematics.initialState.swimFreq,
+      swimPhase: 0,
+      glideFactor: 0,
+      flukeEffortPct: 100,
+      jawOpen: 0,
+      upsideDown: false,
+      spermacetiCool: 0,
+      vasoconstriction: 0,
+      whiskerGlow: 0,
+      spleenContraction: 0,
+      trillGlow: 0,
+      tuskPulse: 0.3,
+      sleepHemisphere: 'left',
+      lungVolume: 1.0,
+      heartPhase: 0,
+      sonarFlash: 0,
+      oxygen: 100,
+      bpm: spec.kinematics.initialState.bpm,
+    };
+
+    resetSimRuntime(host.simRuntime, host.tripNumber, Math.random);
+    host.hud.resetTripProgress();
+    host.hud.resetStoryArchive();
+    host.voiceDock.resetTrip();
+    host.voiceDock.syncVisibility();
+    host.episodeBoundaryHoldSec = 0;
+    host.syncTopSwitcher(null);
+
+    host.dom.appRoot.classList.add('is-onboarding');
+    host.dom.welcomeOverlay.classList.remove('hidden');
+    host.syncProfileLabels();
+    syncBrandToggleState(host);
+    host.markDirty(true);
+  } finally {
+    host.isApplyingRoute = prevApplying;
   }
-  host.overlays.closeGeminiDrawer(false);
-  host.overlays.closeFactPopup();
-  host.setCompleteOpen(false);
-
-  if (host.cinemaMode) {
-    host.setCinemaMode(false);
-  }
-
-  host.overlays.clearPauseOwnership();
-  host.heroInspectLatched = false;
-  host.pausedByHeroHover = false;
-  host.setPaused(false);
-  clearBrandCompleteGlow(host);
-
-  host.clickTrail.clear();
-  host.storyRevertTimer = 0;
-  host.lastMainStory = null;
-  host.canvas.classList.remove('can-click');
-
-  host.started = false;
-  resetGeoGlobeToNeutralHome(host.geoGlobe);
-  host.dom.globeCanvasBtn.classList.remove('is-landed');
-  host.lastGlobeLanded = false;
-  const s = host.state;
-  const spec = getDiverSpec(s.diver);
-  s.phase = 'IDLE';
-  s.phaseTimer = 0;
-  s.episode = null;
-  s.cameraX = 0;
-  s.cameraDepth = 0;
-  s.seafloorDepth = null;
-  s.bathymetry = null;
-  s.foragingStops = [];
-  s.currentStopIndex = 0;
-  s.caughtPreyThisTrip = [];
-  s.diveTraceDepths = [];
-  s.repositionWaypoint = null;
-  s.isSleepDive = false;
-  s.sleepDepth = 0;
-  s.prey = null;
-  s.creatures = [];
-  s.sonarWaves = [];
-  s.particles = [];
-  s.popups = [];
-  s.activeSpotlight = null;
-  s.hoveredTarget = null;
-  s.heroInspectZoom = 1;
-  s.heroInspectPivot = null;
-  host.lastHeroHoverPt = null;
-  host.lastHeroHoverMs = -Infinity;
-  s.diveElapsedMinutes = 0;
-  s.sonarTimer = 0;
-  s.sonarLabel = 'Quiet';
-
-  s.whale = {
-    x: host.renderer.width * 0.5,
-    depth: 4,
-    angle: 0,
-    facing: 1,
-    scale: spec.baseScale,
-    swimFreq: spec.kinematics.initialState.swimFreq,
-    swimPhase: 0,
-    glideFactor: 0,
-    flukeEffortPct: 100,
-    jawOpen: 0,
-    upsideDown: false,
-    spermacetiCool: 0,
-    vasoconstriction: 0,
-    whiskerGlow: 0,
-    spleenContraction: 0,
-    trillGlow: 0,
-    tuskPulse: 0.3,
-    sleepHemisphere: 'left',
-    lungVolume: 1.0,
-    heartPhase: 0,
-    sonarFlash: 0,
-    oxygen: 100,
-    bpm: spec.kinematics.initialState.bpm,
-  };
-
-  resetSimRuntime(host.simRuntime, host.tripNumber, Math.random);
-  host.hud.resetTripProgress();
-  host.hud.resetStoryArchive();
-  host.voiceDock.resetTrip();
-  host.voiceDock.syncVisibility();
-  host.episodeBoundaryHoldSec = 0;
-  host.syncTopSwitcher(null);
-
-  host.dom.appRoot.classList.add('is-onboarding');
-  host.dom.welcomeOverlay.classList.remove('hidden');
-  host.syncProfileLabels();
-  syncBrandToggleState(host);
-  host.markDirty(true);
 }
 
 /** Builds the canonical `AppRoute` representing the current UI & simulation state. */
-function buildCurrentRoute(host: RoutingHost): AppRoute {
+function buildCurrentRoute(host: RoutingHost, options?: { explicit?: boolean }): AppRoute {
   const guideTab = host.overlays.isGuideOpen() ? host.overlays.getActiveGuideTab() : null;
   if (!host.started || !host.dom.welcomeOverlay.classList.contains('hidden')) {
     return {
@@ -231,13 +251,37 @@ function buildCurrentRoute(host: RoutingHost): AppRoute {
       guideTab,
     };
   }
+  const explicit = options?.explicit === true;
+  const activeChapter = (
+    host.state.episode
+      ? Math.min(4, Math.max(1, host.state.episode.chapter + 1))
+      : Math.min(4, Math.max(1, getDiverPhaseStepIndex(host.state.phase) + 1))
+  ) as RouteChapter;
+
+  const flags = explicit
+    ? {
+        chapter: activeChapter,
+        xray: host.state.xrayMode,
+        hud: !host.cinemaMode,
+        commentary: host.narrator.enabled,
+        audio: host.audio.enabled,
+        speed: host.speedMultiplier as PlaybackSpeed,
+      }
+    : {
+        chapter: activeChapter === 1 ? null : activeChapter,
+        xray: host.state.xrayMode ? null : false,
+        hud: host.cinemaMode ? false : null,
+        commentary: host.narrator.enabled ? null : false,
+        audio: host.audio.enabled ? null : false,
+        speed: host.speedMultiplier === 1 ? null : (host.speedMultiplier as PlaybackSpeed),
+      };
+
   if (host.state.episode) {
     return {
       kind: 'episode',
       episode: host.state.episode.kind,
       guideTab,
-      xray: null,
-      chapter: null,
+      ...flags,
     };
   }
   const mode = coerceHeroRouteMode(host.selectedMode);
@@ -246,9 +290,127 @@ function buildCurrentRoute(host: RoutingHost): AppRoute {
     diver: host.selectedDiver,
     mode,
     guideTab,
-    xray: null,
-    chapter: null,
+    ...flags,
   };
+}
+
+/** Builds an absolute Share Episode URL with all 5 live flags explicit and no QA query params. */
+export function buildShareEpisodeUrl(host: RoutingHost): string {
+  const relative = serializeAppRoute(buildCurrentRoute(host, { explicit: true }), {
+    explicitFlags: true,
+  });
+  return new URL(relative, window.location.origin).toString();
+}
+
+export interface AutoplayUnlockHost {
+  readonly dom: DomRefs;
+  readonly audio: OceanAudio;
+  readonly narrator: DocumentaryNarrator;
+  readonly paused: boolean;
+  readonly speedMultiplier: number;
+  autoplayUnlockArmed: boolean;
+}
+
+export function showAutoplayUnlockPill(
+  host: AutoplayUnlockHost,
+  needsAudio: boolean,
+  needsCommentary: boolean
+): void {
+  host.autoplayUnlockArmed = needsAudio || needsCommentary;
+  if (!host.autoplayUnlockArmed) {
+    dismissAutoplayUnlockPill(host);
+    return;
+  }
+  const label =
+    needsAudio && needsCommentary
+      ? 'Tap screen for narration & ocean sounds'
+      : needsCommentary
+        ? 'Tap screen for episode narration'
+        : 'Tap screen for ocean sounds';
+  host.dom.autoplayUnlockLabel.textContent = label;
+  host.dom.autoplayUnlockPill.classList.remove('hidden');
+}
+
+export function dismissAutoplayUnlockPill(host: AutoplayUnlockHost): void {
+  host.autoplayUnlockArmed = false;
+  host.dom.autoplayUnlockPill.classList.add('hidden');
+}
+
+export function unlockAutoplayIfArmed(host: AutoplayUnlockHost): void {
+  if (!host.autoplayUnlockArmed) return;
+  host.audio.init();
+  dismissAutoplayUnlockPill(host);
+  if (host.narrator.enabled && !host.paused && host.speedMultiplier < 2) {
+    host.narrator.resumeInterrupted(host.paused, host.speedMultiplier);
+  }
+}
+
+let shareToastTimer: number | null = null;
+
+function showShareToast(dom: DomRefs, message: string): void {
+  dom.shareToast.textContent = message;
+  dom.shareToast.classList.add('is-visible');
+  if (shareToastTimer !== null) {
+    window.clearTimeout(shareToastTimer);
+  }
+  shareToastTimer = window.setTimeout(() => {
+    shareToastTimer = null;
+    dom.shareToast.classList.remove('is-visible');
+  }, 2200);
+}
+
+function copyTextFallback(text: string): boolean {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+async function copyShareUrl(dom: DomRefs, url: string): Promise<void> {
+  let copied = false;
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(url);
+      copied = true;
+    } catch {
+      copied = copyTextFallback(url);
+    }
+  } else {
+    copied = copyTextFallback(url);
+  }
+  if (copied) {
+    showShareToast(dom, 'Link copied!');
+  }
+}
+
+export function shareCurrentEpisode(
+  host: RoutingHost,
+  closeExplorerMenu: () => void
+): void {
+  const url = buildShareEpisodeUrl(host);
+  closeExplorerMenu();
+  if (typeof navigator.share === 'function') {
+    void navigator
+      .share({ title: document.title, url })
+      .catch((err: unknown) => {
+        if (err && typeof err === 'object' && 'name' in err && err.name === 'AbortError') {
+          return;
+        }
+        void copyShareUrl(host.dom, url);
+      });
+    return;
+  }
+  void copyShareUrl(host.dom, url);
 }
 
 /** Launches a Hero Diver or Rare Ocean Episode cleanly from the Atlas or URL router. */
@@ -280,6 +442,10 @@ export function syncUrl(host: RoutingHost, mode: 'push' | 'replace' = 'push'): v
     const sep = nextPath.includes('?') ? '&' : '?';
     nextPath = `${nextPath}${sep}test=true`;
   }
+  if (host.preserveMockVoice !== null) {
+    const sep = nextPath.includes('?') ? '&' : '?';
+    nextPath = `${nextPath}${sep}mockVoice=${encodeURIComponent(host.preserveMockVoice)}`;
+  }
   const currentPath = `${window.location.pathname}${window.location.search}`;
   if (nextPath === currentPath) return;
   if (mode === 'push') {
@@ -287,6 +453,19 @@ export function syncUrl(host: RoutingHost, mode: 'push' | 'replace' = 'push'): v
   } else {
     window.history.replaceState(null, '', nextPath);
   }
+}
+
+/** Mirrors live experience state into the address bar via `replaceState` (skipped during Ocean Reel). */
+export function syncLiveRouteUrl(host: RoutingHost): void {
+  if (
+    host.isApplyingRoute ||
+    host.screensaverActive ||
+    !host.started ||
+    !host.dom.welcomeOverlay.classList.contains('hidden')
+  ) {
+    return;
+  }
+  syncUrl(host, 'replace');
 }
 
 /** Applies a parsed `AppRoute` (from initial load or `popstate`) cleanly in-place. */
@@ -301,6 +480,7 @@ export function applyRoute(host: RoutingHost, route: AppRoute, isInitial: boolea
     const sameExperience = isSameRouteExperience(buildCurrentRoute(host), route);
 
     if (route.kind === 'landing') {
+      host.dismissAutoplayUnlockPill();
       if (host.started) {
         returnToLandingHome(host);
       }
@@ -318,13 +498,38 @@ export function applyRoute(host: RoutingHost, route: AppRoute, isInitial: boolea
             : { kind: 'episode', episode: route.episode }
         );
       }
-      const targetXray = resolveAppliedXray(host.state.xrayMode, route.xray);
-      if (targetXray !== host.state.xrayMode) {
-        host.state.xrayMode = targetXray;
-        host.syncXrayButton();
+      const targetAudio = resolveAppliedFlag(host.audio.enabled, route.audio);
+      if (route.audio !== null) {
+        host.applySoundEnabled(targetAudio, true);
+      }
+      const targetCommentary = resolveAppliedFlag(host.narrator.enabled, route.commentary);
+      if (route.commentary !== null) {
+        host.applyNarratorEnabled(targetCommentary, true);
+      }
+      const targetXray = resolveAppliedFlag(host.state.xrayMode, route.xray);
+      if (route.xray !== null) {
+        if (targetXray !== host.state.xrayMode) {
+          host.state.xrayMode = targetXray;
+          host.syncXrayButton();
+        }
+        host.persistUserSettings();
+      }
+      const targetHud = resolveAppliedFlag(!host.cinemaMode, route.hud);
+      if (host.cinemaMode !== !targetHud) {
+        host.setCinemaMode(!targetHud);
+      }
+      if (route.speed !== null) {
+        host.setSpeed(route.speed, true);
       }
       if (route.chapter !== null) {
         host.seekExperienceStep((route.chapter - 1) as 0 | 1 | 2 | 3);
+      }
+      const needsAudio = route.audio === true;
+      const needsCommentary = route.commentary === true && host.speedMultiplier < 2;
+      if ((needsAudio || needsCommentary) && host.audio.isLocked()) {
+        host.showAutoplayUnlockPill(needsAudio, needsCommentary);
+      } else {
+        host.dismissAutoplayUnlockPill();
       }
     }
 

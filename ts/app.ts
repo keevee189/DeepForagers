@@ -106,11 +106,16 @@ import {
   applyRoute,
   clearBrandCompleteGlow,
   closeExperienceModals,
+  dismissAutoplayUnlockPill,
   launchExperience,
   resetToLandingState,
   returnToLandingHome,
+  shareCurrentEpisode,
+  showAutoplayUnlockPill,
   syncBrandToggleState,
+  syncLiveRouteUrl,
   syncUrl,
+  unlockAutoplayIfArmed,
   type RoutingHost,
 } from './app/routing.js';
 import {
@@ -265,10 +270,12 @@ export class DeepForagersApp {
   private lastGlobeLanded: boolean | null = null;
   /** Timestamp (`performance.now()`) until which subsequent `Escape` events are ignored while a prior dismiss settles. */
   private escLockUntilMs = 0;
-  /** True when `?test=true` was present on load so URL syncs preserve it for QA. */
   private readonly preserveTestQuery =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('test') === 'true';
+  private readonly preserveMockVoice =
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('mockVoice') : null;
+  private autoplayUnlockArmed = false;
   private rafWindowStartMs = 0;
   private rafLastPublishMs = 0;
   private rafTotalMs = 0;
@@ -752,6 +759,8 @@ export class DeepForagersApp {
     this.dom.shortcutsIcon.innerHTML = iconHtml('keyboard');
     this.dom.installIcon.innerHTML = iconHtml('download');
     this.dom.guideIcon.innerHTML = iconHtml('bookOpen');
+    this.dom.shareEpisodeIcon.innerHTML = iconHtml('share2');
+    this.dom.autoplayUnlockIcon.innerHTML = iconHtml('volume2');
   }
 
   /** Triggers a single-shot page reload when a newer PWA build or service worker activates. */
@@ -975,6 +984,9 @@ export class DeepForagersApp {
       syncShortcutsContext: () => syncShortcutsContext(st),
       seekExperienceStep: (idx) => this._seekExperienceStep(idx),
       syncUrl: (mode) => this._syncUrl(mode),
+      syncLiveRouteUrl: () => this._syncLiveRouteUrl(),
+      shareCurrentEpisode: () => this._shareCurrentEpisode(),
+      unlockAutoplayIfArmed: () => this._unlockAutoplayIfArmed(),
       startScreensaver: (isIdle) => startScreensaver(ss, isIdle),
       stopScreensaver: (reason) => stopScreensaver(ss, reason),
       applyRoute: (route, init) => this._applyRoute(route, init),
@@ -1087,6 +1099,7 @@ export class DeepForagersApp {
     this._handleSimEvents(events);
     this.hud.syncMissionHUD(this.state, this.tripNumber);
     this.hud.updateHUD(this.state, this.started);
+    this._syncLiveRouteUrl();
     this._markDirty(true);
   }
 
@@ -1118,6 +1131,7 @@ export class DeepForagersApp {
       get speedIdx() { return self.speedIdx; }, set speedIdx(v) { self.speedIdx = v; },
       get speedMultiplier() { return self.speedMultiplier; }, set speedMultiplier(v) { self.speedMultiplier = v; },
       syncScreensaverIdleSwitch: () => this._syncScreensaverIdleSwitch(),
+      syncLiveRouteUrl: () => this._syncLiveRouteUrl(),
       markDirty: (hud) => this._markDirty(hud),
     };
     return this.settingsHostObj;
@@ -1480,6 +1494,7 @@ export class DeepForagersApp {
   /** Triggers chapter-specific story cards, voiceover narration, SFX, and callout popups for the active episode. */
   private _announceEpisodeChapter(chapter: 0 | 1 | 2 | 3): void {
     announceEpisodeChapter(this._chapterStoryHost(), chapter);
+    this._syncLiveRouteUrl();
   }
 
   /** Spawns region-authentic polar ocean neighbors distributed across the planned dive depth range. */
@@ -2292,6 +2307,7 @@ export class DeepForagersApp {
           break;
         case 'sync_mission_hud':
           this.hud.syncMissionHUD(this.state, this.tripNumber);
+          this._syncLiveRouteUrl();
           break;
         case 'announce_episode_chapter':
           this._announceEpisodeChapter(ev.chapter);
@@ -2321,6 +2337,9 @@ export class DeepForagersApp {
       clickTrail: this.clickTrail,
       get state() { return self.state; },
       preserveTestQuery: this.preserveTestQuery,
+      preserveMockVoice: this.preserveMockVoice,
+      get paused() { return self.paused; }, get speedMultiplier() { return self.speedMultiplier; }, get autoplayUnlockArmed() { return self.autoplayUnlockArmed; }, set autoplayUnlockArmed(v) { self.autoplayUnlockArmed = v; },
+      get screensaverActive() { return self.screensaverActive; },
       get cinemaMode() { return self.cinemaMode; },
       get tripNumber() { return self.tripNumber; },
       get completeChimePending() { return self.completeChimePending; }, set completeChimePending(v) { self.completeChimePending = v; },
@@ -2343,10 +2362,16 @@ export class DeepForagersApp {
       setShortcutsOpen: (open) => this._setShortcutsOpen(open),
       setCinemaMode: (enabled) => this._setCinemaMode(enabled),
       setPaused: (flag) => this._setPaused(flag),
+      setSpeed: (sp, p) => this._setSpeed(sp, p),
       syncTopSwitcher: (epKind) => this._syncTopSwitcher(epKind),
       syncProfileLabels: () => this._syncProfileLabels(),
       applyDiverUI: (diver, epId) => this._applyDiverUI(diver, epId),
       syncXrayButton: () => this._syncXrayButton(),
+      applySoundEnabled: (en, p) => { applySoundEnabled(this._settingsHost(), en, p); if (!this.audio.enabled && !this.narrator.enabled) this._dismissAutoplayUnlockPill(); },
+      applyNarratorEnabled: (en, p) => { applyNarratorEnabled(this._settingsHost(), en, p); if (!this.audio.enabled && !this.narrator.enabled) this._dismissAutoplayUnlockPill(); },
+      persistUserSettings: () => persistUserSettings(this._settingsHost()),
+      showAutoplayUnlockPill: (needsAudio, needsCommentary) => this._showAutoplayUnlockPill(needsAudio, needsCommentary),
+      dismissAutoplayUnlockPill: () => this._dismissAutoplayUnlockPill(),
       seekExperienceStep: (idx) => this._seekExperienceStep(idx),
       startNewTrip: (mode) => this.startNewTrip(mode),
       markDirty: (hud) => this._markDirty(hud),
@@ -2367,7 +2392,13 @@ export class DeepForagersApp {
     launchExperience(this._routingHost(), target);
   }
   private _syncUrl(mode: 'push' | 'replace' = 'push'): void { syncUrl(this._routingHost(), mode); }
+  private _syncLiveRouteUrl(): void { syncLiveRouteUrl(this._routingHost()); }
   private _applyRoute(route: AppRoute, isInitial: boolean): void { applyRoute(this._routingHost(), route, isInitial); }
+
+  private _showAutoplayUnlockPill(needsAudio: boolean, needsCommentary: boolean): void { showAutoplayUnlockPill(this._routingHost(), needsAudio, needsCommentary); }
+  private _dismissAutoplayUnlockPill(): void { dismissAutoplayUnlockPill(this._routingHost()); }
+  private _unlockAutoplayIfArmed(): void { unlockAutoplayIfArmed(this._routingHost()); }
+  private _shareCurrentEpisode(): void { shareCurrentEpisode(this._routingHost(), () => this.passportWiring.setExplorerMenuOpen(false, true)); }
 
   /** Transitions to `COMPLETE` without blocking the scene, lighting up `#btn-brand` to invite the next choice. */
   private _markExperienceComplete(): void {
