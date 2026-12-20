@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2026-12-19 | *"yes. spec approved"* — dual pilot (`spermy` + Southern Elephant Seal), 2-stamp `drawXrayGlassBloom` helper, pill-legible alpha caps, ready for Phase 2a |
 | 2a — Build & Polish | Complete | 2026-12-19 | *"2a approved"* (Pass 1 `e29db50` + Pass 2 `7cb0f8c`, side-by-side verified) |
 | 2b — Checkpoint & Review | PASS | 2026-12-19 | Commit (`fix(cinematic-radiographic-fidelity): implemented`): `7cb0f8c`; `/check-code` `PASS`; `/check-ui` `PASS` (`blocked: T5 rig-throttled rAF`) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-19 | *"verified, archive the fix"* — moved to `plans/features/shipped/cinematic-radiographic-fidelity/`; Should-Fix → `whale-spotlight-ring-pill-touch` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` *(Track A: `N/A — visual rendering enhancement only; no routing, overlay, or state schema changes`)*
 - **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
@@ -74,4 +74,4 @@ Incremental, **cache-friendly** 2D Canvas upgrades layered cleanly on top of the
 | Live browser check (`1280×800` & `390×844`; exterior + X-Ray + depth zones + `data-raf-smooth-pct`) | PASS | 2026-12-19 | Verified on Antigravity `:8129` + user side-by-side on `:8123` (`T5` rig-throttled) |
 | Local checkpoint commit (`fix(cinematic-radiographic-fidelity): implemented`) | PASS | 2026-12-19 | `7cb0f8c` (clean git tree before review) |
 | `/check-code 20261219 plans/features/cinematic-radiographic-fidelity` | PASS | 2026-12-19 | Reviewed `7cb0f8c`; Must-Fix: 0; deferred: none |
-| `/check-ui plans/features/cinematic-radiographic-fidelity 20261219 http://localhost:8129` | PASS | 2026-12-19 | Reviewed `7cb0f8c` on Antigravity `:8129` (after starting host server); Must-Fix: 0; deferred: none; blocked: T5 (rig-throttled rAF confirmed by comparison sample) |
+| `/check-ui plans/features/cinematic-radiographic-fidelity 20261219 http://localhost:8129` | PASS | 2026-12-19 | Reviewed `7cb0f8c` on Antigravity `:8129` (after starting host server); Must-Fix: 0; deferred: none; blocked: T5 (rig-throttled rAF confirmed by comparison sample); Should-Fix → `whale-spotlight-ring-pill-touch` |
