@@ -10,7 +10,7 @@
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(split-hotties-followup): implemented`): |
 | Archived | Pending | | |
 
-- **Track:** `Track B — Visual / Simulation / Retrofit` (pure CSS move + test/tooling/docs; zero behavior or visual change)
+- **Track:** `Track B — Visual / Simulation / Retrofit` (pure CSS move + test split/tooling/docs; zero behavior or visual change)
 - **Follows:** [`plans/fixes/shipped/split-hotties/DESIGN.md`](../shipped/split-hotties/DESIGN.md) (H0–H4) and [`plans/fixes/shipped/split-giant-files/DESIGN.md`](../shipped/split-giant-files/DESIGN.md)
 - **Branch:** `20261215-refactor-plan` (or successor day branch once `split-hotties` lands)
 
@@ -18,6 +18,7 @@
 | Date | Decision | Rejected | Why |
 | :--- | :--- | :--- | :--- |
 | 2026-12-18 | **Postponed to the end of the week of 2026-12-21, as the final refactor.** Before then, run a batch of micro cards as a local-agent benchmark on the post-`split-hotties` code (Vijay: *"can we postpone that to end of next week as the final refactor. i want this week to do a bunch of our micros to evaluate how much better the performance has gotten from the two big refactors we did this week"*). | Split `styles.css` now. | A CSS split mid-benchmark would mix a third change into the measurement and clash with pending CSS edits (`quiz-shuffle-voice-hygiene` F5, `story-title-gap`). **Before approval, redo the F1 cut table:** `styles.css` is now 9,794 lines at `e35aee0` (was 8,374), so every range and section below is stale. |
+| 2026-12-20 | **Add Phase F5: split the two oversized test files and share the voice-dock test harness; lower `testCap` 2,000 → 1,600.** Evidence: Dec 19–20 local-agent runs (`/data/agent-home/scratch/claude/20261220-refactor-impact/REPORT.md`): every session starts at 14k tokens, but failed builds grew 53–62k inside the run; the largest single context cost was `tests/askOutLoud.test.ts` (1,935 lines; one build read 90k characters of it), whose voice-dock harness exists in 4 inline copies that cards had to copy; `tests/sim-spotlights.test.ts` (1,292 lines) was next. `styles.css` cost ~1k characters across all runs. F5 can run before F1 (independent files) (Vijay: *"lets build that spec delta and add it to the spec."*) | A separate fix spec (two refactors for one weekend); split `askOutLoud.test.ts` only (leaves the shared-harness and cap fixes undone); keep `testCap` at 2,000 (that cap is why these files were never split) | Puts the refactor where the measured context cost is; one refactor keeps one review and one merge |
 
 ## 1. Problem & Root Cause
 Even after `split-hotties` (H0–H4) breaks up `tests/simulation.test.ts`, `ts/ui/controllers.ts`, `ts/app.ts`, and `ts/renderer.ts`, four remaining bottlenecks still slow down small local-agent (opencode + Qwen) micro cards past the ~5-minute target:
@@ -25,6 +26,7 @@ Even after `split-hotties` (H0–H4) breaks up `tests/simulation.test.ts`, `ts/u
 2. **No size guard on CSS:** `tests/file-size-budget.test.ts` (after H0) guards `ts/` and `tests/`, leaving CSS unguarded against re-growing into a monolith.
 3. **Slow edit-test iteration & discovery rounds for Qwen:** Running full `npm test` on every intermediate edit wastes time once `simulation.test.ts` is split, and Qwen spends 2–4 discovery turns grepping across ~100 files to locate the right controller + CSS sheet + test file for a UI surface.
 4. **Emerging hot files watchlist:** `ts/voiceDock.ts` (1,046 lines, 10 recent touches) and `index.html` (1,034 lines, 17 recent touches) are trending upward and should stay comfortably below 1,600 lines as new features land.
+5. **Oversized test files with copied harnesses (measured 2026-12-20):** `tests/askOutLoud.test.ts` (1,935 lines) and `tests/sim-spotlights.test.ts` (1,292) were never split because `testCap` is 2,000. They were the biggest context cost in this week's local-agent runs (one build read 90k characters of `askOutLoud.test.ts`), and the voice-dock harness (`makeClassList` / `makeEl` / `makeDom`) is written inline 4 times (around `tests/askOutLoud.test.ts:364`, `:819`, `:1290`, `:1511`), so every voice card has to read and copy ~150 lines of mock.
 
 ## 2. Proposed Fix & Files Touched
 
@@ -59,7 +61,24 @@ Pure top-to-bottom section cuts along the existing `/* ==================== ... 
 - Add a ~25-row quick-reference table at the top of `ARCHITECTURE.md` mapping every major UI & sim surface (`Story Dock`, `Kame & Voice`, `Chat Drawer`, `Creature Fact Card`, `Expedition Atlas`, `Field Guide`, `Settings & Shortcuts`, `Screensaver`, `HUD & Telemetry`, `Hero Divers`, `Rare Episodes`) to its exact post-`split-hotties` **TS file(s) + `styles/*.css` sheet + `tests/*.test.ts` file**.
 - Update `plans/weekly_checks/CONFIG.md` Global Churn rows for `styles/*.css`.
 
+### Phase F5: Split the oversized test files and share the voice-dock harness (added 2026-12-20)
+Pure test moves: no assertion changes, no production code. Can run before F1.
+- **F5a — Shared harness:** new `tests/helpers/voiceDockHarness.ts` exporting the voice-dock test doubles now copied 4 times in `tests/askOutLoud.test.ts`: `makeClassList`, `makeEl`, `makeDom(overrides)` (a full `VoiceDockDom`), and a fake-timer wrapper (`withVoiceDockHarness({ search, limit, chapterKey }, fn)`) that saves and restores `globalThis.window` / `navigator` by value. Every test that builds a `VoiceDockController` imports it; where two copies differ, the helper takes the difference as an option instead of keeping two versions.
+- **F5b — Split `tests/askOutLoud.test.ts` by topic** (flat files, so the `dist-test/tests/*.test.js` glob still finds them; target ≤ 800 lines each):
+  - `tests/ask-out-loud-api.test.ts` — `/api/live-token` and `liveVoiceClient` pure helpers (with `withServer`)
+  - `tests/ask-out-loud-budget.test.ts` — parental gate, settings and chapter budget
+  - `tests/kame-hold-stages.test.ts` — latch/hint constants, life stages, SVGs, reduced motion, backward jump, Kame identity
+  - `tests/kame-hold-controller.test.ts` — `VoiceDockController` tap/hold, mic, pre-roll/VAD, silence exit, `?test=true` and `mockVoice` modes (split the test-mode tests into `tests/kame-voice-test-mode.test.ts` if this file is still over 800 lines)
+  - `tests/kame-hold-hint.test.ts` — the per-episode hold-hint tests
+  - `tests/voice-hygiene.test.ts` — `quiz-shuffle-voice-hygiene` F2/F3
+  - `tests/askOutLoud.test.ts` is deleted.
+- **F5c — Split `tests/sim-spotlights.test.ts`:** `tests/sim-spotlights.test.ts` keeps Idea 7 spotlights and the narwhal tusk-tap tests; `tests/sim-spotlights-phase2.test.ts` takes the Phase 2 spotlight triggers, quiet-settle and replay-target tests; `tests/sim-episode-telemetry.test.ts` takes the per-episode telemetry and model tests (Episodes 7–9 onward). Shared fixtures stay in `tests/helpers/simFixtures.ts`.
+- **F5d — Lower the test cap:** `tests/fixtures/file-size-budget.json` `testCap` 2,000 → 1,600, and the `testCap` assertion in `tests/file-size-budget.test.ts` to match. Files still over 1,600 get an override at today's size so they cannot grow: `tests/ui/smoke.ui.ts` (1,741) and `tests/sim-core-physics.test.ts` (1,647); both join the Watchlist.
+- **F5e — Card rule:** in `plans/fixes/micro/README.md`, replace "copy the harness verbatim" with "import `tests/helpers/voiceDockHarness.ts`", and name the topic test file in each card's Allowed files.
+- **Done-check:** the `npm test` count is unchanged (same number of passing tests before and after, today 566); every moved test keeps its name and assertions (the diff outside `tests/helpers/` and the cap files is moves and imports only); no test file over 1,600 lines except the two overrides; `npm run test:ui` passes.
+
 ### Watchlist (No Refactor Planned Yet)
+- `tests/ui/smoke.ui.ts` (1,741 lines) and `tests/sim-core-physics.test.ts` (1,647): capped at today's size by F5d overrides; split them next if either needs to grow.
 - `ts/voiceDock.ts` (1,046 lines, 10 recent touches) and `index.html` (1,034 lines, 17 recent touches): stay well below 1,600 today; when implementing `kame-hands-free-voice`, extract the parental-gate/settings helper if `voiceDock.ts` nears ~1,250 lines.
 
 ### Cross-Check Notes for `split-hotties` (H0–H4, FYI before H0 starts)
@@ -74,6 +93,7 @@ Recorded here so they aren't lost before next week's `split-hotties` build:
 - `index.html`
 - `ts/server.ts`, `ts/pwa.ts`, `ts/sw.ts`
 - `tests/pwa.test.ts`, `tests/chat.test.ts`, `tests/file-size-budget.test.ts`
+- F5: `tests/helpers/voiceDockHarness.ts` (new); `tests/askOutLoud.test.ts` (deleted) → `tests/ask-out-loud-api.test.ts`, `tests/ask-out-loud-budget.test.ts`, `tests/kame-hold-stages.test.ts`, `tests/kame-hold-controller.test.ts`, `tests/kame-hold-hint.test.ts`, `tests/voice-hygiene.test.ts` (+ `tests/kame-voice-test-mode.test.ts` if needed); `tests/sim-spotlights.test.ts` → + `tests/sim-spotlights-phase2.test.ts`, `tests/sim-episode-telemetry.test.ts`; `tests/fixtures/file-size-budget.json`
 - `package.json`
 - `ARCHITECTURE.md`, `plans/fixes/micro/README.md`, `plans/weekly_checks/CONFIG.md`
 
@@ -86,12 +106,14 @@ Recorded here so they aren't lost before next week's `split-hotties` build:
 - [ ] **Zero visual/cascade change:** Concatenation of `styles/01-*.css`..`styles/07-*.css` matches pre-split `styles.css` byte-for-byte; `<link>` order in `index.html` matches `01`..`07`.
 - [ ] **PWA & static-server parity:** All 7 CSS sheets are served with HTTP 200 by `ts/server.ts`, included in `trackedFiles` for build-hash invalidation, and precached in `ts/pwa.ts` (`SHELL_CACHE` bumped).
 - [ ] **File-size guard active:** `tests/file-size-budget.test.ts` enforces ≤ 1,600 lines on `styles/**/*.css` and passes.
+- [ ] **F5 test split is behaviour-neutral:** same passing test count before and after; moved tests keep names and assertions; the voice-dock harness exists once (`tests/helpers/voiceDockHarness.ts`); `testCap` is 1,600 with only the two recorded overrides.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
 | Byte-for-byte CSS concat check (`cat styles/0*.css \| diff -u <pre-split> -`) | | | Zero diff |
+| F5 test-count check (`npm test` pass count before vs after; names of moved tests unchanged) | | | |
 | Live browser check (`1280×800`, `390×844`, `844×390` landscape; zero 404s, zero visual diff) | | | |
 | Local checkpoint commit (`fix(split-hotties-followup): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/split-hotties-followup` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
