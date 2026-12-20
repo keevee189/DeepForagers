@@ -80,3 +80,16 @@ none
 
 ## Review row
 | `/check-feature plans/features/shipped/expressive-routes http://localhost:8124` | PASS | 2026-12-20 | Reviewed c2765f6 on 20261220 (Claude :8124); Must-Fix: 0; Should-Fix: share fallback focus loss, silent double copy failure; report: plans/code_reviews/20261220_expressive-routes_feature_check/report.md; deferred: none |
+
+---
+
+# Re-check — Should-Fix follow-ups at `91265b1` (fix commit `91265b1`)
+
+Not required by the `PASS` verdict; run because the fixes landed. Clean tree on `20261220`; fresh build on Claude `:8124`; `npm test` 576/576, `npm run test:ui` 49/49.
+
+| ID | Check | Status | Evidence |
+| :--- | :--- | :--- | :--- |
+| S1 | Focus after clipboard fallback | PASS | `writeText` rejected → `execCommand` fallback → toast "Link copied!", focus `btn-explorer-menu` (`ts/app/routing.ts:362-386`, `shots/RC-ER-S1.png`) |
+| S2 | Both copy paths fail | PASS | `writeText` rejected + `execCommand` → false: toast "Couldn't copy — link is in the address bar" fades in (opacity 1 from ~450 ms to ~2.4 s), focus `btn-explorer-menu`; fits at 390 px (`[84,56,290,35]`) (`shots/RC-ER-toast-fail.png`, `shots/RC-ER-S2-phone.png`) |
+
+Verdict unchanged: **PASS**.

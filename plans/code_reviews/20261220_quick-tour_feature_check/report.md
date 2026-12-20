@@ -95,3 +95,24 @@ One small Must-Fix (M1, a one-line CSS change). T18 (rAF) is blocked on the rig 
 
 ## Review row
 | `/check-feature plans/features/shipped/quick-tour http://localhost:8124` | PASS AFTER FIXES | 2026-12-20 | Reviewed c2765f6 on 20261220 (Claude :8124); Must-Fix: 1 (phone Highlights title under × dismiss); Should-Fix: eager tour media, Settings focus restore, stale README pill; report: plans/code_reviews/20261220_quick-tour_feature_check/report.md; deferred: none; blocked: T18 (rig-throttled rAF) |
+
+---
+
+# Re-check 1/2 — fixes at `91265b1` (fix commit `fbdc2cd`)
+
+Pre-flight: clean tree on `20261220` at `91265b1`; fresh build on Claude `:8124`; `npm test` 576/576, `npm run test:ui` 49/49.
+
+| ID | Check | Status | Evidence |
+| :--- | :--- | :--- | :--- |
+| M1 | Phone title vs × | PASS | `styles.css:771` → `calc(100vw - 80px)`, phone `calc(100vw - 76px)` + 12 px right padding. All 32 editorial titles injected one by one: no glyph rect within 4 px of the dismiss button at 1280×800 (max right 483 vs 1224), 390×844 (298 vs 328), 360×740 (272 vs 298, up to 4 lines) (`shots/RC-M1-phone.png`) |
+| S1 | Lazy tour media | PASS | `index.html` poster / medallion `src` removed; `/?test=true` and `/?diver=whale&test=true` fetch **no** `/media/quick-tour/` request before `Q`. After `Q`: medallion + slide-1 poster/clip + slide-2 clip. The interstitial image loads (512 px natural width) and shows on auto-advance (`shots/RC-S1-interstitial.png`). `#quick-tour-poster` stays without `src` until a video-less slide needs it (`ts/ui/quickTourModal.ts:342`), and none exists today |
+| S2 | Focus after Settings-opened tour | PASS | Trigger is now `#btn-explorer-menu` (`ts/app/bindings.ts:372`), with a visible-button fallback (`ts/ui/quickTourModal.ts:449-461`). Settings → Quick Tour → Esc → focus `btn-explorer-menu` (desktop + phone); in Cinema Mode `Q` → × → `btn-explorer-menu` |
+| S3 | README pill text | PASS | `README.md:178` now describes the top-right × |
+| N2 | Rail role | PASS | `role="group"` |
+| N3 | Focus after Highlights × | **still open** (Nice-to-have) | `stopScreensaver` focuses `#btn-screensaver` (`ts/app/screensaver.ts:368`), but the `popstate` handler then calls `applyRoute` (`ts/app/bindings.ts:360`), which blurs the active element first (`ts/app/routing.ts:487-490`). Result after ×: `activeElement` = body on all three viewports. *Fix:* focus `#btn-screensaver` after `applyRoute` in the `popstate` handler when `wasScreensaver`. Not blocking |
+| T18 | rAF | BLOCKED (rig-throttled rAF) | Unchanged: needs a real-GPU sample (manual step in "Blocked" above) |
+| Smoke | Regression | PASS | 49/49 |
+
+**Re-check verdict: PASS** (blocked: T18 rig-throttled rAF; Nice-to-have N3 still open and not blocking). The `DESIGN.md` row added in `fbdc2cd` says N3 was "fixed and verified", but it is not: see the corrected row below.
+
+| `/check-feature plans/features/shipped/quick-tour http://localhost:8124` | PASS | 2026-12-20 | Reviewed c2765f6, fixes verified at 91265b1 (Claude :8124); report: plans/code_reviews/20261220_quick-tour_feature_check/report.md; deferred: N3 (focus after Highlights ×), N1, N4; blocked: T18 (rig-throttled rAF) |
