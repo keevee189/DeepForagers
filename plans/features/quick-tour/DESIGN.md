@@ -130,5 +130,5 @@ First-time DeepForagers users struggle to discover the app's headline interactiv
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-20 | 576 / 576 passed (0 failures) |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-20 | `npm run test:ui`: 49 / 49 passed (`UI_SMOKE_SUMMARY` 47/47, score 0); live walk on Antigravity `:8129` |
 | Local checkpoint commit (`feat(quick-tour): implemented`) | Done | 2026-12-20 | `c18ffba` (clean git tree before review) |
-| `/check-code 20261220` | PASS | 2026-12-20 | Reviewed c18ffba; Must-Fix: 0; deferred: C12 visual/playback/layout checks to check-ui |
-| `/check-ui plans/features/quick-tour 20261220 http://localhost:8129` | PASS | 2026-12-20 | Reviewed c18ffba (built from c18ffba, Antigravity :8129); Must-Fix: 0; deferred: Settings popover Playwright/HUD visibility on #btn-quick-tour (passed via simulated coordinate click), hardware 60 Hz rAF spot-check (headless webview reported 0.0%–4.3% smooth) |
+| `/check-code 20261220` | PASS | 2026-12-20 | Reviewed c18ffba, fixes verified at 51876bb; deferred: C6 visual/playback/layout checks to check-ui |
+| `/check-ui plans/features/quick-tour 20261220 http://localhost:8129` | PASS | 2026-12-20 | Reviewed c18ffba, fixes verified at 51876bb (Antigravity :8129); /api/health 200; Must-Fix: 0; deferred: none (note: initial stale-SW cache load refreshed cleanly on reload; consider bumping `SHELL_CACHE` / `?v=` before deploy) |
