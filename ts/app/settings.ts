@@ -22,10 +22,8 @@ export interface SettingsHost {
   readonly selectedDiver: DiverSpecies;
   readonly selectedMode: DiveMode;
   cinemaMode: boolean;
-  idleReelEnabled: boolean;
   speedIdx: number;
   speedMultiplier: number;
-  syncScreensaverIdleSwitch(): void;
   syncLiveRouteUrl?(): void;
   markDirty(hud?: boolean): void;
 }
@@ -159,8 +157,6 @@ export function initSavedSettings(host: SettingsHost): void {
   applySoundEnabled(host, saved.sound, false);
   applyNarratorEnabled(host, saved.narrator, false);
   host.state.xrayMode = saved.xray;
-  host.idleReelEnabled = saved.idleReel;
-  host.syncScreensaverIdleSwitch();
 }
 
 /** Persists current playback speed, audio, narrator, and X-Ray preferences to `localStorage`. */
@@ -173,7 +169,6 @@ export function persistUserSettings(host: SettingsHost): void {
         sound: host.audio.enabled,
         narrator: host.narrator.enabled,
         xray: host.state.xrayMode,
-        idleReel: host.idleReelEnabled,
       })
     );
   } catch {

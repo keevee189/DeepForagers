@@ -32,7 +32,11 @@ export interface KeyboardHost {
   setShortcutsOpen(open: boolean): void;
   isSettingsOpen(): boolean;
   setSettingsOpen(open: boolean, options?: { focusFirst?: boolean; restoreFocus?: boolean }): void;
-  startScreensaver(isIdle: boolean): void;
+  startScreensaver(): void;
+  isQuickTourOpen(): boolean;
+  closeQuickTour(): void;
+  prevQuickTourSlide(): void;
+  nextQuickTourSlide(): void;
   setProfileDropdownOpen(open: boolean): void;
   isCompleteOpen(): boolean;
   closeExperienceModals(): void;
@@ -46,8 +50,25 @@ export interface KeyboardHost {
   cycleDiver(delta: 1 | -1): void;
 }
 
-/** Handles global `keydown` shortcuts across Ocean Reel, Expedition Atlas, and live expeditions. */
+/** Handles global `keydown` shortcuts across Quick Tour, Ocean Reel, Expedition Atlas, and live expeditions. */
 export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void {
+  if (host.isQuickTourOpen()) {
+    if (e.key === 'Escape') {
+      if (e.repeat || performance.now() < host.escLockUntilMs) return;
+      host.escLockUntilMs = performance.now() + 380;
+      e.preventDefault();
+      host.closeQuickTour();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      host.prevQuickTourSlide();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      host.nextQuickTourSlide();
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key.startsWith('Arrow'))) {
+      e.preventDefault();
+    }
+    return;
+  }
   if (host.screensaverActive) {
     if (host.reelPromptOpen) {
       if (e.key === 'Escape') {
@@ -151,7 +172,7 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
             host.atlas.focusSearch();
           } else if (e.key.toLowerCase() === 'v') {
             e.preventDefault();
-            host.startScreensaver(false);
+            host.startScreensaver();
           } else if (e.key.toLowerCase() === 'p') {
             e.preventDefault();
             host.passportWiring.openPassport();

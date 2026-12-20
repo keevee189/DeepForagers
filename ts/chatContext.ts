@@ -1727,7 +1727,6 @@ export interface UserSettings {
   sound: boolean;
   narrator: boolean;
   xray: boolean;
-  idleReel: boolean;
 }
 
 export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = {
@@ -1735,7 +1734,6 @@ export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = {
   sound: true,
   narrator: true,
   xray: true,
-  idleReel: true,
 };
 
 /**
@@ -1769,7 +1767,6 @@ export function parseUserSettings(raw: string | null | undefined): UserSettings 
     sound: typeof obj.sound === 'boolean' ? obj.sound : defaults.sound,
     narrator: typeof obj.narrator === 'boolean' ? obj.narrator : defaults.narrator,
     xray: typeof obj.xray === 'boolean' ? obj.xray : defaults.xray,
-    idleReel: typeof obj.idleReel === 'boolean' ? obj.idleReel : defaults.idleReel,
   };
 }
 

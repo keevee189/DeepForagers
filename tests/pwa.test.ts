@@ -60,6 +60,8 @@ describe('PWA Service Worker Routing & Cache Helpers (ts/pwa.ts)', () => {
     assert.equal(classifySwRequest({ pathname: '/icons/stamps/certified-by-kame.png', method: 'GET' }), 'shell');
     assert.equal(classifySwRequest({ pathname: '/icons/stamps/whale-gold.png', method: 'GET' }), 'stamp');
     assert.equal(classifySwRequest({ pathname: '/fonts/outfit-latin.woff2', method: 'GET' }), 'shell');
+    assert.equal(classifySwRequest({ pathname: '/media/quick-tour/slide-1.jpg', method: 'GET' }), 'bypass');
+    assert.equal(classifySwRequest({ pathname: '/media/quick-tour/slide-1.mp4', method: 'GET' }), 'bypass');
   });
 
   it('maintains valid cache identifiers and precache list without caching narration WAVs, stamps, or API paths upfront', () => {
@@ -72,7 +74,7 @@ describe('PWA Service Worker Routing & Cache Helpers (ts/pwa.ts)', () => {
     assert.ok(SHELL_PRECACHE_URLS.includes('/manifest.webmanifest'));
     assert.ok(SHELL_PRECACHE_URLS.includes('/fonts/outfit-latin.woff2'));
     assert.ok(SHELL_PRECACHE_URLS.includes('/fonts/plus-jakarta-sans-latin.woff2'));
-    assert.ok(SHELL_PRECACHE_URLS.every((u) => !u.startsWith('/audio/') && !u.startsWith('/api/')));
+    assert.ok(SHELL_PRECACHE_URLS.every((u) => !u.startsWith('/audio/') && !u.startsWith('/api/') && !u.startsWith('/media/')));
   });
 
   it('detects build version changes safely without false reloads on empty or matching values', () => {

@@ -14,3 +14,4 @@ dist-server/
 .claude/settings.local.json
 .claude/worktrees/
 .gemini/worktrees/
+plans/features/quick-tour/raw/

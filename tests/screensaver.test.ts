@@ -8,6 +8,7 @@ import {
   SCREENSAVER_TOUCH_PROMPT_MS,
   classifyReelTap,
   createScreensaverBag,
+  getScreensaverEditorialTitle,
   type ScreensaverClipId,
 } from '../ts/screensaver.js';
 import { EPISODE_CATALOG } from '../ts/episodes.js';
@@ -131,7 +132,7 @@ test('seekEpisodeToSec is deterministic and clears popups, spotlight, and comple
   assert.equal(state1.episode?.chapter, 2);
 });
 
-test('parseAppRoute treats ?reel as landing and parseUserSettings defaults idleReel to true', () => {
+test('parseAppRoute treats ?reel as landing and parseUserSettings ignores legacy idleReel gracefully', () => {
   assert.deepEqual(parseAppRoute('?reel'), { kind: 'landing', atlas: null, guideTab: null });
   assert.deepEqual(parseAppRoute('?reel=1&atlas=ross_sea'), {
     kind: 'landing',
@@ -139,11 +140,24 @@ test('parseAppRoute treats ?reel as landing and parseUserSettings defaults idleR
     guideTab: null,
   });
 
-  const legacy = parseUserSettings(JSON.stringify({ speed: 1, sound: true, narrator: true, xray: true }));
-  assert.equal(legacy.idleReel, true);
+  const legacy = parseUserSettings(
+    JSON.stringify({ speed: 1.5, sound: false, narrator: true, xray: false, idleReel: false })
+  );
+  assert.deepEqual(legacy, { speed: 1.5, sound: false, narrator: true, xray: false });
+  assert.equal('idleReel' in legacy, false);
+});
 
-  const disabled = parseUserSettings(JSON.stringify({ idleReel: false }));
-  assert.equal(disabled.idleReel, false);
+test('getScreensaverEditorialTitle returns HERO FORAGER for divers and DEEP-SEA STORY for rare episodes', () => {
+  for (const diver of DIVER_ORDER) {
+    const ed = getScreensaverEditorialTitle(diver);
+    assert.equal(ed.eyebrow, 'HERO FORAGER');
+    assert.ok(ed.title.length > 0, `${diver} editorial title must be non-empty`);
+  }
+  for (const epId of Object.keys(EPISODE_CATALOG) as RareEpisodeId[]) {
+    const ed = getScreensaverEditorialTitle(epId);
+    assert.equal(ed.eyebrow, 'DEEP-SEA STORY');
+    assert.equal(ed.title, EPISODE_CATALOG[epId].title);
+  }
 });
 
 test('every Hero Forager reel clip seeks to its step and plays its window without completing the dive', () => {

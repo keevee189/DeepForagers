@@ -315,6 +315,12 @@
           </span>
           <span class="settings-row-meta"><kbd>H</kbd></span>
         </button>
+        <button type="button" id="btn-quick-tour" class="settings-row-btn">
+          <span class="settings-row-main">
+            <span class="btn-icon" id="quick-tour-icon"></span>
+            <span>Quick Tour</span>
+          </span>
+        </button>
         <button type="button" id="btn-shortcuts" popovertarget="shortcuts-popover" class="settings-row-btn" aria-expanded="false">
           <span class="settings-row-main">
             <span class="btn-icon" id="shortcuts-icon"></span>
@@ -344,7 +350,7 @@
         <div class="shortcut-row"><kbd>/</kbd><span>Search species, alias, or habitat</span></div>
         <div class="shortcut-row"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd><span>Move between map pins &amp; clusters</span></div>
         <div class="shortcut-row"><kbd>Enter</kbd><span>Zoom cluster or launch expedition (or 1 search match)</span></div>
-        <div class="shortcut-row"><kbd>V</kbd><span>Start Ocean Reel screensaver</span></div>
+        <div class="shortcut-row"><kbd>V</kbd><span>Start Episode Highlights</span></div>
         <div class="shortcut-row"><kbd>Esc</kbd><span>Close preview → Zoom out → Clear search</span></div>
         <div class="shortcut-row"><kbd>?</kbd><span>Toggle Atlas Shortcuts</span></div>
       </div>
@@ -706,7 +712,7 @@
               </div>
 
               <div class="atlas-toolbar-right">
-                <button type="button" class="atlas-screensaver-btn" id="btn-screensaver" title="Start Ocean Reel (V)">✦ Screensaver</button>
+                <button type="button" class="atlas-screensaver-btn" id="btn-screensaver" title="Start Episode Highlights (V)">✦ Episode Highlights</button>
                 <div class="atlas-view-toggle" role="group" aria-label="Atlas view mode">
                   <button type="button" class="atlas-toggle-btn active" id="btn-view-atlas" data-view="atlas" aria-pressed="true">
                     <span aria-hidden="true">🗺️</span>
@@ -1129,9 +1135,19 @@
       </div>
     </div>
 
-    <!-- Ocean Reel Screensaver Crossfade & Controls Pill -->
+    <!-- Episode Highlights Crossfade, Candidate C Editorial Title & Controls Pill -->
     <div class="screensaver-crossfade" id="screensaver-crossfade" aria-hidden="true"></div>
-    <div class="screensaver-pill hidden" id="screensaver-pill" role="region" aria-label="Ocean Reel controls">
+    <div class="screensaver-editorial hidden" id="screensaver-editorial" aria-hidden="true">
+      <div class="screensaver-editorial-scrim"></div>
+      <div class="screensaver-editorial-content">
+        <span class="screensaver-editorial-bar"></span>
+        <div class="screensaver-editorial-text">
+          <span class="screensaver-editorial-eyebrow" id="screensaver-editorial-eyebrow">DEEP-SEA STORY</span>
+          <h2 class="screensaver-editorial-title" id="screensaver-editorial-title">Ocean Reel</h2>
+        </div>
+      </div>
+    </div>
+    <div class="screensaver-pill hidden" id="screensaver-pill" role="region" aria-label="Episode Highlights controls">
       <div class="screensaver-pill-title-row">
         <svg class="screensaver-play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>
         <span class="screensaver-pill-title" id="screensaver-pill-title">Ocean Reel</span>
@@ -1139,16 +1155,6 @@
       <div class="screensaver-pill-actions">
         <button type="button" class="screensaver-open-btn" id="btn-screensaver-open">Open</button>
         <span class="screensaver-esc-hint">Exit <kbd>Esc</kbd></span>
-      </div>
-      <div class="screensaver-idle-row hidden" id="screensaver-idle-row">
-        <span class="screensaver-idle-label">Auto-start when idle</span>
-        <button
-          type="button"
-          class="screensaver-idle-switch"
-          id="btn-screensaver-idle"
-          role="switch"
-          aria-checked="true"
-        >On</button>
       </div>
     </div>
 
@@ -1175,15 +1181,72 @@
           </button>
           <button type="button" class="reel-prompt-exit" id="btn-reel-exit">Exit reel</button>
         </div>
-        <div class="reel-prompt-idle hidden" id="reel-prompt-idle">
-          <span>Auto-start when idle</span>
-          <button
-            type="button"
-            class="reel-prompt-switch"
-            id="btn-reel-prompt-idle"
-            role="switch"
-            aria-checked="true"
-          >On</button>
+      </div>
+    </div>
+
+    <!-- Quick Tour Onboarding Carousel (Style A — Sea-Mist Paper Card) -->
+    <div
+      class="quick-tour-modal hidden"
+      id="quick-tour-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="quick-tour-title"
+      aria-describedby="quick-tour-body"
+      aria-hidden="true"
+    >
+      <div class="quick-tour-backdrop"></div>
+      <div class="quick-tour-card">
+        <button
+          type="button"
+          class="quick-tour-close"
+          id="btn-quick-tour-close"
+          aria-label="Close Quick Tour"
+          title="Dismiss (Esc)"
+        >×</button>
+
+        <div class="quick-tour-stage" id="quick-tour-stage">
+          <video
+            id="quick-tour-video"
+            class="quick-tour-media hidden"
+            muted
+            autoplay
+            playsinline
+            preload="metadata"
+          ></video>
+          <img
+            id="quick-tour-poster"
+            class="quick-tour-media"
+            src="/media/quick-tour/slide-1.jpg"
+            alt="Quick Tour slide preview"
+          />
+        </div>
+
+        <div class="quick-tour-copy-band">
+          <div class="quick-tour-copy-row">
+            <div class="quick-tour-copy-main">
+              <div class="quick-tour-cyan-bar" aria-hidden="true"></div>
+              <div class="quick-tour-copy-text">
+                <div class="quick-tour-eyebrow" id="quick-tour-eyebrow">SLIDE 1 · OCEAN ATLAS</div>
+                <h2 class="quick-tour-title" id="quick-tour-title">Explore the Living Ocean Atlas</h2>
+                <p class="quick-tour-body" id="quick-tour-body"></p>
+              </div>
+            </div>
+            <div class="quick-tour-pills" id="quick-tour-pills"></div>
+          </div>
+        </div>
+
+        <div class="quick-tour-footer">
+          <div class="quick-tour-rail" id="quick-tour-rail" role="tablist" aria-label="Quick Tour slides"></div>
+          <div class="quick-tour-nav">
+            <button type="button" class="quick-tour-btn-secondary" id="btn-quick-tour-prev">← Back</button>
+            <div class="quick-tour-nav-right">
+              <button type="button" class="quick-tour-btn-primary" id="btn-quick-tour-next">Next →</button>
+              <div class="quick-tour-handover hidden" id="quick-tour-handover">
+                <button type="button" class="quick-tour-btn-secondary" id="btn-quick-tour-explore">Explore Atlas</button>
+                <button type="button" class="quick-tour-btn-primary" id="btn-quick-tour-highlights">Watch Episode Highlights →</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

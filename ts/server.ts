@@ -84,6 +84,8 @@ const MIME_TYPES: Record<string, string> = {
   '.webp': 'image/webp',
   '.wav': 'audio/wav',
   '.mp3': 'audio/mpeg',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.woff2': 'font/woff2',
@@ -96,7 +98,7 @@ const EXACT_STATIC_FILES: ReadonlySet<string> = new Set([
   'manifest.webmanifest',
 ]);
 
-const ALLOWED_STATIC_PREFIXES: readonly string[] = ['dist/', 'audio/', 'icons/', 'fonts/'];
+const ALLOWED_STATIC_PREFIXES: readonly string[] = ['dist/', 'audio/', 'icons/', 'fonts/', 'media/'];
 
 // ==================== STATIC ASSET ALLOWLIST & HTTP HELPERS ====================
 
@@ -339,7 +341,7 @@ async function handleStaticRequest(
     extraHeaders['Service-Worker-Allowed'] = '/';
   } else if (relPath === 'index.html' || relPath === 'manifest.webmanifest') {
     extraHeaders['Cache-Control'] = 'no-cache';
-  } else if (relPath.startsWith('fonts/') || relPath.startsWith('icons/')) {
+  } else if (relPath.startsWith('fonts/') || relPath.startsWith('icons/') || relPath.startsWith('media/')) {
     extraHeaders['Cache-Control'] = 'public, max-age=86400';
   }
 

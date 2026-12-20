@@ -142,7 +142,6 @@ import {
   type SettingsHost,
 } from './app/settings.js';
 import {
-  clearScreensaverIdleTimer,
   clearScreensaverPillTimer,
   closeReelPrompt,
   cycleReelPromptFocus,
@@ -150,16 +149,15 @@ import {
   measureScreensaverPillRect,
   openActiveScreensaverEpisode,
   openReelPrompt,
-  resetScreensaverIdleTimer,
   restartReelPromptTimer,
   revealScreensaverPill,
   scheduleScreensaverPillHide,
   startScreensaver,
   stepScreensaver,
   stopScreensaver,
-  syncScreensaverIdleSwitch,
   type ScreensaverHost,
 } from './app/screensaver.js';
+import { createQuickTourModalController, type QuickTourModalController } from './ui/quickTourModal.js';
 import type {
   CreatureInstance,
   DiveMode,
@@ -221,14 +219,12 @@ export class DeepForagersApp {
   private screensaverFadePhase: 'none' | 'out' | 'in' = 'none';
   private screensaverFadeSec = 0;
   private screensaverPillTimer: number | null = null;
-  private screensaverIdleTimer: number | null = null;
   private screensaverSavedAtlasView: 'atlas' | 'list' = 'atlas';
   private screensaverSavedSpeed: 0.5 | 1 | 1.5 | 2 = 1;
   private screensaverSavedXray = true;
-  private idleReelEnabled = true;
   private screensaverPillRect: { x: number; y: number; w: number; h: number } | null = null;
   private screensaverStartToken = 0;
-  private screensaverIdleStarted = false;
+  private readonly quickTour: QuickTourModalController;
   /** Touch "Leave the Ocean Reel?" prompt: open flag, the clip it froze on, its arm time and auto-resume timer. */
   private reelPromptOpen = false;
   private reelPromptClip: ScreensaverClipId | null = null;
@@ -625,8 +621,16 @@ export class DeepForagersApp {
     if (!this.started) {
       this.audio.setBedMuted(true);
     }
+    this.quickTour = createQuickTourModalController({
+      root: this.dom.quickTourModal,
+      onLaunchHighlights: () => {
+        if (this.screensaverActive) return;
+        if (this.started) this._resetToLandingState();
+        startScreensaver(this._screensaverHost());
+      },
+    });
     this._syncUrl('replace');
-    this._resetScreensaverIdleTimer();
+    this.quickTour.scheduleAutoOpen(() => !this.started && !this.screensaverActive && !this.dom.welcomeOverlay.classList.contains('hidden'));
 
     this._initPwa();
     this._refreshGeminiAvailability();
@@ -756,6 +760,7 @@ export class DeepForagersApp {
     this.dom.soundIcon.innerHTML = iconHtml('volume2');
     this.dom.narratorIcon.innerHTML = iconHtml('mic');
     this.dom.cinemaIcon.innerHTML = iconHtml('eyeOff');
+    this.dom.quickTourIcon.innerHTML = iconHtml('compass');
     this.dom.shortcutsIcon.innerHTML = iconHtml('keyboard');
     this.dom.installIcon.innerHTML = iconHtml('download');
     this.dom.guideIcon.innerHTML = iconHtml('bookOpen');
@@ -954,7 +959,6 @@ export class DeepForagersApp {
       get selectedMode() { return self.selectedMode; }, set selectedMode(v) { self.selectedMode = v; },
       get pausedByHeroHover() { return self.pausedByHeroHover; }, set pausedByHeroHover(v) { self.pausedByHeroHover = v; },
       get heroInspectLatched() { return self.heroInspectLatched; }, set heroInspectLatched(v) { self.heroInspectLatched = v; },
-      get idleReelEnabled() { return self.idleReelEnabled; }, set idleReelEnabled(v) { self.idleReelEnabled = v; },
       get screensaverOwnsFullscreen() { return self.screensaverOwnsFullscreen; }, set screensaverOwnsFullscreen(v) { self.screensaverOwnsFullscreen = v; },
       get lastHeroHoverMs() { return self.lastHeroHoverMs; }, set lastHeroHoverMs(v) { self.lastHeroHoverMs = v; },
       get lastHeroHoverPt() { return self.lastHeroHoverPt; }, set lastHeroHoverPt(v) { self.lastHeroHoverPt = v; },
@@ -987,11 +991,15 @@ export class DeepForagersApp {
       syncLiveRouteUrl: () => this._syncLiveRouteUrl(),
       shareCurrentEpisode: () => this._shareCurrentEpisode(),
       unlockAutoplayIfArmed: () => this._unlockAutoplayIfArmed(),
-      startScreensaver: (isIdle) => startScreensaver(ss, isIdle),
+      startScreensaver: () => startScreensaver(ss),
       stopScreensaver: (reason) => stopScreensaver(ss, reason),
       applyRoute: (route, init) => this._applyRoute(route, init),
       openActiveScreensaverEpisode: (clip) => openActiveScreensaverEpisode(ss, clip),
-      syncScreensaverIdleSwitch: () => this._syncScreensaverIdleSwitch(),
+      openQuickTour: (triggerEl) => this.quickTour.open({ triggerEl }),
+      isQuickTourOpen: () => this.quickTour.isOpen(),
+      closeQuickTour: () => this.quickTour.close(),
+      prevQuickTourSlide: () => this.quickTour.prev(),
+      nextQuickTourSlide: () => this.quickTour.next(),
       revealScreensaverPill: () => revealScreensaverPill(ss),
       openReelPrompt: () => openReelPrompt(ss),
       closeReelPrompt: (resume) => closeReelPrompt(ss, resume),
@@ -1000,8 +1008,6 @@ export class DeepForagersApp {
       restartReelPromptTimer: () => restartReelPromptTimer(ss),
       clearScreensaverPillTimer: () => clearScreensaverPillTimer(ss),
       scheduleScreensaverPillHide: () => scheduleScreensaverPillHide(ss),
-      resetScreensaverIdleTimer: () => this._resetScreensaverIdleTimer(),
-      clearScreensaverIdleTimer: () => clearScreensaverIdleTimer(ss),
       hitTestCanvas: (cx, cy) => this._hitTestCanvas(cx, cy),
       handleCanvasClick: (cx, cy) => this._handleCanvasClick(cx, cy),
       cycleEpisode: (delta) => this._cycleEpisode(delta),
@@ -1127,10 +1133,8 @@ export class DeepForagersApp {
       get selectedDiver() { return self.selectedDiver; },
       get selectedMode() { return self.selectedMode; },
       get cinemaMode() { return self.cinemaMode; }, set cinemaMode(v) { self.cinemaMode = v; },
-      get idleReelEnabled() { return self.idleReelEnabled; }, set idleReelEnabled(v) { self.idleReelEnabled = v; },
       get speedIdx() { return self.speedIdx; }, set speedIdx(v) { self.speedIdx = v; },
       get speedMultiplier() { return self.speedMultiplier; }, set speedMultiplier(v) { self.speedMultiplier = v; },
-      syncScreensaverIdleSwitch: () => this._syncScreensaverIdleSwitch(),
       syncLiveRouteUrl: () => this._syncLiveRouteUrl(),
       markDirty: (hud) => this._markDirty(hud),
     };
@@ -2457,7 +2461,6 @@ export class DeepForagersApp {
       simRuntime: this.simRuntime,
       get state() { return self.state; },
       pxPerMeter: this.pxPerMeter,
-      get idleReelEnabled() { return self.idleReelEnabled; },
       get speedMultiplier() { return self.speedMultiplier; },
       get screensaverActive() { return self.screensaverActive; }, set screensaverActive(v) { self.screensaverActive = v; },
       get screensaverOwnsFullscreen() { return self.screensaverOwnsFullscreen; }, set screensaverOwnsFullscreen(v) { self.screensaverOwnsFullscreen = v; },
@@ -2469,13 +2472,11 @@ export class DeepForagersApp {
       get screensaverFadePhase() { return self.screensaverFadePhase; }, set screensaverFadePhase(v) { self.screensaverFadePhase = v; },
       get screensaverFadeSec() { return self.screensaverFadeSec; }, set screensaverFadeSec(v) { self.screensaverFadeSec = v; },
       get screensaverPillTimer() { return self.screensaverPillTimer; }, set screensaverPillTimer(v) { self.screensaverPillTimer = v; },
-      get screensaverIdleTimer() { return self.screensaverIdleTimer; }, set screensaverIdleTimer(v) { self.screensaverIdleTimer = v; },
       get screensaverSavedAtlasView() { return self.screensaverSavedAtlasView; }, set screensaverSavedAtlasView(v) { self.screensaverSavedAtlasView = v; },
       get screensaverSavedSpeed() { return self.screensaverSavedSpeed; }, set screensaverSavedSpeed(v) { self.screensaverSavedSpeed = v; },
       get screensaverSavedXray() { return self.screensaverSavedXray; }, set screensaverSavedXray(v) { self.screensaverSavedXray = v; },
       get screensaverPillRect() { return self.screensaverPillRect; }, set screensaverPillRect(v) { self.screensaverPillRect = v; },
       get screensaverStartToken() { return self.screensaverStartToken; }, set screensaverStartToken(v) { self.screensaverStartToken = v; },
-      get screensaverIdleStarted() { return self.screensaverIdleStarted; }, set screensaverIdleStarted(v) { self.screensaverIdleStarted = v; },
       get reelPromptOpen() { return self.reelPromptOpen; }, set reelPromptOpen(v) { self.reelPromptOpen = v; },
       get reelPromptClip() { return self.reelPromptClip; }, set reelPromptClip(v) { self.reelPromptClip = v; },
       get reelPromptOpenedMs() { return self.reelPromptOpenedMs; }, set reelPromptOpenedMs(v) { self.reelPromptOpenedMs = v; },
@@ -2502,8 +2503,6 @@ export class DeepForagersApp {
     return this.screensaverHostObj;
   }
 
-  private _syncScreensaverIdleSwitch(): void { syncScreensaverIdleSwitch(this._screensaverHost()); }
-  private _resetScreensaverIdleTimer(): void { resetScreensaverIdleTimer(this._screensaverHost()); }
   private _measureScreensaverPillRect(): void { measureScreensaverPillRect(this._screensaverHost()); }
   private _stepScreensaver(rawDt: number): void { stepScreensaver(this._screensaverHost(), rawDt); }
 

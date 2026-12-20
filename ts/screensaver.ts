@@ -1,6 +1,7 @@
+import { DIVER_SPECS } from './divers.js';
+import { EPISODE_CATALOG } from './episodeData.js';
 import type { DiverSpecies, RareEpisodeId } from './types.js';
 
-export const SCREENSAVER_IDLE_TIMEOUT_MS = 60_000;
 export const SCREENSAVER_PILL_VISIBLE_MS = 3_000;
 export const SCREENSAVER_CROSSFADE_SEC = 0.6;
 /** Touch prompt auto-resumes the reel after this long with no answer (kiosk-safe). */
@@ -278,6 +279,25 @@ export const SCREENSAVER_DIVER_CLIPS: Readonly<Record<DiverSpecies, ScreensaverD
 
 export function isScreensaverDiver(id: ScreensaverClipId): id is DiverSpecies {
   return Object.prototype.hasOwnProperty.call(SCREENSAVER_DIVER_CLIPS, id);
+}
+
+export interface ScreensaverEditorialTitle {
+  readonly eyebrow: 'HERO FORAGER' | 'DEEP-SEA STORY';
+  readonly title: string;
+}
+
+/** Candidate C top-left documentary title copy for an Episode Highlights clip. */
+export function getScreensaverEditorialTitle(clipId: ScreensaverClipId): ScreensaverEditorialTitle {
+  if (isScreensaverDiver(clipId)) {
+    return {
+      eyebrow: 'HERO FORAGER',
+      title: DIVER_SPECS[clipId].chatLabel,
+    };
+  }
+  return {
+    eyebrow: 'DEEP-SEA STORY',
+    title: EPISODE_CATALOG[clipId].title,
+  };
 }
 
 /**

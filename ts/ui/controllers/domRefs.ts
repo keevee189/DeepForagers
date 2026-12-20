@@ -140,6 +140,7 @@ export interface DomRefs {
   narratorIcon: HTMLElement;
   narratorWave: HTMLElement;
   cinemaIcon: HTMLElement;
+  quickTourIcon: HTMLElement;
   shortcutsIcon: HTMLElement;
   installIcon: HTMLElement;
   guideIcon: HTMLElement;
@@ -168,6 +169,7 @@ export interface DomRefs {
   btnSound: HTMLButtonElement;
   btnNarrator: HTMLButtonElement;
   btnCinema: HTMLButtonElement;
+  btnQuickTour: HTMLButtonElement;
   btnExitCinema: HTMLButtonElement;
   btnShareEpisode: HTMLButtonElement;
   shareEpisodeIcon: HTMLElement;
@@ -216,11 +218,12 @@ export interface DomRefs {
   btnViewList: HTMLButtonElement;
   btnScreensaver: HTMLButtonElement;
   screensaverCrossfade: HTMLElement;
+  screensaverEditorial: HTMLElement;
+  screensaverEditorialEyebrow: HTMLElement;
+  screensaverEditorialTitle: HTMLElement;
   screensaverPill: HTMLElement;
   screensaverPillTitle: HTMLElement;
   btnScreensaverOpen: HTMLButtonElement;
-  screensaverIdleRow: HTMLElement;
-  btnScreensaverIdle: HTMLButtonElement;
   reelPrompt: HTMLElement;
   reelPromptBackdrop: HTMLElement;
   reelPromptClip: HTMLElement;
@@ -228,6 +231,5 @@ export interface DomRefs {
   btnReelDive: HTMLButtonElement;
   btnReelKeep: HTMLButtonElement;
   btnReelExit: HTMLButtonElement;
-  reelPromptIdle: HTMLElement;
-  btnReelPromptIdle: HTMLButtonElement;
+  quickTourModal: HTMLElement;
 }

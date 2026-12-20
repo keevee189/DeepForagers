@@ -7,10 +7,10 @@ import { serializeAppRoute } from '../routing.js';
 import {
   SCREENSAVER_CLIPS,
   SCREENSAVER_DIVER_CLIPS,
-  SCREENSAVER_IDLE_TIMEOUT_MS,
   SCREENSAVER_PILL_VISIBLE_MS,
   SCREENSAVER_TOUCH_PROMPT_MS,
   createScreensaverBag,
+  getScreensaverEditorialTitle,
   isScreensaverDiver,
   type ScreensaverClipId,
 } from '../screensaver.js';
@@ -46,7 +46,6 @@ export interface ScreensaverHost {
   readonly simRuntime: SimRuntime;
   readonly state: SimulationState;
   readonly pxPerMeter: number;
-  readonly idleReelEnabled: boolean;
   readonly speedMultiplier: number;
   screensaverActive: boolean;
   screensaverOwnsFullscreen: boolean;
@@ -58,13 +57,11 @@ export interface ScreensaverHost {
   screensaverFadePhase: 'none' | 'out' | 'in';
   screensaverFadeSec: number;
   screensaverPillTimer: number | null;
-  screensaverIdleTimer: number | null;
   screensaverSavedAtlasView: 'atlas' | 'list';
   screensaverSavedSpeed: 0.5 | 1 | 1.5 | 2;
   screensaverSavedXray: boolean;
   screensaverPillRect: { x: number; y: number; w: number; h: number } | null;
   screensaverStartToken: number;
-  screensaverIdleStarted: boolean;
   reelPromptOpen: boolean;
   reelPromptClip: ScreensaverClipId | null;
   reelPromptOpenedMs: number;
@@ -89,13 +86,6 @@ export interface ScreensaverHost {
   startEpisodeTrip(episodeId: RareEpisodeId, isSurprise?: boolean): void;
 }
 
-export function syncScreensaverIdleSwitch(host: ScreensaverHost): void {
-  for (const btn of [host.dom.btnScreensaverIdle, host.dom.btnReelPromptIdle]) {
-    btn.setAttribute('aria-checked', String(host.idleReelEnabled));
-    btn.textContent = host.idleReelEnabled ? 'On' : 'Off';
-  }
-}
-
 /** Touch tap on the running reel: freeze it and ask "Leave the Ocean Reel?" (fix ocean-reel-exit-fixes). */
 export function openReelPrompt(host: ScreensaverHost): void {
   if (!host.screensaverActive || host.reelPromptOpen) return;
@@ -109,8 +99,6 @@ export function openReelPrompt(host: ScreensaverHost): void {
   host.dom.reelPromptClip.textContent = title;
   host.dom.reelPromptDiveName.textContent = title;
   host.dom.btnReelDive.setAttribute('aria-label', `Dive in: open ${title}`);
-  host.dom.reelPromptIdle.classList.toggle('hidden', !host.screensaverIdleStarted);
-  syncScreensaverIdleSwitch(host);
 
   clearScreensaverPillTimer(host);
   host.dom.screensaverPill.classList.add('is-faded');
@@ -175,40 +163,6 @@ export function cycleReelPromptFocus(host: ScreensaverHost, backwards: boolean):
   buttons[next]!.focus();
 }
 
-export function clearScreensaverIdleTimer(host: ScreensaverHost): void {
-  if (host.screensaverIdleTimer !== null) {
-    window.clearTimeout(host.screensaverIdleTimer);
-    host.screensaverIdleTimer = null;
-  }
-}
-
-export function resetScreensaverIdleTimer(host: ScreensaverHost): void {
-  clearScreensaverIdleTimer(host);
-  if (
-    !host.idleReelEnabled ||
-    host.screensaverActive ||
-    host.started ||
-    document.visibilityState !== 'visible'
-  ) {
-    return;
-  }
-  host.screensaverIdleTimer = window.setTimeout(() => {
-    host.screensaverIdleTimer = null;
-    if (
-      host.idleReelEnabled &&
-      !host.screensaverActive &&
-      !host.started &&
-      document.visibilityState === 'visible' &&
-      !host.overlays.isGuideOpen() &&
-      !host.overlays.isGeminiOpen() &&
-      !host.isSettingsOpen() &&
-      !host.isShortcutsOpen()
-    ) {
-      startScreensaver(host, true);
-    }
-  }, SCREENSAVER_IDLE_TIMEOUT_MS);
-}
-
 export function clearScreensaverPillTimer(host: ScreensaverHost): void {
   if (host.screensaverPillTimer !== null) {
     window.clearTimeout(host.screensaverPillTimer);
@@ -248,9 +202,8 @@ export function measureScreensaverPillRect(host: ScreensaverHost): void {
   }
 }
 
-export function startScreensaver(host: ScreensaverHost, isIdle: boolean): void {
+export function startScreensaver(host: ScreensaverHost): void {
   if (host.screensaverActive || host.started) return;
-  clearScreensaverIdleTimer(host);
 
   host.screensaverSavedAtlasView = host.atlas.getViewMode();
   host.screensaverSavedSpeed = host.speedMultiplier as 0.5 | 1 | 1.5 | 2;
@@ -258,20 +211,15 @@ export function startScreensaver(host: ScreensaverHost, isIdle: boolean): void {
   host.screensaverActive = true;
   host.voiceDock.cancelActiveTurn();
   host.voiceDock.syncVisibility();
-  host.screensaverIdleStarted = isIdle;
   host.screensaverOwnsFullscreen = false;
   host.screensaverStartToken += 1;
   const token = host.screensaverStartToken;
 
-  if (!isIdle) {
-    host.audio.init();
-    host.audio.setBedMuted(false);
-  } else if (host.audio.getContext()?.state === 'running') {
-    host.audio.setBedMuted(false);
-  }
+  host.audio.init();
+  host.audio.setBedMuted(false);
 
   let requestedFullscreen = false;
-  if (!isIdle && typeof host.dom.appRoot.requestFullscreen === 'function') {
+  if (typeof host.dom.appRoot.requestFullscreen === 'function') {
     requestedFullscreen = true;
     try {
       const p = host.dom.appRoot.requestFullscreen();
@@ -306,14 +254,15 @@ export function startScreensaver(host: ScreensaverHost, isIdle: boolean): void {
   host.state.heroInspectPivot = null;
 
   host.dom.screensaverPill.classList.remove('hidden', 'is-faded');
-  host.dom.screensaverIdleRow.classList.toggle('hidden', !isIdle);
-  syncScreensaverIdleSwitch(host);
+  host.dom.screensaverEditorial.classList.remove('hidden');
+  host.dom.screensaverEditorial.classList.add('is-fading');
   host.dom.screensaverCrossfade.classList.add('active');
 
   const beginFirstClip = (): void => {
     if (!host.screensaverActive || host.screensaverStartToken !== token) return;
     loadNextScreensaverClip(host);
     host.dom.screensaverCrossfade.classList.remove('active');
+    host.dom.screensaverEditorial.classList.remove('is-fading');
   };
 
   if (requestedFullscreen) {
@@ -391,6 +340,9 @@ function loadNextScreensaverClip(host: ScreensaverHost): void {
     host.dom.screensaverPillTitle.textContent = EPISODE_CATALOG[clipId].shortTitle;
   }
 
+  const editorial = getScreensaverEditorialTitle(clipId);
+  host.dom.screensaverEditorialEyebrow.textContent = editorial.eyebrow;
+  host.dom.screensaverEditorialTitle.textContent = editorial.title;
   host.dom.btnScreensaverOpen.setAttribute('aria-label', `Open ${host.dom.screensaverPillTitle.textContent ?? ''}`);
   measureScreensaverPillRect(host);
   host.renderer.setHudLayout({
@@ -413,6 +365,7 @@ export function stepScreensaver(host: ScreensaverHost, rawDt: number): void {
     host.screensaverFadePhase = 'out';
     host.screensaverFadeSec = 0;
     host.dom.screensaverCrossfade.classList.add('active');
+    host.dom.screensaverEditorial.classList.add('is-fading');
     host.audio.setDucking(true);
   } else if (host.screensaverFadePhase === 'out') {
     host.screensaverFadeSec += rawDt;
@@ -421,6 +374,7 @@ export function stepScreensaver(host: ScreensaverHost, rawDt: number): void {
       host.screensaverFadePhase = 'in';
       host.screensaverFadeSec = 0;
       host.dom.screensaverCrossfade.classList.remove('active');
+      host.dom.screensaverEditorial.classList.remove('is-fading');
       host.audio.setDucking(false);
     }
   } else if (host.screensaverFadePhase === 'in') {
@@ -441,6 +395,8 @@ export function stopScreensaver(host: ScreensaverHost, reason: 'popstate' | 'ope
   host.screensaverStartToken += 1;
   clearScreensaverPillTimer(host);
   host.dom.screensaverCrossfade.classList.remove('active');
+  host.dom.screensaverEditorial.classList.add('hidden');
+  host.dom.screensaverEditorial.classList.remove('is-fading');
   host.dom.screensaverPill.classList.add('hidden');
   host.dom.screensaverPill.classList.remove('is-faded');
   host.dom.appRoot.classList.remove('screensaver-active');
@@ -464,7 +420,6 @@ export function stopScreensaver(host: ScreensaverHost, reason: 'popstate' | 'ope
   if (reason === 'exit' && host.screensaverSavedAtlasView === 'list') {
     host.atlas.setViewMode('list');
   }
-  resetScreensaverIdleTimer(host);
 }
 
 export function exitScreensaverViaHistory(host: ScreensaverHost): void {

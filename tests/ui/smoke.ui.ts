@@ -96,14 +96,24 @@ async function runSmokeCheck(
 
 /** Creates an isolated Playwright context/page with console, pageerror, and HTTP >= 400 tracking. */
 async function createTrackedSession(
-  viewport: { width: number; height: number } = DESKTOP_VIEWPORT
+  viewport: { width: number; height: number } = DESKTOP_VIEWPORT,
+  options?: { allowQuickTourAutoOpen?: boolean }
 ): Promise<TrackedSession> {
   assert.ok(browser, 'Chromium browser must be initialized');
   const context = await browser.newContext({ viewport });
   // Headless Chromium in network-isolated Linux sandboxes reports navigator.onLine=false even for localhost.
-  await context.addInitScript(() => {
+  await context.addInitScript((allowAutoOpen: boolean) => {
     Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true });
-  });
+    if (!allowAutoOpen) {
+      try {
+        if (window.localStorage.getItem('deepforagers.quickTourSeen') === null) {
+          window.localStorage.setItem('deepforagers.quickTourSeen', '1');
+        }
+      } catch {
+        // Ignore restricted storage contexts
+      }
+    }
+  }, options?.allowQuickTourAutoOpen === true);
   const page = await context.newPage();
   const errors: string[] = [];
 
@@ -1576,6 +1586,90 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         await page.waitForSelector('#autoplay-unlock-pill', { state: 'hidden' });
 
         session.assertClean('[interaction] expressive routes contract');
+      } finally {
+        await session.context.close();
+      }
+    });
+  });
+
+  it('[interaction] Quick Tour onboarding, ?test=true suppression, Settings replay & Episode Highlights title', async () => {
+    await runSmokeCheck('interaction', 'quick-tour-and-highlights-contract', async () => {
+      const session = await createTrackedSession(DESKTOP_VIEWPORT, { allowQuickTourAutoOpen: true });
+      try {
+        const { page } = session;
+
+        // ?test=true suppresses first-load auto-open
+        await page.goto(`${baseUrl}/?test=true`, { waitUntil: 'domcontentloaded' });
+        await page.locator('#btn-screensaver').waitFor({ state: 'visible' });
+        await page.waitForTimeout(700);
+        assert.equal(
+          await page.locator('#quick-tour-modal').evaluate((el) => el.classList.contains('hidden')),
+          true,
+          '?test=true must suppress first-load Quick Tour auto-open'
+        );
+        assert.equal(
+          (await page.locator('#btn-screensaver').textContent())?.trim(),
+          '✦ Episode Highlights',
+          '#btn-screensaver label must be renamed to ✦ Episode Highlights'
+        );
+        assert.equal(await page.locator('#btn-screensaver-idle').count(), 0);
+        assert.equal(await page.locator('#btn-reel-prompt-idle').count(), 0);
+
+        // Fresh load without ?test=true auto-opens Quick Tour once
+        await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+        await page.locator('#quick-tour-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 3_000 });
+        assert.equal((await page.locator('#quick-tour-title').textContent())?.trim(), 'Explore the Living Ocean Atlas');
+
+        // Keyboard ArrowRight navigates through all 6 slides to handover buttons
+        for (let i = 0; i < 5; i++) {
+          await page.keyboard.press('ArrowRight');
+        }
+        await page.locator('#quick-tour-handover:not(.hidden)').waitFor({ state: 'visible' });
+        assert.equal((await page.locator('#quick-tour-title').textContent())?.trim(), 'Make It Yours');
+
+        // Handover button closes Quick Tour and launches Episode Highlights with Candidate C title
+        await page.locator('#btn-quick-tour-highlights').click();
+        await page.locator('#quick-tour-modal.hidden').waitFor({ state: 'attached' });
+        await page.locator('#screensaver-editorial:not(.hidden)').waitFor({ state: 'visible' });
+        const eyebrow = (await page.locator('#screensaver-editorial-eyebrow').textContent())?.trim() ?? '';
+        assert.ok(
+          eyebrow === 'HERO FORAGER' || eyebrow === 'DEEP-SEA STORY',
+          `Unexpected editorial eyebrow: ${eyebrow}`
+        );
+
+        // Esc exits Episode Highlights cleanly; reload stays dismissed because seen flag persisted
+        await page.waitForTimeout(ESC_WAIT_MS);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() =>
+          !(document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? true)
+        );
+        await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+        await page.waitForTimeout(700);
+        assert.equal(
+          await page.locator('#quick-tour-modal').evaluate((el) => el.classList.contains('hidden')),
+          true,
+          'Quick Tour must not auto-open after seen flag is saved'
+        );
+
+        // Settings replay works on a dive route and closes #settings-popover first
+        await page.goto(`${baseUrl}/?episode=brinicle&test=true`, { waitUntil: 'domcontentloaded' });
+        await page.locator('#btn-explorer-menu').waitFor({ state: 'visible' });
+        await page.locator('#btn-explorer-menu').click();
+        await page.locator('#btn-settings').waitFor({ state: 'visible' });
+        await page.locator('#btn-settings').click();
+        await page.locator('#btn-quick-tour').waitFor({ state: 'visible' });
+        await page.locator('#btn-quick-tour').click();
+        await page.locator('#quick-tour-modal:not(.hidden)').waitFor({ state: 'visible' });
+        assert.equal(
+          await page.locator('#settings-popover').evaluate((el) => el.matches(':popover-open')),
+          false,
+          'Settings popover must close before Quick Tour opens'
+        );
+        await page.waitForTimeout(ESC_WAIT_MS);
+        await page.keyboard.press('Escape');
+        await page.locator('#quick-tour-modal.hidden').waitFor({ state: 'attached' });
+
+        session.assertClean('[interaction] quick tour & episode highlights');
       } finally {
         await session.context.close();
       }

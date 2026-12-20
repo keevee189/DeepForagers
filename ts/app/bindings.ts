@@ -41,7 +41,6 @@ export interface BindingsHost extends KeyboardHost {
   selectedMode: DiveMode;
   pausedByHeroHover: boolean;
   heroInspectLatched: boolean;
-  idleReelEnabled: boolean;
   screensaverOwnsFullscreen: boolean;
   lastHeroHoverMs: number;
   lastHeroHoverPt: { x: number; y: number; featureId?: EpisodeFeatureId } | null;
@@ -64,13 +63,11 @@ export interface BindingsHost extends KeyboardHost {
   stopScreensaver(reason: 'popstate' | 'open_episode' | 'exit'): void;
   applyRoute(route: AppRoute, isInitial: boolean): void;
   openActiveScreensaverEpisode(clipOverride?: ScreensaverClipId | null): void;
-  syncScreensaverIdleSwitch(): void;
+  openQuickTour(triggerEl?: HTMLElement | null): void;
   openReelPrompt(): void;
   restartReelPromptTimer(): void;
   clearScreensaverPillTimer(): void;
   scheduleScreensaverPillHide(): void;
-  resetScreensaverIdleTimer(): void;
-  clearScreensaverIdleTimer(): void;
   hitTestCanvas(cx: number, cy: number): HoveredTarget | null;
   handleCanvasClick(cx: number, cy: number): void;
 }
@@ -369,7 +366,12 @@ export function bindAppEvents(host: BindingsHost): void {
   });
 
   host.dom.btnScreensaver.addEventListener('click', () => {
-    host.startScreensaver(false);
+    host.startScreensaver();
+  });
+
+  host.dom.btnQuickTour.addEventListener('click', () => {
+    host.setSettingsOpen(false);
+    host.openQuickTour(host.dom.btnSettings);
   });
 
   host.dom.btnScreensaverOpen.addEventListener('click', (e: MouseEvent) => {
@@ -377,17 +379,6 @@ export function bindAppEvents(host: BindingsHost): void {
     // During the fade-out the next clip is about to replace the one on screen; ignore rather than open the wrong one.
     if (host.screensaverFadePhase === 'out') return;
     host.openActiveScreensaverEpisode();
-  });
-
-  const toggleIdleReel = (): void => {
-    host.idleReelEnabled = !host.idleReelEnabled;
-    host.syncScreensaverIdleSwitch();
-    host.persistUserSettings();
-  };
-  host.dom.btnScreensaverIdle.addEventListener('click', (e: MouseEvent) => {
-    e.stopPropagation();
-    toggleIdleReel();
-    host.revealScreensaverPill();
   });
 
   // Touch "Leave the Ocean Reel?" prompt (fix ocean-reel-exit-fixes, F1–F5).
@@ -422,11 +413,6 @@ export function bindAppEvents(host: BindingsHost): void {
     host.closeReelPrompt(false);
     host.exitScreensaverViaHistory();
   });
-  host.dom.btnReelPromptIdle.addEventListener('click', () => {
-    if (!promptArmed()) return;
-    toggleIdleReel();
-    host.restartReelPromptTimer();
-  });
 
   host.dom.screensaverPill.addEventListener('focusin', () => {
     if (host.screensaverActive) {
@@ -444,20 +430,11 @@ export function bindAppEvents(host: BindingsHost): void {
   const onScreensaverActivity = (): void => {
     if (host.screensaverActive) {
       host.revealScreensaverPill();
-    } else {
-      host.resetScreensaverIdleTimer();
     }
   };
   for (const evtName of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const) {
     window.addEventListener(evtName, onScreensaverActivity, { passive: true });
   }
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      host.resetScreensaverIdleTimer();
-    } else {
-      host.clearScreensaverIdleTimer();
-    }
-  });
   document.addEventListener('fullscreenchange', () => {
     if (host.screensaverActive && host.screensaverOwnsFullscreen && !document.fullscreenElement) {
       host.screensaverOwnsFullscreen = false;
