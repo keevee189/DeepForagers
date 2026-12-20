@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2026-12-19 | *"spec approved."* — ready for Phase 2a |
 | 2a — Build & Polish | Complete | 2026-12-20 | Trigger: *"/build do you want to take a crack at the implementation of #1 ."* |
 | 2b — Checkpoint & Review | PASS | 2026-12-20 | Commit (`feat(expressive-routes): implemented`): `bf419d6` |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-20 | `"/ship-build"` — archived to `plans/features/shipped/expressive-routes/` |
 
 - **Track:** `Track A — UI / Routing / State` *(Track B: `N/A — no simulation, physics, canvas creature rendering, or narration changes`)*
 - **Decision Log:**
@@ -21,7 +21,7 @@
   - `2026-12-20` · Phase 2a Polish · Add tri-state **`speed=0.5|1|1.5|2`** to `diver`/`episode` routes (omitted when `1` in compact live `replaceState`, emitted as the 6th explicit flag in `Share Episode`, persisted to `localStorage` as last-viewed state, and suppressing the commentary portion of the autoplay-unlock pill when effective speed is `2×`). Also anchor `#share-toast` top-right below `#btn-explorer-menu` so it never overlaps the top-center zone pill. *(User: "i inspected and found that the speed is not part of the url param. it makes sense to also add that , right?" → "yes please")*
 
 ## 1. Problem & Root Cause
-- [ts/routing.ts](../../../ts/routing.ts) already parses, serializes, and applies `chapter=1..4` and `xray=0|1` on `diver` and `episode` routes (`resolveAppliedXray`), but lacks URL parameters for **HUD visibility (`hud=0|1`)**, **Documentary Voiceover (`commentary=0|1`)**, and **Ocean & Sonar Audio (`audio=0|1`)**.
+- [ts/routing.ts](../../../../ts/routing.ts) already parses, serializes, and applies `chapter=1..4` and `xray=0|1` on `diver` and `episode` routes (`resolveAppliedXray`), but lacks URL parameters for **HUD visibility (`hud=0|1`)**, **Documentary Voiceover (`commentary=0|1`)**, and **Ocean & Sonar Audio (`audio=0|1`)**.
 - Live toggles (`X`, `H`, `M`, `N`, chapter jumps) do not mirror back to `window.location` via `history.replaceState`, so `Cmd+C` from the address bar or reloading the page does not preserve the exact view state.
 - Users have no in-app **`Share Episode`** action to copy or share a moment link containing all five flags explicitly.
 - Browsers block unmuted autoplay on fresh shared links with `?audio=1` or `?commentary=1`, leaving recipients unsure why sound has not started (especially in `hud=0` Cinema Mode).
@@ -104,5 +104,5 @@
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-20 | 568 / 568 pass (89 suites, 0 failed) |
 | Live browser check (`1280×800` & `390×844`; URL flags, `replaceState`, `Esc`, `Share Episode`, autoplay pill) | PASS | 2026-12-20 | Built-in browser + Playwright (`--autoplay-policy=document-user-activation-required`) on `http://localhost:8129`; 0 console/page/network errors |
 | Local checkpoint commit (`feat(expressive-routes): implemented`) | PASS | 2026-12-20 | `bf419d6` (clean tree on `20261220-expressive-routes`) |
-| `/check-code 20261220 plans/features/expressive-routes` | PASS | 2026-12-20 | Reviewed `bf419d6`; Must-Fix: 0; deferred: 2 Should-Fix (stale 5-flag comments; first-click mute before unlock) |
-| `/check-ui plans/features/expressive-routes 20261220 http://localhost:8129` | PASS | 2026-12-20 | Reviewed `bf419d6` (built from `bf419d6`) on `:8129` + Playwright autoplay-blocked check for T2 `history.length`, T5, T6; Must-Fix: 0; deferred: none |
+| `/check-code 20261220 plans/features/expressive-routes` | PASS | 2026-12-20 | Reviewed `bf419d6`; Must-Fix: 0; Should-Fix → `expressive-routes-6flag-comments`, `autoplay-unlock-skip-mute-click` |
+| `/check-ui plans/features/expressive-routes 20261220 http://localhost:8129` | PASS | 2026-12-20 | Reviewed `bf419d6` (built from `bf419d6`) on `:8129` + Playwright autoplay-blocked check for T2 `history.length`, T5, T6; Must-Fix: 0; Should-Fix → `settings-popover-locator-visibility` |
