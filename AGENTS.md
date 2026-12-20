@@ -38,6 +38,7 @@ Applies whenever `/check-ui` runs (via `/verify-build`, `/ship-build merge-gate`
 - Checks needing mic audio or touch long-press run via `check-ui/SKILL.md`'s Playwright + Chrome fake-media recipe (`PASS (simulated input)`); one real-phone row always stays with Vijay.
 - Test long-press gestures with explicit `pointerdown` → `wait` → `pointerup` (or `K` key `keydown` → `wait` → `keyup`), never `click()`.
 - When `page.evaluate` is unavailable (e.g. `webview_browser`), read `#app`'s `?test=true` telemetry attributes (`data-raf-smooth-pct`, `data-raf-max-ms`, `data-raf-samples`) for `T5` 60 Hz smoothness.
+- Agent rigs throttle rAF: headless Chromium draws with SwiftShader (no real GPU), and a hidden built-in browser pane runs as a background page. If the Atlas baseline comparison sample is also throttled, mark the smoothness row `BLOCKED (rig-throttled rAF)`, not a finding, and hand Vijay the manual check (`:8123/?test=true`, read `#app` `data-raf-smooth-pct` on the screen under test vs. the Atlas). His real-GPU result decides the row (`PASS (Vijay accepted: T<n>)`).
 
 ## Periodic Audits (Global Skills)
 - **Weekly Whole-App Check (`/check-weekly`):** Run by hand once a week on the active day branch after merges. Config: [`plans/weekly_checks/CONFIG.md`](plans/weekly_checks/CONFIG.md); ledger: [`plans/weekly_checks/LEDGER.md`](plans/weekly_checks/LEDGER.md); reports: `plans/weekly_checks/<YYYYMMDD>/report.md`.
