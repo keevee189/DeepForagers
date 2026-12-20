@@ -116,3 +116,7 @@ Pre-flight: clean tree on `20261220` at `91265b1`; fresh build on Claude `:8124`
 **Re-check verdict: PASS** (blocked: T18 rig-throttled rAF; Nice-to-have N3 still open and not blocking). The `DESIGN.md` row added in `fbdc2cd` says N3 was "fixed and verified", but it is not: see the corrected row below.
 
 | `/check-feature plans/features/shipped/quick-tour http://localhost:8124` | PASS | 2026-12-20 | Reviewed c2765f6, fixes verified at 91265b1 (Claude :8124); report: plans/code_reviews/20261220_quick-tour_feature_check/report.md; deferred: N3 (focus after Highlights ×), N1, N4; blocked: T18 (rig-throttled rAF) |
+
+**T18 accepted manually (2026-12-20):** Vijay checked the tour on a real GPU: *"yes i checked it. my experience seems pretty smooth"*. The headless rig was slow because it renders on SwiftShader (a software GPU), and the built-in pane was hidden, which throttles rAF. That is a test-rig limit, not an app defect.
+
+| `/check-feature plans/features/shipped/quick-tour http://localhost:8124` | PASS (Vijay accepted: T18) | 2026-12-20 | Reviewed c2765f6, fixes verified at 91265b1 (Claude :8124); report: plans/code_reviews/20261220_quick-tour_feature_check/report.md; deferred: N3 (focus after Highlights ×), N1, N4 |
