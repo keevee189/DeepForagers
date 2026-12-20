@@ -1,0 +1,97 @@
+# Feature Spec: Interactive Depth-Column Explorer (`depth-column-explorer`)
+
+> **How to use:** Copy to `plans/features/<id>/DESIGN.md` with `Status: Exploring`. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(<id>): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/features/shipped/<id>/`).
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Implementation Ready | 2026-12-19 | *"spec approved"* — ready for Phase 2a |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(depth-column-explorer): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Track A — UI / Layout / Data / Input Parity` *(Track B: `N/A — no simulation, physics, canvas creature rendering, or narration changes`)*
+- **Visual Mockups:**
+  - Laptop (`16:9` single-screen desktop): [`mockup-laptop.jpg`](./mockup-laptop.jpg)
+  - Tablet (`iPad 11"` portrait): [`mockup-ipad-portrait.jpg`](./mockup-ipad-portrait.jpg)
+  - *(Note: The real build keeps DeepForagers' existing top header without the decorative bell/`v1.4` badge from the iPad render, and aligns same-depth icons into neat horizontal alphabetical rows on both laptop and tablet.)*
+- **Decision Log:**
+  - `2026-12-19` · Ideation · Segmented toggle in `.atlas-toolbar-right` becomes **`Episodes:` `Atlas | Depth | Index`** (moving catch-all list last and renaming `"All"` → `"Index"`); on narrow mobile (`390px`), replace the `"Episodes:"` text label with an **Episodes icon** so the row fits cleanly · Rejected: keeping `"All"` in the middle slot (ambiguous alongside two spatial views) · Clear three-way mental model (**Where** · **How Deep** · **Index**).
+  - `2026-12-19` · Ideation · **Non-linear ocean cross-section** framed symmetrically by two slim slivers: **`+50 m → 0 m`** (Sky / Surface, wavy waterline, Cape Gannet perched above `0 m`) → **Sunlight Zone (`0–200 m`)** → **Twilight Zone (`200–1,000 m`)** → **Midnight Zone (`1,000–3,000 m`)** → **`3,000 m+`** bottom teaser sliver below a subtle `≈` scale-break line (ready to expand into a 4th Hadal/Trench zone later when episodes like Mariana Trench ship) · Rejected: linear `0–2,400 m` scale (crushes half the catalog into the top 3%); logarithmic scale (harder for kids to intuit visually).
+  - `2026-12-19` · Ideation · **Single-screen viewport-height layout** on desktop (no vertical scroll — museum-poster feel), with an automatic **`min-height` scroll fallback** only on short windows or narrow mobile phones so icons never overlap or shrink below tappable size · Rejected: always-scrolling 1,500 px column (loses the "take it all in at one glance" impact).
+  - `2026-12-19` · Ideation · **Pictorial icon-only markers** (no text labels underneath at rest) with **continuously darkening blue → indigo → abyssal black gradient**, **variable vertical spacing** proportional to depth difference within each zone, **horizontal rows sorted alphabetically** when items share a depth band (no longitude sorting), and **distinct ring/size styling** for the **8 Foraging Heroes** vs. **24 Deep-Sea Stories** matching the Atlas map markers · Rejected: card-list rows inside zones (feels redundant with `Index`).
+  - `2026-12-19` · Ideation · **Left-side depth ruler / water-level marker** with ticks (`+50 m`, `0 m`, `200 m`, `1,000 m`, `3,000 m+`), faint horizontal dashed zone dividers, and a **sliding glowing cyan depth cursor pill** tracking hover/focus/active depth.
+  - `2026-12-19` · Ideation · **Hero Divers anchored at deepest operating/foraging depth** (sleep dives stay secondary), with their hover/tap **vertical cyan dive-range tether** spanning straight up to `0 m`.
+  - `2026-12-19` · Ideation · **Input-aware interactions (`pointerType`)**: **mouse/trackpad** → hover opens `#atlas-preview-card` + dive-range tether, click launches immediately; **touchscreen** → first tap opens `#atlas-preview-card` (with **`Launch →`** button) + tether, second tap or `Launch →` starts the episode; **keyboard** → `Tab` focus previews, `Enter`/`Space` launches. Existing Atlas search & filter chips stay live and **dim non-matching icons in place**.
+  - `2026-12-19` · Ideation · Add a small structured **`depthRangeM`** field (`minDepthM` / `maxDepthM`, using negative values for sky height like `-30` for Cape Gannet) instead of regex-parsing free-text `depthLabel` strings · Rejected: runtime regex parsing of strings like `'+30 m sky → 12 m sea'` or `'0–40 m • Aerial'` (brittle).
+
+## 1. Problem & Goal
+- The Living Ocean Atlas (`index.html`, `ts/atlas.ts`) currently offers only **two** ways to browse the 32 experiences (`8` Foraging Heroes + `24` Deep-Sea Stories): **Atlas** (geographic map) and **All** (flat list).
+- Existing depth metadata is locked inside free-text `depthLabel` strings in [ts/episodeData.ts](../../../ts/episodeData.ts) and dive configs in [ts/divers.ts](../../../ts/divers.ts), giving visitors no visual way to compare *how deep* every creature lives and dives across the ocean's vertical zones.
+- This feature adds **`Depth`** as a pictorial, non-linear ocean cross-section view right between `Atlas` and `Index`, keeping the Atlas minimal and visual while reusing `#atlas-preview-card`, search, filter chips, and existing episode/diver icons.
+
+## 2. Proposed Design & Files Touched
+
+### A. Atlas Toolbar & View Toggle (`index.html`, `styles.css`)
+- Update `.atlas-view-toggle` inside `.atlas-toolbar-right`:
+  - Add a subtle **`Episodes:`** label (hidden on narrow mobile `≤ 640px`, replaced by a compact **Episodes stack icon** with `aria-label="Episodes view mode"`).
+  - Order buttons: **`Atlas`** (`data-view="atlas"`) | **`Depth`** (`data-view="depth"`) | **`Index`** (`data-view="list"`, renamed from `"All"`).
+  - Preserve active teal-cyan highlight and `aria-pressed` semantics.
+- Keep `✦ Episode Highlights` (renamed from `✦ Screensaver` in `quick-tour`) alongside the toggle with comfortable spacing at `1280×720`, `834×1194` (iPad 11" portrait), and `390×844` (mobile).
+
+### B. Structured Depth Metadata (`ts/episodeData.ts`, `ts/divers.ts`, `ts/atlasDepth.ts`)
+- Add structured numeric depth metadata to every Atlas entry (pure typed field, no regex parsing):
+  ```ts
+  export interface DepthRangeM {
+    /** Shallowest point in meters (negative = sky above waterline, e.g. -30 for Cape Gannet). */
+    readonly minDepthM: number;
+    /** Deepest operating/foraging point in meters (positive underwater, e.g. 2200 for Sperm Whale). */
+    readonly maxDepthM: number;
+  }
+  ```
+- For the **8 Foraging Heroes**, anchor at their **deepest operating/foraging depth** (never secondary sleep dives).
+- For the **24 Deep-Sea Stories**, populate exact `minDepthM` / `maxDepthM` from each episode's canonical depth range (e.g., Marine Iguana `0..5`, Cape Gannet `-30..12`, Diel Vertical Migration `38..580`, Cold-Seep `1800..1800`, Whale Fall `0..2200`, Hydrothermal Vent `2400..2400`).
+- Pure helper module `ts/atlasDepth.ts`:
+  - Defines the canonical **5 vertical segments** (matching [ts/render/sceneMath.ts](../../../ts/render/sceneMath.ts) zone boundaries):
+    1. **Sky / Surface sliver:** `-50 m → 0 m` (compact top strip)
+    2. **Sunlight Zone:** `0 m → 200 m`
+    3. **Twilight Zone:** `200 m → 1,000 m`
+    4. **Midnight Zone:** `1,000 m → 3,000 m`
+    5. **Abyssal / Trench teaser sliver:** `3,000 m+` (compact bottom strip below `≈` break line; expands automatically if any future entry has `maxDepthM > 3000`)
+  - Maps any `depthM` to a normalized vertical fraction `0..1` via piecewise-linear interpolation within its band (**variable vertical spacing** reflects real depth differences inside each zone).
+  - Groups entries whose anchored depths fall within a small pixel/depth collision bucket into **horizontal rows sorted alphabetically by title**.
+
+### C. Ocean Cross-Section View (`index.html`, `styles.css`, `ts/atlas.ts`)
+- Add `#atlas-depth-wrap` sibling to `#atlas-map-wrap` and `#atlas-list-wrap`:
+  - **Height:** Fills remaining viewport height cleanly on desktop (zero vertical scroll); applies a `min-height` with vertical scrolling on short windows or narrow phones so icons remain `≥ 36px` tappable targets without overlap.
+  - **Background:** Smooth vertical gradient from pale sunlit cerulean sky → crisp wavy `0 m` waterline → vibrant turquoise (`0–200 m`) → twilight indigo (`200–1,000 m`) → near-black abyss (`1,000–3,000 m`) → quiet pitch-black `3,000 m+` sliver.
+  - **Left-side Depth Ruler:** Fixed-width left gutter with crisp hairline ticks at `+50 m`, `0 m`, `200 m`, `1,000 m`, and `3,000 m+`, faint horizontal dashed zone dividers extending across the column, subtle right-aligned zone captions (`SUNLIGHT ZONE · 0–200 m`, `TWILIGHT ZONE · 200–1,000 m`, `MIDNIGHT ZONE · 1,000–3,000 m`, `3,000 m+`), and a **glowing cyan depth cursor pill** aligned horizontally with the hovered/selected/focused marker (or pointer height).
+  - **Markers:** Circular icon-only buttons reusing each Hero/Episode's existing icon/thumbnail; **no text captions at rest**. Heroes use larger glowing teal/gold rings matching Atlas map markers; Deep-Sea Stories use slightly smaller sleek thin rings.
+  - **Empty `3,000 m+` Sliver:** Quiet atmospheric teaser at rest; optional understated tooltip on hover/focus (*"Abyssal & Hadal trenches — deeper expeditions coming soon"*).
+
+### D. Input-Aware Interactions & Filter Parity (`ts/atlas.ts`)
+- **Vertical Dive-Range Tether:** On hover, tap-select, or keyboard focus of any marker, render a glowing cyan vertical line from its anchored `maxDepthM` straight up to its `minDepthM` (e.g., `2,200 m → 0 m` for Sperm Whale, crossing the wavy waterline to `+30 m` sky for Cape Gannet).
+- **Per-Input Behavior (`pointerType`):**
+  - **Mouse / trackpad (`pointerType !== 'touch'`):** Hover/mouseenter displays `#atlas-preview-card` + dive-range tether + ruler depth pill; **click launches the episode immediately**.
+  - **Touch (`pointerType === 'touch'`):** First tap selects the marker, illuminates the dive-range tether + ruler depth pill, and opens `#atlas-preview-card` with its **`Launch →`** button; tapping **`Launch →`** (or tapping the same selected marker a second time) launches the episode.
+  - **Hybrid laptops:** Driven per interaction via `pointerdown` / `pointerType`, so trackpad clicks act like desktop and finger taps act like touch.
+  - **Keyboard:** `Tab` moves shallowest → deepest (alphabetically within same-depth rows); focus shows preview + tether + ruler pill; `Enter` / `Space` launches; `Esc` dismisses the preview card.
+- **Search & Filter Chips:** Reuse the existing Atlas search/filter state. Non-matching icons stay **in place** at reduced opacity (`~0.18`) with `pointer-events` suppressed so depth context is never lost while filtering.
+
+### Exact Files Likely Touched
+- `ts/atlasDepth.ts` *(new pure helper)* — zone bands, piecewise-linear `depthToYFraction`, alphabetical row clustering, validation helpers.
+- `ts/episodeData.ts` & `ts/divers.ts` — add structured `depthRangeM` (`minDepthM` / `maxDepthM`) for all 32 entries.
+- `ts/atlas.ts` — wire `view === 'depth'` rendering, ruler cursor pill, dive-range tether, per-input (`pointerType`) hover/tap/launch behavior, search/filter dimming, and `#atlas-preview-card` anchoring.
+- `index.html` & `styles.css` — update `.atlas-view-toggle` (`Episodes:` / mobile icon, `Atlas | Depth | Index`), add `#atlas-depth-wrap`, ruler, gradient bands, wavy waterline, `≈` break line, icon rings, and responsive rules (`1440×900`, `834×1194`, `390×844`).
+- `tests/atlasDepth.test.ts` *(new unit test)* — verify every one of the 32 entries has valid `depthRangeM`, monotonic band mapping, alphabetical same-depth row ordering, negative sky height (`Cape Gannet`), and automatic `>3,000 m` band expansion readiness.
+- `REQUIREMENTS.md` & `README.md` — document the `Depth` view and `Atlas | Depth | Index` toggle.
+
+## 3. Track Checklists
+
+### Track A — UI, Layout, Data & Input Parity
+- [x] **No Brittle String Parsing:** Structured `depthRangeM` (`minDepthM` / `maxDepthM`) drives placement, ruler readout, and dive-range tether directly.
+- [x] **Future-Proof Trench Band:** Empty `3,000 m+` sliver renders cleanly below `≈` break line today and expands automatically once any episode has `maxDepthM > 3,000`.
+- [x] **Viewport & Responsive Parity:** Single-screen non-scrolling layout on desktop (`1280×720` / `1440×900`); portrait tablet (`834×1194`) fills cleanly with generous touch targets; narrow mobile (`390×844`) swaps `"Episodes:"` text for an icon and enables scroll fallback rather than squashing icons.
+- [x] **Input-Aware & Accessible:** Mouse hover-previews + 1-click launches; touch tap-previews + `Launch →` button; hybrid laptops detected per `pointerType`; keyboard `Tab` order shallowest → deepest with descriptive `aria-label` (title + depth range + zone) on every icon button.
+- [x] **Filter Context Preserved:** Search and filter chips dim non-matching icons in place instead of hiding/re-packing them.
+- [x] **Mockup Note Captured:** Real UI preserves DeepForagers' existing top header (no extra bell/`v1.4`) and renders neat horizontal alphabetical rows on both laptop and tablet.
