@@ -57,6 +57,8 @@ On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the 
 - A test that needs a big mock (`dom`, hooks, fake timers) is not `local-ok` unless a shared harness factory already exists in the test file. Either land the factory first (big model, tiny card) or keep the card with the big model; the local agent writes assertions, not harnesses. `ask-out-loud-hint-tests` timed out twice: Attempt 1 hand-built a reduced mock (constructor crashes); Attempt 2 copied the ~40-field literal into each test, which made every edit 2–11k tokens (one took 591 s) on a machine that generates at ~13 tok/s past 50k context.
 - Add a retry stop to every card with more than one new test: "the same test fails with the same error on 3 runs → stop, write `## Builder notes`, hand back." The oc-card timeout is 40 minutes; without this the agent burns all of it.
 - When the card adds a pure helper, say in Acceptance that the production code must call it (precheck C13 draft).
+- Before handing a card over, grep `tests/` for every literal the card moves or rewrites; name any guard test that will see the change and say how it should be updated (`cuttlefish-pill-vs-tier4-card`: the replay-pill guard stopped a correct build).
+- Test-only cards must include a mutation check (break the guarded line, confirm the new test fails, restore) and must say "do not change expected values to match what you see" (`voice-mock-budget-unit-test`, Attempt 1: vacuous test, `1/4` silently changed to `1/1`).
 
 ## Status (2026-12-19, re-checked at `8374bfb`)
 Every open card was re-read against today's code after this week's file splits; paths and line numbers are current as of `8374bfb`. The dated tables below are the history.

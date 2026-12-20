@@ -1,5 +1,5 @@
 # Micro-Spec: "1.0× REAL SPEED" badges clear the phone telemetry bar (`real-speed-badge-clear-telemetry`)
-- **Status:** Approved *(2026-12-20 — Vijay: "spec approved")*
+- **Status:** Implemented (2026-12-20 — `/check-fixes 20261220-micro-calib` PASS); approved *(2026-12-20 — Vijay: "spec approved")*
 - **Suitability:** local-ok — one shared pure helper, three one-argument swaps plus one refactor to the helper, one table-driven test. *(Redrafted 2026-12-19 from the uncommitted 2026-12-15 draft; the earlier "needs bigger model" version changed the shared badge clamp, which this version leaves alone.)*
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2 rule 1: "Tier 2–3 callouts, badges … MUST also stay clear of the same live HUD".
 - **Source:** `/check-ui` on `replay-pill-top-clamp` (2026-12-14, Should-Fix).
@@ -57,6 +57,6 @@ npm run typecheck 2>&1 | tail -30 && npm test 2>&1 | tail -30
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS (558 pass, 0 fail; typecheck clean) | 2026-12-20 | opencode |
-| `/check-fixes <batch>` | | | Reviewed sha; verdict; deferred |
-| `/check-ui` | | | Batch run at 390×844: cuttlefish ch 3, electric ray ch 3, gannet ch 2 Beat A; desktop unchanged |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-20 | check-fixes on the batch tip: build OK, 566 pass, 0 fail |
+| `/check-fixes 20261220-micro-calib` | PASS (check-fixes fixed: source scan now also asserts each file calls `realSpeedBadgeY`, catching electric ray's multi-line call) | 2026-12-20 | Reviewed db3e7db, fix b4197de; scope OK; 0 flags / 0 false; tests fail on base (export missing). Should-Fix: scan uses `fs` + `repoRoot()` instead of `scanSources` |
+| `/check-ui --merge 20261219-micro-refresh-spec http://localhost:8124/?test=true` | PASS | 2026-12-20 | Claude :8124, built from b4197de; Playwright Chromium, 0 console/network errors; at 390×844 the cuttlefish ch 3, electric ray ch 3 and gannet ch 2 `1.0× REAL SPEED` badges sit below the telemetry bar; desktop cuttlefish badge unchanged at the top; Must-Fix: 0 |

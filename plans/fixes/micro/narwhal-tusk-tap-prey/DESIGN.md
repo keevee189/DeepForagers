@@ -1,5 +1,5 @@
 # Micro-Spec: Narwhal tusk-tap copy only for Arctic cod (`narwhal-tusk-tap-prey`)
-- **Status:** Approved *(2026-12-20 — Vijay: "spec approved")*
+- **Status:** Implemented (2026-12-20 — `/check-fixes 20261220-micro-calib` PASS); approved *(2026-12-20 — Vijay: "spec approved")*
 - **Suitability:** local-ok — one pure predicate, one gate in the hunt step, three copy branches, one test update, catalog refresh.
 - **Track:** C (Copy / science)
 - **Source:** [`plans/fixes/ui-issues/20261215/report.md`](../../ui-issues/20261215/report.md) #1 (narwhal hunt spotlight names the wrong prey). Redrafted 2026-12-19 from the uncommitted 2026-12-15 draft.
@@ -50,6 +50,6 @@ npm run typecheck 2>&1 | tail -30 && npm test 2>&1 | tail -30
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS (typecheck clean, 566 pass 0 fail) | 2026-12-20 | — |
-| `/check-fixes <batch>` | | | Reviewed sha; verdict; deferred |
-| `/check-ui` | | | Batch run: `?diver=narwhal` hunt at 1280×800 |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-20 | check-fixes on the batch tip: build OK, 566 pass, 0 fail |
+| `/check-fixes 20261220-micro-calib` | PASS (check-fixes fixed: committed the regenerated `runtime-text.catalog.txt` the builder left out, 653629d) | 2026-12-20 | Reviewed c3213c9 + 2dbe3ae; scope OK; round-1 C5 flag was false (existing literals re-indented into the new `if`), fix-flags then named them as constants (harmless churn); squid case fails on base |
+| `/check-ui --merge 20261219-micro-refresh-spec http://localhost:8124/?test=true` | PASS | 2026-12-20 | Claude :8124, built from b4197de; Playwright Chromium, 0 console/network errors; live narwhal dive: hunt 1 `Tusk-Tap Ambush #1: Arctic Cod!`, hunts 2–4 `Sonar Ambush #n` (halibut, glass squid, armhook squid) with the new text; Must-Fix: 0 |

@@ -1,5 +1,5 @@
 # Micro-Spec: Cuttlefish slow-mo pill clears its Tier 4 card on phones (`cuttlefish-pill-vs-tier4-card`)
-- **Status:** Approved *(2026-12-20 — Vijay: "spec approved")* — option 1 (card default: shorter phone label)
+- **Status:** Implemented (2026-12-20 — `/check-fixes 20261220-micro-calib` PASS); approved *(2026-12-20 — Vijay: "spec approved")* — option 1 (card default: shorter phone label)
 - **Suitability:** local-ok with option 1 — one pure helper for the label and minimum width, one call-site swap, one test. *(Redrafted 2026-12-19 from the uncommitted 2026-12-15 draft.)*
 - **Track:** B (Visual) — `high-speed-replay-spec.md` §3 Beat C: pill "clear of any Tier 4 card rect"; `canvas-callouts-spec.md` §2.
 - **Source:** `/check-ui` on `replay-pill-top-clamp` (2026-12-14, Should-Fix).
@@ -47,6 +47,6 @@ npm run typecheck 2>&1 | tail -30 && npm test 2>&1 | tail -30
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-fixes <batch>` | | | Reviewed sha; verdict; deferred |
-| `/check-ui` | | | Batch run: `?episode=cuttlefish_hypnosis&chapter=3` slow-mo at 390×844 and 1280×800 |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-20 | check-fixes on the batch tip: build OK, 566 pass, 0 fail |
+| `/check-fixes 20261220-micro-calib` | PASS (check-fixes fixed: committed the stopped local work 885fd27; replay-pill source guard in `tests/dedupe-render-chrome.test.ts` accepts a pure label helper's `return { label:` line, 1dee6ab) | 2026-12-20 | Local agent built it correctly but stopped when the existing guard flagged the moved label (card did not mention the guard: spec gap). No precheck ran |
+| `/check-ui --merge 20261219-micro-refresh-spec http://localhost:8124/?test=true` | PASS | 2026-12-20 | Claude :8124, built from b4197de; Playwright Chromium, 0 console/network errors; 390×844 ch 3 slow-mo pill reads `SLOW-MO REPLAY (… ms)` with no `50×` and ends left of the Skin & Buoyancy card; 1280×800 keeps `• 50× SLOWER`; Must-Fix: 0 |
