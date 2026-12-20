@@ -1257,6 +1257,39 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
     client.dispose();
   });
 
+  it('counts a two-turn ?mockVoice=1 conversation as 1 against the chapter budget', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const prevWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    const prevNav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const store = new Map<string, string>([[VOICE_QA_STORAGE_KEYS.enabled, 'true']]);
+    try {
+      Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
+      (globalThis as Record<string, unknown>).window = {
+        location: { search: '?diver=whale&test=true&mockVoice=1' },
+        localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) },
+        setTimeout: globalThis.setTimeout.bind(globalThis),
+        clearTimeout: globalThis.clearTimeout.bind(globalThis),
+        addEventListener: () => {},
+      };
+      const mkCls = (a: string[] = []) => { const s = new Set(a); return { add: (...c: string[]) => c.forEach(x => s.add(x)), remove: (...c: string[]) => c.forEach(x => s.delete(x)), toggle: (c: string, f?: boolean) => f === undefined ? (s.has(c) ? s.delete(c) : s.add(c)) : f ? s.add(c) : s.delete(c), contains: (c: string) => s.has(c) }; };
+      const mkEl = (e: Record<string, unknown> = {}) => ({ classList: mkCls(), dataset: {} as Record<string, string>, style: { setProperty: () => {} } as Record<string, unknown>, textContent: '', title: '', value: '', type: 'submit', disabled: false, checked: false, options: [{ value: '4' }], scrollLeft: 0, scrollWidth: 100, clientWidth: 100, setAttribute: () => {}, getAttribute: () => null, addEventListener: () => {}, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ width: 52, height: 52 }), hasPointerCapture: () => false, focus: () => {}, ...e });
+      const h = () => mkEl({ classList: mkCls(['hidden']) });
+      const w = () => mkEl({ querySelector: () => h() });
+      const dom = { storyCard: mkEl(), storyIcon: mkEl(), storyBody: mkEl(), kameBtn: mkEl(), kameHoldRingArc: mkEl(), kameMicBadge: h(), kameVoiceCount: mkEl(), kameHoldHint: h(), storyVoiceLimitMsg: h(), qaPanel: h(), qaBadge: mkEl(), qaQuestion: mkEl(), qaAnswer: mkEl(), qaStatus: mkEl(), qaBars: mkEl(), btnTypeInstead: mkEl(), btnGeminiSend: w(), geminiChatInput: mkEl(), geminiVoiceStatus: h(), geminiVoiceQuestion: h(), geminiVoiceAnswer: mkEl(), geminiVoiceQuota: h(), btnFactAskSend: w(), factAskInput: mkEl(), factVoiceQuota: h(), btnSettingsVoice: mkEl(), settingsVoiceGate: mkEl(), settingsVoiceChallenge: mkEl(), settingsVoiceAnswer: mkEl(), settingsVoiceConsent: mkEl(), btnUnlockVoice: mkEl(), settingsVoiceError: mkEl(), settingsVoiceLimitRow: mkEl(), settingsVoiceLimitSelect: mkEl({ value: '4' }) } as unknown as VoiceDockDom;
+      const ctrl = new VoiceDockController(dom, { getSystemInstruction: () => 'SCENE', getChapterKey: () => 'diver:whale', isDiveStarted: () => true, isScreensaverActive: () => false, isGeminiEnabled: () => true, isGeminiDrawerOpen: () => false, isChatStreaming: () => false, onSuspendStory: () => {}, onResumeStory: () => {}, onRecordQa: () => {}, onRecordChatQa: () => {}, onTapKame: () => {}, onOpenTypeInstead: () => {}, onOpenFactDrawerForVoice: () => {} });
+      await ctrl['client'].startHandsFree('CTX');
+      t.mock.timers.tick(1500);
+      t.mock.timers.tick(450 + 300 + 500);
+      const budget = (ctrl as unknown as { budget: ChapterQuestionBudget }).budget as ChapterQuestionBudget;
+      assert.equal(budget.getCount('diver:whale'), 1);
+      ctrl.syncVisibility();
+      assert.equal(dom.kameVoiceCount.textContent, '1/1');
+    } finally {
+      (globalThis as Record<string, unknown>).window = prevWindow;
+      if (prevNav) Object.defineProperty(globalThis, 'navigator', prevNav);
+    }
+  });
+
   it('exposes 0 and 1 limit options in ?test=true mode without persisting them to localStorage', () => {
     const prevWindow = (globalThis as Record<string, unknown>).window;
     const prevDocument = (globalThis as Record<string, unknown>).document;
