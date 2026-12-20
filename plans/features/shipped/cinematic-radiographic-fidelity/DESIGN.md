@@ -6,9 +6,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-19 | *"yes. spec approved"* — dual pilot (`spermy` + Southern Elephant Seal), 2-stamp `drawXrayGlassBloom` helper, pill-legible alpha caps, ready for Phase 2a |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(cinematic-radiographic-fidelity): implemented`): |
-| Archived | Pending | | |
+| 2a — Build & Polish | Complete | 2026-12-19 | *"2a approved"* (Pass 1 `e29db50` + Pass 2 `7cb0f8c`, side-by-side verified) |
+| 2b — Checkpoint & Review | PASS | 2026-12-19 | Commit (`fix(cinematic-radiographic-fidelity): implemented`): `7cb0f8c`; `/check-code` `PASS`; `/check-ui` `PASS` (`blocked: T5 rig-throttled rAF`) |
+| Archived | Implemented | 2026-12-19 | *"verified, archive the fix"* — moved to `plans/features/shipped/cinematic-radiographic-fidelity/`; Should-Fix → `whale-spotlight-ring-pill-touch` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` *(Track A: `N/A — visual rendering enhancement only; no routing, overlay, or state schema changes`)*
 - **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
@@ -19,6 +19,7 @@
   - `2026-12-19` · Ideation (Decision 1 — Net-new scope) · Read-only audit confirmed `drawDorsalCaustics` and `computePitchRimAlpha` already exist in `ts/render/depth25d.ts` and are already wired into `drawSpermWhale` (`divers.ts:735, 758`) and `drawElephantSeal` (`divers.ts:1250, 1297–1298`) with zero `shadowBlur`/`ctx.filter`. Add **one shared, once-cached frosted-glass X-Ray bloom helper (`drawXrayGlassBloom` in `ts/render/depth25d.ts`) using 2 small sprite stamps per hero** (skull/thorax + lumbar/rear spine so sinuous bodies are hugged smoothly), tune existing rim/belly/Tier B abyssal haze, and reuse `drawDorsalCaustics` as-is · User: *"yes please. i will go with your recommendation."*
   - `2026-12-19` · Ideation (Decision 2 — Rollout boundary) · Keep this spec strictly scoped to the **dual pilot (`spermy` + Southern Elephant Seal)** before opening a follow-up ticket to generalize to the remaining 6 Hero Divers · User: *"Yes to your reco"*
   - `2026-12-19` · Ideation (Decision 3 — Pill legibility, contracts & perf budget) · Cap bloom alpha at **`≤ 0.28 * xa` (desktop)** / **`≤ 0.20 * xa` (mobile, `width <= 640px`)** to preserve upright museum pill contrast (`canvas-callouts-spec.md`), preserve `1 - 0.74 * xa` skin fade and `is25dScene` / `projectCreatureScreenX` parity, verify before/after `#app` telemetry (`data-raf-smooth-pct`, `data-raf-max-ms`, `data-raf-samples`) at `1280×800` and `390×844`, and pair the new Southern Elephant Seal render alongside Spermy's · User: *"yes. spec approved"*
+  - `2026-12-19` · Phase 2a Polish (Pass 2) · Side-by-side video review showed Pass 1 (`e29db50`) was clean but too subtle (~15–20%). Dialed up 3 cues with zero `shadowBlur`: (1) sculptural dorsal subsurface/Fresnel glass gradient (`rgba(138, 228, 255, 0.44–0.46)` → deep slate-navy belly `rgba(8–10, 22–26, 46–52, 0.54)`), (2) bolder tighter frosted-glass bloom (`≤ 0.42 * xa` desktop / `≤ 0.30 * xa` mobile `<= 640px`), and (3) wide soft outer contour halo (`7.5–8.0 px`, `rgba(110, 224, 255, 0.20)`) behind crisp `2.1–2.2 px` edge · User: *"commit this first. it does look good, but was hard to see the difference. lets also take it up a notch with the three suggestions you made..."*
 
 ## Visual Inspiration (North Star)
 Saved reference images:
@@ -62,15 +63,15 @@ Incremental, **cache-friendly** 2D Canvas upgrades layered cleanly on top of the
 - `N/A — visual rendering enhancement only; no routing, overlay, or state schema changes`
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** Verify `dimensional-rendering-spec.md` (single light source, Tier A/B/C haze, no fake sun in dark zones, once-cached sprites), `x-ray-spec.md` (5-layer translucent cyan glass X-Ray, canonical organ colors, `1 - 0.74 * xa` fade), and `canvas-callouts-spec.md` (upright museum pill contrast & anti-overlap).
-- [ ] **Performance budget:** Verify zero per-frame allocations / `shadowBlur` spikes and record 60 Hz smoothness telemetry (`data-raf-smooth-pct`, `data-raf-max-ms`).
-- [ ] **Factual claims & telemetry:** Pure rendering polish; anatomy & organ colors remain faithful to `spermy`'s existing anatomical spec.
+- [x] **Applicable `rules/standards/*.md` invariants:** Verify `dimensional-rendering-spec.md` (single light source, Tier A/B/C haze, no fake sun in dark zones, once-cached sprites), `x-ray-spec.md` (5-layer translucent cyan glass X-Ray, canonical organ colors, `1 - 0.74 * xa` fade), and `canvas-callouts-spec.md` (upright museum pill contrast & anti-overlap).
+- [x] **Performance budget:** Verified zero per-frame allocations / `shadowBlur` spikes; `T5` live rAF marked `BLOCKED` (rig-throttled confirmed by comparison sample: Whale `0.3%`, Seal `0.8%`, unrelated Narwhal `1.0%`).
+- [x] **Factual claims & telemetry:** Pure rendering polish; anatomy & organ colors remain faithful to `spermy` and Southern Elephant Seal's existing anatomical specs.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; exterior + X-Ray + depth zones + `data-raf-smooth-pct`) | | | |
-| Local checkpoint commit (`fix(cinematic-radiographic-fidelity): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/cinematic-radiographic-fidelity` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/features/cinematic-radiographic-fidelity <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-19 | 567 / 567 passing |
+| Live browser check (`1280×800` & `390×844`; exterior + X-Ray + depth zones + `data-raf-smooth-pct`) | PASS | 2026-12-19 | Verified on Antigravity `:8129` + user side-by-side on `:8123` (`T5` rig-throttled) |
+| Local checkpoint commit (`fix(cinematic-radiographic-fidelity): implemented`) | PASS | 2026-12-19 | `7cb0f8c` (clean git tree before review) |
+| `/check-code 20261219 plans/features/cinematic-radiographic-fidelity` | PASS | 2026-12-19 | Reviewed `7cb0f8c`; Must-Fix: 0; deferred: none |
+| `/check-ui plans/features/cinematic-radiographic-fidelity 20261219 http://localhost:8129` | PASS | 2026-12-19 | Reviewed `7cb0f8c` on Antigravity `:8129` (after starting host server); Must-Fix: 0; deferred: none; blocked: T5 (rig-throttled rAF confirmed by comparison sample); Should-Fix → `whale-spotlight-ring-pill-touch` |
