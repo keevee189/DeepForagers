@@ -49,6 +49,38 @@ _None._
 - **Status**: Core deep-linking (`chapter=1..4`, `xray`, `hud`, `commentary`, `audio`, `speed`, live `replaceState`, and `Share Episode`) shipped via [expressive-routes](./shipped/expressive-routes/DESIGN.md) on `2026-12-20`.
 - **Deferred delta**: Only if a clear need arises (e.g., teachers/parents asking to share an exact frozen moment or jump straight into a high-speed strike's slow-mo replay Beat C), add optional `?replay=slow` / sub-chapter beat targeting and/or `?paused=1` to `ts/routing.ts`.
 
+### 6. Ocean Physics Lenses (Light, Pressure & Sound Overlays) · `[Backlog]`
+- **Goal**: Let kids flip on real marine physics overlays alongside X-Ray (`X`) during *any* dive to see why the deep ocean works the way it does.
+- **What**:
+  - **Wavelength / Light Lens:** Beer-Lambert absorption (red vanishes by ~10 m, orange ~20 m, yellow ~30 m, blue lingers past 200 m — explaining deep-sea red camouflage).
+  - **Pressure Lens:** Live Boyle's Law visual (`P = 1 + depth/10` atm, `V ∝ 1/P`) showing a reference air pocket/lung compressing with depth.
+- **Caveat / Sparring Note**: Start with **one** lens (Wavelength/Light is sharpest) to avoid competing with X-Ray `X` or cluttering the HUD; label clearly as an idealized open-ocean model (real water clarity varies sharply between coast and open sea).
+
+### 7. Living Food-Web & Energy-Flow Map (Sunlit vs. Chemosynthetic Ocean) · `[Backlog]`
+- **Goal**: Connect the 32 standalone experiences into one living energy system contrasting sunlight-driven chains with zero-sunlight chemosynthesis.
+- **What**:
+  - Curated **3–5 node trophic pathways** (e.g., *phytoplankton → sardines → Sailfish/Bluefin → Whale Fall* vs. *Hydrothermal Vents* chemosynthesis).
+  - Interactive **energy-transfer calculator** (e.g., how much krill powers one Blue Whale lunge).
+- **Caveat / Sparring Note**: Avoid presenting the textbook "10% rule" as a hard law (marine efficiencies vary roughly ~5–20% with omnivory and life-stage shifts); show curated pathways rather than a tangled 32-node spiderweb on mobile (`390×844`).
+
+### 8. Hydrophone & Ocean Acoustics Lab (Frequency-Shifted Listening) · `[Backlog]`
+- **Goal**: Open the invisible acoustic world of the ocean — infrasound (baleen whales, ~10–40 Hz), human hearing (20 Hz–20 kHz), and ultrasonic echolocation (toothed whales, 40–130 kHz).
+- **What**:
+  - Interactive frequency slider + spectrogram with an explicit **"What Humans Hear" vs. "Pitch-Shifted for Humans"** toggle.
+- **Caveat / Sparring Note**: Science-integrity risk — `EPISODE_SOUNDSCAPE` uses stylized Web Audio synths, *not* real NOAA/MBARI field recordings. Either source public-domain hydrophone clips or explicitly label interactive waves as a *"simplified frequency model."*
+
+### 9. "Mystery Dive" — Kame's Ocean Forensics Game · `[Backlog]`
+- **Goal**: Turn adaptations and ocean physics into a high-replayability clue-by-clue deduction game launched from the Atlas.
+- **What**:
+  - Kame hides the animal/phenomenon and reveals one biological/physical clue at a time (depth, heart rate, silhouette, X-Ray skeleton peek); fewer clues = higher score.
+- **Caveat / Sparring Note**: Gate/scope the pool to **watched experiences** (or a starter pool) so new visitors aren't guessing blindly, and keep its Atlas entry distinct from in-episode `Kame Challenges`.
+
+### 10. Living Ocean Currents & Upwelling Globe Layer · `[Backlog]`
+- **Goal**: Turn the Atlas from a map of pins into a planetary engine showing *why* each creature lives where it does.
+- **What**:
+  - Animated current-stream and **upwelling** layer on the Atlas globe (e.g., why cold-water Galápagos Marine Iguanas and Humboldt Squid thrive near the equator).
+- **Caveat / Sparring Note**: Keep it strictly to **one** physical layer (major currents + upwelling) — resist bundling acidification/OMZ/conveyor into a heavy slideshow. Stay honest about simplified seasonal/ENSO shifts (e.g., El Niño).
+
 ---
 
 ## 2. Product Infrastructure (Speed, Reliability & Safe Iteration)
