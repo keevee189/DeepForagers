@@ -22,6 +22,7 @@
   - `2026-12-19` · Ideation · Adopt **Candidate C** top-left borderless documentary title (`HERO FORAGER` / `DEEP-SEA STORY` eyebrow + bold `Outfit` title + 3px cyan accent bar + sunlit scrim) for Episode Highlights · Rejected: Candidate A (boxed top-left chyron — heavier), Candidate B (single unified bottom-left card — user preferred C's BBC/documentary aesthetic) · Most cinematic presentation; radial corner scrim guarantees contrast on sunlit episodes.
   - `2026-12-19` · Ideation · Lock **Quick Tour visual style & Copy Deck** (*"Sure. all of your defaults looks like the right choices"*): **Style A (Cinema Card: Video Top, Copy Below)** with 3 px glowing cyan bar inside the copy band, no floating `1 / 6` video pill, crisp 1-sentence jargon-free copy, max 2 desktop-only cyan keycap pills (hidden `< 640px`), and **clip-synced auto-advance** (`~8–12 s` matching each processed clip duration, paused on hover/focus/tap/nav) · Rejected: Style B overlay (covers Story Dock & lower Settings UI), fixed `5 s` advance (cuts off stitched Slides 4–5), 4 badges on Slide 4 · Keeps real recorded UI pixels 100% readable while matching DeepForagers' aesthetic.
   - `2026-12-19` · Ideation · Switch Quick Tour modal shell from dark glass to **blue-infused sea-mist paper palette** (*"yeah. also feels like an important document that they should read through. i like it"*) · Rejected: dark midnight modal (felt too heavy/uninspiring), stark `#f7fbfe` pure-white band (slightly harsh beneath ocean footage) · Connects visually to the Gemini / Quiz / Passport paper-card family while giving the onboarding modal an inviting, museum-document feel.
+  - `2026-12-20` · Spec Patch · Suppress first-load Quick Tour auto-open when `?test=true` is present (manual open from Settings still works), and clarify auto-advance vs. looping: omit `loop` while auto-advance is active so slides advance cleanly on `ended` (enabling `loop` whenever auto-advance is paused via hover/focus/tap/manual nav). *(User: "yes for both 1 and 2")*
 
 ## 1. Problem & Root Cause
 First-time DeepForagers users struggle to discover the app's headline interactive features:
@@ -42,13 +43,13 @@ First-time DeepForagers users struggle to discover the app's headline interactiv
    6. **Settings & Shortcuts (`,` / `?`)** — Speed, Documentary Voice (`N`), Cinema Mode (`H`), voice unlock, replay **Quick Tour**, and Keyboard Shortcuts (`?`).
       - **Handover actions (no auto-launch):** primary button **`Watch Episode Highlights →`** (closes Quick Tour and launches Episode Highlights immediately) and secondary button **`Explore Atlas`** (dismisses back to Atlas).
 2. **Trigger & Replay:**
-   - First-time auto-open **once** on the Atlas landing page (never mid-dive, never over an active Episode Highlights reel), delayed briefly after initial Atlas paint.
+   - First-time auto-open **once** on the Atlas landing page (never mid-dive, never over an active Episode Highlights reel, and **suppressed when `?test=true` is present** so automated UI tests aren't interrupted; manual open from Settings still works), delayed briefly after initial Atlas paint.
    - Persist seen state in `localStorage` (separate key or explicit optional field on user settings — omitted preserves existing state).
    - Add a **Quick Tour** `.settings-row-btn` inside `#settings-popover` (`ts/app/settings.ts`), wired into `moveSettingsRowFocus()` for `↑` / `↓` keyboard navigation.
 3. **Visual Style, Copy Deck & Timing (Locked):**
    - **Layout (Style A — Sea-Mist Paper Card):** Crisp blue-infused paper modal (`max-width: 820px` desktop, full-width responsive stack on mobile; card `#e1eef6`, copy band `linear-gradient(180deg, #e7f2f9 0%, #ddebf4 100%)`, footer band `#d4e5f0`, border `1.5px solid rgba(15, 92, 115, 0.34)`, dark navy ink `#0d2a40`, ocean-teal accents `#0e6b85` / `#0c98ab`, lighter pelagic backdrop `#163f5b` → `#0e2e45`) with **16:9 video stage on top** (zero floating `1 / 6` pill or overlay scrim covering recorded UI) and **copy band below** featuring the `3.5px` vertical teal-cyan accent bar next to the headline.
    - **Keycap Pills:** Max 2 sea-mist teal shortcut badges (`#d0e6f2` bg, `#0c4152` ink) on desktop right side; **hidden on touch/mobile (`< 640px`)**.
-   - **Auto-Advance:** Synced to each processed clip's actual duration (`~8–12 s`), animating the active segment of the 6-segment progress rail left-to-right. Pause on hover, focus, tap, or after clicking Back / Next.
+   - **Auto-Advance:** Synced to each processed clip's actual duration (`~8–12 s`), animating the active segment of the 6-segment progress rail left-to-right. Omit `loop` while auto-advance is active so slides advance cleanly on the `<video>` `ended` event; enable `loop` whenever auto-advance is paused (on hover, focus, tap, or after clicking Back / Next).
    - **Respect `prefers-reduced-motion: reduce`:** Disable auto-advance; keep manual controls and crisp poster frames.
    - **Controls:** Top-right **`×`**, `Esc`, Prev / Next buttons, clickable 6-segment progress bar, `←` / `→` arrow keys.
    - **Finalized Copy Deck (1 short sentence per slide, zero jargon):**
@@ -61,7 +62,7 @@ First-time DeepForagers users struggle to discover the app's headline interactiv
      | 5 | `SLIDE 5 · AI GUIDE` | Ask Kame Anything | Tap Kame to chat, or hold `K` to ask by voice *(note: unlock Voice Questions in Settings first)*. | `Hold K · Voice` |
      | 6 | `SLIDE 6 · CONTROLS & SHORTCUTS` | Make It Yours | Adjust speed, narrator voice, Cinema Mode, or replay this tour anytime in Settings. | `, · Settings` `? · Shortcuts` |
 4. **Media Loading & PWA Cache Hygiene:**
-   - Short muted looping clips (`autoplay muted loop playsinline`, poster frame first) lazy-loaded only when Quick Tour opens (fetch active slide + next slide).
+   - Short muted clips (`autoplay muted playsinline`, poster frame first; `loop` enabled only when auto-advance is paused/manual and omitted while auto-advance is active) lazy-loaded only when Quick Tour opens (fetch active slide + next slide).
    - Store under `media/quick-tour/` (or agreed static path) and explicitly **exclude from `ts/sw.ts` precache** so first-load bandwidth stays light.
 
 ### B. Episode Highlights Rename, Idle Default & Candidate C Title

@@ -17,6 +17,7 @@
   - `2026-12-19` · Ideation · **`Live Captions (CC)` defaults to ON** (`localStorage` persisted) and lives inside **Settings right next to Documentary Voiceover / Commentary** (no extra button cluttering the Story Dock).
   - `2026-12-19` · Ideation · **Muted classroom support:** Even when Commentary / Audio is OFF, leaving **`CC` ON** still displays each narration cue's text for its natural reading window before fading back to the static chapter summary.
   - `2026-12-19` · Ideation · **Drop legacy `?kiosk=1` / auto-screensaver pairing** from `plans/features/ideas.md` since `quick-tour` retires the auto-idle screensaver.
+  - `2026-12-20` · Spec Patch · Specify silent-caption lifecycle in `DocumentaryNarrator`: freeze/resume the reading timer on `suspend('pause')` / `resumeInterrupted()` (everything pauses); keep `narrator.isBusy === true` during active silent captions so chapter/completion timing is identical whether voice is ON or OFF; and skip live captions at `2×` speed (`speedMultiplier >= 2`, clearing on `suspend('fast_forward')`) to match voice behavior. Cap the Story Dock live-caption slot to **2 lines max**, rolling to show only the **last 2 lines** (audio-stream style) so the dock never grows upward. Also fix `ts/ui/hud.ts` → `ts/ui/controllers/hud.ts`, rename Settings modal → `#settings-popover`, and add Section 4 Verification table. *(User: "2. yes. it can only be 2 lines long. after that it needs to only show the last 2 lines... / 3. yes / 1a: option a please. everything pauses / 1b: same behavior from animation (timing) with both voice on and voice off / 1c: option A... at 2x there is no voice and no voice captions")*
 
 ## 1. Problem & Goal
 - Right now, **Documentary Narration** (`ts/content.ts` `NARRATION_CUES`, spoken by `DocumentaryNarrator` in [ts/narrator.ts](../../../ts/narrator.ts)) and the **Story Dock** summary ([ts/ui/episodeChapterStory.ts](../../../ts/ui/episodeChapterStory.ts)) are **different scripts** — and Hero Dives fire extra mid-dive cues (oxygen/heart-rate drops, echolocation clicks, prey catches, surfacing) that never appear in the Story Dock text.
@@ -34,27 +35,30 @@
 - When a cue finishes, is interrupted by a `major` cue, or is stopped/reset: emit `null` (or replace immediately with the interrupting cue).
 - **Muted / Commentary-OFF silent caption mode:**
   - When `narrator.enabled === false` **and** `liveCaptionsEnabled === true`, emit the cue text for a deterministic reading window (using the cue's known audio duration when available, or a pure reading-rate fallback `clamp(words * 0.36 + 1.5, 4.0, 9.0)` seconds), then emit `null` so the Story Dock returns smoothly to the static chapter summary.
+  - **Pause / Fact Card:** Freeze the remaining reading-window timer on `suspend('pause')` and resume the remaining time on `resumeInterrupted()` (everything pauses).
+  - **Identical animation timing (`isBusy`):** Keep `narrator.isBusy === true` while a silent caption is active so `clampEpisodeDtForNarration` and `stepCompleteChimeWait` produce identical chapter/completion timing whether voice is ON or OFF (and clear cleanly on chapter jump / episode exit).
+  - **`2×` fast-forward:** Mirror audio narration — skip cues at `speedMultiplier >= 2` and clear active silent captions on `suspend('fast_forward')`, falling back to the static chapter summary until speed drops below `2×`.
   - Never trigger Web Audio or Web Speech API when Commentary is OFF — silent captioning produces zero sound.
 
-### B. Unified Story Dock Priority & Smooth Crossfade (`ts/ui/hud.ts` / `ts/app.ts`)
+### B. Unified Story Dock Priority & Smooth Crossfade (`ts/ui/controllers/hud.ts` / `ts/app.ts`)
 - Maintain a pure helper `resolveStoryDockBodyText(input)` with strict 3-tier precedence:
   1. **Kame Talk Live active** → render Kame's live transcript (unchanged behavior).
   2. **`liveCaptionsEnabled && activeNarrationCaption != null`** → render `activeNarrationCaption.text` (keeping the Story Dock's existing chapter emoji, kicker, and title intact!).
   3. **Fallback** → render the existing static chapter summary.
-- Add a subtle opacity crossfade + stable `min-height` on the Story Dock body slot so switching between a 2-line chapter summary and a slightly longer narration cue never causes jarring layout jumps on desktop (`1280×720` / `1440×900`) or mobile (`390×844`).
+- Enforce a **strict 2-line max height** on the Story Dock live-caption slot: when a caption exceeds 2 lines, roll it to show only the **latest 2 lines** (audio-stream style), paired with a subtle opacity crossfade so longer cues never push the Story Dock upward over the canvas on desktop (`1280×720` / `1440×900`) or mobile (`390×844`).
 - Respect `prefers-reduced-motion: reduce` (instant swap instead of fade).
 
 ### C. Settings Toggle (`index.html`, `ts/app/settings.ts`)
 - Add `liveCaptionsEnabled: boolean` (default **`true`**) to persisted user settings (`localStorage`).
-- Add a **`Live Captions (CC)`** toggle row inside the **Settings** modal **right next to Documentary Voiceover / Commentary**.
+- Add a **`Live Captions (CC)`** toggle row inside `#settings-popover` **right next to Documentary Voiceover / Commentary**.
 - Toggling `CC` OFF immediately restores the static chapter summary (unless Kame Talk Live is actively speaking); toggling `CC` ON immediately shows any active cue caption.
 
 ### Exact Files Likely Touched
-- `ts/narrator.ts` — add `onCaptionChange` callback + silent reading-window timer when `liveCaptionsEnabled && !commentaryEnabled`.
+- `ts/narrator.ts` — add `onCaptionChange` callback + silent reading-window timer when `liveCaptionsEnabled && !commentaryEnabled` (with pause/resume timer freezing, `isBusy` timing parity, and `2×` skip).
 - `ts/app/settings.ts` — persist `liveCaptionsEnabled` (default `true`) and wire the Settings toggle right beside Commentary.
-- `ts/app.ts` / `ts/ui/hud.ts` — add pure `resolveStoryDockBodyText()` enforcing Kame → Narration → Chapter Summary priority and update the Story Dock body cleanly without resetting the chapter title/kicker.
-- `index.html`, `styles.css` — add **`Live Captions (CC)`** toggle next to Documentary Voiceover in Settings; add gentle crossfade and stable `min-height` for the Story Dock body slot (`@media (prefers-reduced-motion)` safe).
-- `tests/liveCaptions.test.ts` *(new unit test)* — verify 3-tier precedence (Kame overrides Narration overrides Summary), `CC` default ON, `CC` OFF fallback, muted-classroom silent timer duration bounds, and clean cancellation on chapter switch / episode exit.
+- `ts/app.ts` / `ts/ui/controllers/hud.ts` — add pure `resolveStoryDockBodyText()` enforcing Kame → Narration → Chapter Summary priority and update the Story Dock body cleanly without resetting the chapter title/kicker.
+- `index.html`, `styles.css` — add **`Live Captions (CC)`** toggle next to Documentary Voiceover in `#settings-popover`; add gentle crossfade and strict 2-line rolling caption cap for the Story Dock body slot (`@media (prefers-reduced-motion)` safe).
+- `tests/liveCaptions.test.ts` *(new unit test)* — verify 3-tier precedence (Kame overrides Narration overrides Summary), `CC` default ON, `CC` OFF fallback, muted-classroom silent timer duration bounds, pause/resume timer freeze, `isBusy` timing parity, `2×` skip, and clean cancellation on chapter switch / episode exit.
 - `REQUIREMENTS.md`, `README.md` — document **`Live Captions (CC)`** in Settings and the unified Story Dock behavior.
 
 ## 3. Track Checklists
@@ -62,7 +66,16 @@
 ### Track A — UI, Audio Sync, Accessibility & State
 - [x] **Zero Extra HUD Chrome:** Reuses the existing Story Dock body slot; no second bottom bar or floating strip added.
 - [x] **Clear 3-Tier Precedence:** Kame Talk Live always wins → Documentary Narration caption when `CC` is ON → static chapter summary fallback.
-- [x] **Muted Classroom Parity:** With Commentary OFF and `CC` ON, timed captions still play silently with zero audio output and clear cleanly on pause/chapter-jump/exit.
-- [x] **No Layout Jump:** Stable `min-height` + gentle crossfade prevent Story Dock bounce on desktop and `390×844` mobile; `prefers-reduced-motion` disables the transition.
+- [x] **Muted Classroom Parity:** With Commentary OFF and `CC` ON, timed captions still play silently with zero audio output, freeze/resume on pause (`suspend('pause')` / `resumeInterrupted()`), keep `narrator.isBusy === true` for identical chapter/completion timing, skip at `2×` speed, and clear cleanly on chapter-jump/exit.
+- [x] **No Layout Jump:** Strict 2-line rolling caption cap (showing only the latest 2 lines, audio-stream style) + gentle crossfade prevent Story Dock bounce or upward growth on desktop and `390×844` mobile; `prefers-reduced-motion` disables the transition.
 - [x] **Defaults & Persistence:** `Live Captions (CC)` defaults to **`true`** and persists in `localStorage` right beside Documentary Voiceover / Commentary.
 - [x] **No Auto-Screensaver Coupling:** Legacy `?kiosk=1` / `screensaver.ts` pairing intentionally excluded.
+
+## 4. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (`1280×800` & `390×844`; 3-tier precedence, 2-line rolling captions, pause freeze, `2×` skip, `#settings-popover` toggle) | | | |
+| Local checkpoint commit (`fix(live-captions): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/features/live-captions` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-ui plans/features/live-captions <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |

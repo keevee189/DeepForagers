@@ -18,6 +18,7 @@
   - `2026-12-19` · Ideation · **3-Challenge Hybrid Recipe (Goldilocks rule: *"3 is good. 4 is too much. 2 is too little"*):** (1) Tap a specific sea creature (`#fact-popup`), (2) Flip X-Ray (`X`) or jump chapters, (3) Ask Kame 1 question — **auto-swapping #3** to a guaranteed local action (e.g. Slow-Mo Replay, 2nd creature tap, or Story Log/Quiz) when Gemini/voice is offline or disabled. Works across all 32 experiences on Day 1 from existing metadata, with optional bespoke copy later.
   - `2026-12-19` · Ideation · **Live feedback & status view:** Each completed challenge triggers a **2-second silly Kame animation** on the docked coin (with subtle chime/sparkle and `1/3` → `2/3` → `3/3` tick). Clicking the docked coin anytime or at episode end opens the status card showing completed vs. remaining challenges. Save partial progress (`1/3`, `2/3`) per episode in `localStorage`.
   - `2026-12-19` · Ideation · **Ocean Passport integration:** Add a **3rd tab** inside **Kame's Ocean Field Passport** right beside `Expedition Stamps (X)` and `Species Stickers (Y)`: **`<Kame icon> Challenges (Z)`**, displaying earned Kame micro-stamps and partial/completed challenge tiles.
+  - `2026-12-20` · Spec Patch · Make the Kame Challenge intro **non-blocking** (no episode-start pause or HUD hide; animated coin pops in beside top-center `#zone-pill` and quietly tucks/fades away after `~10 s` if ignored, pausing only if the user clicks it to open the 3-challenge card). Simplify Challenge #1 to **"Tap any swimming sea creature to discover a fun fact"** across all 32 experiences (always completable, easier discovery). Fix eligibility to skip **only** `?hud=0` (not `?hud=1`) plus `?test=true`. Keep HUD visible during an accepted challenge with `#kame-challenge-coin` docked beside `#zone-pill` (tucked just below on narrow mobile) and registered in `layoutXrayOrganPills()` obstacles. Also fix `#settings-popover` naming, add `ts/ui/passportModal.ts`, and add Section 4 Verification table. *(User: "1. we are aligned here / 2. Option B / 3. yes to your reco for hud = 0 / 4. good point... ideally in the center, if not somewhere nearby / 5. yes")*
 
 ## 1. Problem & Goal
 - Most experiences (`8` Foraging Heroes + `24` Deep-Sea Stories) are watched passively until the end quiz.
@@ -27,7 +28,7 @@
 ## 2. Proposed Design & Files Touched
 
 ### A. Settings & Session Pacing (`ts/app/settings.ts`, `ts/kameChallenges.ts`)
-- Add `kameChallengesEnabled: boolean` (default `true`) to persisted user settings + a **`Kame Challenges`** toggle row in the Settings modal.
+- Add `kameChallengesEnabled: boolean` (default `true`) to persisted user settings + a **`Kame Challenges`** toggle row in `#settings-popover`.
 - Pure session pacing module `ts/kameChallenges.ts`:
   - Tracks `episodesStartedThisSession: number` and `challengeOfferedThisSession: boolean` in memory.
   - Eligibility predicate `shouldOfferKameChallenge(ctx)`:
@@ -35,7 +36,8 @@
     - `ctx.episodesStartedThisSession >= 2`
     - `!ctx.challengeOfferedThisSession`
     - `!ctx.alreadyCompletedForEpisode`
-    - `!ctx.hasExplicitHudOverride` (`?hud=0` / `?hud=1` from `expressive-routes`)
+    - `!ctx.isCinemaHudOverride` (skip only explicit `?hud=0` Cinema Mode; keep `?hud=1` shared links eligible)
+    - `!ctx.isTestMode` (skip surprise auto-invite under `?test=true`)
     - `!ctx.isHighlightsMode` (skip during Episode Highlights / Screensaver)
   - Persists per-episode state in `localStorage` (`kameChallengesStore`):
     ```ts
@@ -49,12 +51,14 @@
     ```
 
 ### B. Intro Dance, 3-Challenge Card & Docked HUD Coin (`index.html`, `styles.css`, `ts/kameChallenges.ts`)
-- **Intro State (`HUD` hidden, animation softly paused):**
-  - Renders `#kame-challenge-coin` at **top-center** (wide open while HUD is hidden) with a playful idle dance inside the coin frame.
-  - Clicking the coin opens `#kame-challenge-card` showing the **3 challenges** + **`Accept`** and **`Dismiss`** buttons; a subtle `×` / dismiss button on the coin also lets users skip immediately.
-  - On **Dismiss** (either from coin or card): hide Kame UI, restore HUD, resume animation, mark `challengeOfferedThisSession = true`.
+- **Non-Blocking Intro State (HUD visible, animation/narration/soundscape running normally):**
+  - Gently pops in `#kame-challenge-coin` beside top-center `#zone-pill` (tucked just below `#zone-pill` on narrow `390×844` mobile) with a playful idle dance — without hiding the HUD or interrupting playback.
+  - If the user **ignores** it for `~10 s`, it quietly tucks/fades away with zero clicks required and marks `challengeOfferedThisSession = true`.
+  - Clicking the coin pauses playback briefly to open `#kame-challenge-card` showing the **3 challenges** + **`Accept`** and **`Dismiss`** buttons; a subtle `×` / dismiss button on the coin also lets users skip immediately.
+  - On **Dismiss** (either from coin or card): hide Kame UI, resume playback if paused, and mark `challengeOfferedThisSession = true`.
 - **Active Accepted State (`HUD` visible, animation running):**
-  - Docks `#kame-challenge-coin` neatly **beside/below the top-center depth/zone badge pill** (so it never overlaps the zone label, left telemetry gauge, right Target/Expedition cards, or Story Dock).
+  - Keep the HUD visible so users can tap X-Ray, Chapters, Ask Kame, and Story Log.
+  - Docks `#kame-challenge-coin` neatly **beside `#zone-pill` in top-center** (tucked just below `#zone-pill` on narrow `390×844` mobile) so it never obstructs `.brand-cluster`, `#zone-pill`, right-hand controls, telemetry gauge, Target/Expedition cards, or Story Dock; register `#kame-challenge-coin.getBoundingClientRect()` in `layoutXrayOrganPills()` obstacle rects (`rules/standards/canvas-callouts-spec.md`) so X-Ray organ pills stay clear.
   - Compact badge shows progress (`0/3`, `1/3`, `2/3`, `3/3`).
   - Whenever an eligible challenge completes: play a **2-second silly Kame animation** on the coin (bouncy wiggle/spin/sparkle burst + quiet positive chime respecting sound toggle, `prefers-reduced-motion` safe).
   - Clicking the docked coin anytime or at episode end opens `#kame-challenge-status-card` showing checkmarks for completed challenges and remaining items.
@@ -62,7 +66,7 @@
 
 ### C. Hybrid 3-Challenge Generator & Event Hooks (`ts/kameChallenges.ts`, `ts/app.ts`)
 - Always emits **exactly 3** deterministic, verifiable challenges per experience:
-  1. **Creature Discovery:** Tap a real clickable `#fact-popup` target from the current experience (e.g., *"Tap the Cleaner Wrasse"*).
+  1. **Creature Discovery:** *"Tap any swimming sea creature to discover a fun fact"* — completes when any clickable `#fact-popup` target in the current experience is tapped (100% completable across all 32 experiences and dive modes).
   2. **Exploration Control:** Toggle X-Ray (`X`) during the dive (or jump to another chapter if an experience lacks X-Ray).
   3. **Active Curiosity:** Ask Kame 1 question — **if `!isGeminiEnabled()` / offline**, automatically substitutes a guaranteed local action (*"Watch the Slow-Mo Replay"* / *"Tap 2 different sea creatures"* / *"Open the Dive Story Log"*).
 - Wire lightweight event callbacks from existing handlers (`onFactPopupOpened`, `onXrayToggled`, `onChapterChanged`, `onKameQuestionSent`, `onReplayWatched`, `onStoryLogOpened`) — zero new episode-specific code required.
@@ -78,18 +82,27 @@
 ### Exact Files Likely Touched
 - `ts/kameChallenges.ts` *(new pure state, pacing, generator, and `localStorage` persistence module)*
 - `ts/app/settings.ts` — add `kameChallengesEnabled` setting + UI binding.
-- `ts/app.ts` — trigger intro eligibility on episode start; hook lightweight event callbacks for the 6 existing user actions; pause/resume animation cleanly during the intro overlay.
-- `ts/ui/passportWiring.ts` — wire the 3rd **`<Kame icon> Challenges (X)`** tab and render earned/in-progress cards.
+- `ts/app.ts` — trigger non-blocking intro eligibility on episode start; hook lightweight event callbacks for the 6 existing user actions; pause/resume cleanly only when the user clicks the coin to open `#kame-challenge-card`; include `#kame-challenge-coin` in `layoutXrayOrganPills()` obstacle measurement.
+- `ts/ui/passportWiring.ts`, `ts/ui/passportModal.ts` — wire and render the 3rd **`<Kame icon> Challenges (X)`** tab and earned/in-progress cards.
 - `index.html`, `styles.css` — add `#kame-challenge-coin`, `#kame-challenge-card`, `#kame-challenge-status-card`, Settings toggle, Passport 3rd tab, top-center docked positioning, and 2-second silly animation (`@media (prefers-reduced-motion)` safe).
-- `tests/kameChallenges.test.ts` *(new unit test)* — verify pacing rules (never 1st dive, max 1×/session, OFF toggle, skips `?hud=0`, skips completed), always-3 generator with offline fallback swap, partial-progress persistence, and `3/3` micro-stamp awarding.
+- `tests/kameChallenges.test.ts` *(new unit test)* — verify pacing rules (never 1st dive, max 1×/session, OFF toggle, skips `?hud=0` but NOT `?hud=1`, skips `?test=true`, skips completed), always-3 generator with offline fallback swap, partial-progress persistence, and `3/3` micro-stamp awarding.
 - `REQUIREMENTS.md`, `README.md` — document Kame Challenges & Passport tab.
 
 ## 3. Track Checklists
 
 ### Track A — UI, State, Persistence & Accessibility
-- [x] **Non-Intrusive Pacing:** OFF in Settings = never appears; ON = never on 1st episode of session, max 1×/session, skipped on explicit `?hud=0` shares and Episode Highlights.
-- [x] **Clean Pause/Resume:** Dismissing either the dancing coin or the 3-challenge card immediately restores the HUD and resumes episode playback with zero stuck states.
-- [x] **Docked Placement Safety:** Top-center coin tucks beside/below the zone pill once HUD returns; verified clear of telemetry gauge, Target/Expedition cards, Story Dock, and Fact Cards on `1280×720`, `834×1194`, and `390×844`.
+- [x] **Non-Intrusive Pacing:** OFF in Settings = never appears; ON = non-blocking intro (never hides HUD or pauses playback on episode start, quietly tucks/fades after `~10 s` if ignored), never on 1st episode of session, max 1×/session, skipped on explicit `?hud=0` shares (not `?hud=1`), `?test=true`, and Episode Highlights.
+- [x] **Clean Pause/Resume:** Playback pauses only when the user clicks the coin to open `#kame-challenge-card`; dismissing either the coin or card immediately resumes playback with zero stuck states.
+- [x] **Docked Placement Safety:** Top-center coin docks beside `#zone-pill` (tucked just below on narrow `390×844` mobile), registered in `layoutXrayOrganPills()` obstacle rects, and verified clear of `.brand-cluster`, `#zone-pill`, telemetry gauge, Target/Expedition cards, Story Dock, and Fact Cards on `1280×720`, `834×1194`, and `390×844`.
 - [x] **Offline / No-Gemini Fairness:** Challenge #3 always swaps automatically to a guaranteed local action when Gemini/voice is disabled or offline so `3/3` is always achievable.
 - [x] **Reduced Motion & Sound Respect:** 2-second silly Kame animation honors `prefers-reduced-motion: reduce`; celebratory chime honors the user's audio mute setting.
 - [x] **Passport Parity:** Reuses the exact existing Passport tab bar and cream-paper card aesthetic from `Expedition Stamps` and `Species Stickers`.
+
+## 4. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (`1280×800`, `834×1194`, & `390×844`; non-blocking intro, coin placement, X-Ray pill clearance, Passport tab) | | | |
+| Local checkpoint commit (`fix(kame-challenges): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/features/kame-challenges` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-ui plans/features/kame-challenges <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |

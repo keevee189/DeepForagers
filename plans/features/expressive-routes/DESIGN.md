@@ -17,6 +17,7 @@
   - `2026-12-19` · Ideation · **Session-only URL overrides** — omitted params (`null`) preserve saved `localStorage` preferences; explicit URL flags override in memory only (`persist: false`), manual toggles save normally, `Esc` exits `hud=0`, and leaving the experience restores saved preferences · Rejected: overwriting `localStorage` on load (opening a friend's muted link shouldn't permanently mute future visits) · Matches existing `resolveAppliedXray` pattern.
   - `2026-12-19` · Ideation · **Live address bar mirroring (`history.replaceState`)** with compact **defaults-omitted** URLs · Rejected: static URL bar while toggling (surprises power users; breaks direct `Cmd+C` sharing & refresh preservation) · Zero Back-button spam while always reflecting live state.
   - `2026-12-19` · Ideation · Add **`Share Episode`** inside the top-right **Explorer Menu** (`#explorer-menu-popover`, alongside `Field Guide`, `Ocean Passport`, `Settings`) — emits the **explicit 5-flag snapshot URL** (`chapter`, `xray`, `hud`, `commentary`, `audio`) via `navigator.share` on mobile or clipboard copy + toast on desktop · Rejected: extra icon on the dive HUD (adds visual clutter); relying on default-omitted bar alone (recipients' own saved defaults could differ from sender's view) · Zero HUD clutter and faithful cross-device sharing.
+  - `2026-12-20` · Spec Patch · Simplify URL flag persistence so explicit `audio=0|1`, `commentary=0|1`, and `xray=0|1` flags persist directly to `localStorage` (last-viewed state wins), removing session-only override tracking and Atlas-return restoration; `hud=0` (Cinema Mode) remains session-only (exits on `Esc` or returning to Atlas). Also retain `'true'`/`'false'` parsing in `parseBinaryFlag` for backward compatibility with existing `xray` tests, and preserve `?test=true` / `?mockVoice` in `syncLiveRouteUrl()`. *(User: "can we make all of this easier, by just keeping the last viewed state in local storage, even if it comes from a url from your friend. seems like unncessary complication for not a very clearly served use case.")*
 
 ## 1. Problem & Root Cause
 - [ts/routing.ts](../../../ts/routing.ts) already parses, serializes, and applies `chapter=1..4` and `xray=0|1` on `diver` and `episode` routes (`resolveAppliedXray`), but lacks URL parameters for **HUD visibility (`hud=0|1`)**, **Documentary Voiceover (`commentary=0|1`)**, and **Ocean & Sonar Audio (`audio=0|1`)**.
@@ -31,7 +32,7 @@
   - `readonly hud: boolean | null` (`0` → Cinema Mode ON, `1` → HUD visible, `null` → omitted)
   - `readonly commentary: boolean | null` (`0` → narrator OFF, `1` → narrator ON, `null` → omitted)
   - `readonly audio: boolean | null` (`0` → ocean/sonar audio OFF, `1` → audio ON, `null` → omitted)
-- Reuse one pure `parseBinaryFlag(raw: string | null): boolean | null` helper for `xray`, `hud`, `commentary`, and `audio` (`'1'` → `true`, `'0'` → `false`, anything else → `null`).
+- Reuse one pure `parseBinaryFlag(raw: string | null): boolean | null` helper for `xray`, `hud`, `commentary`, and `audio` (`'1' | 'true'` → `true`, `'0' | 'false'` → `false`, anything else → `null`), while `serializeAppRoute` always emits canonical `'1'` / `'0'`.
 - Add pure resolver helpers mirroring `resolveAppliedXray`:
   - `resolveAppliedFlag(saved: boolean, routeFlag: boolean | null): boolean`
 - Add serialization mode option to `serializeAppRoute(route, options?: { explicitFlags?: boolean })`:
@@ -39,20 +40,22 @@
   - **Explicit (`explicitFlags: true`, used by `Share Episode`):** emits all 5 flags (`chapter`, `xray`, `hud`, `commentary`, `audio`) so recipients always see the sender's exact setup regardless of their own saved `localStorage` preferences.
 - Keep `isSameRouteExperience()` ignoring `guideTab`, `xray`, `chapter`, `hud`, `commentary`, and `audio` so `popstate` or live flag updates never restart an active dive.
 
-### B. Session-Only Application & Restoration (`ts/app/routing.ts`, `ts/app/settings.ts`)
-- Apply explicit URL flags on route entry using existing `persist: false` paths:
-  - `applySoundEnabled(host, targetAudio, false)`
-  - `applyNarratorEnabled(host, targetCommentary, false)`
-  - `setCinemaMode(host, !targetHud)`
+### B. URL Flag Application & Persistence (`ts/app/routing.ts`, `ts/app/settings.ts`)
+- Apply explicit URL flags on route entry with `persist: true` (last-viewed state wins):
+  - `applySoundEnabled(host, targetAudio, true)`
+  - `applyNarratorEnabled(host, targetCommentary, true)`
+  - persist explicit `xray` via `persistUserSettings(host)`
+  - `setCinemaMode(host, !targetHud)` (`hud=0` stays session-only and exits on `Esc` or returning to Atlas via `returnToLandingHome`)
+- Omitted flags (`null`) preserve saved `localStorage` preferences via `resolveAppliedFlag` / `initSavedSettings`.
 - Keep `commentary` and `audio` strictly independent so `?commentary=1&audio=0` works as specified.
-- When leaving the deep-linked experience back to the Atlas (`returnToLandingHome`) or launching a *different* experience from the Atlas without explicit URL flags, re-apply saved `localStorage` preferences (`applyUserSettings`) and exit `hud=0` Cinema Mode.
-- Manual toggles (`H` / `M` / `N` / `X`) after load continue to save normally (`persist: true`).
+- Manual toggles (`H` / `M` / `N` / `X`) continue to save normally (`persist: true`).
 - `Esc` continues to exit `hud=0` Cinema Mode.
 
 ### C. Live Address Bar Mirroring (`history.replaceState`)
 - Add a single `syncLiveRouteUrl()` helper invoked after experience load and whenever the active chapter, X-Ray, Cinema Mode (`hud`), narrator (`commentary`), or sound (`audio`) changes during an active dive/episode.
 - Uses `history.replaceState` with the compact defaults-omitted `serializeAppRoute(currentRoute)` so Back-button history is never polluted.
 - Skip `replaceState` during Episode Highlights / Screensaver playback so preview clips do not overwrite the underlying route.
+- Preserve active QA query flags (`?test=true`, `?mockVoice=...`) when running `history.replaceState`.
 
 ### D. Autoplay-Unlock Pill (`audio=1` / `commentary=1`)
 - Track whether the initial route load explicitly requested `audio === true` and/or `commentary === true`.
@@ -73,7 +76,7 @@
 
 ### Exact Files Likely Touched
 - `ts/routing.ts` — extend `AppRoute`, add `parseBinaryFlag`, `resolveAppliedFlag`, and `explicitFlags` serialization option.
-- `ts/app/routing.ts` — apply session-only `hud` / `commentary` / `audio`, restore saved preferences when leaving experience, add `syncLiveRouteUrl()` via `replaceState`.
+- `ts/app/routing.ts` — apply explicit `hud` / `commentary` / `audio` flags (persisting `commentary`/`audio`/`xray` as last-viewed state; keeping `hud=0` session-only), add `syncLiveRouteUrl()` via `replaceState` (preserving `?test=true`/`?mockVoice`).
 - `ts/app/settings.ts` — wire `syncLiveRouteUrl()` on `applySoundEnabled`, `applyNarratorEnabled`, `setCinemaMode`, and X-Ray toggles.
 - `ts/app/bindings.ts`, `ts/app/domCache.ts` — wire `#btn-share-episode` and autoplay-unlock pill element/listeners.
 - `index.html`, `styles.css` — add **`Share Episode`** item in `#explorer-menu-popover`, tiny autoplay-unlock pill markup/styling (visible in `.cinema-mode`), and copy-link toast reuse.
@@ -83,7 +86,7 @@
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [x] **Omitted vs. Explicit Inputs (Tri-State):** Omitted flags (`null`) preserve saved `localStorage` preferences; invalid values (e.g. `hud=yes`, `audio=2`) parse safely to `null`. Explicit flags override in memory only (`persist: false`) and never clobber `localStorage`.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** Omitted flags (`null`) preserve saved `localStorage` preferences; invalid values (e.g. `hud=yes`, `audio=2`) parse safely to `null`. Explicit `audio`/`commentary`/`xray` flags persist as last-viewed state while `hud=0` stays session-only.
 - [x] **Idempotency & Re-Entry:** `isSameRouteExperience` ignores `hud`, `commentary`, `audio`, `chapter`, `xray`, and `guideTab` so live `replaceState` or `popstate` on the same experience never restarts the dive.
 - [x] **History & Focus Hygiene:** Live mirroring uses `history.replaceState` (zero Back-history spam). `Esc` exits `hud=0` Cinema Mode. Closing `#explorer-menu-popover` after `Share Episode` returns focus to `#btn-explorer-menu`.
 - [x] **Panel-Swap Consistency:** `Share Episode` reuses the exact `.explorer-menu-item` row styling in `#explorer-menu-popover`; autoplay-unlock pill remains visible inside `.cinema-mode`, stays unobtrusive on both `1280×800` desktop and `390×844` mobile, and never overlaps modals.
