@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2026-12-19 | *"spec approved."* — all 6 slides reviewed and accepted/draft-accepted; ready for Phase 2a |
 | 2a — Build & Polish | Done | 2026-12-20 | *"looks good. /verify-build pls"* |
 | 2b — Checkpoint & Review | PASS | 2026-12-20 | Commit (`feat(quick-tour): implemented`): `c18ffba` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-20 | Archived to `plans/features/shipped/quick-tour/` (`Should-Fix → quick-tour-overlay-guards, quick-tour-a11y-focus-trap, settings-popover-locator-visibility`) |
 
 - **Track:** `Track A — UI / Routing / State` *(Track B: `N/A — no simulation, physics, canvas creature rendering, or narration changes`)*
 - **Decision Log:**
@@ -119,7 +119,7 @@ First-time DeepForagers users struggle to discover the app's headline interactiv
 - [x] **Omitted vs. Explicit Inputs (Tri-State):** Legacy `localStorage` settings containing an old `idleReel` field are ignored cleanly without resetting other settings. Quick Tour `seen` flag is persisted separately (or as an optional boolean) so saving unrelated settings never resets `seen` to `false`.
 - [x] **Idempotency & Re-Entry:** Clicking **Quick Tour** in Settings while already open is a no-op (does not stack overlays); pressing `Watch Episode Highlights →` closes Quick Tour cleanly before launching Episode Highlights without restarting an already-active reel.
 - [x] **History & Focus Hygiene:** Opening/closing Quick Tour never pushes browser history entries (`Esc` closes the modal layer before backing out of Atlas). Focus moves into the modal on open (e.g., close `×` or dialog container) and returns cleanly to the triggering Settings row button (or Atlas focus target on first-load dismiss) on close.
-- [x] **Panel-Swap Consistency:** Replaying Quick Tour from `#settings-popover` closes the popover before showing the modal so two overlays do not overlap. In Episode Highlights, the Candidate C top-left title (`pointer-events: none`) stays cleanly separated from the bottom-left `#screensaver-pill` (`Open` / `Exit Esc`) on both `1280×800` desktop and `390×844` mobile.
+- [x] **Panel-Swap Consistency:** Replaying Quick Tour from `#settings-popover` closes the popover before showing the modal so two overlays do not overlap. In Episode Highlights, the Candidate C top-left title (`pointer-events: none`) stays cleanly separated from the top-right red `#btn-screensaver-dismiss` (`×`) button on both `1280×800` desktop and `390×844` mobile.
 
 ### Track B — Visual, Simulation & Standards Retrofit
 - `N/A — no simulation, physics, canvas creature rendering, or narration changes` *(Candidate C title uses bundled `Outfit` font per `canvas-callouts-spec.md` and respects `pointer-events: none`.)*
@@ -130,5 +130,5 @@ First-time DeepForagers users struggle to discover the app's headline interactiv
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-20 | 576 / 576 passed (0 failures) |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-20 | `npm run test:ui`: 49 / 49 passed (`UI_SMOKE_SUMMARY` 47/47, score 0); live walk on Antigravity `:8129` |
 | Local checkpoint commit (`feat(quick-tour): implemented`) | Done | 2026-12-20 | `c18ffba` (clean git tree before review) |
-| `/check-code 20261220` | PASS | 2026-12-20 | Reviewed c18ffba, fixes verified at 51876bb; deferred: C6 visual/playback/layout checks to check-ui |
-| `/check-ui plans/features/quick-tour 20261220 http://localhost:8129` | PASS | 2026-12-20 | Reviewed c18ffba, fixes verified at 51876bb (Antigravity :8129); /api/health 200; Must-Fix: 0; deferred: none (note: initial stale-SW cache load refreshed cleanly on reload; consider bumping `SHELL_CACHE` / `?v=` before deploy) |
+| `/check-code 20261220` | PASS | 2026-12-20 | Reviewed c18ffba, fixes verified at 51876bb; Should-Fix → quick-tour-overlay-guards, quick-tour-a11y-focus-trap; deferred: C6 visual/playback/layout checks to check-ui |
+| `/check-ui plans/features/quick-tour 20261220 http://localhost:8129` | PASS | 2026-12-20 | Reviewed c18ffba, fixes verified at 51876bb (Antigravity :8129); /api/health 200; Must-Fix: 0; Should-Fix → settings-popover-locator-visibility; deferred: none (initial stale-SW cache refreshed cleanly on reload) |
