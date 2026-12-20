@@ -2,6 +2,16 @@
 
 A **micro-spec** is a one-page fix card, small and exact enough that a small local model (Qwen 3.6 35B via opencode) can build it alone, without needing the rest of the project in its head. It is a lean form of [`FIX_TEMPLATE.md`](../FIX_TEMPLATE.md): the same gates apply (*"Spec approved"* before code; *"Verified, archive the fix"* to archive), but the card spells out every file, test and command so nothing has to be guessed.
 
+## Night runs (agreed 2026-12-20)
+Local-ok cards are built overnight (about 8–10 pm to 8 am) and reviewed in Vijay's daytime.
+- **Batches of 5** cards, run one after another (15–20 cards a night). A `STOP` file in the worktree ends the run after the current card; a card cut short is marked *interrupted*, not failed.
+- **Build:** the headless local agent (`fix-bug`) gets **20 min** per card and **one attempt** a night. On a pass it commits its own work and the runner moves on; on a fail the runner saves the diff as a patch, reverts, marks the card and moves on. No big model runs at night.
+- **Precheck:** the local self-review gets **10 min** and is notes only: its flags go into the morning summary and never fail a card. A precheck timeout keeps the build commit and is listed as a tooling problem. Prechecks that run long (over ~5 min) are analysed and improved later.
+- **Morning:** `/check-fixes` reviews every locally built card (a local pass can still FAIL there) and analyses every failure. Each failure gets one action, with the reason written on the card: (1) the big model fixes it, or (2) fix the process (card wording, precheck, tooling) and re-run on the small model the next night.
+- **Two strikes:** after two failed attempts (local or `/check-fixes`, in any mix) the big model fixes the card on the same branch, updates the spec, and its review row uses `/check-code`.
+- Big-model time (`/check-fixes`, analysis) never counts against the 20 or 10 minutes.
+- Decision log: Vijay, 2026-12-20: "we can set "20 mins" as the upper bound per ticket. Fail once and you are done", "do them in batches of 5", "lets go with your 10 mins".
+
 ## Card format (`plans/fixes/micro/<id>/DESIGN.md`, under ~60 lines)
 
 ```markdown
@@ -24,7 +34,7 @@ The only files the change may touch (ideally 1–2, < ~50 changed lines). Touchi
 Exact test file and what it asserts. Write it first and see it fail on current code (a compile error on a missing export counts as failing).
 
 ## Acceptance
-Exact commands, all green: the targeted test, then `npm run typecheck && npm run build && npm test`.
+Exact commands, all green: the targeted test, then `npm run typecheck && npm test` (`npm run build` is denied to the local agent; `/check-fixes` runs it on the batch tip).
 
 ## Out of scope
 What not to touch, even if it looks related.
