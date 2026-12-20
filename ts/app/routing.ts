@@ -360,19 +360,29 @@ function showShareToast(dom: DomRefs, message: string): void {
 }
 
 function copyTextFallback(text: string): boolean {
+  const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  let ta: HTMLTextAreaElement | null = null;
   try {
-    const ta = document.createElement('textarea');
+    ta = document.createElement('textarea');
     ta.value = text;
     ta.setAttribute('readonly', '');
     ta.style.position = 'fixed';
     ta.style.opacity = '0';
     document.body.appendChild(ta);
     ta.select();
-    const ok = document.execCommand('copy');
-    document.body.removeChild(ta);
-    return ok;
+    return document.execCommand('copy');
   } catch {
     return false;
+  } finally {
+    if (ta && ta.parentNode) {
+      ta.parentNode.removeChild(ta);
+    }
+    if (prevFocus && document.contains(prevFocus)) {
+      prevFocus.focus({ preventScroll: true });
+    }
+    if (!prevFocus || document.activeElement !== prevFocus) {
+      document.getElementById('btn-explorer-menu')?.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -390,6 +400,8 @@ async function copyShareUrl(dom: DomRefs, url: string): Promise<void> {
   }
   if (copied) {
     showShareToast(dom, 'Link copied!');
+  } else {
+    showShareToast(dom, "Couldn't copy — link is in the address bar");
   }
 }
 

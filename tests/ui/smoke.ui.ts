@@ -1565,6 +1565,30 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         const focusedId = await page.evaluate(() => document.activeElement?.id ?? '');
         assert.equal(focusedId, 'btn-explorer-menu', 'Share Episode must restore focus to #btn-explorer-menu');
 
+        // S1 & S2: Denied clipboard + failed execCommand fallback keeps focus and shows toast feedback
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: { writeText: () => Promise.reject(new Error('denied')) },
+          });
+          document.execCommand = () => false;
+        });
+        await page.click('#btn-explorer-menu');
+        await page.waitForSelector('#btn-share-episode:visible');
+        await page.click('#btn-share-episode');
+        await page.waitForFunction(
+          () => document.getElementById('share-toast')?.textContent?.includes("Couldn't copy") ?? false
+        );
+        assert.equal(
+          (await page.locator('#share-toast').textContent())?.trim(),
+          "Couldn't copy — link is in the address bar"
+        );
+        assert.equal(
+          await page.evaluate(() => document.activeElement?.id ?? ''),
+          'btn-explorer-menu',
+          'Share Episode fallback failure must keep focus on #btn-explorer-menu'
+        );
+
         await page.goto(`${baseUrl}/?episode=brinicle&commentary=1&speed=2&test=true`, {
           waitUntil: 'domcontentloaded',
         });

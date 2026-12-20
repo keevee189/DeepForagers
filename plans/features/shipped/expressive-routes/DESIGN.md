@@ -40,7 +40,7 @@
   - `resolveAppliedFlag(saved: boolean, routeFlag: boolean | null): boolean`
   - `resolveAppliedSpeed(saved: PlaybackSpeed, routeSpeed: PlaybackSpeed | null): PlaybackSpeed`
 - Add serialization mode option to `serializeAppRoute(route, options?: { explicitFlags?: boolean })`:
-  - **Default (`explicitFlags: false`, used for live `replaceState`):** compact defaults-omitted query string (only includes non-default values such as `xray=1`, `hud=0`, `commentary=0`, `audio=0`, `speed=0.5`, `chapter=2..4`).
+  - **Default (`explicitFlags: false`, used for live `replaceState`):** compact defaults-omitted query string (omits values equal to the experience default — X-Ray defaults **on**, so the compact form emits `xray=0`, along with `hud=0`, `commentary=0`, `audio=0`, `speed=0.5`, `chapter=2..4`).
   - **Explicit (`explicitFlags: true`, used by `Share Episode`):** emits all 6 flags (`chapter`, `xray`, `hud`, `commentary`, `audio`, `speed`) so recipients always see the sender's exact setup regardless of their own saved `localStorage` preferences.
 - Keep `isSameRouteExperience()` ignoring `guideTab`, `xray`, `chapter`, `hud`, `commentary`, `audio`, and `speed` so `popstate` or live flag updates never restart an active dive.
 
@@ -86,6 +86,7 @@
 - `index.html`, `styles.css` — add **`Share Episode`** item in `#explorer-menu-popover`, tiny autoplay-unlock pill markup/styling (visible in `.cinema-mode`), and copy-link toast reuse.
 - `tests/routing.test.ts` — unit tests for parsing/validation, defaults-omitted vs. explicit 5-flag serialization, `isSameRouteExperience`, and `resolveAppliedFlag`.
 - `README.md`, `REQUIREMENTS.md` — document the new expressive URL flags and `Share Episode` action.
+- `ts/audio.ts`, `ts/icons.ts`, `ts/ui/controllers/domRefs.ts`, `tests/ui/smoke.ui.ts` — `isLocked()` helper, share/volume icons, DOM refs, and Playwright smoke coverage.
 
 ## 3. Track Checklists
 
@@ -106,3 +107,4 @@
 | Local checkpoint commit (`feat(expressive-routes): implemented`) | PASS | 2026-12-20 | `bf419d6` (clean tree on `20261220-expressive-routes`) |
 | `/check-code 20261220 plans/features/expressive-routes` | PASS | 2026-12-20 | Reviewed `bf419d6`; Must-Fix: 0; Should-Fix → `expressive-routes-6flag-comments`, `autoplay-unlock-skip-mute-click` |
 | `/check-ui plans/features/expressive-routes 20261220 http://localhost:8129` | PASS | 2026-12-20 | Reviewed `bf419d6` (built from `bf419d6`) on `:8129` + Playwright autoplay-blocked check for T2 `history.length`, T5, T6; Must-Fix: 0; Should-Fix → `settings-popover-locator-visibility` |
+| `/check-feature plans/features/shipped/expressive-routes http://localhost:8124` | PASS | 2026-12-20 | Reviewed c2765f6 on 20261220 (Claude :8124); Must-Fix: 0; Should-Fix: share fallback focus loss, silent double copy failure; report: plans/code_reviews/20261220_expressive-routes_feature_check/report.md; deferred: none — S1/S2 fixed and verified via npm test + npm run test:ui |
