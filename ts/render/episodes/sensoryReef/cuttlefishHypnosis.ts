@@ -72,6 +72,15 @@ const CUTTLEFISH_REEF_FISH = Array.from({ length: 5 }, (_, i) => ({
 }));
 
 
+/** Beat C slow-mo pill label and minimum width; phones drop "• 50× SLOWER" so the pill clears the Tier 4 card. */
+export function cuttlefishSlowMoPill(w: number, h: number, strikeMs: number): { label: string; minW: number } {
+  if (isCompactCanvas(w, h)) {
+    return { label: `↺  SLOW-MO REPLAY  (${strikeMs.toFixed(1)} ms)`, minW: 190 };
+  }
+  return { label: `↺  SLOW-MO REPLAY • 50× SLOWER  (${strikeMs.toFixed(1)} ms)`, minW: 270 };
+}
+
+
 function drawCuttlefishKelpLayer(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -1422,9 +1431,10 @@ export function drawCuttlefishHypnosisEpisode(
       minW: 210,
     });
   } else if (ep.replayActive) {
-    drawReplayPill(ctx, rctx, `↺  SLOW-MO REPLAY • 50× SLOWER  (${ep.strikeMs.toFixed(1)} ms)`, replayCenterX, w, h, {
+    const pill = cuttlefishSlowMoPill(w, h, ep.strikeMs);
+    drawReplayPill(ctx, rctx, pill.label, replayCenterX, w, h, {
       ...SLOW_MO_PILL_STYLE,
-      minW: 270,
+      minW: pill.minW,
       pulseDot: { color: 'rgb(245, 185, 66)', phase: t * 5.2 },
     });
   }
