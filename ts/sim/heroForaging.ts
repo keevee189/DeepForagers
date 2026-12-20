@@ -21,7 +21,7 @@ import {
   getDiverInteraction,
   getDiverMouthOffset,
 } from '../data.js';
-import { getDiverSpec } from '../divers.js';
+import { getDiverSpec, narwhalTuskTapsPrey } from '../divers.js';
 import { getReturnCueId } from '../narrator.js';
 import type {
   DiverSpecies,
@@ -578,26 +578,28 @@ export function updateHunting(
       }
       if (p > 0.56 && p < 0.70 && !prey.inked) {
         prey.inked = true;
-        w.tuskPulse = 1.0;
-        events.push({ kind: 'sound', sound: 'tusk_tap' });
-        emitSparkles(s, pxPerMeter, prey.x, prey.depth, '#f5b942', 14, rng);
-        if (s.episode !== null || s.triggeredMilestones.has('species_skill')) {
-          addPopup(s, prey.x, prey.depth - 12, 'Tusk-Tap Stun! ⚡', '#f5b942');
-        } else {
-          triggerPhenomenonSpotlight(s, runtime, events, {
-            id: 'species_skill',
-            badgeText: 'Tusk-Tap Stun! ⚡',
-            accent: '#f5b942',
-            radiusPx: 78,
-            anchor: { kind: 'hero_part', part: 'head' },
-            priority: 'high',
-            category: 'behavior',
-            storyIcon: '🦄',
-            storyPhase: 'SPECIES SUPERPOWER • ARCTIC NARWHAL',
-            storyTitle: 'Narwhal Tusk-Tap Hydrodynamic Stun!',
-            storyText:
-              'Closing within inches, the narwhal delivers a sharp precision tap with its spiral tusk—briefly stunning Arctic cod before vacuum-suctioning it whole!',
-          });
+        if (narwhalTuskTapsPrey(s.targetPreyData.id)) {
+          w.tuskPulse = 1.0;
+          events.push({ kind: 'sound', sound: 'tusk_tap' });
+          emitSparkles(s, pxPerMeter, prey.x, prey.depth, '#f5b942', 14, rng);
+          if (s.episode !== null || s.triggeredMilestones.has('species_skill')) {
+            addPopup(s, prey.x, prey.depth - 12, 'Tusk-Tap Stun! ⚡', '#f5b942');
+          } else {
+            triggerPhenomenonSpotlight(s, runtime, events, {
+              id: 'species_skill',
+              badgeText: 'Tusk-Tap Stun! ⚡',
+              accent: '#f5b942',
+              radiusPx: 78,
+              anchor: { kind: 'hero_part', part: 'head' },
+              priority: 'high',
+              category: 'behavior',
+              storyIcon: '🦄',
+              storyPhase: 'SPECIES SUPERPOWER • ARCTIC NARWHAL',
+              storyTitle: 'Narwhal Tusk-Tap Hydrodynamic Stun!',
+              storyText:
+                'Closing within inches, the narwhal delivers a sharp precision tap with its spiral tusk—briefly stunning Arctic cod before vacuum-suctioning it whole!',
+            });
+          }
         }
       }
     }

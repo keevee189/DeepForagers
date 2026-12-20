@@ -25,6 +25,8 @@ import {
   stepSpotlight,
   triggerPhenomenonSpotlight,
 } from '../ts/simEngine.js';
+import { DIVER_SPECS, narwhalTuskTapsPrey } from '../ts/divers.js';
+import { PREY_CATALOG } from '../ts/content.js';
 import {
   EPISODE_SPOTLIGHT_KEYS_BY_EPISODE,
   getEpisodeTelemetry,
@@ -446,6 +448,7 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
     narHunt.phase = 'HUNTING';
     narHunt.huntDuration = 10;
     narHunt.phaseTimer = 6.0; // p = 0.60 -> triggers Tusk-Tap Stun!
+    narHunt.targetPreyData = PREY_CATALOG.find((p) => p.id === 'arctic_cod')!;
     narHunt.whale.x = 640;
     narHunt.whale.depth = 300;
     if (narHunt.prey) {
@@ -457,6 +460,25 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
     stepSimulation(narHunt, 0.04, { viewportWidth: 1280, pxPerMeter: 4.5 }, rtHunt);
     assert.equal(narHunt.activeSpotlight?.id, 'species_skill');
     assert.ok(narHunt.activeSpotlight?.badgeText.includes('Tusk-Tap'));
+
+    // Narwhal tusk-tap only for Arctic cod: armhook squid case — no spotlight, no tusk pulse
+    const narSquid = createDiveTripState('narwhal', 'typical');
+    narSquid.phase = 'HUNTING';
+    narSquid.huntDuration = 10;
+    narSquid.phaseTimer = 6.0;
+    narSquid.whale.x = 640;
+    narSquid.whale.depth = 300;
+    narSquid.targetPreyData = PREY_CATALOG.find((p) => p.id === 'armhook_squid')!;
+    if (narSquid.prey) {
+      narSquid.prey.visible = true;
+      narSquid.prey.x = 760;
+      narSquid.prey.depth = 300;
+    }
+    const rtSquid = createSimRuntime(6);
+    stepSimulation(narSquid, 0.04, { viewportWidth: 1280, pxPerMeter: 4.5 }, rtSquid);
+    assert.equal(narSquid.activeSpotlight?.id, undefined);
+    assert.ok(!narSquid.activeSpotlight?.badgeText?.includes('Tusk-Tap'));
+    assert.ok((narSquid.whale.tuskPulse ?? 0) < 1, 'tuskPulse should not reach 1 for non-cod prey');
   });
 
   it('projects finite spotlight coordinates across all 4 divers and all 5 hero parts', () => {
@@ -469,6 +491,40 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
         assert.ok(Number.isFinite(pt.x) && Number.isFinite(pt.y));
       }
     }
+  });
+
+  describe('narwhalTuskTapsPrey predicate', () => {
+    it('returns true for arctic_cod', () => {
+      assert.equal(narwhalTuskTapsPrey('arctic_cod'), true);
+    });
+
+    it('returns false for armhook_squid', () => {
+      assert.equal(narwhalTuskTapsPrey('armhook_squid'), false);
+    });
+
+    it('returns false for halibut', () => {
+      assert.equal(narwhalTuskTapsPrey('halibut'), false);
+    });
+
+    it('returns false for glass_squid', () => {
+      assert.equal(narwhalTuskTapsPrey('glass_squid'), false);
+    });
+  });
+
+  describe('narwhal huntStart title branches', () => {
+    const narwhalSpec = DIVER_SPECS.narwhal.story;
+    const preyCod = PREY_CATALOG.find((p) => p.id === 'arctic_cod')!;
+    const preySquid = PREY_CATALOG.find((p) => p.id === 'armhook_squid')!;
+
+    it('includes Tusk-Tap for arctic_cod', () => {
+      const banner = narwhalSpec.huntStart!(1, 3, 300, preyCod);
+      assert.ok(banner.title.includes('Tusk-Tap'));
+    });
+
+    it('does not include Tusk-Tap for armhook_squid', () => {
+      const banner = narwhalSpec.huntStart!(1, 3, 300, preySquid);
+      assert.ok(!banner.title.includes('Tusk-Tap'));
+    });
   });
 });
 

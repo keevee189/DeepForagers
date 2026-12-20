@@ -50,6 +50,6 @@ npm run typecheck 2>&1 | tail -30 && npm test 2>&1 | tail -30
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS (typecheck clean, 566 pass 0 fail) | 2026-12-20 | — |
 | `/check-fixes <batch>` | | | Reviewed sha; verdict; deferred |
 | `/check-ui` | | | Batch run: `?diver=narwhal` hunt at 1280×800 |

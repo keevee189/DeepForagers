@@ -184,6 +184,14 @@ export interface DiverSpec {
   };
 }
 
+/**
+ * The narwhal's tusk-tap stun is documented only for Arctic cod (drone footage).
+ * Not filmed on squid or halibut.
+ */
+export function narwhalTuskTapsPrey(preyId: string): boolean {
+  return preyId === 'arctic_cod';
+}
+
 export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
   whale: {
     id: 'whale',
@@ -1169,12 +1177,16 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       huntStart: (stepNum, total, targetDepth, prey) => ({
         icon: prey.emoji,
         phase: `ARCTIC HUNT ${stepNum}/${total} • ${targetDepth}M`,
-        title: `Tusk-Tap Ambush #${stepNum}: ${prey.name}!`,
-        text: `Locking on with his 5° laser-beam sonar, our Narwhal closes in to deliver a quick lateral Tusk-Tap Stun before vacuum-suctioning the ${prey.name} whole!`,
+        title: narwhalTuskTapsPrey(prey.id)
+          ? `Tusk-Tap Ambush #${stepNum}: ${prey.name}!`
+          : `Sonar Ambush #${stepNum}: ${prey.name}!`,
+        text: narwhalTuskTapsPrey(prey.id)
+          ? `Locking on with his 5° laser-beam sonar, our Narwhal closes in to deliver a quick lateral Tusk-Tap Stun before vacuum-suctioning the ${prey.name} whole!`
+          : `Locking on with his 5° laser-beam sonar, our Narwhal closes in and vacuum-suctions the ${prey.name} whole!`,
       }),
       catchComplete: (hasMoreStops) =>
         hasMoreStops
-          ? 'Stunned with a tusk tap and vacuum-gulped! Still rich in deep-diving oxygen, our Arctic narwhal sweeps its laser sonar onward for another catch!'
+          ? 'Vacuum-gulped whole! Still rich in deep-diving oxygen, our Arctic narwhal sweeps its laser sonar onward for another catch!'
           : 'Arctic feast complete! Now our tusked narwhal turns gracefully upward toward the sunlit pack-ice lead for fresh air!',
       ascentStart: {
         icon: '⬆️',
