@@ -768,7 +768,7 @@ html, body {
   align-items: stretch;
   gap: 12px;
   padding: 28px 32px;
-  max-width: min(520px, calc(100vw - 48px));
+  max-width: min(520px, calc(100vw - 80px));
 }
 
 .screensaver-editorial-bar {
@@ -814,9 +814,9 @@ html, body {
 
 @media (max-width: 639px) {
   .screensaver-editorial-content {
-    padding: 18px 18px;
+    padding: 18px 12px 18px 18px;
     gap: 10px;
-    max-width: calc(100vw - 24px);
+    max-width: calc(100vw - 76px);
   }
 }
 

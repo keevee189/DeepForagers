@@ -369,7 +369,7 @@ export function bindAppEvents(host: BindingsHost): void {
 
   host.dom.btnQuickTour.addEventListener('click', () => {
     host.setSettingsOpen(false);
-    host.openQuickTour(host.dom.btnSettings);
+    host.openQuickTour(document.getElementById('btn-explorer-menu'));
   });
 
   host.dom.btnAtlasQuickTour.addEventListener('click', () => {

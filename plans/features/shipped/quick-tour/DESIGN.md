@@ -58,7 +58,7 @@ First-time DeepForagers users struggle to discover the app's headline interactiv
    - **Layout (Style A — Sea-Mist Paper Card):** Crisp blue-infused paper modal (`max-width: 820px` desktop, full-width responsive stack on mobile; card `#e1eef6`, copy band `linear-gradient(180deg, #e7f2f9 0%, #ddebf4 100%)`, footer band `#d4e5f0`, border `1.5px solid rgba(15, 92, 115, 0.34)`, dark navy ink `#0d2a40`, ocean-teal accents `#0e6b85` / `#0c98ab`, lighter pelagic backdrop `#163f5b` → `#0e2e45`) with **16:9 video stage on top** (4 px bottom progress bar `#quick-tour-video-progress`, click-to-pause `#quick-tour-pause-badge`, zero floating `1 / 6` pill covering recorded UI) and **copy band below** featuring the `3.5px` vertical teal-cyan accent bar next to the headline, with fixed minimum heights (`.quick-tour-body`: 2 lines desktop / 3 lines mobile; `.quick-tour-nav`: `36px`) to prevent height jerk.
    - **Keycap Pills:** Max 2 sea-mist teal shortcut badges (`#d0e6f2` bg, `#0c4152` ink) on desktop right side; **hidden on touch/mobile (`< 640px`)**.
    - **Auto-Advance, Playback Speed & Interstitial:** Videos play at **`0.8×`** (`QUICK_TOUR_VIDEO_PLAYBACK_RATE = 0.8`). Slides 1–5 auto-advance on `<video>` `ended` (with no implicit hover/focus/manual-nav loop lock), inserting a **1.1 s** (`QUICK_TOUR_INTERSTITIAL_MS = 1_100`) text-free monochromatic blue Kame medallion interstitial (`media/quick-tour/kame-interstitial.png`, small → big → small arc; skipped on manual nav and `prefers-reduced-motion`). Clicking `#quick-tour-stage` explicitly toggles pause/resume (`#quick-tour-pause-badge`), or replays Slide 6 once ended. **Slide 6 plays once and stops cleanly** on its final Octopus Cinema Mode frame (progress bar at `100%`). The 4 px bottom bar (`#quick-tour-video-progress`) and active rail segment track `video.currentTime / video.duration` in real time.
-   - **Respect `prefers-reduced-motion: reduce`:** Disable auto-advance and interstitial; keep manual controls and crisp poster frames.
+   - **Respect `prefers-reduced-motion: reduce`:** Disable auto-advance and interstitial; keep manual controls; the current slide's video loops in place (no auto-advance, no interstitial).
    - **Controls:** Top-right **`×`**, `Esc`, `Q` to open, Prev / Next buttons, clickable 6-segment progress bar, `←` / `→` arrow keys, click stage to pause/resume.
    - **Finalized Copy Deck (locked 1-by-1 in Phase 2a):**
      | # | Eyebrow | Headline | Body Copy | Desktop Pills |
@@ -71,7 +71,7 @@ First-time DeepForagers users struggle to discover the app's headline interactiv
      | 6 | `SLIDE 6 · CONTROLS & SHORTCUTS` | Make It Yours | Use keyboard or mouse to adjust speed, voice, Cinema Mode, or X-Ray. [Key: ?] shows keyboard shortcuts. | `, · Settings` `? · Shortcuts` |
 4. **Media Loading & PWA Cache Hygiene:**
    - Short muted clips (`autoplay muted playsinline`, poster frame first; `loop` enabled only when auto-advance is paused/manual and omitted while auto-advance is active) lazy-loaded only when Quick Tour opens (fetch active slide + next slide).
-   - Store under `media/quick-tour/` (or agreed static path) and explicitly **exclude from `ts/sw.ts` precache** so first-load bandwidth stays light.
+   - Store under `media/quick-tour/` (or agreed static path) and explicitly **exclude from `ts/pwa.ts` `SHELL_ASSETS` precache** so first-load bandwidth stays light.
 
 ### B. Episode Highlights Rename, Idle Default & Candidate C Title
 1. **UI Copy Rename (internals unchanged):**
@@ -98,7 +98,8 @@ First-time DeepForagers users struggle to discover the app's headline interactiv
 - `ts/app/domCache.ts`, `ts/app/bindings.ts`, `ts/app/keyboard.ts` — DOM refs (remove `#btn-screensaver-idle` / `#screensaver-idle-row`), event wiring, `Esc` layer ordering, `←` / `→` inside Quick Tour.
 - `ts/chatContext.ts` — drop `idleReel` from active user settings (gracefully ignore legacy stored `idleReel` keys without throwing).
 - `ts/screensaver.ts` — remove idle timeout constant/timer scheduling helpers; add helper returning `{ eyebrow, title }` for any `ScreensaverClipId` (clip durations unchanged).
-- `ts/sw.ts` — ensure `media/quick-tour/*` is never precached on initial install.
+- `ts/pwa.ts` — `SHELL_ASSETS` adds only `dist/quickTour.js` and `dist/ui/quickTourModal.js` (`media/` is never precached).
+- `ts/server.ts`, `ts/quickTour.ts`, `ts/ui/passportWiring.ts` — `media/` static serving (`video/mp4`, byte ranges), pure Quick Tour registry/helpers, and closing Atlas landing menu on Quick Tour open.
 - `media/quick-tour/*.webm` / `*.mp4` + posters *(new)* — 6 silent looping feature highlight clips (provided by user, reviewed & accepted one by one).
 - `README.md`, `REQUIREMENTS.md` — document Quick Tour & Episode Highlights rename / idle removal.
 - `tests/` — unit tests for Quick Tour carousel timing/tri-state persistence, graceful handling of legacy `localStorage` settings containing `idleReel`, and `eyebrow`/`title` formatter.
@@ -132,3 +133,4 @@ First-time DeepForagers users struggle to discover the app's headline interactiv
 | Local checkpoint commit (`feat(quick-tour): implemented`) | Done | 2026-12-20 | `c18ffba` (clean git tree before review) |
 | `/check-code 20261220` | PASS | 2026-12-20 | Reviewed c18ffba, fixes verified at 51876bb; Should-Fix → quick-tour-overlay-guards, quick-tour-a11y-focus-trap; deferred: C6 visual/playback/layout checks to check-ui |
 | `/check-ui plans/features/quick-tour 20261220 http://localhost:8129` | PASS | 2026-12-20 | Reviewed c18ffba, fixes verified at 51876bb (Antigravity :8129); /api/health 200; Must-Fix: 0; Should-Fix → settings-popover-locator-visibility; deferred: none (initial stale-SW cache refreshed cleanly on reload) |
+| `/check-feature plans/features/shipped/quick-tour http://localhost:8124` | PASS AFTER FIXES | 2026-12-20 | Reviewed c2765f6 on 20261220 (Claude :8124); Must-Fix: 1 (phone Highlights title under × dismiss); Should-Fix: eager tour media, Settings focus restore, stale README pill; report: plans/code_reviews/20261220_quick-tour_feature_check/report.md; deferred: none; blocked: T18 (rig-throttled rAF) — M1/S1–S3/N2–N3 fixed and verified via npm test + npm run test:ui |

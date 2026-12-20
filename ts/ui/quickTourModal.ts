@@ -9,6 +9,7 @@
 import {
   QUICK_TOUR_AUTO_OPEN_DELAY_MS,
   QUICK_TOUR_INTERSTITIAL_MS,
+  QUICK_TOUR_INTERSTITIAL_SRC,
   QUICK_TOUR_SEEN_STORAGE_KEY,
   QUICK_TOUR_SLIDES,
   QUICK_TOUR_VIDEO_PLAYBACK_RATE,
@@ -77,6 +78,7 @@ export function createQuickTourModalController(
   const videoProgressFill = root.querySelector<HTMLElement>('#quick-tour-video-progress-fill');
   const pauseBadgeEl = root.querySelector<HTMLElement>('#quick-tour-pause-badge');
   const interstitialEl = root.querySelector<HTMLElement>('#quick-tour-interstitial');
+  const interstitialKameImg = root.querySelector<HTMLImageElement>('#quick-tour-interstitial-kame');
   const btnClose = root.querySelector<HTMLButtonElement>('#btn-quick-tour-close');
   const eyebrowEl = root.querySelector<HTMLElement>('#quick-tour-eyebrow');
   const titleEl = root.querySelector<HTMLElement>('#quick-tour-title');
@@ -421,6 +423,9 @@ export function createQuickTourModalController(
     writeSeenFlag();
     root.classList.remove('hidden');
     root.setAttribute('aria-hidden', 'false');
+    if (interstitialKameImg && !interstitialKameImg.getAttribute('src')) {
+      interstitialKameImg.src = QUICK_TOUR_INTERSTITIAL_SRC;
+    }
     renderSlide(0);
     btnClose?.focus({ preventScroll: true });
   };
@@ -441,8 +446,19 @@ export function createQuickTourModalController(
     root.setAttribute('aria-hidden', 'true');
     const restoreTarget = triggerEl;
     triggerEl = null;
-    if (!closeOpts?.skipFocusRestore && restoreTarget && document.contains(restoreTarget)) {
-      restoreTarget.focus({ preventScroll: true });
+    if (!closeOpts?.skipFocusRestore) {
+      if (restoreTarget && document.contains(restoreTarget)) {
+        restoreTarget.focus({ preventScroll: true });
+      }
+      if (!restoreTarget || document.activeElement !== restoreTarget) {
+        for (const id of ['btn-explorer-menu', 'btn-landing-explorer']) {
+          const el = document.getElementById(id);
+          if (el instanceof HTMLElement && el.offsetParent !== null) {
+            el.focus({ preventScroll: true });
+            break;
+          }
+        }
+      }
     }
   };
 

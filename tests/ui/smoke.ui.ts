@@ -1599,10 +1599,23 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
       try {
         const { page } = session;
 
-        // ?test=true suppresses first-load auto-open
+        // S1: ?test=true suppresses first-load auto-open and fetches zero /media/quick-tour/ assets
+        const quickTourMediaBeforeOpen: string[] = [];
+        const onReq = (req: { url(): string }): void => {
+          if (req.url().includes('/media/quick-tour/')) {
+            quickTourMediaBeforeOpen.push(req.url());
+          }
+        };
+        page.on('request', onReq);
         await page.goto(`${baseUrl}/?test=true`, { waitUntil: 'domcontentloaded' });
         await page.locator('#btn-screensaver').waitFor({ state: 'visible' });
         await page.waitForTimeout(700);
+        page.off('request', onReq);
+        assert.deepEqual(
+          quickTourMediaBeforeOpen,
+          [],
+          'Quick Tour media must not download before the tour opens'
+        );
         assert.equal(
           await page.locator('#quick-tour-modal').evaluate((el) => el.classList.contains('hidden')),
           true,
@@ -1669,6 +1682,31 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         await page.waitForTimeout(ESC_WAIT_MS);
         await page.keyboard.press('Escape');
         await page.locator('#quick-tour-modal.hidden').waitFor({ state: 'attached' });
+        assert.equal(
+          await page.evaluate(() => document.activeElement?.id ?? ''),
+          'btn-explorer-menu',
+          'Closing Quick Tour opened from Settings must restore focus to #btn-explorer-menu'
+        );
+
+        // M1: Mobile 390×844 longest Episode Highlights title must stay clear of top-right × dismiss
+        await page.setViewportSize(MOBILE_VIEWPORT);
+        await page.goto(`${baseUrl}/?test=true`, { waitUntil: 'domcontentloaded' });
+        await page.locator('#btn-screensaver').waitFor({ state: 'visible' });
+        await page.locator('#btn-screensaver').click();
+        await page.locator('#screensaver-editorial:not(.hidden)').waitFor({ state: 'visible' });
+        const titleGap = await page.evaluate(() => {
+          const titleEl = document.getElementById('screensaver-editorial-title');
+          const dismissEl = document.getElementById('btn-screensaver-dismiss');
+          if (!titleEl || !dismissEl) return null;
+          titleEl.textContent = 'Great Barrier Reef Mass Coral Spawning';
+          const range = document.createRange();
+          range.selectNodeContents(titleEl);
+          const rects = Array.from(range.getClientRects());
+          const titleRight = Math.max(...rects.map((r) => r.right), 0);
+          const dismissLeft = dismissEl.getBoundingClientRect().left;
+          return { titleRight, dismissLeft, gap: dismissLeft - titleRight };
+        });
+        assert.ok(titleGap && titleGap.gap >= 8, `Expected mobile title right edge clear of dismiss button, got ${JSON.stringify(titleGap)}`);
 
         session.assertClean('[interaction] quick tour & episode highlights');
       } finally {

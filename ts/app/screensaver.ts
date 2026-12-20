@@ -365,6 +365,9 @@ export function stopScreensaver(host: ScreensaverHost, reason: 'popstate' | 'ope
   if (reason === 'exit' && host.screensaverSavedAtlasView === 'list') {
     host.atlas.setViewMode('list');
   }
+  if ((reason === 'exit' || reason === 'popstate') && document.contains(host.dom.btnScreensaver)) {
+    host.dom.btnScreensaver.focus({ preventScroll: true });
+  }
 }
 
 export function exitScreensaverViaHistory(host: ScreensaverHost): void {

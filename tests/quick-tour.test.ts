@@ -188,6 +188,23 @@ test('Quick Tour video stage includes bottom chapter progress bar markup', () =>
   assert.ok(stageHtml.includes('id="quick-tour-pause-badge"'));
   assert.ok(stageHtml.includes('id="quick-tour-interstitial"'));
   assert.ok(stageHtml.includes('id="quick-tour-interstitial-kame"'));
+  assert.doesNotMatch(
+    stageHtml,
+    /id="quick-tour-poster"[^>]*\bsrc=/,
+    'Quick Tour poster image must stay lazy (no eager src in index.html)'
+  );
+  assert.doesNotMatch(
+    stageHtml,
+    /id="quick-tour-interstitial-kame"[^>]*\bsrc=/,
+    'Quick Tour interstitial image must stay lazy (no eager src in index.html)'
+  );
+  assert.doesNotMatch(
+    html,
+    /id="quick-tour-rail"[^>]*role="tablist"/,
+    'Quick Tour rail buttons use aria-current, not tablist/tab semantics'
+  );
+  const readme = fs.readFileSync(path.join(repoRoot(), 'README.md'), 'utf8');
+  assert.doesNotMatch(readme, /corner pill/i, 'README must not describe the removed Highlights corner pill');
   assert.ok(
     fs.existsSync(path.join(repoRoot(), 'media/quick-tour/kame-interstitial.png')),
     'Missing media/quick-tour/kame-interstitial.png'

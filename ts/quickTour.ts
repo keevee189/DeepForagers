@@ -6,6 +6,7 @@
 export const QUICK_TOUR_SEEN_STORAGE_KEY = 'deepforagers.quickTourSeen';
 export const QUICK_TOUR_AUTO_OPEN_DELAY_MS = 450;
 export const QUICK_TOUR_INTERSTITIAL_MS = 1_100;
+export const QUICK_TOUR_INTERSTITIAL_SRC = '/media/quick-tour/kame-interstitial.png';
 export const QUICK_TOUR_VIDEO_PLAYBACK_RATE = 0.8;
 
 export interface QuickTourSlide {
