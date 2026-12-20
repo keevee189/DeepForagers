@@ -224,9 +224,7 @@ export interface DomRefs {
   screensaverEditorial: HTMLElement;
   screensaverEditorialEyebrow: HTMLElement;
   screensaverEditorialTitle: HTMLElement;
-  screensaverPill: HTMLElement;
-  screensaverPillTitle: HTMLElement;
-  btnScreensaverOpen: HTMLButtonElement;
+  btnScreensaverDismiss: HTMLButtonElement;
   reelPrompt: HTMLElement;
   reelPromptBackdrop: HTMLElement;
   reelPromptClip: HTMLElement;

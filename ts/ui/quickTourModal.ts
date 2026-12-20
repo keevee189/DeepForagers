@@ -155,6 +155,7 @@ export function createQuickTourModalController(
     video.loop = shouldLoopQuickTourVideo({
       autoAdvanceActive: active,
       reducedMotion: prefersReducedMotion(),
+      isFinal: QUICK_TOUR_SLIDES[currentIndex]!.isFinal,
     });
   };
 
@@ -457,6 +458,14 @@ export function createQuickTourModalController(
 
   stage?.addEventListener('click', () => {
     if (!openState || interstitialTimer !== null) return;
+    if (video?.ended) {
+      userPaused = false;
+      video.currentTime = 0;
+      applyPlaybackRate();
+      void video.play().catch(() => undefined);
+      syncAutoAdvance();
+      return;
+    }
     userPaused = !userPaused;
     if (userPaused) {
       stopProgressLoop();
@@ -503,6 +512,8 @@ export function createQuickTourModalController(
       }
       if (isAutoAdvanceActive() && currentIndex < QUICK_TOUR_SLIDES.length - 1) {
         advanceWithInterstitial(currentIndex + 1);
+      } else if (QUICK_TOUR_SLIDES[currentIndex]!.isFinal) {
+        stopProgressLoop();
       }
     });
   }

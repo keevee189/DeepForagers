@@ -1155,16 +1155,15 @@
         </div>
       </div>
     </div>
-    <div class="screensaver-pill hidden" id="screensaver-pill" role="region" aria-label="Episode Highlights controls">
-      <div class="screensaver-pill-title-row">
-        <svg class="screensaver-play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>
-        <span class="screensaver-pill-title" id="screensaver-pill-title">Ocean Reel</span>
-      </div>
-      <div class="screensaver-pill-actions">
-        <button type="button" class="screensaver-open-btn" id="btn-screensaver-open">Open</button>
-        <span class="screensaver-esc-hint">Exit <kbd>Esc</kbd></span>
-      </div>
-    </div>
+    <button
+      type="button"
+      class="screensaver-dismiss-btn hidden"
+      id="btn-screensaver-dismiss"
+      aria-label="Exit Episode Highlights"
+      title="Exit Episode Highlights (Esc)"
+    >
+      <span aria-hidden="true">×</span>
+    </button>
 
     <!-- Ocean Reel touch prompt: a touch tap pauses the reel and asks before leaving -->
     <div
@@ -1266,8 +1265,8 @@
             <div class="quick-tour-nav-right">
               <button type="button" class="quick-tour-btn-primary" id="btn-quick-tour-next">Next →</button>
               <div class="quick-tour-handover hidden" id="quick-tour-handover">
-                <button type="button" class="quick-tour-btn-secondary" id="btn-quick-tour-explore">Explore Atlas</button>
-                <button type="button" class="quick-tour-btn-primary" id="btn-quick-tour-highlights">Watch Episode Highlights →</button>
+                <button type="button" class="quick-tour-btn-secondary" id="btn-quick-tour-highlights">Watch Episode Highlights</button>
+                <button type="button" class="quick-tour-btn-primary" id="btn-quick-tour-explore">Explore Atlas</button>
               </div>
             </div>
           </div>

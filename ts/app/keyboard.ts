@@ -27,7 +27,6 @@ export interface KeyboardHost {
   closeReelPrompt(resume?: boolean): void;
   cycleReelPromptFocus(backwards: boolean): void;
   exitScreensaverViaHistory(): void;
-  revealScreensaverPill(): void;
   isShortcutsOpen(): boolean;
   setShortcutsOpen(open: boolean): void;
   isSettingsOpen(): boolean;
@@ -90,7 +89,6 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
       host.exitScreensaverViaHistory();
       return;
     }
-    host.revealScreensaverPill();
     // Swallow only the app's own hotkeys (letters, digits, Space, arrows); let F5, F11 and Ctrl/Meta combos through.
     const isAppHotkey = !e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key.startsWith('Arrow'));
     if (isAppHotkey) {

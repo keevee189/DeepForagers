@@ -113,6 +113,8 @@ test('shouldLoopQuickTourVideo omits loop while auto-advance is active and loops
   assert.equal(shouldLoopQuickTourVideo({ autoAdvanceActive: false, reducedMotion: false }), true);
   assert.equal(shouldLoopQuickTourVideo({ autoAdvanceActive: true, reducedMotion: true }), true);
   assert.equal(shouldLoopQuickTourVideo({ autoAdvanceActive: false, reducedMotion: true }), true);
+  assert.equal(shouldLoopQuickTourVideo({ autoAdvanceActive: false, reducedMotion: false, isFinal: true }), false);
+  assert.equal(shouldLoopQuickTourVideo({ autoAdvanceActive: false, reducedMotion: true, isFinal: true }), false);
 });
 
 test('nextQuickTourSlideIndex clamps cleanly within slide bounds', () => {
@@ -151,6 +153,14 @@ test('Quick Tour entry points and Q shortcut badges live in Atlas Explorer menu,
     /id="btn-quick-tour"[\s\S]*?<kbd[^>]*>Q<\/kbd>[\s\S]*?<\/button>/
   );
 
+  assert.match(
+    html,
+    /class="quick-tour-btn-secondary"[^>]*id="btn-quick-tour-highlights"[^>]*>Watch Episode Highlights<\/button>/
+  );
+  assert.match(
+    html,
+    /class="quick-tour-btn-primary"[^>]*id="btn-quick-tour-explore"[^>]*>Explore Atlas<\/button>/
+  );
   const atlasGridStart = html.indexOf('id="shortcuts-grid-atlas"');
   const atlasGridEnd = html.indexOf('id="shortcuts-grid-expedition"');
   assert.ok(atlasGridStart !== -1 && atlasGridEnd > atlasGridStart);

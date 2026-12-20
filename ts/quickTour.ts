@@ -121,13 +121,16 @@ export function shouldAutoOpenQuickTour(input: AutoOpenQuickTourInput): boolean 
 }
 
 /**
- * Omits `<video loop>` while auto-advance is active so slides advance cleanly on `ended`;
- * enables `loop` whenever auto-advance is paused or reduced-motion is preferred.
+ * Omits `<video loop>` while auto-advance is active so slides advance cleanly on `ended`,
+ * and on the final slide so it plays once and stops cleanly; enables `loop` otherwise when
+ * paused or reduced-motion is preferred.
  */
 export function shouldLoopQuickTourVideo(input: {
   readonly autoAdvanceActive: boolean;
   readonly reducedMotion: boolean;
+  readonly isFinal?: boolean;
 }): boolean {
+  if (input.isFinal) return false;
   return input.reducedMotion || !input.autoAdvanceActive;
 }
 

@@ -142,16 +142,12 @@ import {
   type SettingsHost,
 } from './app/settings.js';
 import {
-  clearScreensaverPillTimer,
   closeReelPrompt,
   cycleReelPromptFocus,
   exitScreensaverViaHistory,
-  measureScreensaverPillRect,
   openActiveScreensaverEpisode,
   openReelPrompt,
   restartReelPromptTimer,
-  revealScreensaverPill,
-  scheduleScreensaverPillHide,
   startScreensaver,
   stepScreensaver,
   stopScreensaver,
@@ -218,11 +214,9 @@ export class DeepForagersApp {
   private screensaverClipDurationSec = 8;
   private screensaverFadePhase: 'none' | 'out' | 'in' = 'none';
   private screensaverFadeSec = 0;
-  private screensaverPillTimer: number | null = null;
   private screensaverSavedAtlasView: 'atlas' | 'list' = 'atlas';
   private screensaverSavedSpeed: 0.5 | 1 | 1.5 | 2 = 1;
   private screensaverSavedXray = true;
-  private screensaverPillRect: { x: number; y: number; w: number; h: number } | null = null;
   private screensaverStartToken = 0;
   private readonly quickTour: QuickTourModalController;
   /** Touch "Leave the Ocean Reel?" prompt: open flag, the clip it froze on, its arm time and auto-resume timer. */
@@ -580,11 +574,10 @@ export class DeepForagersApp {
     // Live HUD clearance for X-Ray pills (fix spec plans/fixed/pill-clamp-hud-clearance).
     new HudLayoutObserver(this.dom.appRoot, (layout) => {
       if (this.screensaverActive) {
-        this._measureScreensaverPillRect();
         this.renderer.setHudLayout({
           topInset: 12,
           bottomInset: 12,
-          obstacles: this.screensaverPillRect ? [this.screensaverPillRect] : [],
+          obstacles: [],
           viewportW: layout.viewportW,
           viewportH: layout.viewportH,
         });
@@ -1001,14 +994,11 @@ export class DeepForagersApp {
       closeQuickTour: () => this.quickTour.close(),
       prevQuickTourSlide: () => this.quickTour.prev(),
       nextQuickTourSlide: () => this.quickTour.next(),
-      revealScreensaverPill: () => revealScreensaverPill(ss),
       openReelPrompt: () => openReelPrompt(ss),
       closeReelPrompt: (resume) => closeReelPrompt(ss, resume),
       cycleReelPromptFocus: (back) => cycleReelPromptFocus(ss, back),
       exitScreensaverViaHistory: () => exitScreensaverViaHistory(ss),
       restartReelPromptTimer: () => restartReelPromptTimer(ss),
-      clearScreensaverPillTimer: () => clearScreensaverPillTimer(ss),
-      scheduleScreensaverPillHide: () => scheduleScreensaverPillHide(ss),
       hitTestCanvas: (cx, cy) => this._hitTestCanvas(cx, cy),
       handleCanvasClick: (cx, cy) => this._handleCanvasClick(cx, cy),
       cycleEpisode: (delta) => this._cycleEpisode(delta),
@@ -2472,11 +2462,9 @@ export class DeepForagersApp {
       get screensaverClipDurationSec() { return self.screensaverClipDurationSec; }, set screensaverClipDurationSec(v) { self.screensaverClipDurationSec = v; },
       get screensaverFadePhase() { return self.screensaverFadePhase; }, set screensaverFadePhase(v) { self.screensaverFadePhase = v; },
       get screensaverFadeSec() { return self.screensaverFadeSec; }, set screensaverFadeSec(v) { self.screensaverFadeSec = v; },
-      get screensaverPillTimer() { return self.screensaverPillTimer; }, set screensaverPillTimer(v) { self.screensaverPillTimer = v; },
       get screensaverSavedAtlasView() { return self.screensaverSavedAtlasView; }, set screensaverSavedAtlasView(v) { self.screensaverSavedAtlasView = v; },
       get screensaverSavedSpeed() { return self.screensaverSavedSpeed; }, set screensaverSavedSpeed(v) { self.screensaverSavedSpeed = v; },
       get screensaverSavedXray() { return self.screensaverSavedXray; }, set screensaverSavedXray(v) { self.screensaverSavedXray = v; },
-      get screensaverPillRect() { return self.screensaverPillRect; }, set screensaverPillRect(v) { self.screensaverPillRect = v; },
       get screensaverStartToken() { return self.screensaverStartToken; }, set screensaverStartToken(v) { self.screensaverStartToken = v; },
       get reelPromptOpen() { return self.reelPromptOpen; }, set reelPromptOpen(v) { self.reelPromptOpen = v; },
       get reelPromptClip() { return self.reelPromptClip; }, set reelPromptClip(v) { self.reelPromptClip = v; },
@@ -2504,7 +2492,6 @@ export class DeepForagersApp {
     return this.screensaverHostObj;
   }
 
-  private _measureScreensaverPillRect(): void { measureScreensaverPillRect(this._screensaverHost()); }
   private _stepScreensaver(rawDt: number): void { stepScreensaver(this._screensaverHost(), rawDt); }
 
 }

@@ -2,7 +2,6 @@ import { DIVER_SPECS } from './divers.js';
 import { EPISODE_CATALOG } from './episodeData.js';
 import type { DiverSpecies, RareEpisodeId } from './types.js';
 
-export const SCREENSAVER_PILL_VISIBLE_MS = 3_000;
 export const SCREENSAVER_CROSSFADE_SEC = 0.6;
 /** Touch prompt auto-resumes the reel after this long with no answer (kiosk-safe). */
 export const SCREENSAVER_TOUCH_PROMPT_MS = 10_000;

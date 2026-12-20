@@ -912,15 +912,17 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         await page.waitForFunction(() => {
           const welcomeHidden =
             document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false;
-          const title = document.getElementById('screensaver-pill-title')?.textContent?.trim() ?? '';
+          const title = document.getElementById('screensaver-editorial-title')?.textContent?.trim() ?? '';
           return welcomeHidden && title.length > 0 && title !== 'Ocean Reel';
         });
+        assert.equal(await page.locator('#screensaver-pill').count(), 0, 'legacy bottom pill removed');
+        assert.equal(await page.locator('#btn-screensaver-dismiss').isVisible(), true, 'dismiss button visible');
         await assertNonBlankCanvas(page, '#ocean-canvas');
 
-        const firstClipTitle = await page.locator('#screensaver-pill-title').innerText();
+        const firstClipTitle = await page.locator('#screensaver-editorial-title').innerText();
         await page.waitForFunction(
           (prev: string) => {
-            const title = document.getElementById('screensaver-pill-title')?.textContent?.trim() ?? '';
+            const title = document.getElementById('screensaver-editorial-title')?.textContent?.trim() ?? '';
             return title.length > 0 && title !== 'Ocean Reel' && title !== prev;
           },
           firstClipTitle,
@@ -928,8 +930,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         );
         await assertNonBlankCanvas(page, '#ocean-canvas');
 
-        await page.waitForTimeout(ESC_WAIT_MS);
-        await page.keyboard.press('Escape');
+        await page.locator('#btn-screensaver-dismiss').click();
         await page.waitForFunction(() =>
           !(document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? true)
         );

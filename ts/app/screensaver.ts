@@ -1,13 +1,10 @@
 import type { OceanAudio } from '../audio.js';
-import { getDiverSpec } from '../divers.js';
-import { EPISODE_CATALOG } from '../episodes.js';
 import type { DocumentaryNarrator } from '../narrator.js';
 import type { OceanRenderer } from '../renderer.js';
 import { serializeAppRoute } from '../routing.js';
 import {
   SCREENSAVER_CLIPS,
   SCREENSAVER_DIVER_CLIPS,
-  SCREENSAVER_PILL_VISIBLE_MS,
   SCREENSAVER_TOUCH_PROMPT_MS,
   createScreensaverBag,
   getScreensaverEditorialTitle,
@@ -56,11 +53,9 @@ export interface ScreensaverHost {
   screensaverClipDurationSec: number;
   screensaverFadePhase: 'none' | 'out' | 'in';
   screensaverFadeSec: number;
-  screensaverPillTimer: number | null;
   screensaverSavedAtlasView: 'atlas' | 'list';
   screensaverSavedSpeed: 0.5 | 1 | 1.5 | 2;
   screensaverSavedXray: boolean;
-  screensaverPillRect: { x: number; y: number; w: number; h: number } | null;
   screensaverStartToken: number;
   reelPromptOpen: boolean;
   reelPromptClip: ScreensaverClipId | null;
@@ -95,14 +90,12 @@ export function openReelPrompt(host: ScreensaverHost): void {
   host.reelPromptClip = clipId;
   host.reelPromptOpenedMs = performance.now();
 
-  const title = host.dom.screensaverPillTitle.textContent ?? '';
+  const title = host.dom.screensaverEditorialTitle.textContent ?? '';
   host.dom.reelPromptClip.textContent = title;
   host.dom.reelPromptDiveName.textContent = title;
   host.dom.btnReelDive.setAttribute('aria-label', `Dive in: open ${title}`);
 
-  clearScreensaverPillTimer(host);
-  host.dom.screensaverPill.classList.add('is-faded');
-  host.dom.screensaverPill.inert = true;
+  host.dom.btnScreensaverDismiss.inert = true;
   host.canvas.inert = true;
   host.audio.setDucking(true);
 
@@ -120,7 +113,7 @@ export function closeReelPrompt(host: ScreensaverHost, resume = true): void {
     host.reelPromptTimer = null;
   }
   host.dom.reelPrompt.classList.add('hidden');
-  host.dom.screensaverPill.inert = false;
+  host.dom.btnScreensaverDismiss.inert = false;
   host.canvas.inert = false;
   const activeEl = document.activeElement;
   if (activeEl instanceof HTMLElement && host.dom.reelPrompt.contains(activeEl)) {
@@ -131,7 +124,6 @@ export function closeReelPrompt(host: ScreensaverHost, resume = true): void {
     if (host.screensaverFadePhase !== 'out') {
       host.audio.setDucking(false);
     }
-    revealScreensaverPill(host);
   }
 }
 
@@ -161,45 +153,6 @@ export function cycleReelPromptFocus(host: ScreensaverHost, backwards: boolean):
   const idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
   const next = idx < 0 ? 0 : (idx + (backwards ? buttons.length - 1 : 1)) % buttons.length;
   buttons[next]!.focus();
-}
-
-export function clearScreensaverPillTimer(host: ScreensaverHost): void {
-  if (host.screensaverPillTimer !== null) {
-    window.clearTimeout(host.screensaverPillTimer);
-    host.screensaverPillTimer = null;
-  }
-}
-
-export function scheduleScreensaverPillHide(host: ScreensaverHost): void {
-  clearScreensaverPillTimer(host);
-  host.screensaverPillTimer = window.setTimeout(() => {
-    host.screensaverPillTimer = null;
-    if (host.screensaverActive && !host.dom.screensaverPill.contains(document.activeElement)) {
-      host.dom.screensaverPill.classList.add('is-faded');
-    }
-  }, SCREENSAVER_PILL_VISIBLE_MS);
-}
-
-export function revealScreensaverPill(host: ScreensaverHost): void {
-  if (!host.screensaverActive || host.reelPromptOpen) return;
-  host.dom.screensaverPill.classList.remove('is-faded');
-  scheduleScreensaverPillHide(host);
-}
-
-export function measureScreensaverPillRect(host: ScreensaverHost): void {
-  if (host.dom.screensaverPill.classList.contains('hidden')) {
-    host.screensaverPillRect = null;
-    return;
-  }
-  const r = host.dom.screensaverPill.getBoundingClientRect();
-  if (r.width > 0 && r.height > 0) {
-    host.screensaverPillRect = {
-      x: Math.floor(r.left),
-      y: Math.floor(r.top),
-      w: Math.ceil(r.width),
-      h: Math.ceil(r.height),
-    };
-  }
 }
 
 export function startScreensaver(host: ScreensaverHost): void {
@@ -253,7 +206,7 @@ export function startScreensaver(host: ScreensaverHost): void {
   host.state.heroInspectZoom = 1;
   host.state.heroInspectPivot = null;
 
-  host.dom.screensaverPill.classList.remove('hidden', 'is-faded');
+  host.dom.btnScreensaverDismiss.classList.remove('hidden');
   host.dom.screensaverEditorial.classList.remove('hidden');
   host.dom.screensaverEditorial.classList.add('is-fading');
   host.dom.screensaverCrossfade.classList.add('active');
@@ -323,7 +276,6 @@ function loadNextScreensaverClip(host: ScreensaverHost): void {
     s.popups = [];
     s.activeSpotlight = null;
     host.simRuntime.pendingSpotlight = null;
-    host.dom.screensaverPillTitle.textContent = getDiverSpec(clipId).shortLabel;
   } else {
     const spec = SCREENSAVER_CLIPS[clipId];
     host.screensaverClipDurationSec = spec.durationSec;
@@ -337,22 +289,18 @@ function loadNextScreensaverClip(host: ScreensaverHost): void {
       host.simRuntime,
       { xray: spec.xray, creatures }
     );
-    host.dom.screensaverPillTitle.textContent = EPISODE_CATALOG[clipId].shortTitle;
   }
 
   const editorial = getScreensaverEditorialTitle(clipId);
   host.dom.screensaverEditorialEyebrow.textContent = editorial.eyebrow;
   host.dom.screensaverEditorialTitle.textContent = editorial.title;
-  host.dom.btnScreensaverOpen.setAttribute('aria-label', `Open ${host.dom.screensaverPillTitle.textContent ?? ''}`);
-  measureScreensaverPillRect(host);
   host.renderer.setHudLayout({
     topInset: 12,
     bottomInset: 12,
-    obstacles: host.screensaverPillRect ? [host.screensaverPillRect] : [],
+    obstacles: [],
     viewportW: host.renderer.width,
     viewportH: host.renderer.height,
   });
-  revealScreensaverPill(host);
   host.markDirty(true);
 }
 
@@ -393,14 +341,11 @@ export function stopScreensaver(host: ScreensaverHost, reason: 'popstate' | 'ope
   // A later session must never show or open this session's clip before its own first clip loads.
   host.screensaverCurrentClip = null;
   host.screensaverStartToken += 1;
-  clearScreensaverPillTimer(host);
   host.dom.screensaverCrossfade.classList.remove('active');
   host.dom.screensaverEditorial.classList.add('hidden');
   host.dom.screensaverEditorial.classList.remove('is-fading');
-  host.dom.screensaverPill.classList.add('hidden');
-  host.dom.screensaverPill.classList.remove('is-faded');
+  host.dom.btnScreensaverDismiss.classList.add('hidden');
   host.dom.appRoot.classList.remove('screensaver-active');
-  host.screensaverPillRect = null;
   host.audio.setDucking(false);
   host.audio.setBedMuted(true);
 
