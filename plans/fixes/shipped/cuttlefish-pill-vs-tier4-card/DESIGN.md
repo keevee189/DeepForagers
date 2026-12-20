@@ -1,5 +1,6 @@
 # Micro-Spec: Cuttlefish slow-mo pill clears its Tier 4 card on phones (`cuttlefish-pill-vs-tier4-card`)
 - **Status:** Implemented (2026-12-20 — `/check-fixes 20261220-micro-calib` PASS); approved *(2026-12-20 — Vijay: "spec approved")* — option 1 (card default: shorter phone label)
+- **Archived:** 2026-12-20 to `plans/fixes/shipped/` on `20261219` (Vijay: "lets archive and release")
 - **Suitability:** local-ok with option 1 — one pure helper for the label and minimum width, one call-site swap, one test. *(Redrafted 2026-12-19 from the uncommitted 2026-12-15 draft.)*
 - **Track:** B (Visual) — `high-speed-replay-spec.md` §3 Beat C: pill "clear of any Tier 4 card rect"; `canvas-callouts-spec.md` §2.
 - **Source:** `/check-ui` on `replay-pill-top-clamp` (2026-12-14, Should-Fix).

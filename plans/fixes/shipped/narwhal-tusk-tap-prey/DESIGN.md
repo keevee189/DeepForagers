@@ -1,5 +1,6 @@
 # Micro-Spec: Narwhal tusk-tap copy only for Arctic cod (`narwhal-tusk-tap-prey`)
 - **Status:** Implemented (2026-12-20 — `/check-fixes 20261220-micro-calib` PASS); approved *(2026-12-20 — Vijay: "spec approved")*
+- **Archived:** 2026-12-20 to `plans/fixes/shipped/` on `20261219` (Vijay: "lets archive and release")
 - **Suitability:** local-ok — one pure predicate, one gate in the hunt step, three copy branches, one test update, catalog refresh.
 - **Track:** C (Copy / science)
 - **Source:** [`plans/fixes/ui-issues/20261215/report.md`](../../ui-issues/20261215/report.md) #1 (narwhal hunt spotlight names the wrong prey). Redrafted 2026-12-19 from the uncommitted 2026-12-15 draft.

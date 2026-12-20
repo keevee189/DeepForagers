@@ -1,5 +1,6 @@
 # Micro-Spec: Passport live-resize reflow (`passport-live-resize-reflow`)
 - **Status:** Implemented *(2026-12-19 — `/check-fixes 20261219-micro-bench` PASS; approved 2026-12-18 — Vijay: "spec approved")*
+- **Archived:** 2026-12-20 to `plans/fixes/shipped/` on `20261219` (Vijay: "lets archive and release")
 - **Suitability:** local-ok — single controller resize listener + pure pagination test
 - **Track:** A (UI / Routing / State)
 - **Source:** `/ship-build merge-gate` on `20261218` (`f1b3fc1`), `/check-ui --merge main http://localhost:8129` T3 Should-Fix #2

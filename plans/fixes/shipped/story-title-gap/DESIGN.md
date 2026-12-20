@@ -1,5 +1,6 @@
 # Micro-Spec: Consistent Story Card Title-to-Body Spacing (`story-title-gap`)
 - **Status:** Implemented (2026-12-19 — `/check-fixes 20261219-micro-bench` PASS; approved 2026-12-16)
+- **Archived:** 2026-12-20 to `plans/fixes/shipped/` on `20261219` (Vijay: "lets archive and release")
 - **Suitability:** local-ok — one-line CSS removal in `styles.css` plus a CSS source-assertion test.
 - **Track:** A (UI / Routing / State)
 - **Source:** User visual inspection of `.story-card` during Bull Sperm Whale dive (`2026-12-16`).

@@ -77,23 +77,25 @@ Every open card was re-read against today's code after this week's file splits; 
 
 | Card | Shape | Comparable Dec 14 baseline |
 | :--- | :--- | :--- |
-| [`passport-live-resize-reflow`](./passport-live-resize-reflow/DESIGN.md) | pure helper + one listener + test | `replay-badge-below-pill` (553 s) |
-| [`story-title-gap`](./story-title-gap/DESIGN.md) | one CSS line + source-assertion test | `canvas-type-scale-guard` (699 s, cold cache) |
-| [`ask-out-loud-hint-tests`](./ask-out-loud-hint-tests/DESIGN.md) | 2-line fix + several harness tests | none (largest card) |
+| [`passport-live-resize-reflow`](../shipped/passport-live-resize-reflow/DESIGN.md) | pure helper + one listener + test | `replay-badge-below-pill` (553 s) |
+| [`story-title-gap`](../shipped/story-title-gap/DESIGN.md) | one CSS line + source-assertion test | `canvas-type-scale-guard` (699 s, cold cache) |
+| [`ask-out-loud-hint-tests`](../shipped/ask-out-loud-hint-tests/DESIGN.md) | 2-line fix + several harness tests | none (largest card) |
 
 **Need Vijay's *"Spec approved"* (Exploring, `local-ok`):**
 
 | Card | Shape | Comparable baseline |
 | :--- | :--- | :--- |
-| [`real-speed-badge-clear-telemetry`](./real-speed-badge-clear-telemetry/DESIGN.md) | shared helper + 4 call sites + test (redrafted as local-ok) | `replay-pill-top-clamp` (673 s) |
-| [`narwhal-tusk-tap-prey`](./narwhal-tusk-tap-prey/DESIGN.md) | predicate + gate + 3 copy branches + catalog refresh (new) | none |
-| [`cuttlefish-pill-vs-tier4-card`](./cuttlefish-pill-vs-tier4-card/DESIGN.md) | pure helper + one call + test; **also needs the option pick** (1 = shorter phone label, default) | `replay-badge-below-pill` |
+| [`real-speed-badge-clear-telemetry`](../shipped/real-speed-badge-clear-telemetry/DESIGN.md) | shared helper + 4 call sites + test (redrafted as local-ok) | `replay-pill-top-clamp` (673 s) |
+| [`narwhal-tusk-tap-prey`](../shipped/narwhal-tusk-tap-prey/DESIGN.md) | predicate + gate + 3 copy branches + catalog refresh (new) | none |
+| [`cuttlefish-pill-vs-tier4-card`](../shipped/cuttlefish-pill-vs-tier4-card/DESIGN.md) | pure helper + one call + test; **also needs the option pick** (1 = shorter phone label, default) | `replay-badge-below-pill` |
 | [`voice-mock-budget-unit-test`](./voice-mock-budget-unit-test/DESIGN.md) | one unit test (carded from `quiz-shuffle-voice-hygiene` review) | none |
 
 **Needs a decision or a bigger model (not for the benchmark):**
 - [`barreleye-lens-compact`](./barreleye-lens-compact/DESIGN.md): **Needs decision.** Still reproduces at 390×844, but `r = 56` would clip the inset's own labels and probably not clear the dome label. Options in the card (recommended: move the inset above the Story Dock on phones).
 - [`barreleye-dome-label-clearance`](./barreleye-dome-label-clearance/DESIGN.md): needs bigger model; paths refreshed; waits on the lens decision.
 - [`depth25d-all-chapters-test`](./depth25d-all-chapters-test/DESIGN.md) (new): widening the 2.5D test to all 4 chapters exposes a real `orca_wave_wash` chapter 4 seek drift (+13 px); cause not traced.
+
+**Archived 2026-12-20** to `plans/fixes/shipped/`: passport-live-resize-reflow, story-title-gap, ask-out-loud-hint-tests, real-speed-badge-clear-telemetry, cuttlefish-pill-vs-tier4-card, narwhal-tusk-tap-prey. New card from the archive Should-Fix: [`real-speed-badge-test-scan-helper`](./real-speed-badge-test-scan-helper/DESIGN.md) (Exploring, local-ok).
 
 **Built but never closed out:**
 - Dec 14 afternoon batch, built by opencode, **never reviewed** with `/check-fixes`: `test-helpers` (`8891f2b`), `font-floor-iguana-thermometer` (`96c2b01`, `1054b1d`), `font-floor-mantis-phase-badge` (`416d4fd`, `6edd5a4`), `font-floor-manta-lens-caption` (`f88251e`), `font-floor-manta-card-labels` (`bc7dd82`), `font-floor-ray-card-labels` (`b4bd332`, code already fixed), `font-floor-dolphin-card-labels` (`1d0cb5c`). The new font sizes are in today's code (no 8.6 / 8.8 / 9.6 px left in `ts/render/`).
@@ -108,8 +110,8 @@ Every open card was re-read against today's code after this week's file splits; 
 | 5 | [`bluefin-waterline-pill-clearance`](./bluefin-waterline-pill-clearance/DESIGN.md) | Bluefin X-ray pills stay off the wave crest | Implemented (`859a682`) | needs bigger model |
 | 8 | [`canvas-type-scale-guard`](./canvas-type-scale-guard/DESIGN.md) | Test that flags canvas font sizes off the scale | Implemented (`5903d33`) | local-ok |
 | 9 | [`replay-badge-below-pill`](./replay-badge-below-pill/DESIGN.md) | Replay-time badges stack below the replay pill on phones (review Must-Fix) | Implemented (`4130008`); review PASS | local-ok |
-| 10 | [`cuttlefish-pill-vs-tier4-card`](./cuttlefish-pill-vs-tier4-card/DESIGN.md) | Cuttlefish replay pill clears its Tier 4 card on phones | Exploring | needs bigger model |
-| 11 | [`real-speed-badge-clear-telemetry`](./real-speed-badge-clear-telemetry/DESIGN.md) | 1.0× REAL SPEED badges clear the phone telemetry bar | Exploring | needs bigger model |
+| 10 | [`cuttlefish-pill-vs-tier4-card`](../shipped/cuttlefish-pill-vs-tier4-card/DESIGN.md) | Cuttlefish replay pill clears its Tier 4 card on phones | Exploring | needs bigger model |
+| 11 | [`real-speed-badge-clear-telemetry`](../shipped/real-speed-badge-clear-telemetry/DESIGN.md) | 1.0× REAL SPEED badges clear the phone telemetry bar | Exploring | needs bigger model |
 
 ### Afternoon batch (2026-12-14, cut from `20261214-micro-specs` @ `19cb474`)
 The 6 `font-floor-*` cards are deliberately the same shape (one font string + one baseline entry), so they double as a fair test of local-agent KV caching. They depend on `canvas-type-scale-guard` landing first.
@@ -130,15 +132,15 @@ The 6 `font-floor-*` cards are deliberately the same shape (one font string + on
 
 | Id | Goal | Status | Suitability |
 | :--- | :--- | :--- | :--- |
-| [`ask-out-loud-hint-tests`](./ask-out-loud-hint-tests/DESIGN.md) | Per-episode Kame hold-hint tests, remove dead `holdHintShown` key, clear active bubble in `resetTrip()` | Approved | local-ok |
-| [`story-title-gap`](./story-title-gap/DESIGN.md) | Consistent `6px` gap between `.story-title` and `.story-text` | Approved | local-ok |
+| [`ask-out-loud-hint-tests`](../shipped/ask-out-loud-hint-tests/DESIGN.md) | Per-episode Kame hold-hint tests, remove dead `holdHintShown` key, clear active bubble in `resetTrip()` | Approved | local-ok |
+| [`story-title-gap`](../shipped/story-title-gap/DESIGN.md) | Consistent `6px` gap between `.story-title` and `.story-text` | Approved | local-ok |
 
 ### 2026-12-18 (cut from `20261218`)
 
 | Id | Goal | Status | Suitability |
 | :--- | :--- | :--- | :--- |
 | [`quiz-title-phone-clip`](../abandoned/quiz-title-phone-clip/DESIGN.md) | Quiz modal title never slides under the `1 / 10` · Score pills | Abandoned: duplicate of [`quiz-shuffle-voice-hygiene`](../quiz-shuffle-voice-hygiene/DESIGN.md) F5 | — |
-| [`passport-live-resize-reflow`](./passport-live-resize-reflow/DESIGN.md) | Re-render Passport modal when `window.innerWidth` crosses `640px` while open | Approved | local-ok |
+| [`passport-live-resize-reflow`](../shipped/passport-live-resize-reflow/DESIGN.md) | Re-render Passport modal when `window.innerWidth` crosses `640px` while open | Approved | local-ok |
 
 Recommended order: `test-helpers` → the 6 `font-floor-*` (`canvas-type-scale-guard` landed in `5903d33`) → `barreleye-lens-compact`. Then [`dedupe-render-chrome`](../dedupe-render-chrome/DESIGN.md), a full fix spec for Claude or Gemini Neon, not a micro card; it lands before `split-giant-files`.
 
