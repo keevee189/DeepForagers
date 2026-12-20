@@ -16,35 +16,38 @@ _None._
 
 ## 1. Product Features (More Value from the Existing 32 Experiences)
 
-### 1. Ocean Field Passport & Species Collection · `[Backlog]`
+### 1. Ocean Field Passport & Species Collection · `[Implemented]`
+- **Status**: Shipped in [passport-full-rollout](./shipped/passport-full-rollout/DESIGN.md) (`2026-12-18`).
 - **Goal**: Turn 32 standalone dives into a connected ocean exploration loop that rewards re-visiting and completing experiences.
 - **What**:
   - Persistent local **Field Journal / Passport** (building on local storage / `ts/chatHistoryStore.ts`) showing `%` of the 32 expeditions completed.
   - A **species sticker-book grid** collecting the wildlife targets spotted via `#fact-popup` across episodes.
   - **Cross-episode ecosystem links** (e.g., *Emperor Penguin* ↔ *Antarctic Orca* ↔ *Brinicle*) so finishing one dive naturally surfaces neighboring expeditions.
 
-### 2. Interactive Depth-Column Explorer · `[Backlog]`
+### 2. Interactive Depth-Column Explorer · `[Approved]`
+- **Status**: Spec `Implementation Ready` in [depth-column-explorer](./depth-column-explorer/DESIGN.md) (`2026-12-19`).
 - **Goal**: Turn existing telemetry in `ts/divers.ts` and `ts/episodeData.ts` into a visual "aha" comparison without inventing new episodes.
 - **What**:
   - A lightweight **Ocean Depth Column** (`0 m` → `>2,388 m`) on the Atlas showing how all 8 Hero Divers and 24 Deep-Sea Stories stack up vertically by zone, max depth, and dive duration.
   - *(Note: Keep distinct from the abandoned [idea-12-compare-divers-lab](./abandoned/idea-12-compare-divers-lab/DESIGN.md); focus on visual depth-column context rather than a heavy physiology lab.)*
 
-### 3. Kame's Mini Field Missions (Active Discovery) · `[Backlog]`
+### 3. Kame's Mini Field Missions (Active Discovery) · `[Approved]`
+- **Status**: Renamed to **Kame Challenges**; spec `Implementation Ready` in [kame-challenges](./kame-challenges/DESIGN.md) (`2026-12-19`).
 - **Goal**: Turn passive episode watching into active curiosity using existing UI mechanics (`#fact-popup`, X-Ray `X`, and Kame Q&A).
 - **What**:
   - 2–3 optional, per-episode micro-prompts from Kame (e.g., *"Spot the cleaner wrasse"*, *"Toggle X-Ray during the lunge"*, *"Ask Kame one question"*).
   - Lightweight progress feedback without modifying any episode animation choreography.
 
-### 4. Documentary Subtitles / Live Captions & Classroom/Kiosk Mode · `[Backlog]`
+### 4. Documentary Subtitles / Live Captions & Classroom/Kiosk Mode · `[Approved]`
+- **Status**: Spec `Implementation Ready` in [live-captions](./live-captions/DESIGN.md) (`2026-12-19`, patched `2026-12-20`). Legacy `?kiosk=1` / auto-screensaver pairing dropped since `quick-tour` retired the auto-idle screensaver.
 - **Goal**: Make narrated episodes accessible on muted devices, in noisy classrooms, and in museum/exhibit settings.
 - **What**:
   - Synced **caption strip toggle** driven by `ts/narrator.ts` audio/script timing.
   - Clean **Kiosk Mode** flag (`?kiosk=1`) that pairs with `ts/screensaver.ts` and auto-resets idle sessions back to the Ocean Reel.
 
-### 5. Deep-Linkable Chapters & View States · `[Backlog]`
-- **Goal**: Let teachers, parents, and shares link straight to a specific climax beat or inspection mode.
-- **What**:
-  - Extend `ts/routing.ts` experience routes with optional query parameters such as `?chapter=3&xray=1` (e.g., jumping directly to a high-speed strike replay).
+### 5. Sub-Chapter Replay & Paused Deep-Links (`?replay=slow`, `?paused=1`) · `[Low Priority]`
+- **Status**: Core deep-linking (`chapter=1..4`, `xray`, `hud`, `commentary`, `audio`, `speed`, live `replaceState`, and `Share Episode`) shipped via [expressive-routes](./shipped/expressive-routes/DESIGN.md) on `2026-12-20`.
+- **Deferred delta**: Only if a clear need arises (e.g., teachers/parents asking to share an exact frozen moment or jump straight into a high-speed strike's slow-mo replay Beat C), add optional `?replay=slow` / sub-chapter beat targeting and/or `?paused=1` to `ts/routing.ts`.
 
 ---
 
