@@ -65,7 +65,7 @@ Situations the card does not cover. Stop and report instead of guessing.
 On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the card to `plans/fixes/shipped/<id>/` (not a `micro/shipped/` folder): `tests/standards-sync.test.ts` checks every folder there for a final-`PASS` `/check-fixes` or `/check-code` row, so the Review record must be filled in first.
 
 ## Rules for the builder
-1. Work on a batch branch cut from the day branch: `<YYYYMMDD>-<slug>-batch` in its own worktree via `/dispatch-fixes` (local agent), or `<YYYYMMDD>-micro-escalated` via `/build --all-micro-issues` (big model), with one commit `fix(<id>): implemented` per card.
+1. **Batch branching (Vijay, 2026-12-20):** collect cards during the week. On run day, re-check and tag the qualifying cards against the **latest** daily branch (`micro-size` must pass there), cut one batch branch `<YYYYMMDD>-<slug>-batch` from that daily, build, update the cards, and merge back into the same daily. Never build fixes on, or keep them on, older daily branches. Benchmark replays on pinned old commits are throwaway and never merged. The batch branch lives in its own worktree via `/dispatch-fixes` (local agent), or is `<YYYYMMDD>-micro-escalated` via `/build --all-micro-issues` (big model), with one commit `fix(<id>): implemented` per card.
 2. Write the failing test first, run it, confirm it fails for the stated reason.
 3. Make the smallest change in **Allowed files** that turns it green. No refactors, no renames, no reformatting.
 4. Run the Acceptance commands. All must pass. Tests build with `npm run build:tests` and run with `node --test dist-test/tests/<file>.test.js`.
