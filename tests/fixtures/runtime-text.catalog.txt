@@ -1125,21 +1125,21 @@ hud.temp: #°C
 hud.zone: Midnight Zone • # – # m+ • Pitch Black
 popup: Caught Greenland Halibut (#/#)! 🎉
 popup: Rising to #m! ⬆️
-spotlight.badge: Tusk-Tap Stun! ⚡
-spotlight.text: Closing within inches, the narwhal delivers a sharp precision tap with its spiral tusk—briefly stunning Arctic cod before vacuum-suctioning it whole!
-spotlight.title: Narwhal Tusk-Tap Hydrodynamic Stun!
+spotlight.badge: Alveoli Sealed • N₂ Limited
+spotlight.text: Below ~# m, flexible alveoli fold flat and push air into the stiff windpipe, so far less nitrogen dissolves into blood—lowering the risk of the bends. Notice the chest air-sac folded flat as air shunts safely into the rigid trachea!
+spotlight.title: Alveoli Collapse Flat to Limit Nitrogen!
 story.phase: ARCTIC HUNT #/# • #M
 story.phase: CATCH # OF # COMPLETE!
 story.phase: CLIMBING SHALLOWER • CATCH #/#
-story.phase: SPECIES SUPERPOWER • ARCTIC NARWHAL
+story.phase: PRESSURE ADAPTATION • N₂ LIMITED
+story.text: Below ~# m, flexible alveoli fold flat and push air into the stiff windpipe, so far less nitrogen dissolves into blood—lowering the risk of the bends. Notice the chest air-sac folded flat as air shunts safely into the rigid trachea!
 story.text: Climbing upward from # m closer toward the surface, our Arctic Narwhal scans shallower waters for a Glacial Glass Squid!
-story.text: Closing within inches, the narwhal delivers a sharp precision tap with its spiral tusk—briefly stunning Arctic cod before vacuum-suctioning it whole!
-story.text: Locking on with his #° laser-beam sonar, our Narwhal closes in to deliver a quick lateral Tusk-Tap Stun before vacuum-suctioning the Greenland Halibut whole!
-story.text: Stunned with a tusk tap and vacuum-gulped! Still rich in deep-diving oxygen, our Arctic narwhal sweeps its laser sonar onward for another catch!
+story.text: Locking on with his #° laser-beam sonar, our Narwhal closes in and vacuum-suctions the Greenland Halibut whole!
+story.text: Vacuum-gulped whole! Still rich in deep-diving oxygen, our Arctic narwhal sweeps its laser sonar onward for another catch!
+story.title: Alveoli Collapse Flat to Limit Nitrogen!
 story.title: Got the Greenland Halibut!
-story.title: Narwhal Tusk-Tap Hydrodynamic Stun!
 story.title: Rising to # m for Glacial Glass Squid!
-story.title: Tusk-Tap Ambush ##: Greenland Halibut!
+story.title: Sonar Ambush ##: Greenland Halibut!
 
 ## diver:narwhal / deep / ascent
 gemini.chip: How polar divers beat pressure?
