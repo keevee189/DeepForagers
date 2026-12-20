@@ -24,11 +24,21 @@ Local-ok cards are built overnight (about 8–10 pm to 8 am) and reviewed in Vij
 ## Goal
 One line.
 
+## Budget (required for local-ok)
+| Item | Value |
+| :--- | :--- |
+| Goals | 1 |
+| Files | `ts/a.ts`, `tests/a.test.ts` |
+| Read | `ts/a.ts:120-180`; `tests/a.test.ts:1-40, 300-360` |
+| Write | ~45 lines (new or changed, copied code included) |
+| New test doubles | 0 |
+| Open decisions | 0 |
+
 ## Background & evidence
 What is wrong, with `file:line` **and** a symbol name (line numbers drift; search for the symbol).
 
 ## Allowed files
-The only files the change may touch (ideally 1–2, < ~50 changed lines). Touching any other file is a stop-and-ask trigger.
+The only files the change may touch (the files in the Budget; ≤ 3). Touching any other file is a stop-and-ask trigger.
 
 ## Failing test first
 Exact test file and what it asserts. Write it first and see it fail on current code (a compile error on a missing export counts as failing).
@@ -62,9 +72,30 @@ On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the 
 5. Commit locally as `fix(<id>): implemented`. Do not push. Review afterwards via `/check-fixes <batch>` (local-agent batches) or `/verify-build` (big-model cards), including `/check-ui` when shipped files changed.
 6. If a stop-and-ask trigger fires, stop, write what you found under a `## Builder notes` heading in the card, and hand back.
 
+**Sizing a `local-ok` card (agreed 2026-12-20).** A card is `local-ok` only if its Budget fits all of these. Otherwise it is a fix for a bigger model, or it gets split.
+
+| Budget item | Limit | Why |
+| :--- | :--- | :--- |
+| Goals | 1 | Each extra goal adds reads, reasoning and edits. |
+| Files | ≤ 3 | |
+| Read | ≤ ~400 lines in total, as ranges | ≈ 10k tokens. Setup is ~14k; Qwen needs ~25–30k to work; past ~55k it slows to ~13 tok/s. |
+| Write | ≤ 80 lines, **copied code included** | What Qwen must generate is what costs time; a "verbatim copy" is written code. |
+| New test doubles (mocks, fake DOM, fake timers) | 0 | Use a helper in `tests/helpers/`; if none exists, land it first (big model). |
+| Open decisions | 0 | Every choice is made in the card. |
+
+**Red flags (any one makes it a fix, not a micro):** a goal with "and" in it; any "copy … verbatim" or "copy the entire" instruction; fake timers or a DOM mock with no shared helper; a read of a file over 1,000 lines with no range; more than 3 stop-and-ask triggers (the writer is unsure); a Budget the writer had to guess.
+
+**Checked, not trusted:** `/dispatch-fixes` runs `micro-size` on every card before the batch starts and skips any card that fails, with the reason in the batch record. A card may carry `Budget override: <reason> (Vijay, <date>)` for deliberate experiments (for example calibration cards); the check then warns instead of skipping.
+
+**Feedback loop:** when a card trips the night limits (not green in 20 min, or context past ~70k), the morning `/check-fixes` analysis adds one line under "Sizing misses" below: the card, what blew up (reads, thinking or edits), and which Budget item or red flag should have caught it. If none would have, add one.
+
+**Sizing misses:**
+- 2026-12-19 `ask-out-loud-hint-tests`: Write was ~400 lines (mock copied into 3 tests), 3 goals, 336-line read in a 1,935-line file. Caught now by Write (copies count), Goals, New test doubles and the "verbatim" red flag.
+- 2026-12-20 `voice-mock-budget-unit-test` (attempt 1): fake-timer controller test with no shared helper; 67k context, vacuous test. Caught now by New test doubles.
+
 **Card-writing rules for `local-ok` cards (from batch `20261219-micro-bench`):**
 - Acceptance lists only commands the local agent may run: `npm run build:tests`, `node --test …`, `npm run typecheck`, `npm test`. Never `npm run build` (opencode denies it; check-fixes runs it on the batch tip). All three cards in that batch listed it and the builders hit 2–3 denials each.
-- A test that needs a big mock (`dom`, hooks, fake timers) is not `local-ok` unless a shared harness factory already exists in the test file. Either land the factory first (big model, tiny card) or keep the card with the big model; the local agent writes assertions, not harnesses. `ask-out-loud-hint-tests` timed out twice: Attempt 1 hand-built a reduced mock (constructor crashes); Attempt 2 copied the ~40-field literal into each test, which made every edit 2–11k tokens (one took 591 s) on a machine that generates at ~13 tok/s past 50k context.
+- A test that needs a big mock (`dom`, hooks, fake timers) is not `local-ok` unless a shared helper already exists in `tests/helpers/` (see Sizing). The local agent writes assertions, not harnesses. `ask-out-loud-hint-tests` timed out twice: Attempt 1 hand-built a reduced mock (constructor crashes); Attempt 2 copied the ~40-field literal into each test, which made every edit 2–11k tokens (one took 591 s) on a machine that generates at ~13 tok/s past 50k context.
 - Add a retry stop to every card with more than one new test: "the same test fails with the same error on 3 runs → stop, write `## Builder notes`, hand back." The oc-card timeout is 40 minutes; without this the agent burns all of it.
 - When the card adds a pure helper, say in Acceptance that the production code must call it (precheck C13 draft).
 - Before handing a card over, grep `tests/` for every literal the card moves or rewrites; name any guard test that will see the change and say how it should be updated (`cuttlefish-pill-vs-tier4-card`: the replay-pill guard stopped a correct build).
