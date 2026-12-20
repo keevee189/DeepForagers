@@ -4,3 +4,4 @@ One row per `/ship-build merge-gate` run (Mode B) and per `/ship-build merge-mai
 
 | When | Branch | Sha tested | npm test | test:ui | check-ui | Result |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-20 00:14 EST | 20261219 | 714aec0 | 567/567 | 47/47 | PASS | PASS |
