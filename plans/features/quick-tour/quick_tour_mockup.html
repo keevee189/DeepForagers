@@ -7,55 +7,65 @@
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     .df-modal {
-      background: rgba(6, 16, 34, 0.96);
-      border: 1px solid rgba(176, 224, 255, 0.18);
-      box-shadow: 0 24px 64px rgba(1, 7, 18, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      background: #e1eef6;
+      border: 1.5px solid rgba(15, 92, 115, 0.34);
+      box-shadow: 0 28px 64px rgba(0, 14, 30, 0.42);
+      color: #0d2a40;
     }
     .df-keycap {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 6px;
       font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.02em;
-      background: rgba(56, 232, 255, 0.12);
-      border: 1px solid rgba(56, 232, 255, 0.35);
-      color: #7ef0ff;
+      background: #d0e6f2;
+      border: 1px solid rgba(15, 92, 115, 0.30);
+      color: #0c4152;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .df-cyan-bar {
-      width: 3px;
+      width: 3.5px;
       border-radius: 999px;
-      background: #38e8ff;
-      box-shadow: 0 0 12px rgba(56, 232, 255, 0.75);
+      background: linear-gradient(180deg, #0c98ab 0%, #0d627a 100%);
     }
     .df-scrim {
-      background: linear-gradient(180deg, rgba(4, 14, 28, 0) 0%, rgba(4, 14, 28, 0.25) 38%, rgba(4, 14, 28, 0.88) 78%, rgba(4, 14, 28, 0.96) 100%);
+      background: linear-gradient(180deg, rgba(8, 28, 52, 0) 0%, rgba(8, 28, 52, 0.22) 38%, rgba(8, 28, 52, 0.76) 78%, rgba(8, 28, 52, 0.90) 100%);
+    }
+    .df-copy-band {
+      background: linear-gradient(180deg, #e7f2f9 0%, #ddebf4 100%);
+      border-top: 1px solid rgba(15, 92, 115, 0.20);
+    }
+    .df-footer-band {
+      background: #d4e5f0;
+      border-top: 1px solid rgba(15, 92, 115, 0.16);
     }
     .df-progress-fill {
       transition: width 0.3s ease;
     }
     .df-btn-primary {
-      background: linear-gradient(135deg, #38e8ff 0%, #4ce6c2 100%);
-      color: #031222;
-      box-shadow: 0 4px 16px rgba(56, 232, 255, 0.3);
+      background: linear-gradient(135deg, #0e6b85 0%, #138fa6 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(14, 107, 133, 0.28);
     }
     .df-btn-secondary {
-      background: rgba(176, 224, 255, 0.08);
-      border: 1px solid rgba(176, 224, 255, 0.22);
-      color: #e6f3ff;
+      background: #ffffff;
+      border: 1.5px solid rgba(15, 92, 115, 0.28);
+      color: #0e4759;
     }
     .df-close {
-      background: rgba(10, 24, 46, 0.72);
-      border: 1px solid rgba(176, 224, 255, 0.24);
-      color: #e6f3ff;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(15, 92, 115, 0.25);
+      color: #0e4759;
+      box-shadow: 0 4px 12px rgba(0, 18, 36, 0.22);
       backdrop-filter: blur(8px);
     }
     .df-close:hover {
-      border-color: rgba(56, 232, 255, 0.55);
-      color: #38e8ff;
+      background: #ffffff;
+      border-color: #0e6b85;
+      color: #0e2d44;
     }
     .tab-active {
       background: var(--primary);
@@ -85,13 +95,13 @@
 
     <!-- Single Carousel View -->
     <div id="carousel-view" class="space-y-4">
-      <div class="flex items-center justify-center rounded-2xl p-4 sm:p-8" style="background: radial-gradient(circle at 50% 25%, rgba(16, 48, 86, 0.55) 0%, #020814 75%);">
+      <div class="flex items-center justify-center rounded-2xl p-4 sm:p-8" style="background: radial-gradient(circle at 50% 20%, rgba(21, 114, 148, 0.35) 0%, #163f5b 60%, #0e2e45 100%);">
         <div id="modal-shell" class="df-modal w-full max-w-[780px] rounded-2xl overflow-hidden relative">
           <!-- Close button -->
           <button id="mock-close" title="Dismiss (Esc)" class="df-close absolute top-3 right-3 z-20 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition">×</button>
 
           <!-- Slide media container -->
-          <div id="slide-stage" class="relative w-full aspect-video bg-[#020814] overflow-hidden">
+          <div id="slide-stage" class="relative w-full aspect-video bg-[#081d33] overflow-hidden">
             <img id="slide-img" src="quick_tour_s1.jpg" alt="Quick Tour slide preview" class="w-full h-full object-cover" />
             <!-- Subtle video badge removed per finalized Style A design so recorded HUD header stays clean -->
             <!-- Overlay copy (Style B only) -->
@@ -109,23 +119,23 @@
           </div>
 
           <!-- Copy band below video (Style A only) -->
-          <div id="below-copy" class="px-5 sm:px-6 pt-4 pb-3" style="border-top: 1px solid rgba(176,224,255,0.12);">
+          <div id="below-copy" class="df-copy-band px-5 sm:px-6 pt-4 pb-3.5">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="flex items-stretch gap-3 max-w-[540px]">
                 <div class="df-cyan-bar shrink-0"></div>
                 <div>
-                  <div id="below-eyebrow" class="text-[11px] font-bold tracking-[0.14em] uppercase" style="color:#38e8ff;"></div>
-                  <h2 id="below-title" class="text-xl font-bold mt-0.5 leading-tight" style="color:#f0f7ff;"></h2>
-                  <p id="below-body" class="text-sm mt-1.5 leading-relaxed" style="color:#c9def2;"></p>
+                  <div id="below-eyebrow" class="text-[11px] font-bold tracking-[0.14em] uppercase" style="color:#0f7690;"></div>
+                  <h2 id="below-title" class="text-xl font-bold mt-0.5 leading-tight" style="color:#0e2d44;"></h2>
+                  <p id="below-body" class="text-sm mt-1.5 leading-relaxed" style="color:#2b5570;"></p>
                 </div>
               </div>
               <div id="below-chips" class="hidden sm:flex flex-wrap gap-1.5 pt-1"></div>
             </div>
-            <p id="below-note" class="hidden text-xs mt-2.5 px-2.5 py-1.5 rounded-lg" style="background: rgba(245,185,66,0.11); border: 1px solid rgba(245,185,66,0.28); color: #fcd98a;"></p>
+            <p id="below-note" class="hidden text-xs mt-2.5 px-2.5 py-1.5 rounded-lg" style="background: #fff7e6; border: 1px solid rgba(217, 152, 26, 0.35); color: #7c5100;"></p>
           </div>
 
           <!-- Footer: 6-segment progress rail + nav / handover -->
-          <div class="px-5 sm:px-6 pb-4 pt-2 flex flex-col gap-3" style="border-top: 1px solid rgba(176,224,255,0.08);">
+          <div class="df-footer-band px-5 sm:px-6 pb-4 pt-3 flex flex-col gap-3">
             <!-- 6 clickable progress segments -->
             <div id="progress-rail" class="grid grid-cols-6 gap-1.5"></div>
 
@@ -277,8 +287,8 @@
           const active = i === currentIndex;
           const done = i < currentIndex;
           const width = done ? '100%' : active ? '62%' : '0%';
-          return `<button onclick="goTo(${i})" title="Slide ${sl.num}" class="h-1.5 rounded-full overflow-hidden" style="background: rgba(176,224,255,0.16);">
-            <div class="h-full df-progress-fill" style="width:${width}; background: ${active ? '#38e8ff' : '#4ce6c2'};"></div>
+          return `<button onclick="goTo(${i})" title="Slide ${sl.num}" class="h-1.5 rounded-full overflow-hidden" style="background: rgba(15, 92, 115, 0.16);">
+            <div class="h-full df-progress-fill" style="width:${width}; background: ${active ? '#0ea5b7' : '#0f5c73'};"></div>
           </button>`;
         }).join('');
 
@@ -318,10 +328,10 @@
                 </div>` : ''}
             </div>
             ${currentStyle === 'A' ? `
-              <div class="p-3.5 space-y-1.5 flex-1">
-                <div class="text-[10px] font-bold uppercase tracking-wider" style="color:#38e8ff;">${s.eyebrow}</div>
-                <div class="text-sm font-bold leading-snug" style="color:#f0f7ff;">${s.title}</div>
-                <p class="text-xs leading-relaxed" style="color:#b8d2ec;">${s.body}</p>
+              <div class="p-3.5 space-y-1.5 flex-1" style="background: linear-gradient(180deg, #e7f2f9 0%, #ddebf4 100%);">
+                <div class="text-[10px] font-bold uppercase tracking-wider" style="color:#0f7690;">${s.eyebrow}</div>
+                <div class="text-sm font-bold leading-snug" style="color:#0e2d44;">${s.title}</div>
+                <p class="text-xs leading-relaxed" style="color:#2b5570;">${s.body}</p>
                 <div class="flex flex-wrap gap-1 pt-1">${s.chips.map(c => `<span class="df-keycap">${c}</span>`).join('')}</div>
               </div>` : ''}
           </div>
