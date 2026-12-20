@@ -13,6 +13,7 @@ import {
   computeRollForeshortening,
   drawDorsalCaustics,
   drawFlukeVortexWisp,
+  drawXrayGlassBloom,
   getSkinGrainPattern,
 } from './depth25d.js';
 import {
@@ -683,10 +684,10 @@ export function drawSpermWhale(
   const mainGrad = rctx.getCachedGradient(xrayMode ? 'whale_main_xray' : 'whale_main_ext_25d', () => {
     const g = ctx.createLinearGradient(0, -38, 0, 30);
     if (xrayMode) {
-      g.addColorStop(0, 'rgba(68, 112, 160, 0.28)');
-      g.addColorStop(0.45, 'rgba(92, 148, 200, 0.22)');
-      g.addColorStop(0.85, 'rgba(66, 114, 162, 0.26)');
-      g.addColorStop(1, 'rgba(48, 84, 128, 0.32)');
+      g.addColorStop(0, 'rgba(68, 118, 168, 0.30)');
+      g.addColorStop(0.42, 'rgba(92, 152, 206, 0.20)');
+      g.addColorStop(0.82, 'rgba(42, 82, 128, 0.30)');
+      g.addColorStop(1, 'rgba(22, 48, 84, 0.40)');
     } else {
       g.addColorStop(0, '#1e3452');
       g.addColorStop(0.32, '#43648a');
@@ -758,7 +759,7 @@ export function drawSpermWhale(
     const rimAlpha = computePitchRimAlpha(whale.angle, whale.depth);
     ctx.globalAlpha = skinAlpha * rimAlpha;
     const isSunlit = whale.depth < 120;
-    ctx.strokeStyle = isSunlit ? 'rgba(186, 238, 255, 0.82)' : 'rgba(125, 211, 252, 0.62)';
+    ctx.strokeStyle = isSunlit ? 'rgba(196, 242, 255, 0.88)' : 'rgba(148, 222, 255, 0.72)';
     ctx.lineWidth = rctx.zoomStroke(2.1);
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -783,13 +784,31 @@ export function drawSpermWhale(
   }
 
   if (xrayMode) {
-    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
-    ctx.lineWidth = rctx.zoomStroke(2);
+    ctx.strokeStyle = 'rgba(154, 238, 255, 0.86)';
+    ctx.lineWidth = rctx.zoomStroke(2.1);
     traceMainBody();
     ctx.stroke();
   }
 
   if (rctx.xrayAlpha > 0.02) {
+    const isMobile = rctx.width <= 640;
+    const bloomThorax = sampleSpine(spine, 42, -5);
+    const bloomLumbar = sampleSpine(spine, -24, -4);
+    drawXrayGlassBloom(
+      ctx,
+      bloomThorax.x,
+      bloomThorax.y,
+      58,
+      30,
+      bloomLumbar.x,
+      bloomLumbar.y,
+      42,
+      20,
+      rctx.xrayAlpha,
+      isMobile,
+      bloomThorax.tangentRad,
+      bloomLumbar.tangentRad
+    );
     ctx.save();
     ctx.globalAlpha = rctx.xrayAlpha;
     drawWhaleOrgans(ctx, rctx, whale, time, spine);
@@ -1374,16 +1393,39 @@ export function drawElephantSeal(
 
   ctx.restore();
 
-  // Layer 1: Radiographic Glass Shell + Cyan Rim + Organs
+  // Layer 1: Radiographic Glass Shell + Cyan Rim + Frosted-Glass Bloom + Organs
   if (xa > 0.02) {
+    const isMobile = rctx.width <= 640;
+    const bloomThorax = sampleSpine(spine, 26, -4);
+    const bloomLumbar = sampleSpine(spine, -24, -3);
     ctx.save();
     ctx.globalAlpha *= xa;
-    ctx.fillStyle = 'rgba(14, 52, 92, 0.24)';
-    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
-    ctx.lineWidth = rctx.zoomStroke(1.9);
+    ctx.fillStyle = 'rgba(10, 38, 72, 0.30)';
+    ctx.strokeStyle = 'rgba(154, 238, 255, 0.84)';
+    ctx.lineWidth = rctx.zoomStroke(2.0);
     traceBody();
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
+
+    drawXrayGlassBloom(
+      ctx,
+      bloomThorax.x,
+      bloomThorax.y,
+      46,
+      24,
+      bloomLumbar.x,
+      bloomLumbar.y,
+      34,
+      16,
+      xa,
+      isMobile,
+      bloomThorax.tangentRad,
+      bloomLumbar.tangentRad
+    );
+
+    ctx.save();
+    ctx.globalAlpha *= xa;
     drawSealOrgans(ctx, rctx, seal, time, spine);
     ctx.restore();
   }

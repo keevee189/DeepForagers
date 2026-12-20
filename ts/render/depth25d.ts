@@ -1413,4 +1413,84 @@ export function computeSpringLagOffset(
   return { dx: trailX, dy: trailY };
 }
 
+let xrayGlassBloomSprite: HTMLCanvasElement | null = null;
+
+function getXrayGlassBloomSprite(): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  if (xrayGlassBloomSprite) return xrayGlassBloomSprite;
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const half = size * 0.5;
+  const grad = g.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0, 'rgba(186, 244, 255, 0.95)');
+  grad.addColorStop(0.32, 'rgba(110, 222, 252, 0.58)');
+  grad.addColorStop(0.68, 'rgba(42, 168, 228, 0.18)');
+  grad.addColorStop(1, 'rgba(14, 72, 124, 0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, size, size);
+  xrayGlassBloomSprite = c;
+  return c;
+}
+
+/**
+ * Computes the capped alpha for the pre-cached frosted-glass X-Ray skeletal bloom.
+ * Caps at `0.28 * xa` on desktop and `0.20 * xa` on mobile (`width <= 640px`) so
+ * upright museum callout pills retain strong legibility (`canvas-callouts-spec.md`).
+ */
+export function computeXrayGlassBloomAlpha(xrayAlpha: number, isMobile: boolean): number {
+  if (!Number.isFinite(xrayAlpha) || xrayAlpha <= 0.02) return 0;
+  const clamped = Math.min(1, xrayAlpha);
+  return clamped * (isMobile ? 0.20 : 0.28);
+}
+
+/**
+ * Draws two once-cached radial cyan frosted-glass bloom stamps behind a hero diver's
+ * skull/thorax and lumbar/rear spine during X-Ray mode. Zero per-frame `shadowBlur`,
+ * `ctx.filter`, or path allocations.
+ */
+export function drawXrayGlassBloom(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  rx1: number,
+  ry1: number,
+  x2: number,
+  y2: number,
+  rx2: number,
+  ry2: number,
+  xrayAlpha: number,
+  isMobile: boolean,
+  rot1 = 0,
+  rot2 = 0
+): void {
+  const alpha = computeXrayGlassBloomAlpha(xrayAlpha, isMobile);
+  if (alpha <= 0) return;
+  const sprite = getXrayGlassBloomSprite();
+  if (!sprite) return;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.globalCompositeOperation = 'screen';
+
+  // Stamp 1: skull / ribcage / thorax core
+  ctx.save();
+  ctx.translate(x1, y1);
+  if (rot1 !== 0) ctx.rotate(rot1);
+  ctx.drawImage(sprite, -rx1, -ry1, rx1 * 2, ry1 * 2);
+  ctx.restore();
+
+  // Stamp 2: lumbar / rear spine
+  ctx.save();
+  ctx.translate(x2, y2);
+  if (rot2 !== 0) ctx.rotate(rot2);
+  ctx.drawImage(sprite, -rx2, -ry2, rx2 * 2, ry2 * 2);
+  ctx.restore();
+
+  ctx.restore();
+}
+
 
