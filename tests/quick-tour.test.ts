@@ -4,8 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
+  QUICK_TOUR_INTERSTITIAL_MS,
   QUICK_TOUR_SEEN_STORAGE_KEY,
   QUICK_TOUR_SLIDES,
+  QUICK_TOUR_VIDEO_PLAYBACK_RATE,
   hasSeenQuickTour,
   nextQuickTourSlideIndex,
   shouldAutoOpenQuickTour,
@@ -119,4 +121,67 @@ test('nextQuickTourSlideIndex clamps cleanly within slide bounds', () => {
   assert.equal(nextQuickTourSlideIndex(4, 1), 5);
   assert.equal(nextQuickTourSlideIndex(5, 1), 5);
   assert.equal(nextQuickTourSlideIndex(5, -1), 4);
+});
+
+test('Quick Tour entry points and Q shortcut badges live in Atlas Explorer menu, Settings, and Shortcuts grids', () => {
+  const html = fs.readFileSync(path.join(repoRoot(), 'index.html'), 'utf8');
+  const landingPopoverStart = html.indexOf('id="landing-explorer-popover"');
+  const landingPopoverEnd = html.indexOf('id="atlas-map-wrap"');
+  assert.ok(landingPopoverStart !== -1 && landingPopoverEnd > landingPopoverStart);
+  const landingPopoverHtml = html.slice(landingPopoverStart, landingPopoverEnd);
+  assert.ok(
+    landingPopoverHtml.includes('id="btn-atlas-quick-tour"'),
+    'Expected #btn-atlas-quick-tour inside #landing-explorer-popover'
+  );
+  assert.match(
+    landingPopoverHtml,
+    /id="btn-atlas-quick-tour"[\s\S]*?<kbd[^>]*>Q<\/kbd>[\s\S]*?<\/button>/
+  );
+
+  const settingsPopoverStart = html.indexOf('id="settings-popover"');
+  const settingsPopoverEnd = html.indexOf('id="shortcuts-popover"');
+  assert.ok(settingsPopoverStart !== -1 && settingsPopoverEnd > settingsPopoverStart);
+  const settingsPopoverHtml = html.slice(settingsPopoverStart, settingsPopoverEnd);
+  assert.ok(
+    settingsPopoverHtml.includes('id="btn-quick-tour"'),
+    'Expected #btn-quick-tour inside #settings-popover'
+  );
+  assert.match(
+    settingsPopoverHtml,
+    /id="btn-quick-tour"[\s\S]*?<kbd[^>]*>Q<\/kbd>[\s\S]*?<\/button>/
+  );
+
+  const atlasGridStart = html.indexOf('id="shortcuts-grid-atlas"');
+  const atlasGridEnd = html.indexOf('id="shortcuts-grid-expedition"');
+  assert.ok(atlasGridStart !== -1 && atlasGridEnd > atlasGridStart);
+  assert.ok(
+    html.slice(atlasGridStart, atlasGridEnd).includes('<kbd>Q</kbd><span>Open Quick Tour</span>'),
+    'Expected Q shortcut row in #shortcuts-grid-atlas'
+  );
+
+  const expGridEnd = html.indexOf('</dialog>', atlasGridEnd);
+  assert.ok(expGridEnd > atlasGridEnd);
+  assert.ok(
+    html.slice(atlasGridEnd, expGridEnd).includes('<kbd>Q</kbd><span>Open Quick Tour</span>'),
+    'Expected Q shortcut row in #shortcuts-grid-expedition'
+  );
+});
+
+test('Quick Tour video stage includes bottom chapter progress bar markup', () => {
+  const html = fs.readFileSync(path.join(repoRoot(), 'index.html'), 'utf8');
+  const stageStart = html.indexOf('id="quick-tour-stage"');
+  const stageEnd = html.indexOf('class="quick-tour-copy-band"');
+  assert.ok(stageStart !== -1 && stageEnd > stageStart);
+  const stageHtml = html.slice(stageStart, stageEnd);
+  assert.ok(stageHtml.includes('id="quick-tour-video-progress"'));
+  assert.ok(stageHtml.includes('id="quick-tour-video-progress-fill"'));
+  assert.ok(stageHtml.includes('id="quick-tour-pause-badge"'));
+  assert.ok(stageHtml.includes('id="quick-tour-interstitial"'));
+  assert.ok(stageHtml.includes('id="quick-tour-interstitial-kame"'));
+  assert.ok(
+    fs.existsSync(path.join(repoRoot(), 'media/quick-tour/kame-interstitial.png')),
+    'Missing media/quick-tour/kame-interstitial.png'
+  );
+  assert.equal(QUICK_TOUR_INTERSTITIAL_MS, 1_100);
+  assert.equal(QUICK_TOUR_VIDEO_PLAYBACK_RATE, 0.8);
 });

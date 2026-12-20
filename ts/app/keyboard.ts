@@ -33,6 +33,7 @@ export interface KeyboardHost {
   isSettingsOpen(): boolean;
   setSettingsOpen(open: boolean, options?: { focusFirst?: boolean; restoreFocus?: boolean }): void;
   startScreensaver(): void;
+  openQuickTour(triggerEl?: HTMLElement | null): void;
   isQuickTourOpen(): boolean;
   closeQuickTour(): void;
   prevQuickTourSlide(): void;
@@ -176,6 +177,9 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
           } else if (e.key.toLowerCase() === 'p') {
             e.preventDefault();
             host.passportWiring.openPassport();
+          } else if (e.key.toLowerCase() === 'q') {
+            e.preventDefault();
+            host.openQuickTour(host.dom.btnLandingExplorer);
           }
         }
       }
@@ -324,6 +328,19 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
     host.setSettingsOpen(false);
     host.setShortcutsOpen(false);
     host.setCinemaMode(!host.cinemaMode);
+  } else if (key === 'q' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (
+      host.overlays.isGuideOpen() ||
+      host.overlays.isGeminiOpen() ||
+      host.isCompleteOpen()
+    ) {
+      return;
+    }
+    e.preventDefault();
+    host.setSettingsOpen(false);
+    host.setShortcutsOpen(false);
+    host.passportWiring.setExplorerMenuOpen(false);
+    host.openQuickTour();
   } else if (e.key === ',' && !e.ctrlKey && !e.metaKey && !e.altKey) {
     if (!host.started || host.cinemaMode) return;
     e.preventDefault();

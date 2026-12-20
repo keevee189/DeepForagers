@@ -141,6 +141,7 @@ export interface DomRefs {
   narratorWave: HTMLElement;
   cinemaIcon: HTMLElement;
   quickTourIcon: HTMLElement;
+  atlasQuickTourIcon: HTMLElement;
   shortcutsIcon: HTMLElement;
   installIcon: HTMLElement;
   guideIcon: HTMLElement;
@@ -170,6 +171,8 @@ export interface DomRefs {
   btnNarrator: HTMLButtonElement;
   btnCinema: HTMLButtonElement;
   btnQuickTour: HTMLButtonElement;
+  btnAtlasQuickTour: HTMLButtonElement;
+  btnLandingExplorer: HTMLButtonElement;
   btnExitCinema: HTMLButtonElement;
   btnShareEpisode: HTMLButtonElement;
   shareEpisodeIcon: HTMLElement;

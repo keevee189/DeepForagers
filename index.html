@@ -320,6 +320,7 @@
             <span class="btn-icon" id="quick-tour-icon"></span>
             <span>Quick Tour</span>
           </span>
+          <span class="settings-row-meta"><kbd>Q</kbd></span>
         </button>
         <button type="button" id="btn-shortcuts" popovertarget="shortcuts-popover" class="settings-row-btn" aria-expanded="false">
           <span class="settings-row-main">
@@ -351,6 +352,7 @@
         <div class="shortcut-row"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd><span>Move between map pins &amp; clusters</span></div>
         <div class="shortcut-row"><kbd>Enter</kbd><span>Zoom cluster or launch expedition (or 1 search match)</span></div>
         <div class="shortcut-row"><kbd>V</kbd><span>Start Episode Highlights</span></div>
+        <div class="shortcut-row"><kbd>Q</kbd><span>Open Quick Tour</span></div>
         <div class="shortcut-row"><kbd>Esc</kbd><span>Close preview → Zoom out → Clear search</span></div>
         <div class="shortcut-row"><kbd>?</kbd><span>Toggle Atlas Shortcuts</span></div>
       </div>
@@ -361,6 +363,7 @@
         <div class="shortcut-row"><kbd>1</kbd>–<kbd>4</kbd> / <kbd>[</kbd> <kbd>]</kbd><span>Jump Chapters / Dive Phases</span></div>
         <div class="shortcut-row"><kbd>R</kbd><span>Replay Episode / New Dive</span></div>
         <div class="shortcut-row"><kbd>H</kbd><span>Cinema Mode (Hide HUD)</span></div>
+        <div class="shortcut-row"><kbd>Q</kbd><span>Open Quick Tour</span></div>
         <div class="shortcut-row"><kbd>M</kbd><span>Mute / Unmute Audio</span></div>
         <div class="shortcut-row"><kbd>N</kbd><span>Toggle Narrator Voice</span></div>
         <div class="shortcut-row"><kbd>F</kbd><span>Open Field Guide</span></div>
@@ -724,7 +727,7 @@
                   </button>
                 </div>
                 <div class="explorer-menu-wrap">
-                  <button type="button" class="atlas-passport-btn" id="btn-landing-explorer" title="Explorer Menu (Passport &amp; Shortcuts)" aria-label="Explorer Menu (Ocean Passport &amp; Keyboard Shortcuts)" aria-haspopup="menu" aria-expanded="false">
+                  <button type="button" class="atlas-passport-btn" id="btn-landing-explorer" title="Explorer Menu (Passport, Quick Tour &amp; Shortcuts)" aria-label="Explorer Menu (Ocean Passport, Quick Tour &amp; Keyboard Shortcuts)" aria-haspopup="menu" aria-expanded="false">
                     <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                   </button>
                   <div class="explorer-menu-popover hidden" id="landing-explorer-popover" role="menu" aria-label="Landing Explorer menu">
@@ -732,6 +735,11 @@
                       <span class="explorer-menu-emoji" aria-hidden="true">🛂</span>
                       <span class="explorer-menu-label">Ocean Passport</span>
                       <kbd class="explorer-menu-kbd">P</kbd>
+                    </button>
+                    <button type="button" id="btn-atlas-quick-tour" class="explorer-menu-item" role="menuitem">
+                      <span class="btn-icon" id="atlas-quick-tour-icon" aria-hidden="true"></span>
+                      <span class="explorer-menu-label">Quick Tour</span>
+                      <kbd class="explorer-menu-kbd">Q</kbd>
                     </button>
                     <button type="button" id="btn-atlas-shortcuts" class="explorer-menu-item" role="menuitem" aria-expanded="false">
                       <span class="explorer-menu-emoji" aria-hidden="true">⌨️</span>
@@ -1219,6 +1227,22 @@
             src="/media/quick-tour/slide-1.jpg"
             alt="Quick Tour slide preview"
           />
+          <div class="quick-tour-video-progress" id="quick-tour-video-progress" aria-hidden="true">
+            <div class="quick-tour-video-progress-fill" id="quick-tour-video-progress-fill"></div>
+          </div>
+          <div class="quick-tour-pause-badge hidden" id="quick-tour-pause-badge" aria-hidden="true">Paused · Click to resume</div>
+          <div class="quick-tour-interstitial hidden" id="quick-tour-interstitial" aria-hidden="true">
+            <div class="quick-tour-interstitial-glow" aria-hidden="true"></div>
+            <img
+              class="quick-tour-interstitial-kame"
+              id="quick-tour-interstitial-kame"
+              src="/media/quick-tour/kame-interstitial.png"
+              alt=""
+              width="512"
+              height="512"
+              decoding="async"
+            />
+          </div>
         </div>
 
         <div class="quick-tour-copy-band">

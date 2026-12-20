@@ -761,6 +761,7 @@ export class DeepForagersApp {
     this.dom.narratorIcon.innerHTML = iconHtml('mic');
     this.dom.cinemaIcon.innerHTML = iconHtml('eyeOff');
     this.dom.quickTourIcon.innerHTML = iconHtml('compass');
+    this.dom.atlasQuickTourIcon.innerHTML = iconHtml('compass');
     this.dom.shortcutsIcon.innerHTML = iconHtml('keyboard');
     this.dom.installIcon.innerHTML = iconHtml('download');
     this.dom.guideIcon.innerHTML = iconHtml('bookOpen');

@@ -1,14 +1,17 @@
 /**
  * @fileoverview Quick Tour onboarding carousel modal controller (Style A — Sea-Mist Paper Card).
  * Handles idempotent open/close, separate `localStorage` seen persistence, focus restoration,
- * lazy media loading (with clean poster fallback when `videoSrc` is null), clip-synced auto-advance,
- * hover/focus/tap pause, `prefers-reduced-motion: reduce`, and explicit Slide 6 handover.
+ * lazy media loading (with clean poster fallback when `videoSrc` is null), clip-synced auto-advance
+ * across chapters, a live bottom-edge video progress bar, click-to-pause/resume on the video stage,
+ * `prefers-reduced-motion: reduce`, and explicit Slide 6 handover.
  */
 
 import {
   QUICK_TOUR_AUTO_OPEN_DELAY_MS,
+  QUICK_TOUR_INTERSTITIAL_MS,
   QUICK_TOUR_SEEN_STORAGE_KEY,
   QUICK_TOUR_SLIDES,
+  QUICK_TOUR_VIDEO_PLAYBACK_RATE,
   hasSeenQuickTour,
   nextQuickTourSlideIndex,
   shouldAutoOpenQuickTour,
@@ -68,10 +71,12 @@ export function createQuickTourModalController(
   const { root, onLaunchHighlights } = options;
 
   const backdrop = root.querySelector<HTMLElement>('.quick-tour-backdrop');
-  const card = root.querySelector<HTMLElement>('.quick-tour-card');
   const stage = root.querySelector<HTMLElement>('#quick-tour-stage');
   const video = root.querySelector<HTMLVideoElement>('#quick-tour-video');
   const posterImg = root.querySelector<HTMLImageElement>('#quick-tour-poster');
+  const videoProgressFill = root.querySelector<HTMLElement>('#quick-tour-video-progress-fill');
+  const pauseBadgeEl = root.querySelector<HTMLElement>('#quick-tour-pause-badge');
+  const interstitialEl = root.querySelector<HTMLElement>('#quick-tour-interstitial');
   const btnClose = root.querySelector<HTMLButtonElement>('#btn-quick-tour-close');
   const eyebrowEl = root.querySelector<HTMLElement>('#quick-tour-eyebrow');
   const titleEl = root.querySelector<HTMLElement>('#quick-tour-title');
@@ -87,11 +92,11 @@ export function createQuickTourModalController(
   let openState = false;
   let currentIndex = 0;
   let triggerEl: HTMLElement | null = null;
-  let autoAdvancePaused = false;
-  let manualPause = false;
-  let hoverPause = false;
-  let focusPause = false;
+  let userPaused = false;
   let fallbackTimer: number | null = null;
+  let interstitialTimer: number | null = null;
+  let interstitialFadeTimer: number | null = null;
+  let progressRafId: number | null = null;
   let preloadedNextSrc: string | null = null;
   let preloadVideo: HTMLVideoElement | null = null;
   const railButtons: HTMLButtonElement[] = [];
@@ -104,11 +109,44 @@ export function createQuickTourModalController(
     }
   };
 
+  const clearInterstitial = (): void => {
+    if (interstitialTimer !== null) {
+      window.clearTimeout(interstitialTimer);
+      interstitialTimer = null;
+    }
+    if (interstitialFadeTimer !== null) {
+      window.clearTimeout(interstitialFadeTimer);
+      interstitialFadeTimer = null;
+    }
+    if (interstitialEl) {
+      interstitialEl.classList.remove('is-visible');
+      interstitialEl.classList.add('hidden');
+    }
+  };
+
+  const applyPlaybackRate = (): void => {
+    if (!video) return;
+    video.defaultPlaybackRate = QUICK_TOUR_VIDEO_PLAYBACK_RATE;
+    video.playbackRate = QUICK_TOUR_VIDEO_PLAYBACK_RATE;
+  };
+
+  const stopProgressLoop = (): void => {
+    if (progressRafId !== null) {
+      window.cancelAnimationFrame(progressRafId);
+      progressRafId = null;
+    }
+  };
+
+  const syncPauseBadge = (): void => {
+    if (!pauseBadgeEl) return;
+    pauseBadgeEl.classList.toggle('hidden', !userPaused);
+  };
+
   const isAutoAdvanceActive = (): boolean => {
     if (!openState) return false;
     if (prefersReducedMotion()) return false;
     if (currentIndex >= QUICK_TOUR_SLIDES.length - 1) return false;
-    return !manualPause && !hoverPause && !focusPause && !autoAdvancePaused;
+    return !userPaused;
   };
 
   const syncVideoLoop = (): void => {
@@ -120,7 +158,7 @@ export function createQuickTourModalController(
     });
   };
 
-  const resetProgressAnimation = (slide: QuickTourSlide, active: boolean): void => {
+  const setStaticRailFills = (activeFillPct?: number): void => {
     for (let i = 0; i < railFills.length; i++) {
       const fill = railFills[i]!;
       fill.style.transition = 'none';
@@ -129,18 +167,77 @@ export function createQuickTourModalController(
         fill.style.width = '100%';
       } else if (i > currentIndex) {
         fill.style.width = '0%';
-      } else if (!active) {
-        fill.style.width = '100%';
-      } else {
-        fill.style.width = '0%';
-        void fill.offsetWidth;
-        const durMs =
-          video && slide.videoSrc && Number.isFinite(video.duration) && video.duration > 0
-            ? Math.round(video.duration * 1000)
-            : slide.fallbackDurationMs;
-        fill.style.transition = `width ${durMs}ms linear`;
-        fill.style.width = '100%';
+      } else if (activeFillPct !== undefined) {
+        fill.style.width = `${activeFillPct}%`;
       }
+    }
+  };
+
+  const updateProgressUi = (): void => {
+    const slide = QUICK_TOUR_SLIDES[currentIndex]!;
+    if (!slide.videoSrc || !video) return;
+    const pct =
+      Number.isFinite(video.duration) && video.duration > 0
+        ? Math.max(0, Math.min(100, (video.currentTime / video.duration) * 100))
+        : 0;
+    if (videoProgressFill) {
+      videoProgressFill.style.transition = 'none';
+      videoProgressFill.style.width = `${pct}%`;
+    }
+    const activeFill = railFills[currentIndex];
+    if (activeFill) {
+      activeFill.style.transition = 'none';
+      activeFill.style.width = `${pct}%`;
+    }
+  };
+
+  const startProgressLoop = (): void => {
+    stopProgressLoop();
+    const slide = QUICK_TOUR_SLIDES[currentIndex]!;
+    if (!openState || userPaused || !slide.videoSrc || !video) return;
+    const tick = (): void => {
+      if (!openState || userPaused) {
+        progressRafId = null;
+        return;
+      }
+      updateProgressUi();
+      progressRafId = window.requestAnimationFrame(tick);
+    };
+    progressRafId = window.requestAnimationFrame(tick);
+  };
+
+  const resetProgressAnimation = (slide: QuickTourSlide, active: boolean): void => {
+    if (videoProgressFill) {
+      videoProgressFill.style.transition = 'none';
+    }
+    if (slide.videoSrc && video) {
+      setStaticRailFills();
+      updateProgressUi();
+      if (openState && !userPaused) {
+        startProgressLoop();
+      } else {
+        stopProgressLoop();
+      }
+      return;
+    }
+
+    stopProgressLoop();
+    setStaticRailFills(active ? 0 : 100);
+    if (videoProgressFill) {
+      videoProgressFill.style.width = active ? '0%' : '100%';
+    }
+    if (!active) return;
+
+    const activeFill = railFills[currentIndex];
+    if (activeFill) {
+      void activeFill.offsetWidth;
+      activeFill.style.transition = `width ${slide.fallbackDurationMs}ms linear`;
+      activeFill.style.width = '100%';
+    }
+    if (videoProgressFill) {
+      void videoProgressFill.offsetWidth;
+      videoProgressFill.style.transition = `width ${slide.fallbackDurationMs}ms linear`;
+      videoProgressFill.style.width = '100%';
     }
   };
 
@@ -149,6 +246,7 @@ export function createQuickTourModalController(
     const slide = QUICK_TOUR_SLIDES[currentIndex]!;
     const active = isAutoAdvanceActive();
     syncVideoLoop();
+    syncPauseBadge();
     resetProgressAnimation(slide, active);
 
     if (!active) return;
@@ -157,7 +255,7 @@ export function createQuickTourModalController(
       fallbackTimer = window.setTimeout(() => {
         fallbackTimer = null;
         if (isAutoAdvanceActive() && currentIndex < QUICK_TOUR_SLIDES.length - 1) {
-          goToSlide(currentIndex + 1, false);
+          advanceWithInterstitial(currentIndex + 1);
         }
       }, slide.fallbackDurationMs);
     }
@@ -214,6 +312,11 @@ export function createQuickTourModalController(
       }
     }
 
+    if (videoProgressFill) {
+      videoProgressFill.style.transition = 'none';
+      videoProgressFill.style.width = '0%';
+    }
+
     if (slide.videoSrc && video) {
       if (posterImg) posterImg.classList.add('hidden');
       video.classList.remove('hidden');
@@ -225,6 +328,7 @@ export function createQuickTourModalController(
       video.currentTime = 0;
       video.muted = true;
       video.playsInline = true;
+      applyPlaybackRate();
       void video.play().catch(() => undefined);
     } else {
       if (video) {
@@ -260,11 +364,37 @@ export function createQuickTourModalController(
     syncAutoAdvance();
   };
 
-  const goToSlide = (index: number, manual = false): void => {
-    const clamped = Math.max(0, Math.min(QUICK_TOUR_SLIDES.length - 1, index));
-    if (manual) {
-      manualPause = true;
+  const advanceWithInterstitial = (nextIndex: number): void => {
+    const clamped = Math.max(0, Math.min(QUICK_TOUR_SLIDES.length - 1, nextIndex));
+    if (!interstitialEl || prefersReducedMotion()) {
+      goToSlide(clamped, false);
+      return;
     }
+    clearInterstitial();
+    stopProgressLoop();
+    clearFallbackTimer();
+    interstitialEl.classList.remove('hidden');
+    void interstitialEl.offsetWidth;
+    interstitialEl.classList.add('is-visible');
+
+    interstitialTimer = window.setTimeout(() => {
+      interstitialTimer = null;
+      if (!openState || userPaused) return;
+      currentIndex = clamped;
+      userPaused = false;
+      renderSlide(clamped);
+      interstitialEl.classList.remove('is-visible');
+      interstitialFadeTimer = window.setTimeout(() => {
+        interstitialFadeTimer = null;
+        interstitialEl.classList.add('hidden');
+      }, 280);
+    }, QUICK_TOUR_INTERSTITIAL_MS);
+  };
+
+  const goToSlide = (index: number, _manual = false): void => {
+    const clamped = Math.max(0, Math.min(QUICK_TOUR_SLIDES.length - 1, index));
+    clearInterstitial();
+    userPaused = false;
     currentIndex = clamped;
     renderSlide(clamped);
   };
@@ -282,10 +412,8 @@ export function createQuickTourModalController(
   const open = (openOpts?: QuickTourOpenOptions): void => {
     if (openState) return; // Idempotent: never stack overlays
     openState = true;
-    manualPause = false;
-    autoAdvancePaused = false;
-    hoverPause = false;
-    focusPause = false;
+    clearInterstitial();
+    userPaused = false;
     currentIndex = 0;
     triggerEl = openOpts?.triggerEl ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
 
@@ -299,7 +427,11 @@ export function createQuickTourModalController(
   const close = (closeOpts?: QuickTourCloseOptions): void => {
     if (!openState) return;
     openState = false;
+    userPaused = false;
     clearFallbackTimer();
+    clearInterstitial();
+    stopProgressLoop();
+    syncPauseBadge();
     writeSeenFlag();
     if (video) {
       video.pause();
@@ -324,48 +456,53 @@ export function createQuickTourModalController(
   });
 
   stage?.addEventListener('click', () => {
-    if (!openState) return;
-    autoAdvancePaused = true;
-    syncAutoAdvance();
-  });
-
-  card?.addEventListener('mouseenter', () => {
-    if (!openState) return;
-    hoverPause = true;
-    syncAutoAdvance();
-  });
-  card?.addEventListener('mouseleave', () => {
-    if (!openState) return;
-    hoverPause = false;
-    syncAutoAdvance();
-  });
-  card?.addEventListener('focusin', (e: FocusEvent) => {
-    if (!openState) return;
-    if (e.target !== btnClose) {
-      focusPause = true;
-      syncAutoAdvance();
+    if (!openState || interstitialTimer !== null) return;
+    userPaused = !userPaused;
+    if (userPaused) {
+      stopProgressLoop();
+      clearFallbackTimer();
+      video?.pause();
+    } else if (video && QUICK_TOUR_SLIDES[currentIndex]!.videoSrc) {
+      applyPlaybackRate();
+      void video.play().catch(() => undefined);
     }
-  });
-  card?.addEventListener('focusout', () => {
-    if (!openState) return;
-    window.setTimeout(() => {
-      if (openState && card && !card.contains(document.activeElement)) {
-        focusPause = false;
-        syncAutoAdvance();
-      }
-    }, 0);
+    syncAutoAdvance();
   });
 
   if (video) {
     video.addEventListener('loadedmetadata', () => {
-      if (openState && isAutoAdvanceActive()) {
-        resetProgressAnimation(QUICK_TOUR_SLIDES[currentIndex]!, true);
+      applyPlaybackRate();
+      if (openState) {
+        updateProgressUi();
+      }
+    });
+    video.addEventListener('timeupdate', () => {
+      if (openState) {
+        updateProgressUi();
+      }
+    });
+    video.addEventListener('pause', () => {
+      if (userPaused) {
+        stopProgressLoop();
+      }
+    });
+    video.addEventListener('play', () => {
+      applyPlaybackRate();
+      if (openState && !userPaused) {
+        startProgressLoop();
       }
     });
     video.addEventListener('ended', () => {
       if (!openState) return;
+      if (videoProgressFill) {
+        videoProgressFill.style.width = '100%';
+      }
+      const activeFill = railFills[currentIndex];
+      if (activeFill) {
+        activeFill.style.width = '100%';
+      }
       if (isAutoAdvanceActive() && currentIndex < QUICK_TOUR_SLIDES.length - 1) {
-        goToSlide(currentIndex + 1, false);
+        advanceWithInterstitial(currentIndex + 1);
       }
     });
   }

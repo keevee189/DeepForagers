@@ -54,6 +54,7 @@ export function initPassportAndQuizWiring(host: PassportWiringHost): PassportWir
   const btnLandingExplorer = reqEl<HTMLButtonElement>('btn-landing-explorer');
   const landingExplorerPopover = reqEl<HTMLElement>('landing-explorer-popover');
   const btnAtlasPassport = reqEl<HTMLButtonElement>('btn-passport');
+  const btnAtlasQuickTour = reqEl<HTMLButtonElement>('btn-atlas-quick-tour');
   const btnAtlasShortcuts = reqEl<HTMLButtonElement>('btn-atlas-shortcuts');
   const btnCompleteQuiz = reqEl<HTMLButtonElement>('btn-complete-quiz');
   const btnCompletePassport = reqEl<HTMLButtonElement>('btn-complete-passport');
@@ -262,6 +263,10 @@ export function initPassportAndQuizWiring(host: PassportWiringHost): PassportWir
   btnAtlasPassport.addEventListener('click', () => {
     setLandingMenuOpen(false);
     openPassport(btnLandingExplorer);
+  });
+
+  btnAtlasQuickTour.addEventListener('click', () => {
+    setLandingMenuOpen(false);
   });
 
   btnAtlasShortcuts.addEventListener('click', () => {

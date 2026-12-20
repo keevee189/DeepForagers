@@ -5,6 +5,8 @@
 
 export const QUICK_TOUR_SEEN_STORAGE_KEY = 'deepforagers.quickTourSeen';
 export const QUICK_TOUR_AUTO_OPEN_DELAY_MS = 450;
+export const QUICK_TOUR_INTERSTITIAL_MS = 1_100;
+export const QUICK_TOUR_VIDEO_PLAYBACK_RATE = 0.8;
 
 export interface QuickTourSlide {
   readonly index: number;
@@ -24,18 +26,18 @@ export const QUICK_TOUR_SLIDES: readonly QuickTourSlide[] = [
     index: 0,
     eyebrow: 'SLIDE 1 · OCEAN ATLAS',
     title: 'Explore the Living Ocean Atlas',
-    body: 'Pick any pin on the globe to dive from sunlit reefs to polar trenches.',
-    desktopPills: ['V · Highlights'],
+    body: 'Pick a pin on the globe, browse the episode index, or search by name—from sunlit reefs to polar trenches.',
+    desktopPills: ['/ · Search', 'V · Highlights'],
     posterSrc: '/media/quick-tour/slide-1.jpg',
     videoSrc: '/media/quick-tour/slide-1.mp4',
-    fallbackDurationMs: 9_567,
+    fallbackDurationMs: 11_633,
     isFinal: false,
   },
   {
     index: 1,
     eyebrow: 'SLIDE 2 · ANATOMY & CHAPTERS',
     title: 'See Inside with Live X-Ray',
-    body: 'Flip on X-Ray anytime to watch beating hearts, lungs, and prey strikes—or jump between chapters.',
+    body: 'Flip on X-Ray [Key: X] anytime to watch beating hearts, lungs, and prey strikes—or jump between chapters [1–4].',
     desktopPills: ['X · X-Ray', '1–4 · Chapters'],
     posterSrc: '/media/quick-tour/slide-2.jpg',
     videoSrc: '/media/quick-tour/slide-2.mp4',
@@ -46,7 +48,7 @@ export const QUICK_TOUR_SLIDES: readonly QuickTourSlide[] = [
     index: 2,
     eyebrow: 'SLIDE 3 · DISCOVERY',
     title: 'Tap Sea Life for Facts & Stickers',
-    body: 'Click any swimming creature to pause the dive, read its story, and collect its sticker.',
+    body: 'Click any swimming creature (🐢) to pause the dive, read its story, and collect its sticker (⭐).',
     desktopPills: ['F · Field Guide'],
     posterSrc: '/media/quick-tour/slide-3.jpg',
     videoSrc: '/media/quick-tour/slide-3.mp4',
@@ -57,7 +59,7 @@ export const QUICK_TOUR_SLIDES: readonly QuickTourSlide[] = [
     index: 3,
     eyebrow: 'SLIDE 4 · QUIZZES & STAMPS',
     title: 'Quizzes & Passport Stamps',
-    body: 'Finish an episode to take a quick quiz and upgrade your stamp from Bronze to Silver or Gold.',
+    body: 'Finish an episode, take a quick quiz, and earn passport stamps—from Bronze (🥉) to Gold (🥇).',
     desktopPills: ['P · Passport'],
     posterSrc: '/media/quick-tour/slide-4.jpg',
     videoSrc: '/media/quick-tour/slide-4.mp4',
@@ -68,7 +70,7 @@ export const QUICK_TOUR_SLIDES: readonly QuickTourSlide[] = [
     index: 4,
     eyebrow: 'SLIDE 5 · AI GUIDE',
     title: 'Ask Kame Anything',
-    body: 'Tap Kame to chat, or hold K to ask by voice (note: unlock Voice Questions in Settings first).',
+    body: 'Enable voice chat in Settings (⚙️), hold Kame to talk (🎙️), or tap Kame to chat (💬).',
     desktopPills: ['Hold K · Voice'],
     posterSrc: '/media/quick-tour/slide-5.jpg',
     videoSrc: '/media/quick-tour/slide-5.mp4',
@@ -79,11 +81,11 @@ export const QUICK_TOUR_SLIDES: readonly QuickTourSlide[] = [
     index: 5,
     eyebrow: 'SLIDE 6 · CONTROLS & SHORTCUTS',
     title: 'Make It Yours',
-    body: 'Adjust speed, narrator voice, Cinema Mode, or replay this tour anytime in Settings.',
+    body: 'Use keyboard or mouse to adjust speed, voice, Cinema Mode, or X-Ray. [Key: ?] shows keyboard shortcuts.',
     desktopPills: [', · Settings', '? · Shortcuts'],
     posterSrc: '/media/quick-tour/slide-6.jpg',
     videoSrc: '/media/quick-tour/slide-6.mp4',
-    fallbackDurationMs: 10_800,
+    fallbackDurationMs: 13_233,
     isFinal: true,
   },
 ];

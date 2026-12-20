@@ -374,6 +374,10 @@ export function bindAppEvents(host: BindingsHost): void {
     host.openQuickTour(host.dom.btnSettings);
   });
 
+  host.dom.btnAtlasQuickTour.addEventListener('click', () => {
+    host.openQuickTour(host.dom.btnLandingExplorer);
+  });
+
   host.dom.btnScreensaverOpen.addEventListener('click', (e: MouseEvent) => {
     e.stopPropagation();
     // During the fade-out the next clip is about to replace the one on screen; ignore rather than open the wrong one.
