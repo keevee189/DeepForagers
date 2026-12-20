@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-19 | *"spec approved."* — all 6 slides reviewed and accepted/draft-accepted; ready for Phase 2a |
 | 2a — Build & Polish | Done | 2026-12-20 | *"looks good. /verify-build pls"* |
-| 2b — Checkpoint & Review | In Progress | 2026-12-20 | Commit (`feat(quick-tour): implemented`): pending |
+| 2b — Checkpoint & Review | PASS | 2026-12-20 | Commit (`feat(quick-tour): implemented`): `c18ffba` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State` *(Track B: `N/A — no simulation, physics, canvas creature rendering, or narration changes`)*
@@ -125,8 +125,8 @@ First-time DeepForagers users struggle to discover the app's headline interactiv
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
-| Local checkpoint commit (`fix(quick-tour): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/quick-tour` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/features/quick-tour <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-20 | 576 / 576 passed (0 failures) |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-20 | `npm run test:ui`: 49 / 49 passed (`UI_SMOKE_SUMMARY` 47/47, score 0); live walk on Antigravity `:8129` |
+| Local checkpoint commit (`feat(quick-tour): implemented`) | Done | 2026-12-20 | `c18ffba` (clean git tree before review) |
+| `/check-code 20261220` | PASS | 2026-12-20 | Reviewed c18ffba; Must-Fix: 0; deferred: C12 visual/playback/layout checks to check-ui |
+| `/check-ui plans/features/quick-tour 20261220 http://localhost:8129` | PASS | 2026-12-20 | Reviewed c18ffba (built from c18ffba, Antigravity :8129); Must-Fix: 0; deferred: Settings popover Playwright/HUD visibility on #btn-quick-tour (passed via simulated coordinate click), hardware 60 Hz rAF spot-check (headless webview reported 0.0%–4.3% smooth) |
