@@ -1,11 +1,11 @@
 # Fix Spec: Split the hot files — follow-up (`split-hotties-followup`)
 
-> **How to use:** `Status: Exploring`. Runs **after** [`plans/fixes/shipped/split-hotties/DESIGN.md`](../shipped/split-hotties/DESIGN.md) lands. Do not modify production code until signed off (*"Fix spec approved"*). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/split-hotties-followup/`).
+> **How to use:** `Status: Implementation Ready`. Runs **after** [`plans/fixes/shipped/split-hotties/DESIGN.md`](../shipped/split-hotties/DESIGN.md) lands. Do not modify production code until signed off (*"Fix spec approved"*). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/split-hotties-followup/`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-20 | Back to Exploring (Vijay, decision card, 2026-12-20): the earlier "Yes." answered a different question and was not approval. F5 added and reviewed by Opus; F1 table refreshed to `styles.css` at 10,295 lines. Awaiting *"Fix spec approved"*. First drafted 2026-12-15 |
+| Fix Spec | Implementation Ready | 2026-12-20 | Vijay: *"fix spec approved"* (after the Opus review, refactor-first order and Antigravity as builder) |
 | 2a — Build & Polish | Pending | | |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(split-hotties-followup): implemented`): |
 | Archived | Pending | | |
