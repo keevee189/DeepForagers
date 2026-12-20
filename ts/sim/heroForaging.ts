@@ -576,20 +576,25 @@ export function updateHunting(
         w.sonarFlash = 1;
         events.push({ kind: 'sound_narwhal_click', isBuzz: laser.isBuzz });
       }
+      // Tusk-tap visual parameters (documented: Arctic cod only, per narwhalTuskTapsPrey)
+      const TUSK_SPARKLE_COUNT = 14;
+      const TUSK_POPUP_DEPTH_OFFSET_PX = 12;
+      const TUSK_SPOTLIGHT_RADIUS_PX = 78;
+
       if (p > 0.56 && p < 0.70 && !prey.inked) {
         prey.inked = true;
         if (narwhalTuskTapsPrey(s.targetPreyData.id)) {
           w.tuskPulse = 1.0;
           events.push({ kind: 'sound', sound: 'tusk_tap' });
-          emitSparkles(s, pxPerMeter, prey.x, prey.depth, '#f5b942', 14, rng);
+          emitSparkles(s, pxPerMeter, prey.x, prey.depth, '#f5b942', TUSK_SPARKLE_COUNT, rng);
           if (s.episode !== null || s.triggeredMilestones.has('species_skill')) {
-            addPopup(s, prey.x, prey.depth - 12, 'Tusk-Tap Stun! ⚡', '#f5b942');
+            addPopup(s, prey.x, prey.depth - TUSK_POPUP_DEPTH_OFFSET_PX, 'Tusk-Tap Stun! ⚡', '#f5b942');
           } else {
             triggerPhenomenonSpotlight(s, runtime, events, {
               id: 'species_skill',
               badgeText: 'Tusk-Tap Stun! ⚡',
               accent: '#f5b942',
-              radiusPx: 78,
+              radiusPx: TUSK_SPOTLIGHT_RADIUS_PX,
               anchor: { kind: 'hero_part', part: 'head' },
               priority: 'high',
               category: 'behavior',
