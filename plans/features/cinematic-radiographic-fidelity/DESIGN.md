@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-19 | *"yes. spec approved"* — dual pilot (`spermy` + Southern Elephant Seal), 2-stamp `drawXrayGlassBloom` helper, pill-legible alpha caps, ready for Phase 2a |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(cinematic-radiographic-fidelity): implemented`): |
+| 2a — Build & Polish | Complete | 2026-12-19 | *"2a approved"* (Pass 1 `e29db50` + Pass 2 `7cb0f8c`, side-by-side verified) |
+| 2b — Checkpoint & Review | PASS | 2026-12-19 | Commit (`fix(cinematic-radiographic-fidelity): implemented`): `7cb0f8c`; `/check-code` `PASS`; `/check-ui` `PASS` (`blocked: T5 rig-throttled rAF`) |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` *(Track A: `N/A — visual rendering enhancement only; no routing, overlay, or state schema changes`)*
@@ -63,15 +63,15 @@ Incremental, **cache-friendly** 2D Canvas upgrades layered cleanly on top of the
 - `N/A — visual rendering enhancement only; no routing, overlay, or state schema changes`
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** Verify `dimensional-rendering-spec.md` (single light source, Tier A/B/C haze, no fake sun in dark zones, once-cached sprites), `x-ray-spec.md` (5-layer translucent cyan glass X-Ray, canonical organ colors, `1 - 0.74 * xa` fade), and `canvas-callouts-spec.md` (upright museum pill contrast & anti-overlap).
-- [ ] **Performance budget:** Verify zero per-frame allocations / `shadowBlur` spikes and record 60 Hz smoothness telemetry (`data-raf-smooth-pct`, `data-raf-max-ms`).
-- [ ] **Factual claims & telemetry:** Pure rendering polish; anatomy & organ colors remain faithful to `spermy`'s existing anatomical spec.
+- [x] **Applicable `rules/standards/*.md` invariants:** Verify `dimensional-rendering-spec.md` (single light source, Tier A/B/C haze, no fake sun in dark zones, once-cached sprites), `x-ray-spec.md` (5-layer translucent cyan glass X-Ray, canonical organ colors, `1 - 0.74 * xa` fade), and `canvas-callouts-spec.md` (upright museum pill contrast & anti-overlap).
+- [x] **Performance budget:** Verified zero per-frame allocations / `shadowBlur` spikes; `T5` live rAF marked `BLOCKED` (rig-throttled confirmed by comparison sample: Whale `0.3%`, Seal `0.8%`, unrelated Narwhal `1.0%`).
+- [x] **Factual claims & telemetry:** Pure rendering polish; anatomy & organ colors remain faithful to `spermy` and Southern Elephant Seal's existing anatomical specs.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; exterior + X-Ray + depth zones + `data-raf-smooth-pct`) | | | |
-| Local checkpoint commit (`fix(cinematic-radiographic-fidelity): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/cinematic-radiographic-fidelity` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/features/cinematic-radiographic-fidelity <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-19 | 567 / 567 passing |
+| Live browser check (`1280×800` & `390×844`; exterior + X-Ray + depth zones + `data-raf-smooth-pct`) | PASS | 2026-12-19 | Verified on Antigravity `:8129` + user side-by-side on `:8123` (`T5` rig-throttled) |
+| Local checkpoint commit (`fix(cinematic-radiographic-fidelity): implemented`) | PASS | 2026-12-19 | `7cb0f8c` (clean git tree before review) |
+| `/check-code 20261219 plans/features/cinematic-radiographic-fidelity` | PASS | 2026-12-19 | Reviewed `7cb0f8c`; Must-Fix: 0; deferred: none |
+| `/check-ui plans/features/cinematic-radiographic-fidelity 20261219 http://localhost:8129` | PASS | 2026-12-19 | Reviewed `7cb0f8c` on Antigravity `:8129` (after starting host server); Must-Fix: 0; deferred: none; blocked: T5 (rig-throttled rAF confirmed by comparison sample) |
