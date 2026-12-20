@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-19 | Parked as a separate feature from the Quick Tour ideation session with reference mockup |
+| Fix Spec | Implementation Ready | 2026-12-19 | *"yes. spec approved"* — dual pilot (`spermy` + Southern Elephant Seal), 2-stamp `drawXrayGlassBloom` helper, pill-legible alpha caps, ready for Phase 2a |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(cinematic-radiographic-fidelity): implemented`): |
 | Archived | Pending | | |
@@ -16,11 +16,18 @@
   - `2026-12-19` · Ideation · Track this as a **separate feature** from `quick-tour`, using the Candidate C Sperm Whale mockup as north-star visual inspiration · Rejected: bundling rendering changes into `quick-tour` · Keeps scope focused and lets us benchmark 60 fps canvas techniques independently.
   - `2026-12-19` · Ideation · **Dual pilot (`spermy` + Southern Elephant Seal):** Prove one shared lighting/bloom helper across two contrasting silhouettes (boxy whale vs. sinuous pinniped) before generalizing to the remaining Hero Divers · Keeps the solution clean and reusable rather than a one-off hack.
   - `2026-12-19` · Ideation · **3 iron 60 fps rules:** (1) zero per-frame `shadowBlur` or canvas filters (pre-bake radial glow/haze sprites once); (2) zero per-frame path/object allocations (reuse existing spine/body paths); (3) seamless `xa` X-Ray crossfade with zero pop.
+  - `2026-12-19` · Ideation (Decision 1 — Net-new scope) · Read-only audit confirmed `drawDorsalCaustics` and `computePitchRimAlpha` already exist in `ts/render/depth25d.ts` and are already wired into `drawSpermWhale` (`divers.ts:735, 758`) and `drawElephantSeal` (`divers.ts:1250, 1297–1298`) with zero `shadowBlur`/`ctx.filter`. Add **one shared, once-cached frosted-glass X-Ray bloom helper (`drawXrayGlassBloom` in `ts/render/depth25d.ts`) using 2 small sprite stamps per hero** (skull/thorax + lumbar/rear spine so sinuous bodies are hugged smoothly), tune existing rim/belly/Tier B abyssal haze, and reuse `drawDorsalCaustics` as-is · User: *"yes please. i will go with your recommendation."*
+  - `2026-12-19` · Ideation (Decision 2 — Rollout boundary) · Keep this spec strictly scoped to the **dual pilot (`spermy` + Southern Elephant Seal)** before opening a follow-up ticket to generalize to the remaining 6 Hero Divers · User: *"Yes to your reco"*
+  - `2026-12-19` · Ideation (Decision 3 — Pill legibility, contracts & perf budget) · Cap bloom alpha at **`≤ 0.28 * xa` (desktop)** / **`≤ 0.20 * xa` (mobile, `width <= 640px`)** to preserve upright museum pill contrast (`canvas-callouts-spec.md`), preserve `1 - 0.74 * xa` skin fade and `is25dScene` / `projectCreatureScreenX` parity, verify before/after `#app` telemetry (`data-raf-smooth-pct`, `data-raf-max-ms`, `data-raf-samples`) at `1280×800` and `390×844`, and pair the new Southern Elephant Seal render alongside Spermy's · User: *"yes. spec approved"*
 
 ## Visual Inspiration (North Star)
-Saved reference image: [`inspiration-sperm-whale-candidate-c.jpg`](./inspiration-sperm-whale-candidate-c.jpg)
+Saved reference images:
+- [`inspiration-sperm-whale-candidate-c.jpg`](./inspiration-sperm-whale-candidate-c.jpg)
+- [`inspiration-elephant-seal-xray.jpg`](./inspiration-elephant-seal-xray.jpg)
 
 ![Inspiration — Translucent radiographic Sperm Whale diving in volumetric deep ocean](./inspiration-sperm-whale-candidate-c.jpg)
+
+![Inspiration — Translucent radiographic Southern Elephant Seal diving in volumetric deep ocean](./inspiration-elephant-seal-xray.jpg)
 
 > **Important framing:** This AI-rendered image is an **art-direction target, not a literal pixel spec**. DeepForagers renders everything live at 60 fps in 2D Canvas with dynamic X-Ray crossfades, camera zoom, and interactive hit-testing. The goal is to borrow its highest-leverage *procedural* cues without sacrificing 60 fps smoothness or breaking our 5-layer Radiographic X-Ray grammar.
 
@@ -30,24 +37,24 @@ Our live 2D Canvas heroes (such as `spermy`, the Sperm Whale) are clean and anat
 - The transition from deep-water background to the translucent cyan X-Ray shell lacks subtle layered rim glow and soft internal bloom around the skeleton.
 - Distant prey (Tier B silhouettes like giant squid) can pop too uniformly instead of receding naturally into abyssal depth haze.
 
-## 2. Proposed Fix & Files Touched *(Draft — to refine during dedicated `/ideate`)*
-Explore incremental, **cache-friendly** 2D Canvas upgrades layered cleanly on top of the existing 2.5D pipeline (`ts/render/depth25d.ts`) — **co-piloted on Sperm Whale (`spermy`) and Southern Elephant Seal** before generalizing to all Hero Divers:
-1. **Directional top-down Fresnel rim light + deeper belly contrast *(highest visual leap)*:** Soft ice-blue dorsal contour gradient keyed to the scene's single light source (`dimensional-rendering-spec.md`) paired with a darker slate-navy lower belly so the translucent skeleton pops cleanly.
-2. **Pre-cached frosted-glass X-Ray bloom *(highest visual leap)*:** Once-cached radial cyan glow sprites composited softly behind the skull, ribs, and spine (zero per-frame `shadowBlur` or heavy canvas filter allocations).
-3. **Tier B / C abyssal haze & silhouette separation:** Blue-shifted atmospheric falloff and faint bioluminescent particle layering behind distant prey (e.g., giant squid) so the hero leaps forward in 2.5D depth.
-4. **Subtle dorsal caustic shimmer:** Time-driven (`state.time`), low-opacity caustic ribbon bands drifting softly along the upper back in sunlit/twilight transitions, fading naturally to zero in abyssal zones (no fake sun in dark zones).
-5. **Preserve 60 fps & X-Ray contracts:** Keep `1 - 0.74 * xa` X-Ray skin fade, `is25dScene` / `projectCreatureScreenX` hit-test parity, and measure `#app` telemetry (`data-raf-smooth-pct`, `data-raf-max-ms`, `data-raf-samples`).
+## 2. Proposed Fix & Files Touched
+Incremental, **cache-friendly** 2D Canvas upgrades layered cleanly on top of the existing 2.5D pipeline (`ts/render/depth25d.ts`) — **strictly scoped to the dual pilot: Sperm Whale (`spermy`) and Southern Elephant Seal** (follow-up ticket will generalize to the remaining 6 Hero Divers after live inspection and telemetry review):
+1. **New `drawXrayGlassBloom` helper (`ts/render/depth25d.ts`):** Once-cached offscreen radial cyan frosted-glass bloom sprite composited softly behind the skeleton when `xa > 0`, using **2 small sprite stamps per hero** (skull/thorax + lumbar/rear spine) so both boxy and sinuous silhouettes stay tightly hugged. Alpha capped at `≤ 0.28 * xa` (desktop) and `≤ 0.20 * xa` (mobile, `width <= 640px`). Zero per-frame `shadowBlur`, `ctx.filter`, or path allocations.
+2. **Tune existing dorsal Fresnel rim light & belly contrast (`ts/render/divers.ts`):** Reuse the existing `computePitchRimAlpha` calls in `drawSpermWhale` (`divers.ts:758`) and `drawElephantSeal` (`divers.ts:1297–1298`), nudging ice-blue dorsal rim brightness and darkening lower-belly contrast in X-Ray mode so the translucent skeleton pops cleanly.
+3. **Tier B / C abyssal haze & silhouette separation:** Tune atmospheric falloff on distant prey silhouettes behind the two pilot heroes so the hero separates forward in 2.5D depth.
+4. **Reuse `drawDorsalCaustics` as-is:** Existing calls at `divers.ts:735` (`drawSpermWhale`) and `divers.ts:1250` (`drawElephantSeal`) already handle fading dorsal caustic shimmer — no rebuild needed (only adjust alpha if live polish warrants).
+5. **Preserve 60 fps & X-Ray contracts:** Keep `1 - 0.74 * xa` X-Ray skin fade, `is25dScene` / `projectCreatureScreenX` hit-test parity, smooth `xa` crossfade (zero pop), upright museum pill legibility (`canvas-callouts-spec.md`), and record before/after `#app` telemetry (`data-raf-smooth-pct`, `data-raf-max-ms`, `data-raf-samples`).
 
-### Likely Files Touched *(TBD in dedicated `/ideate`)*
-- `ts/render/divers.ts` (co-pilot **Sperm Whale (`spermy`)** + **Southern Elephant Seal** rendering passes)
-- `ts/render/depth25d.ts` (shared cached glow/haze sprites and Fresnel rim helper)
-- `ts/render/heroOverlays.ts` (X-Ray glass rim / bloom integration)
-- `rules/standards/dimensional-rendering-spec.md` & `rules/standards/x-ray-spec.md` (only if shared grammar is promoted)
+### Files Touched
+- `ts/render/depth25d.ts` (add once-cached `drawXrayGlassBloom` helper with desktop/mobile alpha caps)
+- `ts/render/divers.ts` (wire 2-stamp `drawXrayGlassBloom` + tune `computePitchRimAlpha` / belly contrast in `drawSpermWhale` at `528` and `drawElephantSeal` at `1088`)
+- `ts/render/heroOverlays.ts` (only if X-Ray overlay compositing order needs alignment)
+- `tests/` (unit test for `drawXrayGlassBloom` alpha cap & `xa = 0` no-op contract, if practical without DOM canvas bloat)
 
-### Open Questions for Dedicated `/ideate`
-1. Extract shared helper from **Sperm Whale + Southern Elephant Seal** co-pilot to generalize cleanly to Weddell Seal, Narwhal, Emperor Penguin, and the remaining Hero Divers.
-2. Measure exact frame-time impact of each cue (`data-raf-smooth-pct`, `data-raf-max-ms`) so we keep locked 60 fps on mobile too.
-3. Verify any brightened cyan glow does **not** reduce legibility of upright museum pills (`canvas-callouts-spec.md`).
+### Resolved Decisions
+1. **Shared helper scope:** 2 small cached-sprite stamps per hero via `drawXrayGlassBloom` in `depth25d.ts`; reuse `drawDorsalCaustics` as-is.
+2. **Rollout boundary:** Dual pilot (`spermy` + Southern Elephant Seal) only; generalize to the remaining 6 Hero Divers in a follow-up ticket.
+3. **Performance & pill legibility:** Cap bloom alpha at `≤ 0.28 * xa` (desktop) / `≤ 0.20 * xa` (mobile `<= 640px`), verify before/after `data-raf-smooth-pct` and `data-raf-max-ms` on `1280×800` and `390×844`, and keep upright museum pills crisp.
 
 ## 3. Track Checklists
 
