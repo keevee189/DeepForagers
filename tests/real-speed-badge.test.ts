@@ -54,5 +54,9 @@ describe('source scan: no remaining literal 108 on real-speed badge calls', () =
       }
     }
     assert.strictEqual(badHits.length, 0, `Expected no lines with '1.0× REAL SPEED' and ', 108,' but found: ${badHits.join(', ')}`);
+    // Positive check (catches multi-line calls such as electricRayBattery's): every file uses the helper.
+    for (const rel of files) {
+      assert.ok(fs.readFileSync(path.join(root, rel), 'utf8').includes('realSpeedBadgeY(rctx.hudLayout)'), `${rel} must use realSpeedBadgeY`);
+    }
   });
 });
