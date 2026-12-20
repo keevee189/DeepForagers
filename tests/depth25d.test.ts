@@ -434,12 +434,12 @@ test('computeXrayGlassBloomAlpha: enforces zero fade-out, pill-safe desktop/mobi
 
   const halfDesktop = computeXrayGlassBloomAlpha(0.5, false);
   const halfMobile = computeXrayGlassBloomAlpha(0.5, true);
-  assert.ok(halfDesktop > 0 && halfDesktop <= 0.1401);
-  assert.ok(halfMobile > 0 && halfMobile <= 0.1001);
+  assert.ok(halfDesktop > 0 && halfDesktop <= 0.2101);
+  assert.ok(halfMobile > 0 && halfMobile <= 0.1501);
   assert.ok(halfMobile < halfDesktop, 'mobile cap stays softer than desktop for pill legibility');
 
-  assert.ok(computeXrayGlassBloomAlpha(1, false) <= 0.28);
-  assert.ok(computeXrayGlassBloomAlpha(1.8, false) <= 0.28, 'clamps xrayAlpha > 1');
-  assert.ok(computeXrayGlassBloomAlpha(1, true) <= 0.20);
-  assert.ok(computeXrayGlassBloomAlpha(1.8, true) <= 0.20, 'clamps mobile xrayAlpha > 1');
+  assert.ok(computeXrayGlassBloomAlpha(1, false) <= 0.42);
+  assert.ok(computeXrayGlassBloomAlpha(1.8, false) <= 0.42, 'clamps xrayAlpha > 1');
+  assert.ok(computeXrayGlassBloomAlpha(1, true) <= 0.30);
+  assert.ok(computeXrayGlassBloomAlpha(1.8, true) <= 0.30, 'clamps mobile xrayAlpha > 1');
 });

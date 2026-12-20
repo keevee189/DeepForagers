@@ -1438,13 +1438,14 @@ function getXrayGlassBloomSprite(): HTMLCanvasElement | null {
 
 /**
  * Computes the capped alpha for the pre-cached frosted-glass X-Ray skeletal bloom.
- * Caps at `0.28 * xa` on desktop and `0.20 * xa` on mobile (`width <= 640px`) so
- * upright museum callout pills retain strong legibility (`canvas-callouts-spec.md`).
+ * Caps at `0.42 * xa` on desktop and `0.30 * xa` on mobile (`width <= 640px`) so
+ * ribs sit in a crisp backlit cavity while upright museum callout pills stay legible
+ * (`canvas-callouts-spec.md`).
  */
 export function computeXrayGlassBloomAlpha(xrayAlpha: number, isMobile: boolean): number {
   if (!Number.isFinite(xrayAlpha) || xrayAlpha <= 0.02) return 0;
   const clamped = Math.min(1, xrayAlpha);
-  return clamped * (isMobile ? 0.20 : 0.28);
+  return clamped * (isMobile ? 0.30 : 0.42);
 }
 
 /**

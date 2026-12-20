@@ -684,10 +684,11 @@ export function drawSpermWhale(
   const mainGrad = rctx.getCachedGradient(xrayMode ? 'whale_main_xray' : 'whale_main_ext_25d', () => {
     const g = ctx.createLinearGradient(0, -38, 0, 30);
     if (xrayMode) {
-      g.addColorStop(0, 'rgba(68, 118, 168, 0.30)');
-      g.addColorStop(0.42, 'rgba(92, 152, 206, 0.20)');
-      g.addColorStop(0.82, 'rgba(42, 82, 128, 0.30)');
-      g.addColorStop(1, 'rgba(22, 48, 84, 0.40)');
+      // Sculptural radiographic glass gradient: bright ice-cyan dorsal Fresnel -> deep slate-navy belly
+      g.addColorStop(0, 'rgba(138, 228, 255, 0.46)');
+      g.addColorStop(0.24, 'rgba(68, 162, 214, 0.30)');
+      g.addColorStop(0.62, 'rgba(26, 68, 112, 0.34)');
+      g.addColorStop(1, 'rgba(10, 26, 52, 0.54)');
     } else {
       g.addColorStop(0, '#1e3452');
       g.addColorStop(0.32, '#43648a');
@@ -784,8 +785,16 @@ export function drawSpermWhale(
   }
 
   if (xrayMode) {
-    ctx.strokeStyle = 'rgba(154, 238, 255, 0.86)';
-    ctx.lineWidth = rctx.zoomStroke(2.1);
+    // Wide soft outer halo behind crisp rim contour (zero shadowBlur)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(110, 224, 255, 0.20)';
+    ctx.lineWidth = rctx.zoomStroke(8.0);
+    traceMainBody();
+    ctx.stroke();
+    ctx.restore();
+    // Crisp luminous cyan edge
+    ctx.strokeStyle = 'rgba(168, 242, 255, 0.90)';
+    ctx.lineWidth = rctx.zoomStroke(2.2);
     traceMainBody();
     ctx.stroke();
   }
@@ -798,12 +807,12 @@ export function drawSpermWhale(
       ctx,
       bloomThorax.x,
       bloomThorax.y,
-      58,
-      30,
+      54,
+      23,
       bloomLumbar.x,
       bloomLumbar.y,
-      42,
-      20,
+      38,
+      15,
       rctx.xrayAlpha,
       isMobile,
       bloomThorax.tangentRad,
@@ -1393,17 +1402,30 @@ export function drawElephantSeal(
 
   ctx.restore();
 
-  // Layer 1: Radiographic Glass Shell + Cyan Rim + Frosted-Glass Bloom + Organs
+  // Layer 1: Radiographic Glass Shell + Subsurface Fresnel + Soft Halo + Frosted-Glass Bloom + Organs
   if (xa > 0.02) {
     const isMobile = rctx.width <= 640;
     const bloomThorax = sampleSpine(spine, 26, -4);
     const bloomLumbar = sampleSpine(spine, -24, -3);
+    const sealGlassGrad = rctx.getCachedGradient('seal_xray_glass_25d', () => {
+      const g = ctx.createLinearGradient(0, -28, 0, 26);
+      g.addColorStop(0, 'rgba(138, 228, 255, 0.44)');
+      g.addColorStop(0.28, 'rgba(54, 148, 204, 0.28)');
+      g.addColorStop(0.66, 'rgba(18, 56, 98, 0.34)');
+      g.addColorStop(1, 'rgba(8, 22, 46, 0.54)');
+      return g;
+    });
     ctx.save();
     ctx.globalAlpha *= xa;
-    ctx.fillStyle = 'rgba(10, 38, 72, 0.30)';
-    ctx.strokeStyle = 'rgba(154, 238, 255, 0.84)';
-    ctx.lineWidth = rctx.zoomStroke(2.0);
+    // Wide soft outer halo behind crisp rim contour (zero shadowBlur)
+    ctx.strokeStyle = 'rgba(110, 224, 255, 0.20)';
+    ctx.lineWidth = rctx.zoomStroke(7.5);
     traceBody();
+    ctx.stroke();
+    // Sculptural frosted-glass body fill + luminous cyan edge
+    ctx.fillStyle = sealGlassGrad;
+    ctx.strokeStyle = 'rgba(168, 242, 255, 0.90)';
+    ctx.lineWidth = rctx.zoomStroke(2.1);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
@@ -1412,12 +1434,12 @@ export function drawElephantSeal(
       ctx,
       bloomThorax.x,
       bloomThorax.y,
-      46,
-      24,
+      44,
+      18,
       bloomLumbar.x,
       bloomLumbar.y,
-      34,
-      16,
+      32,
+      13,
       xa,
       isMobile,
       bloomThorax.tangentRad,
