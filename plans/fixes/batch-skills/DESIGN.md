@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress added after approval (decision 11), Vijay: "Add to spec" |
+| Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress lines and the running table added after approval (decisions 11 and 12), Vijay: "Add to spec" (each) |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*. **Not before batch `20261221-micro-night-1` has finished running** (§6) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(batch-skills): implemented`): |
 | Archived | Pending | | |
@@ -84,9 +84,17 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
   10:25  1/5 finished  BUILT, precheck clean (5 min)
   10:25  2/5 started   real-speed-badge-test-scan-helper
   ```
+- **`progress.md`** in the oc-card folder: the running table, rewritten at every step change (temporary file, then rename). A headline with the counts and the time, one row for **every** card from the start, then the lines of `events.log`. It is made from the same data as `run.json`, so the two cannot disagree:
+  ```
+  **<batch> at 10:46: 4 of 5 built, 0 failed, 1 running**
+  | # | Card | Status | Started | Build | Precheck | Total |
+  | 3 | quick-tour-q-over-passport | ✅ Built, 1 precheck flag, leftover files | 10:34 | 3m 14s | 1m 16s | 4m 49s |
+  | 5 | voice-mock-budget-unit-test-2 | ⏳ Building | 10:43 | – | – | – |
+  ```
+  Status is one of: Waiting, ⏳ Building, ⏳ Precheck, ✅ Built (with notes), ❌ Failed (with the reason), Not run.
 - **Progress in the batch file:** after each card, once the tree is clean and before the next card starts, fill in that card's row and commit `docs(micro): <batch> progress <n>/<N>`. This is the only writer during a run.
 - **At the end** (also after a STOP file, Ctrl-C or SIGTERM): fill in `Result` and "Finished", set `Needs review`, commit. If no card passed or failed, set `Ready` again: no attempt was used.
-- A problem writing progress (`run.json`, `events.log` or the batch file) is logged and never stops the batch.
+- A problem writing progress (`run.json`, `events.log`, `progress.md` or the batch file) is logged and never stops the batch.
 
 ### 2.5 `/build-batch`
 1. **Look first.** Run `check-batch.mjs` and act on its verdict:
@@ -119,14 +127,14 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
 5. Build, typecheck and test. If red, remove the new worktree and branch (`git branch -d`), report, and leave the batch `Ready`.
 6. Fill in "Run", set `Running`, commit on the batch branch, launch the runner detached with `--night --batch-file` and `OPENCODE_CONFIG` set explicitly (so it works for every system user).
 7. Wait for the first heartbeat, then report the start, how to stop it, and two finish times: **typical** (cards × the median card time of recent runs in `metrics.csv`; left out if there are none) and **latest** (cards × the build and precheck limits).
-8. **Relay progress:** follow `events.log` and post each new line in the session as it arrives, unchanged and without comment, until the batch finishes. Then post the exact counts and the next step (`/check-fixes`).
+8. **Relay progress:** follow `events.log` and post each new line in the session as it arrives, unchanged and without comment, until the batch finishes. Post the table from `progress.md` at the start and again after each card, copied as it is: the agent never fills in or corrects a row. Then post the exact counts and the next step (`/check-fixes`).
    - Use the agent's own way of watching a file (in Claude Code, `Monitor`). Never keep a turn busy with a sleep loop.
-   - If the agent cannot do that, say so once and give the ready-to-run `tail -f <path>/events.log` command instead.
+   - If the agent cannot do that, say so once and give the ready-to-run `tail -f <path>/events.log` command instead, and the path of `progress.md`.
    - Watching is read-only. The runner is detached, so closing the session or losing the watcher never affects the batch; `/check-batch` still works.
 9. Leave the worktree alone until the batch is over.
 
 ### 2.7 `/check-batch`
-Runs the script and explains the result in a few plain lines: the state, the exact counts, the last few `events.log` lines, and the next step. For a failed batch it shows both ways to close it. Changes nothing. Its description must say "status of the current or last batch, not a code review", so agents do not confuse it with `/check-fixes`.
+Runs the script and explains the result in a few plain lines: the state, the table from `progress.md`, the exact counts, the last few `events.log` lines, and the next step. For a failed batch it shows both ways to close it. Changes nothing. Its description must say "status of the current or last batch, not a code review", so agents do not confuse it with `/check-fixes`.
 
 ### 2.8 `/check-fixes`
 No argument: takes the batch the script reports as `needs-review` or `failed`. An explicit path still works. Sets `Reviewed` at the end and leaves the local `Result` line as it was. It should run in a different session from the one that built or ran the batch, so nobody judges their own work.
@@ -135,7 +143,7 @@ No argument: takes the batch the script reports as `needs-review` or `failed`. A
 | Repo | File | Change |
 | :--- | :--- | :--- |
 | agents | `tools/check-batch.mjs`, `tools/check-batch.test.mjs` | new |
-| agents | `tools/oc-card.mjs`, `tools/oc-card.test.mjs` | `--batch-file`, `run.json`, `events.log`; new test file |
+| agents | `tools/oc-card.mjs`, `tools/oc-card.test.mjs` | `--batch-file`, `run.json`, `events.log`, `progress.md`; new test file |
 | agents | `skills/build-batch/SKILL.md`, `skills/run-batch/SKILL.md`, `skills/check-batch/SKILL.md` | new |
 | agents | `skills/check-fixes/SKILL.md` | no-argument default, `State` and `Result` lines |
 | agents | `skills/dispatch-fixes/` | removed; its gates move to `run-batch` |
@@ -164,6 +172,7 @@ Track A and Track B: N/A — process and tooling only.
 | 9 | 2026-12-21 | Reference fixes only for risky cards (Vijay: "ok"); revisit after `20261221-micro-night-1` | Every card | Big-model cost |
 | 10 | 2026-12-21 | Names follow `<verb>-batch`: `build-batch`, `run-batch`, `check-batch` (Vijay) | `batch-status` | Easy to remember |
 | 11 | 2026-12-21 | Live progress lines in the session that runs the batch, one per event (Vijay: "having some output in the session logs here would be nice"; "Add to spec") | Only `/check-batch`; a line every few minutes | A long run should not be silent, and timed updates cost tokens and say little |
+| 12 | 2026-12-21 | A running table of all cards, written by the runner and posted after each card (Vijay: "a running table of all the cards and then the log per card"; "Add to spec") | The agent keeps the table | A posted message cannot be updated, and copied numbers cannot drift |
 
 ## 4. Acceptance
 Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), never the real model or this repo.
@@ -179,6 +188,7 @@ Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), n
 10. First real batch: `/build-batch` and `/run-batch` with no arguments, and the live file matches `night-summary.md` after each card.
 11. For the run in item 3, `events.log` has the right lines in the right order, including the failure and the timeout, and each line appears when the event happens, not at the end.
 12. In the first real batch, the lines show up in the session while it runs, or the agent gives the `tail -f` command. Check this once in Claude Code and once in Antigravity.
+13. For the run in item 3, `progress.md` lists all three cards from the start, changes at every step, and ends with the same results as `run.json` and `night-summary.md`.
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
