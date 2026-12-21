@@ -146,8 +146,8 @@ export class HudLayoutObserver {
       const strictNow = this.strictPending;
       this.strictPending = false;
       const next = measureHudLayout(this.root, !strictNow);
-      if (strictNow) {
-        // Keep the stricter union while a fade is in flight: never relax mid-transition.
+      if (strictNow || this.settleTimer !== 0) {
+        // Keep the stricter union while a fade or panel shrink/expand transition is in flight: never relax mid-transition.
         this.push(this.last ? mergeStrict(this.last, next) : next);
         return;
       }

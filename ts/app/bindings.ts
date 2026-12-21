@@ -22,6 +22,7 @@ import type {
 } from '../types.js';
 import { bindChatHistoryDomEvents } from '../ui/chatHistoryUi.js';
 import type { FactPopupData, HudController } from '../ui/controllers.js';
+import { bindHudPanelEvents, type HudPanelId } from '../ui/hudPanels.js';
 import { handleGlobalKeyDown, type KeyboardHost } from './keyboard.js';
 
 export interface BindingsHost extends KeyboardHost {
@@ -46,6 +47,10 @@ export interface BindingsHost extends KeyboardHost {
   lastHeroHoverPt: { x: number; y: number; featureId?: EpisodeFeatureId } | null;
   syncGlobeCanvasSize(): void;
   syncGlobeDom(settled: boolean): void;
+  syncHudPanelsViewport(): void;
+  setHudPanelHover(panel: HudPanelId, hovered: boolean): void;
+  engageHudPanel(panel: HudPanelId): void;
+  toggleHudPanel(panel: HudPanelId): void;
   markDirty(hud?: boolean): void;
   syncProfileLabels(): void;
   startNewTrip(mode?: DiveMode): void;
@@ -99,6 +104,7 @@ export function bindAppEvents(host: BindingsHost): void {
       host.state.whale.x = host.renderer.width * 0.5;
     }
     host.syncGlobeCanvasSize();
+    host.syncHudPanelsViewport();
     if (!host.dom.welcomeOverlay.classList.contains('hidden')) {
       host.atlas.syncLayout(false);
     }
@@ -125,6 +131,12 @@ export function bindAppEvents(host: BindingsHost): void {
     e.stopPropagation();
     host.dom.btnGlobeReplay.blur();
     handleGlobeReplay();
+  });
+
+  bindHudPanelEvents(host.dom, {
+    onHoverChange: (panel, hovered) => host.setHudPanelHover(panel, hovered),
+    onEngage: (panel) => host.engageHudPanel(panel),
+    onToggle: (panel) => host.toggleHudPanel(panel),
   });
 
   host.dom.btnLiveProfileChip?.addEventListener('click', (e: MouseEvent) => {

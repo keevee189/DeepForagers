@@ -182,6 +182,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/ui/controllers/hudLayout.js',
   '/dist/ui/controllers/overlays.js',
   '/dist/ui/episodeChapterStory.js',
+  '/dist/ui/hudPanels.js',
   '/dist/ui/hudText.js',
   '/dist/ui/passportModal.js',
   '/dist/ui/passportWiring.js',

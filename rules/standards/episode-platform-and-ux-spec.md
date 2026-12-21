@@ -29,8 +29,9 @@
 ### 1.5 Gemini Sidekick Experience Enabled by Default
 - Every episode MUST be registered in `VALID_EPISODE_KINDS` (`ts/chatContext.ts`), provide episode-aware `buildSystemInstruction()` context (title, active chapter, depth, zone, and `storyLog`), and define **3 tailored starter chips** in `getStarterChips()` for both the `scene` snapshot and any clickable `episode_feature` / `creature` snapshots.
 
-### 1.6 Top-Bar Controls & Keyboard Parity
+### 1.6 Top-Bar Controls, Shrinking HUD Panels & Keyboard Parity
 - Every episode MUST support `Space` (Pause/Play), `R` (Live Replay), `X` (Radiographic X-Ray toggle), `1`–`4` (Chapter Jumper), `1× / 1.5× / 2×` playback speed, and `E` (Episode cycling), plus live Mission HUD telemetry (`getEpisodeTelemetry()`).
+- On desktop and tablet viewports (`≥ 769 px` wide and `≥ 601 px` tall; never in Ocean Reel or on phones), HUD panels (`globe`, `mission`, `depth`, `vitals`) open big on a new launch and shrink together after `5.0 s` of unpaused real time (`rawDt`). Clicking anywhere on a panel (excluding inner controls such as the globe, zoom pill, `↺`, and locomotion badge) toggles expand ↔ shrink with no visible `–` icon; a visually hidden button keeps keyboard (`Tab` + `Enter`/`Space` without toggling playback) and screen-reader access. `depth`, `mission`, and `vitals` remember manual expand in `deepforagers.hudPanels`; the globe always reopens on a new launch.
 
 ### 1.7 Expedition Complete Summary Modal
 - Every episode MUST populate `sumPrey`, depth range, and `sumSpotted` (`location.region`) cleanly in the Expedition Complete summary modal on completion.

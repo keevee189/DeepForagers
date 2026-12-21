@@ -99,6 +99,7 @@ import {
   type DomRefs,
 } from './ui/controllers.js';
 import { bindAppEvents, heroInspectPoint, type BindingsHost } from './app/bindings.js';
+import { createHudPanelsState, engageHudPanel, isHudShrinkViewport, launchHudPanelsDom, resetHudPanelsOnAtlas, setHudPanelHover, stepHudPanelsDom, syncHudPanelClasses, toggleHudPanelDom } from './ui/hudPanels.js';
 import { cacheDOM, requireElement } from './app/domCache.js';
 import { showCompleteModal, type CompleteModalHost } from './app/completeModal.js';
 import { spawnEpisodeWildlife, spawnWildlife, type WildlifeHost } from './app/wildlife.js';
@@ -258,6 +259,7 @@ export class DeepForagersApp {
   private lastGlobeCoords = '';
   private lastGlobeZoomText = '';
   private lastGlobeLanded: boolean | null = null;
+  private hudPanels = createHudPanelsState();
   /** Timestamp (`performance.now()`) until which subsequent `Escape` events are ignored while a prior dismiss settles. */
   private escLockUntilMs = 0;
   private readonly preserveTestQuery =
@@ -958,6 +960,10 @@ export class DeepForagersApp {
       get lastHeroHoverPt() { return self.lastHeroHoverPt; }, set lastHeroHoverPt(v) { self.lastHeroHoverPt = v; },
       syncGlobeCanvasSize: () => this._syncGlobeCanvasSize(),
       syncGlobeDom: (settled) => this._syncGlobeDom(settled),
+      syncHudPanelsViewport: () => syncHudPanelClasses(this.dom.appRoot, this.hudPanels, isHudShrinkViewport(window.innerWidth, window.innerHeight)),
+      setHudPanelHover: (p, h) => { this.hudPanels = setHudPanelHover(this.hudPanels, p, h); },
+      engageHudPanel: (p) => { this.hudPanels = engageHudPanel(this.hudPanels, p); },
+      toggleHudPanel: (p) => { this.hudPanels = toggleHudPanelDom(this.dom.appRoot, this.hudPanels, p); },
       markDirty: (hud) => this._markDirty(hud),
       setProfileDropdownOpen: (open) => setProfileDropdownOpen(st, open),
       syncProfileLabels: () => this._syncProfileLabels(),
@@ -1254,6 +1260,7 @@ export class DeepForagersApp {
       reducedMotion: this.reducedMotionQuery.matches,
     });
     this._syncGlobeDom(isGeoGlobeSettled(this.geoGlobe));
+    if (!this.screensaverActive) this.hudPanels = launchHudPanelsDom(this.dom.appRoot, this.hudPanels, `diver:${diver}`, false);
 
     const firstStop = stops[0];
     const activePrey = firstStop ? firstStop.preyData : preyData;
@@ -1421,6 +1428,7 @@ export class DeepForagersApp {
       reducedMotion: this.reducedMotionQuery.matches,
     });
     this._syncGlobeDom(isGeoGlobeSettled(this.geoGlobe));
+    if (!this.screensaverActive) this.hudPanels = launchHudPanelsDom(this.dom.appRoot, this.hudPanels, `episode:${episodeId}`, true);
 
     this.hud.resetTripProgress();
     this.hud.resetStoryArchive();
@@ -2105,6 +2113,10 @@ export class DeepForagersApp {
       this.hud.updateHUD(this.state, this.started);
       this.hudDirty = false;
     }
+    if (this.started && !this.screensaverActive) {
+      const held = this.paused || this.cinemaMode || this.overlays.isGeminiOpen() || this.overlays.isGuideOpen() || this._isSettingsOpen() || this._isShortcutsOpen() || this._isCompleteOpen() || this.quickTour.isOpen() || Boolean(document.querySelector('dialog[open]'));
+      this.hudPanels = stepHudPanelsDom(this.dom.appRoot, this.hudPanels, rawDt, held, this.state.episode !== null, this.state.whale.oxygen, this.state.whale.bpm, getDiverSpec(this.state.diver).surfaceBpm, (w) => this.hud.triggerVitalsMiniGlow(w));
+    }
 
     if (!this.dom.welcomeOverlay.classList.contains('hidden')) {
       this.atlas.step(rawDt);
@@ -2150,6 +2162,7 @@ export class DeepForagersApp {
     if (loc) {
       if (loc.name !== this.lastGlobePlace) {
         this.dom.globePlace.textContent = loc.name;
+        this.dom.btnExpandGlobe.setAttribute('aria-label', `Show location: ${loc.name}`);
         this.dom.globeTooltipRegion.textContent = loc.region;
         this.dom.globeTooltipTitle.textContent = loc.name;
         this.dom.globeTooltipScale.textContent = formatGeoScaleSummary(loc.lat, loc.lon);
@@ -2369,6 +2382,7 @@ export class DeepForagersApp {
       dismissAutoplayUnlockPill: () => this._dismissAutoplayUnlockPill(),
       seekExperienceStep: (idx) => this._seekExperienceStep(idx),
       startNewTrip: (mode) => this.startNewTrip(mode),
+      resetHudPanelsOnAtlas: () => { this.hudPanels = resetHudPanelsOnAtlas(this.hudPanels); syncHudPanelClasses(this.dom.appRoot, this.hudPanels, false); },
       markDirty: (hud) => this._markDirty(hud),
     };
     return this.routingHostObj;

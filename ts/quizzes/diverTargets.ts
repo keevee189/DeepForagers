@@ -670,7 +670,7 @@ export const DIVER_TARGET_STICKER_META: Record<string, SpeciesStickerMeta> = {
   starry_skate: {
     key: 'starry_skate',
     name: 'Antarctic Starry Skate',
-    emoji: '🪁',
+    emoji: '🐟',
     zoneLabel: 'Antarctic Seafloor',
     relatedExperiences: [{ id: 'weddell', label: 'Weddell Seal Dive' }],
   },

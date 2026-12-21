@@ -17,19 +17,30 @@
 }
 
 .depth-ruler-card {
+  position: relative;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow), var(--glass-highlight);
   backdrop-filter: blur(16px) saturate(135%);
   border-radius: 16px;
   padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  width: 216px;
+  height: clamp(190px, calc(100% - 296px), 268px);
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+
+.depth-panel-big {
   display: grid;
   grid-template-columns: 1fr auto auto;
   grid-template-rows: auto 1fr;
   gap: 8px 9px;
-  flex: 1;
-  min-height: 175px;
-  max-height: 268px;
+  width: 190px;
+  flex-shrink: 0;
+  height: 100%;
+  min-height: 0;
 }
 
 .depth-readout {
@@ -180,6 +191,7 @@
 
 /* Vitals Card */
 .vitals-card {
+  position: relative;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow), var(--glass-highlight);
@@ -188,7 +200,16 @@
   padding: 11px 12px;
   display: flex;
   flex-direction: column;
+  width: 216px;
+  overflow: hidden;
+}
+
+.vitals-panel-big {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+  width: 190px;
+  flex-shrink: 0;
 }
 
 .vital-row {
@@ -485,6 +506,7 @@
 }
 
 .mission-card {
+  position: relative;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow), var(--glass-highlight);
@@ -493,7 +515,16 @@
   padding: 12px 13px;
   display: flex;
   flex-direction: column;
+  width: 248px;
+  overflow: hidden;
+}
+
+.mission-panel-big {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+  width: 220px;
+  flex-shrink: 0;
 }
 
 .mission-badge {
@@ -590,7 +621,7 @@
 
 .mission-env-strip {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr) minmax(max-content, 1fr);
   gap: 6px;
 }
 
@@ -647,7 +678,19 @@
   padding: 9px 11px 10px;
   display: flex;
   flex-direction: column;
+  width: 248px;
+}
+
+.globe-panel-big {
+  display: flex;
+  flex-direction: column;
   gap: 7px;
+  width: 224px;
+  flex-shrink: 0;
+}
+
+#app.is-rare-episode .globe-panel-big {
+  width: 244px;
 }
 
 .globe-header {
@@ -856,7 +899,7 @@
 }
 
 @media (hover: hover) {
-  .expedition-globe-card:hover .globe-tooltip {
+  .expedition-globe-card:has(.globe-canvas-btn:hover) .globe-tooltip {
     opacity: 1;
     transform: translateX(0);
   }
@@ -901,13 +944,279 @@
   margin-top: 7px;
 }
 
+.globe-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(168, 224, 255, 0.14);
+}
+
 .globe-card-hint {
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--muted);
-  padding-top: 6px;
-  border-top: 1px solid rgba(168, 224, 255, 0.14);
-  text-align: center;
   white-space: nowrap;
+}
+
+.globe-card-footer .globe-replay-btn {
+  flex: 0 0 22px;
+}
+
+/* ==================== SHRINK / EXPAND HUD PANELS (hud-shrink-panels) ==================== */
+.hud-panel-mini,
+.hud-panel-shrink-btn {
+  display: none;
+}
+
+@media (min-width: 769px) and (min-height: 601px) {
+  .depth-ruler-card,
+  .vitals-card,
+  .mission-card,
+  .expedition-globe-card {
+    transition: width 0.28s ease, height 0.28s ease, border-color 0.15s ease;
+    cursor: pointer;
+  }
+
+  .depth-ruler-card:hover,
+  .vitals-card:hover,
+  .mission-card:hover,
+  .expedition-globe-card:hover {
+    border-color: rgba(176, 224, 255, 0.5);
+  }
+
+  /* Visually hidden shrink button keeps keyboard + screen-reader toggle with no visible `–` icon. */
+  .hud-panel-shrink-btn {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .depth-ruler-card:has(.hud-panel-shrink-btn:focus-visible),
+  .vitals-card:has(.hud-panel-shrink-btn:focus-visible),
+  .mission-card:has(.hud-panel-shrink-btn:focus-visible),
+  .expedition-globe-card:has(.hud-panel-shrink-btn:focus-visible) {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+
+  .hud-panel-mini {
+    width: 100%;
+    height: 100%;
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .hud-panel-mini:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: -2px;
+    border-radius: 15px;
+  }
+
+  /* Globe compact: 44×44 📍 handle at right edge (top-right in Rare Episodes row layout) */
+  #app.globe-compact .expedition-globe-card {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    align-self: flex-end;
+    overflow: hidden;
+  }
+
+  #app.is-rare-episode.globe-compact .expedition-globe-card {
+    align-self: flex-start;
+  }
+
+  #app.globe-compact .globe-panel-big {
+    display: none;
+  }
+
+  #app.globe-compact .globe-panel-mini {
+    display: flex;
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  /* Mission compact: pill right-aligned on Hero Divers, left-aligned on Rare Episodes */
+  #app.mission-compact .mission-card {
+    width: auto;
+    min-width: 46px;
+    height: 46px;
+    padding: 0;
+    align-self: flex-end;
+  }
+
+  #app.is-rare-episode.mission-compact .mission-card {
+    width: auto;
+    align-self: flex-start;
+  }
+
+  #app.mission-compact .mission-panel-big {
+    display: none;
+  }
+
+  #app.mission-compact .mission-panel-mini {
+    display: flex;
+    gap: 7px;
+    padding: 0 13px;
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .mission-mini-emoji {
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+
+  .mission-mini-text:empty {
+    display: none;
+  }
+
+  /* Depth compact: 64px wide strip keeping exact same height and track top/bottom offset */
+  #app.depth-compact .depth-ruler-card {
+    width: 64px;
+    padding: 0;
+  }
+
+  #app.depth-compact .depth-panel-big {
+    display: none;
+  }
+
+  #app.depth-compact .depth-panel-mini {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    padding-top: 8px;
+    position: relative;
+  }
+
+  .depth-mini-eyebrow {
+    font-family: var(--font-display);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--aqua);
+    margin-bottom: 2px;
+  }
+
+  .depth-mini-num {
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--cyan);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .depth-mini-unit {
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-left: 1px;
+  }
+
+  .depth-mini-unit.hidden {
+    display: none;
+  }
+
+  .depth-track-mini {
+    position: absolute;
+    top: 48px;
+    bottom: 11px;
+    left: 50%;
+    transform: translateX(-50%);
+    height: auto;
+  }
+
+  /* Vitals compact: 64×126 strip with O₂ and HR stacked */
+  #app.vitals-compact .vitals-card {
+    width: 64px;
+    height: 126px;
+    padding: 0;
+  }
+
+  #app.vitals-compact .vitals-panel-big {
+    display: none;
+  }
+
+  #app.vitals-compact .vitals-panel-mini {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    align-items: stretch;
+  }
+
+  .vitals-mini-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    padding: 4px 2px;
+    text-align: center;
+    line-height: 1.15;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .vitals-mini-cell + .vitals-mini-cell {
+    border-top: 1px solid rgba(176, 224, 255, 0.14);
+  }
+
+  .vitals-mini-label {
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .vitals-mini-value {
+    font-family: var(--font-display);
+    font-size: 0.96rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  .vitals-mini-cell.is-glow {
+    animation: hud-vital-glow 1.5s ease;
+  }
+
+  @keyframes hud-vital-glow {
+    40% {
+      background: rgba(56, 232, 255, 0.34);
+      box-shadow: inset 0 0 14px rgba(56, 232, 255, 0.55);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .depth-ruler-card,
+    .vitals-card,
+    .mission-card,
+    .expedition-globe-card {
+      transition: none;
+    }
+
+    .vitals-mini-cell.is-glow {
+      animation: none;
+      background: rgba(56, 232, 255, 0.28);
+      box-shadow: inset 0 0 12px rgba(56, 232, 255, 0.48);
+    }
+  }
 }
 

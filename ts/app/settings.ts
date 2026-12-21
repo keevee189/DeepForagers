@@ -344,6 +344,7 @@ export function applyDiverUI(host: SettingsHost, diver: DiverSpecies, episodeId?
   host.dom.brandTitle.textContent = brand.title;
   host.dom.brandSubtitle.textContent = brand.subtitle;
   host.dom.whaleMarker.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-marker');
+  host.dom.whaleMarkerMini.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-marker');
   host.dom.labelSense.innerHTML = `${iconHtml(spec.senseLabel.icon, 'icon-2xs')} ${brand.senseLabel}`;
   syncProfileLabels(host);
   syncXrayButton(host);
