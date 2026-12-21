@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-21 | Draft. *"Spec approved"* → `Implementation Ready` + commit `spec(batch-skills): approved` |
+| Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved" |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*. **Not before batch `20261221-micro-night-1` has finished running** (§6) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(batch-skills): implemented`): |
 | Archived | Pending | | |
@@ -142,9 +142,9 @@ Track A and Track B: N/A — process and tooling only.
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | 2026-12-21 | One active batch; no arguments (Vijay) | Passing ids and branches | The input is always the same |
 | 2 | 2026-12-21 | Three skills: build, run, check (Vijay) | One large skill | Each has one job |
-| 3 | 2026-12-21 | `run-batch` replaces `dispatch-fixes` (proposed) | Keeping both | Two ways to start a batch |
-| 4 | 2026-12-21 | One read-only script decides the state (proposed) | Each skill decides | They would come to disagree |
-| 5 | 2026-12-21 | The runner writes progress (proposed) | An agent writes it | §1 item 5 |
+| 3 | 2026-12-21 | `run-batch` replaces `dispatch-fixes` (proposed; approved with the spec) | Keeping both | Two ways to start a batch |
+| 4 | 2026-12-21 | One read-only script decides the state (proposed; approved with the spec) | Each skill decides | They would come to disagree |
+| 5 | 2026-12-21 | The runner writes progress (proposed; approved with the spec) | An agent writes it | §1 item 5 |
 | 6 | 2026-12-21 | Approval and run are separate gates, each crossed explicitly (Vijay: "want us to have a gate between those tasks that we consciously cross with explicit communication") | One phrase for both | A launch is always a conscious step |
 | 7 | 2026-12-21 | No spec branch for batches (Vijay) | `-spec` branch | Edit the batch file directly |
 | 8 | 2026-12-21 | A batch with any card not passed is `Failed`, with exact counts, and gets a path to archive (Vijay: "record that 3 out 5 passed. 2 out of 5 failed. Overall batch status: failure") | `Did not complete`; hiding failures behind "needs review" | The record says what happened |
