@@ -56,7 +56,7 @@ describe('File size budget (ts/**/*.ts, tests/**/*.ts)', () => {
 
   it('keeps every TypeScript test file within its line-count cap', () => {
     const config = JSON.parse(fs.readFileSync(BUDGET_PATH, 'utf8')) as FileSizeBudgetConfig;
-    assert.equal(config.testCap, 2000, 'Expected testCap to be 2000 lines');
+    assert.equal(config.testCap, 1600, 'Expected testCap to be 1600 lines');
     const files = collectTsFiles(TESTS_ROOT).sort();
     assert.ok(files.length > 0, 'Expected TypeScript files under tests/');
 
