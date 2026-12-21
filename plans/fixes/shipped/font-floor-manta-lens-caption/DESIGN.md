@@ -1,5 +1,5 @@
 # Micro-Spec: 9.6px font → 9.5 px in `drawMantaRicochetLens` (`font-floor-manta-lens-caption`)
-- **Status:** Approved — Vijay, 2026-12-14: "fix spec approved for specs-2"
+- **Status:** Implemented (archived 2026-12-21; Vijay: "verified archive it"; was Approved — Vijay, 2026-12-14: "fix spec approved for specs-2")
 - **Suitability:** local-ok — one font string plus one baseline entry; the type-scale guard test is the failing test.
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §1 typography, type scale approved 2026-12-14 in [`canvas-type-scale-guard`](../canvas-type-scale-guard/DESIGN.md)
 - **Depends on:** `canvas-type-scale-guard` landed (it adds `tests/canvas-type-scale.test.ts` and `tests/fixtures/canvas-font-baseline.json`). If either file is missing, stop.
@@ -35,4 +35,4 @@ Any other font, size, colour, position or layout value; other baseline entries.
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm test` | PASS (504 pass, 0 fail) | 2026-12-14 | |
 | Visual check (bigger model, once for the whole batch) | PASS | 2026-12-21 | Antigravity (:8129) at `b1eb623`, 1280×800 (X-Ray Off): caption fits cleanly inside lens box, 0 errors; pre-existing 390×844 issue noted (Ch 3 lens inset extends behind `HANIFARU TELEMETRY` card, unrelated to `9.6→9.5px` shrink) |
-| `/check-code 20261221 plans/fixes/micro/font-floor-manta-lens-caption` | PASS | 2026-12-21 | Reviewed `f88251e` against `b1eb623` (`mantaRicochet.ts:504` = `700 9.5px`, baseline `{}`); `canvas-type-scale.test.ts` 2/2 pass; Must-Fix: 0; deferred: pre-existing mobile Ch 3 lens-vs-telemetry overlap |
+| `/check-code 20261221 plans/fixes/micro/font-floor-manta-lens-caption` | PASS | 2026-12-21 | Reviewed `f88251e` against `b1eb623` (`mantaRicochet.ts:504` = `700 9.5px`, baseline `{}`); `canvas-type-scale.test.ts` 2/2 pass; Must-Fix: 0; Should-Fix → manta-lens-mobile-telemetry-overlap |

@@ -1,5 +1,5 @@
 # Micro-Spec: Shared test helpers `repoRoot()` + `scanSources()` (`test-helpers`)
-- **Status:** Approved — Vijay, 2026-12-14: "fix spec approved for specs-2"
+- **Status:** Implemented (archived 2026-12-21; Vijay: "verified archive it"; was Approved — Vijay, 2026-12-14: "fix spec approved for specs-2")
 - **Suitability:** local-ok — one new test-only file, two one-line migrations, one table-driven self-test.
 - **Track:** N/A (test tooling only; no shipped file changes)
 - **Why:** 8 test files each copy `path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')`. On 2026-12-14 the local agent wrote `'..'` once instead of twice, so its source scan read `dist-test/` (no `.ts` files) and passed while checking nothing (fixed in `19cb474`). A shared helper removes both the guessing and that whole class of bug.
