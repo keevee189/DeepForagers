@@ -1,5 +1,5 @@
 # Micro-Spec: Orca scale-bar label clears the Story Dock (`orca-scale-bar-dock`)
-- **Status:** Exploring
+- **Status:** Approved (Vijay, 2026-12-21: "Spec approved")
 - **Suitability:** local-ok — one pure helper, one call site, one small test file
 - **Track:** B (Visual / Simulation)
 - **Source:** live check of `hud-shrink-panels` on `:8129`, 2026-12-21 (already in the app before that feature). Vijay, 2026-12-21: "lets add that as a micro issue."
