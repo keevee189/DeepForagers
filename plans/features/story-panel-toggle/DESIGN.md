@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(story-panel-toggle): approved` |
+| Fix Spec | Implementation Ready | 2026-12-21 | *"Spec approved"* — ready for Phase 2a once `hud-shrink-panels` is merged |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*, after `hud-shrink-panels` is merged into the day branch |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(story-panel-toggle): implemented`): |
 | Archived | Pending | | |
@@ -25,7 +25,7 @@
 - `2026-12-21` · Ideation · **Portrait phones get the switch** (*"Yes, include them"*). Landscape phones already have this layout and do not change.
 - `2026-12-21` · Ideation · **The animal fact card stays near the animal, and the Gemini chat opens over Kame, as today** (*"kame cannot be seen when the gemini chat card is active"*) · Rejected: moving the fact card above Kame.
 
-**Defaults P1–P4** (proposed by Claude; not yet confirmed)
+**Defaults P1–P4** (proposed by Claude; confirmed `2026-12-21` by *"Spec approved"*)
 - **P1 · Slimmer full panel:** the phase tag and chapter names share one line (§2.5).
 - **P2 · Switch text:** `Story Panel`, with the note `Hides story text` while it is on. No hotkey.
 - **P3 · Settings gear dot:** lights up while the panel is off, as it does for sound and narrator, so people can find their way back.
