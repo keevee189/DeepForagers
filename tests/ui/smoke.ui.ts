@@ -20,6 +20,7 @@ import { SHELL_CACHE } from '../../ts/pwa.js';
 import { getEpisodeQuiz } from '../../ts/quizData.js';
 import { createAppServer, type InteractionStreamFn } from '../../ts/server.js';
 import { assertHudPanelsContract } from './hudPanelsContract.js';
+import { assertStoryPanelContract } from './storyPanelContract.js';
 
 type SmokeTag = 'systemic' | 'crash' | 'interaction' | 'layout';
 
@@ -1613,6 +1614,8 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
     });
   });
 
+  it('[interaction] Story Panel switch: off, hold Kame, reload, on', () =>
+    runSmokeCheck('interaction', 'story-panel-toggle', () => assertStoryPanelContract(createTrackedSession, baseUrl)));
   it('[interaction] Quick Tour onboarding, ?test=true suppression, Settings replay & Episode Highlights title', async () => {
     await runSmokeCheck('interaction', 'quick-tour-and-highlights-contract', async () => {
       const session = await createTrackedSession(DESKTOP_VIEWPORT, { allowQuickTourAutoOpen: true });

@@ -283,7 +283,7 @@ export class HudController {
     const reduceMotion =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion) {
+    if (reduceMotion || this._isStoryPanelHidden()) {
       this._pulseStoryArchiveBox();
       return;
     }
@@ -922,7 +922,7 @@ export class HudController {
         this._toggleClassIfChanged(`phaseStep:${i}:done`, stepEl, 'done', allDone || i < activeIdx);
         this._toggleClassIfChanged(`phaseStep:${i}:active`, stepEl, 'active', !allDone && i === activeIdx);
         this._setAttrIfChanged(`phaseStep:${i}:role`, stepEl, 'role', 'button');
-        this._setAttrIfChanged(`phaseStep:${i}:tabindex`, stepEl, 'tabindex', '0');
+        this._setAttrIfChanged(`phaseStep:${i}:tabindex`, stepEl, 'tabindex', this._stepTabIndex());
         this._setAttrIfChanged(
           `phaseStep:${i}:ariaCurrent`,
           stepEl,
@@ -987,7 +987,7 @@ export class HudController {
       this._toggleClassIfChanged(`phaseStep:${i}:done`, stepEl, 'done', allDone || i < activeIdx);
       this._toggleClassIfChanged(`phaseStep:${i}:active`, stepEl, 'active', !allDone && i === activeIdx);
       this._setAttrIfChanged(`phaseStep:${i}:role`, stepEl, 'role', 'button');
-      this._setAttrIfChanged(`phaseStep:${i}:tabindex`, stepEl, 'tabindex', '0');
+      this._setAttrIfChanged(`phaseStep:${i}:tabindex`, stepEl, 'tabindex', this._stepTabIndex());
       this._setAttrIfChanged(
         `phaseStep:${i}:ariaCurrent`,
         stepEl,
@@ -1016,7 +1016,28 @@ export class HudController {
     }
   }
 
-  /** Hides the landscape-phone chapter toast immediately. */
+  /** Applies a Story Panel switch change at once (also while paused): step focusability and chapter title. */
+  public syncStoryPanel(): void {
+    this.dom.phaseSteps.forEach((stepEl, i) => {
+      this._setAttrIfChanged(`phaseStep:${i}:tabindex`, stepEl, 'tabindex', this._stepTabIndex());
+    });
+    if (!this.dom.appRoot.classList.contains('story-panel-off')) this.hideChapterToast();
+  }
+
+  /** True when the Story Panel switch hides the panel (landscape phones keep their own layout). */
+  private _isStoryPanelHidden(): boolean {
+    return (
+      this.dom.appRoot.classList.contains('story-panel-off') &&
+      !isLandscapePhone(window.innerWidth, window.innerHeight)
+    );
+  }
+
+  /** Chapter names leave the Tab order while the Story Panel is hidden. */
+  private _stepTabIndex(): '0' | '-1' {
+    return this._isStoryPanelHidden() ? '-1' : '0';
+  }
+
+  /** Hides the chapter title (landscape phones, or Story Panel off) immediately. */
   public hideChapterToast(): void {
     if (this.chapterToastTimer !== null) {
       window.clearTimeout(this.chapterToastTimer);
@@ -1039,7 +1060,7 @@ export class HudController {
     ) {
       return;
     }
-    if (!isLandscapePhone(window.innerWidth, window.innerHeight)) return;
+    if (!isLandscapePhone(window.innerWidth, window.innerHeight) && !this._isStoryPanelHidden()) return;
     if (this.chapterToastTimer !== null) {
       window.clearTimeout(this.chapterToastTimer);
       this.chapterToastTimer = null;

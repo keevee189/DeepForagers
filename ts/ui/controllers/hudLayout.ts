@@ -17,6 +17,16 @@ const HUD_OBSTACLE_LANDSCAPE_SELECTORS = [
   '#fact-popup',
 ] as const;
 
+/** Story Panel off: Kame, the chapter title and the conversation panel replace `.story-card`. */
+const HUD_OBSTACLE_PANEL_OFF_SELECTORS = [
+  '.hud-left > *',
+  '.hud-right > *',
+  '#btn-story-archive',
+  '.chapter-toast.is-visible',
+  '#voice-qa-panel:not(.hidden)',
+  '#fact-popup',
+] as const;
+
 /**
  * True when `el` is rendered and (when `honorOpacity`) not faded out by itself or an ancestor.
  * Cinema mode fades chrome with `opacity: 0`, so a faded element no longer occludes pills.
@@ -41,6 +51,8 @@ export function measureHudLayout(root: ParentNode, honorOpacity = true): HudLayo
   const viewportW = window.innerWidth;
   const viewportH = window.innerHeight;
   const landscapePhone = isLandscapePhone(viewportW, viewportH);
+  const panelOff = (root as Partial<Element>).classList?.contains('story-panel-off') === true;
+  const noStoryCard = landscapePhone || panelOff;
   const topSelectors = landscapePhone ? HUD_TOP_CHROME_LANDSCAPE_SELECTORS : HUD_TOP_CHROME_SELECTORS;
   let topInset = 0;
   for (const sel of topSelectors) {
@@ -49,15 +61,19 @@ export function measureHudLayout(root: ParentNode, honorOpacity = true): HudLayo
       topInset = Math.max(topInset, Math.ceil(el.getBoundingClientRect().bottom));
     });
   }
-  let bottomInset = landscapePhone ? 24 : 0;
-  if (!landscapePhone) {
+  let bottomInset = noStoryCard ? 24 : 0;
+  if (!noStoryCard) {
     root.querySelectorAll('.story-card').forEach((el) => {
       if (!isHudElementVisible(el, honorOpacity)) return;
       bottomInset = Math.max(bottomInset, Math.ceil(viewportH - el.getBoundingClientRect().top));
     });
   }
   const obstacles: HudRect[] = [];
-  const obstacleSelectors = landscapePhone ? HUD_OBSTACLE_LANDSCAPE_SELECTORS : HUD_OBSTACLE_SELECTORS;
+  const obstacleSelectors = landscapePhone
+    ? HUD_OBSTACLE_LANDSCAPE_SELECTORS
+    : panelOff
+      ? HUD_OBSTACLE_PANEL_OFF_SELECTORS
+      : HUD_OBSTACLE_SELECTORS;
   for (const sel of obstacleSelectors) {
     root.querySelectorAll(sel).forEach((el) => {
       if (!isHudElementVisible(el, honorOpacity)) return;
@@ -100,7 +116,7 @@ export class HudLayoutObserver {
     for (const sel of ['.story-card', '.top-bar', '#mobile-telemetry-bar', '.hud-left', '.hud-right', '.story-dock', '#fact-popup', '#btn-story-archive']) {
       this.root.querySelectorAll(sel).forEach((el) => this.resizeObserver!.observe(el));
     }
-    // State classes (cinema-mode, gemini-open, is-rare-episode, is-onboarding) move/fade HUD chrome:
+    // State classes (cinema-mode, gemini-open, is-rare-episode, is-onboarding, story-panel-off) move/fade HUD chrome:
     // measure strictly now, then again once the fade has settled.
     this.mutationObserver = new MutationObserver(() => this.schedule(true));
     this.mutationObserver.observe(this.root, { attributes: true, attributeFilter: ['class'] });

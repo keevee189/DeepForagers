@@ -233,6 +233,49 @@
   background: rgba(56, 232, 255, 0.65);
 }
 
+/* Slim full panel: phase tag and chapter names share one line (phones keep their 96 px card) */
+@media (min-width: 769px) and (min-height: 601px) {
+  .story-body {
+    container: story-body / inline-size;
+  }
+
+  .story-meta-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .story-phase {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .phase-stepper {
+    align-self: center;
+    flex-shrink: 0;
+  }
+
+  .phase-step {
+    min-height: 20px;
+    white-space: nowrap;
+  }
+
+  /* Dots plus the active name: the longest episode names and tag need 1266 px; the panel's text is never wider than 1068 px. */
+  #app.is-rare-episode .phase-step:not(.active) .step-name {
+    display: none;
+  }
+}
+
+/* Hero Divers' short names and longest tag need 826 px */
+@container story-body (max-width: 839px) {
+  .phase-step:not(.active) .step-name {
+    display: none;
+  }
+}
+
 .story-title {
   font-family: var(--font-display);
   font-size: 1.02rem;

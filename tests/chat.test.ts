@@ -767,12 +767,12 @@ describe('Turn-by-Turn Dive Story Archive & Debrief (Idea 10)', () => {
     assert.deepEqual(parseUserSettings('{bad json'), DEFAULT_USER_SETTINGS);
     assert.deepEqual(parseUserSettings('[]'), DEFAULT_USER_SETTINGS);
     assert.deepEqual(
-      parseUserSettings(JSON.stringify({ speed: 0.5, sound: false, narrator: false, xray: false })),
-      { speed: 0.5, sound: false, narrator: false, xray: false }
+      parseUserSettings(JSON.stringify({ speed: 0.5, sound: false, narrator: false, xray: false, storyPanel: false })),
+      { speed: 0.5, sound: false, narrator: false, xray: false, storyPanel: false }
     );
     assert.deepEqual(
-      parseUserSettings(JSON.stringify({ speed: 99, sound: 'yes', narrator: false })),
-      { speed: 1, sound: true, narrator: false, xray: true }
+      parseUserSettings(JSON.stringify({ speed: 99, sound: 'yes', narrator: false, storyPanel: 'off' })),
+      { speed: 1, sound: true, narrator: false, xray: true, storyPanel: true }
     );
   });
 

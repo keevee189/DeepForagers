@@ -60,6 +60,7 @@ export interface BindingsHost extends KeyboardHost {
   persistUserSettings(): void;
   applySoundEnabled(enabled: boolean, persist: boolean): void;
   applyNarratorEnabled(enabled: boolean, persist: boolean): void;
+  toggleStoryPanel(): void;
   syncShortcutsContext(): void;
   syncUrl(mode?: 'push' | 'replace'): void;
   syncLiveRouteUrl(): void;
@@ -277,6 +278,8 @@ export function bindAppEvents(host: BindingsHost): void {
     host.audio.init();
     host.applyNarratorEnabled(!host.narrator.enabled, true);
   });
+
+  host.dom.btnStoryPanel.addEventListener('click', () => host.toggleStoryPanel());
 
   host.dom.btnCinema.addEventListener('click', () => {
     host.setSettingsOpen(false);

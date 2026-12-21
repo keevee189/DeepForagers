@@ -838,6 +838,30 @@
   color: var(--muted);
 }
 
+.settings-row-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.settings-row-note {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.settings-row-note.hidden {
+  display: none;
+}
+
+/* Landscape phones never show the Story Panel, so its switch would do nothing there. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #btn-story-panel {
+    display: none;
+  }
+}
+
 .settings-row-meta {
   display: inline-flex;
   align-items: center;

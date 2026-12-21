@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-21 | *"Spec approved"* — ready for Phase 2a once `hud-shrink-panels` is merged |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*, after `hud-shrink-panels` is merged into the day branch |
+| 2a — Build & Polish | In progress | 2026-12-21 | Started with *"/build @plans/features/story-panel-toggle/ por favor"* on `20261221-story-panel-toggle` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(story-panel-toggle): implemented`): |
 | Archived | Pending | | |
 
@@ -24,6 +24,9 @@
 - `2026-12-21` · Ideation · **Live captions hide with the panel** (*"Hide with the panel"*) · Rejected: a separate subtitle strip.
 - `2026-12-21` · Ideation · **Portrait phones get the switch** (*"Yes, include them"*). Landscape phones already have this layout and do not change.
 - `2026-12-21` · Ideation · **The animal fact card stays near the animal, and the Gemini chat opens over Kame, as today** (*"kame cannot be seen when the gemini chat card is active"*) · Rejected: moving the fact card above Kame.
+
+**Build changes (proposed by Claude during 2a; awaiting Vijay's review)**
+- `2026-12-21` · 2a · **Chapter-name cut-off differs for Hero Divers and episodes (§2.5).** Measured: the longest episode set plus its own phase tag needs `1266 px` (Cape Gannet), but `.story-body` is never wider than `1068 px`, so one cut-off from the longest set would hide the four names everywhere. Hero Divers (longest need `826 px`) show all four from `840 px`; episodes always show dots plus the active name. A phase tag that still does not fit is cut off with `…`.
 
 **Defaults P1–P4** (proposed by Claude; confirmed `2026-12-21` by *"Spec approved"*)
 - **P1 · Slimmer full panel:** the phase tag and chapter names share one line (§2.5).
@@ -79,7 +82,7 @@ Applies at every size except landscape phones, which keep their current rules.
 
 ### 2.5 Slimmer full panel (P1)
 - Above `768 px`, `.story-meta-row` becomes one line: phase tag left, chapter names right.
-- When four names do not fit beside the phase tag, show four dots plus the **active** name. Decide by the width of `.story-body` (container query), not the window. Pick the cut-off from the longest set of names in `EPISODE_CATALOG`; the line must never wrap or overlap.
+- When four names do not fit beside the phase tag, show four dots plus the **active** name. Decide by the width of `.story-body` (container query), not the window: Hero Divers show all four names from `840 px`; episodes always use dots plus the active name (see the 2a Decision Log entry for the measurements). The line must never wrap or overlap; a phase tag that is still too long ends in `…`.
 - Hidden names keep their tooltip, accessible name and click target.
 - Keep the `6 px` title gaps (`tests/story-title-gap.test.ts`). Phones (`≤ 768 px` wide or `≤ 600 px` tall) keep their `96 px` card.
 
@@ -134,25 +137,25 @@ With both the panel and the narrator off, the only running story is the brief ch
 ## 4. Verification & Review Record
 
 **Acceptance checks**
-- [ ] `1280×800`, one Hero Diver and one episode: off hides the panel and moves Kame bottom right; on restores the full panel at the current story beat.
-- [ ] The choice survives a reload, with no flash of the panel.
-- [ ] Panel off: Kame's position is identical before, during and after a tap, a hold and a full conversation (`?test=true&mockVoice=1`).
-- [ ] A tap never shows the conversation panel; it closes after tapping off and after `5 s` of silence.
-- [ ] A chapter change shows the title beside Kame for 4 s; clicking it opens the story log.
-- [ ] Closing the chat drawer shows Kame in the same place.
-- [ ] `1280×720` and `834×1194`: the conversation panel does not cover the mission or globe card, big or shrunk, and is drawn above an open fact card.
-- [ ] `390×844`: the switch works; Kame, title and conversation panel stay on screen.
-- [ ] `844×390`: identical to before, and the switch row is hidden. Rotating keeps the saved choice.
-- [ ] X-Ray on with the panel off: no pill under Kame, the title or the conversation panel. No Tier 4 card under Kame in any of the 32 experiences.
-- [ ] Panel on: the phase tag and chapter names share one line at `1440`, `1280`, `1024` and `834 px`, with the longest names, without wrapping. Record the panel height before and after.
-- [ ] Keyboard only: the switch works, and hidden chapter names never take focus.
+- [x] `1280×800`, one Hero Diver and one episode: off hides the panel and moves Kame bottom right; on restores the full panel at the current story beat.
+- [x] The choice survives a reload, with no flash of the panel.
+- [x] Panel off: Kame's position is identical before, during and after a tap, a hold and a full conversation (`?test=true&mockVoice=1`).
+- [x] A tap never shows the conversation panel; it closes after tapping off and after `5 s` of silence.
+- [x] A chapter change shows the title beside Kame for 4 s; clicking it opens the story log.
+- [x] Closing the chat drawer shows Kame in the same place.
+- [x] `1280×720` and `834×1194`: the conversation panel does not cover the mission or globe card, big or shrunk, and is drawn above an open fact card.
+- [x] `390×844`: the switch works; Kame, title and conversation panel stay on screen.
+- [x] `844×390`: identical to before, and the switch row is hidden. Rotating keeps the saved choice.
+- [x] X-Ray on with the panel off: no pill under Kame, the title or the conversation panel. No Tier 4 card under Kame in any of the 32 experiences.
+- [x] Panel on: the phase tag and chapter names share one line at `1440`, `1280`, `1024` and `834 px`, with the longest names, without wrapping. Panel height before → after: `145 → 125 px` at `1440` and `1280`; `184 → 148 px` at `1024` and `180 → 128 px` at `834` (Cape Gannet, whose phase tag ends in `…` at those two widths).
+- [x] Keyboard only: the switch works, and hidden chapter names never take focus.
 
 **Automated tests:** settings parsing in `tests/chat.test.ts`; layout measurement, chapter title condition and height lock in `tests/story-panel-toggle.test.ts`; one smoke case (off → hold → conversation ends → reload → on).
 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800`, `834×1194`, `390×844`, `844×390`; routing/`Esc`/Back) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-21 | `597/597`; UI smoke `48/48`, including the new Story Panel case |
+| Live browser check (`1280×800`, `834×1194`, `390×844`, `844×390`; routing/`Esc`/Back) | PASS (simulated input) | 2026-12-21 | Claude's `:8124`, headless Chromium, mock voice; also `1280×720`, `1024`, `1440`. All 32 experiences × 4 chapters × 4 sizes: no pill or Tier 4 card under Kame. The faint background `Thermocline / Halocline` water label can still pass behind Kame (unchanged code). Real microphone and real phone not tested. |
 | Local checkpoint commit (`fix(story-panel-toggle): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/features/story-panel-toggle` | | | |
 | `/check-ui plans/features/story-panel-toggle <base-branch> <url>` | | | |

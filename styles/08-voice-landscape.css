@@ -963,6 +963,47 @@
 
 .chapter-toast {
   display: none;
+  position: fixed;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-elevated);
+  box-shadow: var(--glass-shadow), var(--glass-highlight);
+  backdrop-filter: blur(16px) saturate(140%);
+  color: var(--gold, #ffd166);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 28;
+  cursor: pointer;
+  transition: opacity 0.24s ease, transform 0.24s ease, visibility 0.24s ease;
+}
+
+.chapter-toast.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+#app.is-onboarding .chapter-toast,
+#app.cinema-mode .chapter-toast {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chapter-toast {
+    transition: none;
+  }
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
@@ -1077,51 +1118,18 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    position: fixed;
     top: max(8px, env(safe-area-inset-top));
     left: 50%;
     transform: translate(-50%, -6px);
     max-width: min(320px, calc(100vw - 320px));
-    height: 34px;
-    padding: 0 14px;
-    border-radius: 999px;
-    border: 1px solid var(--glass-border);
-    background: var(--glass-bg-elevated);
-    box-shadow: var(--glass-shadow), var(--glass-highlight);
-    backdrop-filter: blur(16px) saturate(140%);
-    color: var(--gold, #ffd166);
-    font-family: var(--font-display);
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    z-index: 28;
-    cursor: pointer;
-    transition: opacity 0.24s ease, transform 0.24s ease, visibility 0.24s ease;
   }
 
   .chapter-toast.is-visible {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
     transform: translate(-50%, 0);
-  }
-
-  #app.is-onboarding .chapter-toast,
-  #app.cinema-mode .chapter-toast {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .chapter-toast {
-      transition: none;
       transform: translate(-50%, 0);
     }
   }
@@ -1239,6 +1247,152 @@
   .fact-popup,
   .gemini-drawer {
     max-height: calc(100vh - 60px);
+  }
+}
+
+/* ==================== STORY PANEL OFF (Settings switch; landscape phones keep the rules above) ==================== */
+@media not all and (orientation: landscape) and (max-height: 500px) {
+  #app.story-panel-off {
+    --kame-size: 52px;
+    --kame-right: max(16px, env(safe-area-inset-right));
+    --kame-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+
+  /* Zero-inset dock: Kame stays put even when a transform or `contain` makes the dock its containing block. */
+  #app.story-panel-off .story-dock {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    gap: 0;
+  }
+
+  #app.story-panel-off .story-card {
+    width: auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    pointer-events: none;
+  }
+
+  #app.story-panel-off .story-spotlight-bar,
+  #app.story-panel-off .story-icon {
+    display: none;
+  }
+
+  #app.story-panel-off .story-body {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  #app.story-panel-off .kame-dock-wrap {
+    position: fixed;
+    right: var(--kame-right);
+    bottom: var(--kame-bottom);
+    pointer-events: auto;
+    z-index: 25;
+  }
+
+  #app.story-panel-off.cinema-mode .kame-dock-wrap,
+  #app.story-panel-off.is-onboarding .kame-dock-wrap,
+  #app.story-panel-off.gemini-open .kame-dock-wrap {
+    pointer-events: none;
+  }
+
+  /* The chat drawer sits 2 px further in than Kame, so hide the sliver it would leave showing. */
+  #app.story-panel-off.gemini-open .story-dock {
+    opacity: 0;
+  }
+
+  /* Above an open fact card (54) while Kame is talking. */
+  #app.story-panel-off .story-dock:has(.story-card.is-voice-active) {
+    z-index: 55;
+  }
+
+  #app.story-panel-off .story-card.is-voice-active .voice-qa-panel:not(.hidden) {
+    position: fixed;
+    right: var(--kame-right);
+    bottom: calc(var(--kame-bottom) + var(--kame-size) + 12px);
+    width: min(360px, calc(100vw - 32px));
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--glass-bg-elevated);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
+    backdrop-filter: blur(18px) saturate(140%);
+    pointer-events: auto;
+    z-index: 26;
+  }
+
+  /* Keeps the badge, sound bars and "Type instead" on one line at 360 px. */
+  #app.story-panel-off .voice-qa-top {
+    gap: 8px;
+  }
+
+  #app.story-panel-off .voice-qa-badge {
+    padding: 2px 7px;
+    font-size: 0.62rem;
+    letter-spacing: 0;
+  }
+
+  #app.story-panel-off .voice-qa-answer {
+    margin-right: 0;
+  }
+
+  #app.story-panel-off .voice-qa-bottom-row {
+    padding-right: 0;
+  }
+
+  /* Below Kame would be off screen. */
+  #app.story-panel-off .story-voice-limit-msg {
+    top: auto;
+    bottom: calc(100% + 8px);
+    padding: 4px 6px;
+    border-radius: 999px;
+    background: rgba(11, 27, 46, 0.92);
+    border: 1px solid rgba(255, 111, 97, 0.45);
+  }
+
+  #app.story-panel-off .chapter-toast {
+    display: block;
+    right: calc(var(--kame-right) + var(--kame-size) + 12px);
+    bottom: calc(var(--kame-bottom) + (var(--kame-size) - 34px) / 2);
+    max-width: calc(100vw - var(--kame-right) - var(--kame-size) - 28px);
+    transform: translateX(6px);
+  }
+
+  #app.story-panel-off .chapter-toast.is-visible {
+    transform: none;
+  }
+
+  #app.story-panel-off:has(.story-card.is-voice-active) .chapter-toast {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  @media (max-width: 768px), (max-height: 600px) {
+    #app.story-panel-off {
+      --kame-size: 48px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #app.story-panel-off .chapter-toast {
+      transform: none;
+    }
   }
 }
 

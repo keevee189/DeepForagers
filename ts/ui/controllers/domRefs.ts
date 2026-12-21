@@ -191,6 +191,8 @@ export interface DomRefs {
   speedSegBtns: NodeListOf<HTMLButtonElement>;
   btnSound: HTMLButtonElement;
   btnNarrator: HTMLButtonElement;
+  btnStoryPanel: HTMLButtonElement;
+  storyPanelNote: HTMLElement;
   btnCinema: HTMLButtonElement;
   btnQuickTour: HTMLButtonElement;
   btnAtlasQuickTour: HTMLButtonElement;

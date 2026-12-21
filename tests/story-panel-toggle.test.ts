@@ -1,0 +1,201 @@
+import { afterEach, beforeEach, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { applyStoryPanel, persistUserSettings, type SettingsHost } from '../ts/app/settings.js';
+import { USER_SETTINGS_STORAGE_KEY, parseUserSettings } from '../ts/chatContext.js';
+import { HudController } from '../ts/ui/controllers/hud.js';
+import { measureHudLayout } from '../ts/ui/controllers/hudLayout.js';
+import { makeClassList, makeEl, withVoiceDockHarness, type MockEl } from './helpers/voiceDockHarness.js';
+
+const GLOBALS = ['window', 'document', 'getComputedStyle'] as const;
+let saved: Array<[string, PropertyDescriptor | undefined]> = [];
+let timers: Array<{ ms: number; cb: () => void }> = [];
+let storage: Map<string, string>;
+
+function setGlobal(name: string, value: unknown): void {
+  Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+}
+
+function setViewport(innerWidth: number, innerHeight: number): void {
+  Object.assign((globalThis as unknown as { window: object }).window, { innerWidth, innerHeight });
+}
+
+beforeEach(() => {
+  saved = GLOBALS.map((n) => [n, Object.getOwnPropertyDescriptor(globalThis, n)]);
+  timers = [];
+  storage = new Map();
+  setGlobal('window', {
+    innerWidth: 1280,
+    innerHeight: 800,
+    setTimeout: (cb: () => void, ms: number) => timers.push({ cb, ms }),
+    clearTimeout: (id: number) => {
+      if (timers[id - 1]) timers[id - 1]!.cb = () => {};
+    },
+    localStorage: {
+      getItem: (k: string) => storage.get(k) ?? null,
+      setItem: (k: string, v: string) => void storage.set(k, v),
+    },
+  });
+  setGlobal('document', { documentElement: null });
+  setGlobal('getComputedStyle', () => ({ display: 'block', visibility: 'visible', opacity: '1' }));
+});
+
+afterEach(() => {
+  for (const [name, desc] of saved) {
+    if (desc) Object.defineProperty(globalThis, name, desc);
+    else delete (globalThis as Record<string, unknown>)[name];
+  }
+});
+
+/** Fake `#app` that answers `querySelectorAll` from a selector → rect map. */
+function makeRoot(classes: string[]): ParentNode {
+  const rects: Record<string, [number, number, number, number]> = {
+    '.top-bar': [0, 0, 1280, 60],
+    '.story-card': [130, 660, 1020, 126],
+    '#btn-story-archive': [1212, 732, 52, 52],
+    '.chapter-toast.is-visible': [1080, 741, 120, 34],
+    '#voice-qa-panel:not(.hidden)': [904, 590, 360, 130],
+  };
+  return {
+    classList: makeClassList(classes),
+    querySelectorAll: (sel: string) => {
+      const r = rects[sel];
+      if (!r) return [];
+      const [left, top, width, height] = r;
+      return [{ parentElement: null, getBoundingClientRect: () => ({ left, top, width, height, bottom: top + height }) }];
+    },
+  } as unknown as ParentNode;
+}
+
+describe('Story Panel off: HUD clearance', () => {
+  it('uses the story card when on, and a 24 px inset plus Kame, title and conversation obstacles when off', () => {
+    const on = measureHudLayout(makeRoot([]));
+    assert.equal(on.bottomInset, 140);
+    assert.deepEqual(on.obstacles.map((o) => o.x), [130]);
+
+    const off = measureHudLayout(makeRoot(['story-panel-off']));
+    assert.equal(off.topInset, on.topInset, 'top measurement must not change');
+    assert.equal(off.bottomInset, 24);
+    assert.deepEqual(off.obstacles.map((o) => o.x), [1212, 1080, 904]);
+  });
+
+  it('leaves landscape phones on their own rules', () => {
+    setViewport(844, 390);
+    assert.deepEqual(measureHudLayout(makeRoot(['story-panel-off'])), measureHudLayout(makeRoot([])));
+  });
+});
+
+interface HudFixture {
+  hud: HudController;
+  app: MockEl;
+  toast: MockEl;
+  steps: MockEl[];
+  showTitle: (key: string, label: string) => void;
+}
+
+function makeHud(classes: string[]): HudFixture {
+  const app = makeEl({ classList: makeClassList(classes) });
+  const toast = makeEl();
+  const steps = [makeEl(), makeEl(), makeEl(), makeEl()];
+  const dom = {
+    appRoot: app,
+    chapterToast: toast,
+    phaseSteps: steps,
+    welcomeOverlay: makeEl({ classList: makeClassList(['hidden']) }),
+  };
+  const hud = new HudController(dom as unknown as ConstructorParameters<typeof HudController>[0]);
+  const showTitle = (key: string, label: string): void =>
+    (hud as unknown as { _syncChapterToast(k: string, l: string): void })._syncChapterToast(key, label);
+  return { hud, app, toast, steps, showTitle };
+}
+
+describe('Story Panel off: chapter title and chapter-name focus', () => {
+  it('shows the title for 4 s only while the panel is off', () => {
+    const on = makeHud([]);
+    on.showTitle('ep:x:1', 'Hollow Ice Chimney');
+    assert.equal(on.toast.classList.contains('is-visible'), false);
+
+    const off = makeHud(['story-panel-off']);
+    off.showTitle('ep:x:1', 'Hollow Ice Chimney');
+    assert.equal(off.toast.textContent, 'Hollow Ice Chimney');
+    assert.equal(off.toast.classList.contains('is-visible'), true);
+    assert.equal(timers.at(-1)!.ms, 4000);
+    timers.at(-1)!.cb();
+    assert.equal(off.toast.classList.contains('is-visible'), false);
+  });
+
+  it('hides the title and restores chapter-name focus at once when the panel comes back', () => {
+    const f = makeHud(['story-panel-off']);
+    f.hud.syncStoryPanel();
+    assert.deepEqual(f.steps.map((s) => s.getAttribute('tabindex')), ['-1', '-1', '-1', '-1']);
+    f.showTitle('ep:x:1', 'Hollow Ice Chimney');
+
+    f.app.classList.remove('story-panel-off');
+    f.hud.syncStoryPanel();
+    assert.equal(f.toast.classList.contains('is-visible'), false);
+    assert.deepEqual(f.steps.map((s) => s.getAttribute('tabindex')), ['0', '0', '0', '0']);
+  });
+});
+
+describe('Story Panel off: card height lock', () => {
+  const holdKame = (isOff: () => boolean, after?: (card: MockEl, sync: () => void) => void): unknown =>
+    withVoiceDockHarness(
+      { search: '?test=true&mockVoice=1', dom: { storyCard: makeEl({ offsetHeight: 126 }) }, hooks: { isStoryPanelOff: isOff } },
+      ({ ctrl, dom, advance }) => {
+        dom.kameBtn.dispatch('pointerdown');
+        advance(600);
+        const minHeight = dom.storyCard.style.minHeight;
+        after?.(dom.storyCard, () => ctrl.syncStoryPanel());
+        ctrl.cancelActiveTurn();
+        return minHeight;
+      }
+    );
+
+  it('holds the card height only while the panel is on', () => {
+    assert.equal(holdKame(() => false), '126px');
+    assert.equal(holdKame(() => true), undefined);
+  });
+
+  it('releases a held height when the panel is switched off mid-conversation', () => {
+    let off = false;
+    holdKame(() => off, (card, sync) => {
+      sync();
+      assert.equal(card.style.minHeight, '126px', 'still on: keep the height');
+      off = true;
+      sync();
+      assert.equal(card.style.minHeight, '');
+    });
+  });
+});
+
+describe('Story Panel switch', () => {
+  it('applies the class, switch state, note and gear dot, and saves only when asked', () => {
+    const els = { appRoot: makeEl(), btnStoryPanel: makeEl(), storyPanelNote: makeEl(), btnSettings: makeEl() };
+    let notified = 0;
+    const host = {
+      dom: els,
+      audio: { enabled: true },
+      narrator: { enabled: true },
+      state: { xrayMode: true },
+      speedMultiplier: 1,
+      storyPanel: true,
+      onStoryPanelChange: () => void (notified += 1),
+      markDirty: () => {},
+    } as unknown as SettingsHost;
+
+    applyStoryPanel(host, false, false);
+    assert.equal(storage.size, 0);
+    assert.equal(els.appRoot.classList.contains('story-panel-off'), true);
+    assert.equal(els.btnStoryPanel.getAttribute('aria-checked'), 'false');
+    assert.equal(els.storyPanelNote.classList.contains('hidden'), true);
+    assert.equal(els.btnSettings.classList.contains('has-custom-state'), true);
+
+    persistUserSettings(host);
+    assert.equal(parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanel, false);
+
+    applyStoryPanel(host, true, true);
+    assert.equal(els.appRoot.classList.contains('story-panel-off'), false);
+    assert.equal(els.btnSettings.classList.contains('has-custom-state'), false);
+    assert.equal(parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanel, true);
+    assert.equal(notified, 2);
+  });
+});

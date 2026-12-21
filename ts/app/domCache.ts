@@ -202,6 +202,8 @@ export function cacheDOM(): DomRefs {
     speedSegBtns: document.querySelectorAll<HTMLButtonElement>('.speed-seg-btn'),
     btnSound: requireElement<HTMLButtonElement>('btn-sound'),
     btnNarrator: requireElement<HTMLButtonElement>('btn-narrator'),
+    btnStoryPanel: requireElement<HTMLButtonElement>('btn-story-panel'),
+    storyPanelNote: requireElement('story-panel-note'),
     btnCinema: requireElement<HTMLButtonElement>('btn-cinema'),
     btnQuickTour: requireElement<HTMLButtonElement>('btn-quick-tour'),
     btnAtlasQuickTour: requireElement<HTMLButtonElement>('btn-atlas-quick-tour'),

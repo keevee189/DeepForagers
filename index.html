@@ -48,7 +48,7 @@
       <span class="episode-progress-tick" id="ep-tick-3" aria-hidden="true"></span>
     </div>
 
-    <!-- Landscape-Phone Chapter Toast (Top-Center, 1-line chapter title) -->
+    <!-- Chapter Title Toast (landscape phones: top-center; Story Panel off: beside Kame) -->
     <button
       type="button"
       class="chapter-toast"
@@ -316,6 +316,28 @@
 
       <div class="settings-section">
         <div class="settings-section-label"><span>View &amp; Utilities</span></div>
+        <button
+          type="button"
+          id="btn-story-panel"
+          class="settings-row-btn is-on"
+          role="switch"
+          aria-checked="true"
+          aria-labelledby="story-panel-label"
+          aria-describedby="story-panel-note"
+        >
+          <span class="settings-row-main">
+            <span class="btn-icon" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/><path d="M7 17h7"/></svg>
+            </span>
+            <span class="settings-row-copy">
+              <span id="story-panel-label">Story Panel</span>
+              <span class="settings-row-note" id="story-panel-note">Hides story text</span>
+            </span>
+          </span>
+          <span class="settings-row-meta">
+            <span class="toggle-switch" aria-hidden="true"></span>
+          </span>
+        </button>
         <button type="button" id="btn-cinema" class="settings-row-btn" aria-pressed="false">
           <span class="settings-row-main">
             <span class="btn-icon" id="cinema-icon"></span>

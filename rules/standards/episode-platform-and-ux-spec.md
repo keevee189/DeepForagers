@@ -11,7 +11,7 @@
 
 ### 1.1 Bottom Chapter Progress Meter (`#episode-progress-rail`)
 - Every episode MUST render the continuous bottom progress rail (`computeEpisodeProgress(ep)` in `ts/episodes.ts`, synced by `ts/ui/controllers.ts`), displaying live `0 → 100%` completion and **3 chapter tick markers** (`chapterTicksPct`) aligned to `EPISODE_CATALOG[id].chapterBoundariesSec`.
-- The 4-step bottom phase stepper MUST display all 4 chapter titles (`EPISODE_CATALOG[id].chapters`), highlight the active chapter, mark completed chapters, and support **deterministic chapter-jumping** via click or keys `1`–`4` (`seekEpisodeToChapter`).
+- The 4-step bottom phase stepper MUST name the chapters from `EPISODE_CATALOG[id].chapters`: all 4 titles where they fit beside the phase tag, otherwise 4 dots plus the active title (episodes always use dots on the one-line row; every dot keeps its tooltip, accessible name and click target). It MUST highlight the active chapter, mark completed chapters, and support **deterministic chapter-jumping** via click or keys `1`–`4` (`seekEpisodeToChapter`).
 
 ### 1.2 Completion Triple Chime (`playCompleteTripleChime`)
 - Every episode MUST transition cleanly to `state.phase = 'COMPLETE'` and emit `{ kind: 'experience_complete' }` **once** on the `!wasCompleted && ep.completed` edge (never repeatedly on subsequent frames, so `completeChimeQuietSec` is never reset).
@@ -22,7 +22,7 @@
 - The pin MUST be registered in `EPISODE_CATALOG[id].location` and `ts/atlasMap.ts` with valid cluster membership / standalone pin parity in `tests/sim-*.test.ts` and fly-to globe support (`flyGeoGlobeTo`).
 
 ### 1.4 Bottom Story Dock & Clickable Story Archive → Gemini Debrief
-- Every chapter's narration text and live beat updates MUST display in the bottom Story Dock (`hud.setStory(...)`).
+- Every chapter's narration text and live beat updates MUST display in the bottom Story Dock (`hud.setStory(...)`) while the **Story Panel** setting is on (default), and MUST always be saved to the story log. With the setting off (`#app.story-panel-off`), only Kame stays at the bottom right, each chapter title shows beside Kame for `4 s`, and Kame pulses instead of the ghost-pill glide.
 - Whenever a new story beat replaces the current one (excluding transient spotlight restores and duplicate adjacent beats), the previous beat MUST be archived into the warm-gold Story Archive counter box (`#btn-story-archive` / `storyArchive`) at the bottom-right of the Story Dock with the ghost-pill glide animation.
 - Clicking `#btn-story-archive` MUST open the Dive Story Log inside the Gemini drawer (`openStoryLogDrawer`), passing the full chronological `storyLog` as the default conversation context to `buildSystemInstruction(snapshot, storyLog)` and `/api/chat`.
 
@@ -52,10 +52,10 @@
 
 Each item names how it is verified: **Code** = `check-code` and the automated tests; **UI** = `check-ui` on the live app.
 
-- [ ] **Progress rail & chapter stepper (§1.1):** live `0 → 100%` rail with 3 chapter ticks; 4-step stepper with titles, active and completed states; deterministic jumping by click and `1`–`4`. *Code: tests. UI: jump to each chapter.*
+- [ ] **Progress rail & chapter stepper (§1.1):** live `0 → 100%` rail with 3 chapter ticks; 4-step stepper with titles (or dots plus the active title), active and completed states; deterministic jumping by click and `1`–`4`. *Code: tests. UI: jump to each chapter.*
 - [ ] **Completes once (§1.2):** `experience_complete` fires on the `!wasCompleted && ep.completed` edge only; triple chime after `2.0 s` of quiet; summary modal revealed. *Code: tests. UI: play to the end; the audio meter hears the chime once.*
 - [ ] **Atlas pin (§1.3):** full `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) at the real observation site, registered in `EPISODE_CATALOG` and `ts/atlasMap.ts` with cluster/standalone test parity. *Code: tests. UI: the pin appears and fly-to lands on it.*
-- [ ] **Story Dock → Story Archive → Gemini Dive Story Log (§1.4):** every beat shows in the Story Dock; replaced beats archive with the ghost-pill glide; the archive opens the full chronological log in the Gemini drawer. *UI: watch beats archive; open the log and check it is complete.*
+- [ ] **Story Dock → Story Archive → Gemini Dive Story Log (§1.4):** every beat shows in the Story Dock while the Story Panel is on, and is logged either way; replaced beats archive with the ghost-pill glide; the archive opens the full chronological log in the Gemini drawer. *UI: watch beats archive; open the log and check it is complete.*
 - [ ] **Gemini (§1.5):** registered in `VALID_EPISODE_KINDS`; episode-aware system instruction (title, chapter, depth, zone, `storyLog`); 3 starter chips for the scene and each clickable target. *Code. UI: chips shown for the scene and each target.*
 - [ ] **Controls parity (§1.6):** `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, and live Mission HUD telemetry. *UI: each key and its touch equivalent.*
 - [ ] **Summary modal (§1.7):** `sumPrey`, depth range and `sumSpotted` (`location.region`) filled in. *UI: read the modal at completion.*

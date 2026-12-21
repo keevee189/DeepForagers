@@ -22,9 +22,11 @@ export interface SettingsHost {
   readonly selectedDiver: DiverSpecies;
   readonly selectedMode: DiveMode;
   cinemaMode: boolean;
+  storyPanel: boolean;
   speedIdx: number;
   speedMultiplier: number;
   syncLiveRouteUrl?(): void;
+  onStoryPanelChange?(): void;
   markDirty(hud?: boolean): void;
 }
 
@@ -89,7 +91,8 @@ function getSettingsRowTargets(host: SettingsHost): HTMLButtonElement[] {
     host.dom.settingsPopover.querySelectorAll<HTMLButtonElement>('.settings-row-btn')
   );
   for (const btn of rowBtns) {
-    if (!btn.classList.contains('hidden') && !btn.disabled) {
+    // `getClientRects()` is empty for rows hidden by CSS (Story Panel on landscape phones).
+    if (!btn.classList.contains('hidden') && !btn.disabled && btn.getClientRects().length > 0) {
       targets.push(btn);
     }
   }
@@ -144,7 +147,7 @@ export function setSettingsOpen(
   }
 }
 
-/** Restores saved playback speed, audio, narrator, and X-Ray preferences from `localStorage`. */
+/** Restores saved playback speed, audio, narrator, X-Ray, and Story Panel preferences from `localStorage`. */
 export function initSavedSettings(host: SettingsHost): void {
   let raw: string | null = null;
   try {
@@ -153,13 +156,14 @@ export function initSavedSettings(host: SettingsHost): void {
     raw = null;
   }
   const saved = parseUserSettings(raw);
+  applyStoryPanel(host, saved.storyPanel, false);
   setSpeed(host, saved.speed, false);
   applySoundEnabled(host, saved.sound, false);
   applyNarratorEnabled(host, saved.narrator, false);
   host.state.xrayMode = saved.xray;
 }
 
-/** Persists current playback speed, audio, narrator, and X-Ray preferences to `localStorage`. */
+/** Persists current playback speed, audio, narrator, X-Ray, and Story Panel preferences to `localStorage`. */
 export function persistUserSettings(host: SettingsHost): void {
   try {
     window.localStorage.setItem(
@@ -169,6 +173,7 @@ export function persistUserSettings(host: SettingsHost): void {
         sound: host.audio.enabled,
         narrator: host.narrator.enabled,
         xray: host.state.xrayMode,
+        storyPanel: host.storyPanel,
       })
     );
   } catch {
@@ -204,10 +209,26 @@ export function applyNarratorEnabled(host: SettingsHost, enabled: boolean, persi
   host.syncLiveRouteUrl?.();
 }
 
-/** Lights up the status dot on the Settings gear when speed, audio, or narrator differs from defaults. */
+/** Shows or hides the bottom Story Panel (off leaves only Kame at the bottom right) and syncs its switch. */
+export function applyStoryPanel(host: SettingsHost, enabled: boolean, persist: boolean): void {
+  host.storyPanel = enabled;
+  host.dom.appRoot.classList.toggle('story-panel-off', !enabled);
+  host.dom.btnStoryPanel.classList.toggle('is-on', enabled);
+  host.dom.btnStoryPanel.classList.toggle('muted-toggle', !enabled);
+  host.dom.btnStoryPanel.setAttribute('aria-checked', String(enabled));
+  host.dom.storyPanelNote.classList.toggle('hidden', !enabled);
+  host.onStoryPanelChange?.();
+  syncSettingsBadge(host);
+  if (persist) {
+    persistUserSettings(host);
+  }
+  host.markDirty(true);
+}
+
+/** Lights up the status dot on the Settings gear when speed, audio, narrator, or Story Panel differs from defaults. */
 export function syncSettingsBadge(host: SettingsHost): void {
   const isCustom =
-    host.speedMultiplier !== 1 || !host.audio.enabled || !host.narrator.enabled;
+    host.speedMultiplier !== 1 || !host.audio.enabled || !host.narrator.enabled || !host.storyPanel;
   host.dom.btnSettings.classList.toggle('has-custom-state', isCustom);
 }
 

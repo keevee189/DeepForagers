@@ -236,6 +236,8 @@ export interface VoiceDockHooks {
   getChapterKey: () => string;
   isDiveStarted: () => boolean;
   isScreensaverActive: () => boolean;
+  /** True while the Story Panel is switched off, so there is no card height to hold steady. */
+  isStoryPanelOff?: () => boolean;
   isGeminiEnabled: () => boolean;
   isGeminiDrawerOpen: () => boolean;
   isChatStreaming: () => boolean;
@@ -1003,8 +1005,13 @@ export class VoiceDockController {
     this.renderState();
   }
 
+  /** Drops a held card height when the Story Panel is switched off mid-conversation. */
+  public syncStoryPanel(): void {
+    if (this.hooks.isStoryPanelOff?.()) this.unlockStoryCardHeight();
+  }
+
   private lockStoryCardHeight(): void {
-    if (this.lockedStoryCardHeight !== null) return;
+    if (this.lockedStoryCardHeight !== null || this.hooks.isStoryPanelOff?.()) return;
     if (typeof window !== 'undefined' && window.innerWidth <= 768) return;
     const h = this.dom.storyCard.offsetHeight;
     if (h > 0) {
