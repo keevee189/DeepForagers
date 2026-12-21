@@ -231,4 +231,6 @@ test('Quick Tour stage has keyboard accessibility attributes and keydown listene
     1,
     'exactly one keydown listener on stage'
   );
+  const css = fs.readFileSync(path.join(repoRoot(), 'styles/01-base-shell.css'), 'utf8');
+  assert.match(css, /\.quick-tour-stage:focus-visible \{\s*outline: 3px solid/, 'stage must have a visible focus ring');
 });
