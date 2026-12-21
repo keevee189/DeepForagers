@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress lines and the running table added after approval (decisions 11 and 12), Vijay: "Add to spec" (each), "Yes, one table", "Yes, plain text", "lets also print this in the session". Changes from the first batch (decisions 9, 13 to 15), Vijay: "Add all five". Batch measurements (decision 16), Vijay: "Add to spec". Git trust setup (decision 17), Vijay: "Yes, one-time setup". Swapped first-batch roles and runner/reviewer tracking (decisions 18 and 19), Vijay, 2026-12-21 |
 | 2a — Build & Polish | Complete (ready for /verify-build) | 2026-12-21 | Trigger: *"Start implementation"*. Batch `20261221-micro-night-1` has finished and is merged (`ec87a0c`), so nothing blocks this (§6) |
 | 2b — Checkpoint & Review | PASS | 2026-12-21 | `DeepForagers@9143dce`, `agents@3f39210` (fixes verified at `agents@2d581d4`); `/check-code` PASS; `/check-ui` N/A |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-21 | Vijay: "/ship-build" |
 
 - **Track:** Process / Tooling (Track A: N/A, no app UI; Track B: N/A, no visuals)
 - **Code lives in:** the agents repo (`$AGENT_HOME/agents`), plus two docs in this repo
@@ -31,7 +31,7 @@ Running a batch of micro cards needs knowledge that is not written down, and inp
 **One active batch at a time.** A new batch can only be built when the last one is final.
 
 ### 2.2 Batch file and states
-One file per batch, `plans/fixes/micro/batches/<YYYYMMDD>-<slug>.md`, in the layout of [`20261221-micro-night-1.md`](../micro/batches/20261221-micro-night-1.md), with machine-read lines near the top:
+One file per batch, `plans/fixes/micro/batches/<YYYYMMDD>-<slug>.md`, in the layout of [`20261221-micro-night-1.md`](../../micro/batches/20261221-micro-night-1.md), with machine-read lines near the top:
 - `- **State:** <state>`: where the batch is in the cycle.
 - `- **Result:** <Passed | Failed> — <n> of <N> passed, <n> failed, <n> not run`: how the local run went. Empty until the run ends.
 - `- **Ran by:** <agent> (<user>)`: who ran the batch, set by `/run-batch`.
