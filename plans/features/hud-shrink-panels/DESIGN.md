@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(hud-shrink-panels): approved` |
+| Fix Spec | Implementation Ready | 2026-12-21 | *"Spec approved"* — ready for Phase 2a |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(hud-shrink-panels): implemented`): |
 | Archived | Pending | | |
@@ -23,7 +23,7 @@
 - `2026-12-21` · Ideation · **Depth view shrinks to a narrow strip**, with **a second narrow strip of essential vitals** (*"i do like the depth view, we can may be shrink its width to a narrow strip. The rest can be just another narrow strip of essential vitals"*) · Replaces: depth ruler left unchanged.
 - `2026-12-21` · Ideation · This is a feature change and gets a spec.
 
-**Proposed defaults (confirmed by "Spec approved" unless changed)**
+**Defaults P1–P5** (proposed by Claude; confirmed `2026-12-21` by *"Spec approved"*, including a two-value vitals strip without lung volume)
 - **P1 · Remembering:** an expanded depth, mission or vitals panel stays expanded in later dives. The globe is never remembered; it opens for each new experience.
 - **P2 · Shrunk content:** globe → 📍 handle; mission → prey icon + hunt progress (episodes: icon + depth); vitals strip → live oxygen + heart rate.
 - **P3 · Narrow tablets (`769–980 px`), Hero Divers:** mission and globe are hidden there today. They become available in shrunk form and never auto-open.
