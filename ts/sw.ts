@@ -104,7 +104,7 @@ async function handleStamp(request: Request): Promise<Response> {
 }
 
 /**
- * Stale-while-revalidate handler for static app-shell assets (`/dist/*`, `/styles.css`, `/fonts/*`).
+ * Stale-while-revalidate handler for static app-shell assets (`/dist/*`, `/styles/*.css`, `/fonts/*`).
  * Returns any cached copy immediately for instant startup while refreshing the cache in the background.
  */
 async function handleShell(request: Request): Promise<Response> {

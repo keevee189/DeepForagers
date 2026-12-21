@@ -5,7 +5,7 @@ import { repoRoot } from './helpers/repo.js';
 
 describe('story-title-gap', () => {
   it('base .story-title must not contain min-height: calc(1.3em * 2)', () => {
-    const cssPath = `${repoRoot()}/styles.css`;
+    const cssPath = `${repoRoot()}/styles/04-story-dock-modals.css`;
     const css = readFileSync(cssPath, 'utf8');
 
     // Extract the base .story-title block (before any @media rules).
@@ -20,7 +20,7 @@ describe('story-title-gap', () => {
   });
 
   it('base .story-title must retain margin: 0 0 6px', () => {
-    const cssPath = `${repoRoot()}/styles.css`;
+    const cssPath = `${repoRoot()}/styles/04-story-dock-modals.css`;
     const css = readFileSync(cssPath, 'utf8');
 
     const baseBlock = css

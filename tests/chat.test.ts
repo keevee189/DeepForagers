@@ -317,7 +317,8 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
 describe('Unified Node.js Server & Gemini Proxy (ts/server.ts)', () => {
   it('allows only safe frontend static routes and blocks dotfiles like .env and path traversal', () => {
     assert.equal(resolveAllowedStaticRelPath('/'), 'index.html');
-    assert.equal(resolveAllowedStaticRelPath('/styles.css'), 'styles.css');
+    assert.equal(resolveAllowedStaticRelPath('/styles/01-base-shell.css'), 'styles/01-base-shell.css');
+    assert.equal(resolveAllowedStaticRelPath('/styles/secret.txt'), null);
     assert.equal(resolveAllowedStaticRelPath('/dist/app.js'), 'dist/app.js');
     assert.equal(resolveAllowedStaticRelPath('/audio/narration/launch_whale.wav'), 'audio/narration/launch_whale.wav');
 

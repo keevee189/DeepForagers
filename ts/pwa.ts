@@ -4,15 +4,31 @@
  * and unit tests share a single source of truth for offline caching and build-version checks.
  */
 
-export const SHELL_CACHE = 'deepforagers-shell-v155';
+export const SHELL_CACHE = 'deepforagers-shell-v156';
 export const AUDIO_CACHE = 'deepforagers-audio-v2';
 export const STAMP_CACHE = 'deepforagers-stamps-v1';
 
 export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/',
   '/index.html',
-  '/styles.css',
-  '/styles.css?v=62',
+  '/styles/01-base-shell.css',
+  '/styles/01-base-shell.css?v=63',
+  '/styles/02-top-bar-popovers.css',
+  '/styles/02-top-bar-popovers.css?v=63',
+  '/styles/03-hud-globe.css',
+  '/styles/03-hud-globe.css?v=63',
+  '/styles/04-story-dock-modals.css',
+  '/styles/04-story-dock-modals.css?v=63',
+  '/styles/05-fact-card-chat.css',
+  '/styles/05-fact-card-chat.css?v=63',
+  '/styles/06-field-guide-responsive.css',
+  '/styles/06-field-guide-responsive.css?v=63',
+  '/styles/07-atlas.css',
+  '/styles/07-atlas.css?v=63',
+  '/styles/08-voice-landscape.css',
+  '/styles/08-voice-landscape.css?v=63',
+  '/styles/09-passport-quiz.css',
+  '/styles/09-passport-quiz.css?v=63',
   '/manifest.webmanifest',
   '/fonts/outfit-latin.woff2',
   '/fonts/plus-jakarta-sans-latin.woff2',
@@ -186,7 +202,6 @@ export interface SwClassifyInput {
 }
 
 const EXACT_SHELL_PATHS: ReadonlySet<string> = new Set([
-  '/styles.css',
   '/manifest.webmanifest',
   '/favicon.ico',
 ]);
@@ -224,7 +239,11 @@ export function classifySwRequest(input: SwClassifyInput): SwRouteStrategy {
     return 'stamp';
   }
 
-  if (EXACT_SHELL_PATHS.has(pathname) || SHELL_PATH_PREFIXES.some((p) => pathname.startsWith(p))) {
+  if (
+    EXACT_SHELL_PATHS.has(pathname) ||
+    (pathname.startsWith('/styles/') && pathname.endsWith('.css')) ||
+    SHELL_PATH_PREFIXES.some((p) => pathname.startsWith(p))
+  ) {
     return 'shell';
   }
 

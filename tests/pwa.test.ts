@@ -34,7 +34,7 @@ describe('PWA Service Worker Routing & Cache Helpers (ts/pwa.ts)', () => {
     );
     assert.equal(
       classifySwRequest({
-        pathname: '/styles.css',
+        pathname: '/styles/01-base-shell.css',
         method: 'GET',
         sameOrigin: false,
       }),
@@ -52,7 +52,8 @@ describe('PWA Service Worker Routing & Cache Helpers (ts/pwa.ts)', () => {
       classifySwRequest({ pathname: '/audio/narration/launch_whale.wav', method: 'GET' }),
       'audio'
     );
-    assert.equal(classifySwRequest({ pathname: '/styles.css', method: 'GET' }), 'shell');
+    assert.equal(classifySwRequest({ pathname: '/styles/01-base-shell.css', method: 'GET' }), 'shell');
+    assert.equal(classifySwRequest({ pathname: '/styles/notes.txt', method: 'GET' }), 'bypass');
     assert.equal(classifySwRequest({ pathname: '/manifest.webmanifest', method: 'GET' }), 'shell');
     assert.equal(classifySwRequest({ pathname: '/dist/app.js', method: 'GET' }), 'shell');
     assert.equal(classifySwRequest({ pathname: '/icons/icon-192.png', method: 'GET' }), 'shell');
@@ -86,12 +87,12 @@ describe('PWA Service Worker Routing & Cache Helpers (ts/pwa.ts)', () => {
   });
 
   it('guards { ignoreSearch: true } so versioned ?v= requests never match stale cache entries online', () => {
-    assert.equal(canIgnoreShellSearch('/styles.css?v=30'), false);
+    assert.equal(canIgnoreShellSearch('/styles/01-base-shell.css?v=63'), false);
     assert.equal(canIgnoreShellSearch('https://example.com/dist/app.js?v=45'), false);
-    assert.equal(canIgnoreShellSearch('/styles.css?foo=1&v=2'), false);
-    assert.equal(canIgnoreShellSearch('/styles.css'), true);
+    assert.equal(canIgnoreShellSearch('/styles/01-base-shell.css?foo=1&v=2'), false);
+    assert.equal(canIgnoreShellSearch('/styles/01-base-shell.css'), true);
     assert.equal(canIgnoreShellSearch('/dist/app.js'), true);
-    assert.equal(canIgnoreShellSearch('/styles.css?utm=test'), true);
+    assert.equal(canIgnoreShellSearch('/styles/01-base-shell.css?utm=test'), true);
   });
 
   it('keeps SHELL_PRECACHE_URLS in exact parity with all compiled browser modules in dist/', () => {

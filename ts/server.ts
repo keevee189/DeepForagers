@@ -93,7 +93,6 @@ const MIME_TYPES: Record<string, string> = {
 
 const EXACT_STATIC_FILES: ReadonlySet<string> = new Set([
   'index.html',
-  'styles.css',
   'favicon.ico',
   'manifest.webmanifest',
 ]);
@@ -152,6 +151,10 @@ export function resolveAllowedStaticRelPath(rawPathname: string): string | null 
   }
 
   if (EXACT_STATIC_FILES.has(rel)) {
+    return rel;
+  }
+
+  if (rel.startsWith('styles/') && rel.endsWith('.css')) {
     return rel;
   }
 
@@ -397,7 +400,20 @@ async function handleStaticRequest(
 
 /** Computes a build version string from the latest mtime across key frontend assets so clients can detect fresh builds. */
 function computeBuildVersion(resolvedRoot: string): string {
-  const trackedFiles = ['index.html', 'styles.css', 'dist/app.js', 'dist/sw.js'];
+  const trackedFiles = [
+    'index.html',
+    'styles/01-base-shell.css',
+    'styles/02-top-bar-popovers.css',
+    'styles/03-hud-globe.css',
+    'styles/04-story-dock-modals.css',
+    'styles/05-fact-card-chat.css',
+    'styles/06-field-guide-responsive.css',
+    'styles/07-atlas.css',
+    'styles/08-voice-landscape.css',
+    'styles/09-passport-quiz.css',
+    'dist/app.js',
+    'dist/sw.js',
+  ];
   let latestMtime = 0;
   for (const rel of trackedFiles) {
     try {

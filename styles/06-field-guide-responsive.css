@@ -1,0 +1,570 @@
+/* ==================== FIELD GUIDE MODAL ==================== */
+#guide-overlay {
+  z-index: 65;
+}
+
+.guide-card {
+  position: relative;
+  width: min(820px, 100%);
+  max-height: 86vh;
+  background: linear-gradient(165deg, rgba(9, 24, 48, 0.96), rgba(4, 12, 26, 0.98));
+  border: 1px solid rgba(176, 224, 255, 0.22);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), var(--glass-highlight);
+  border-radius: 24px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.guide-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-right: 36px;
+}
+
+.guide-header h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.guide-sub {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.guide-progress-wrap {
+  min-width: 210px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(176, 224, 255, 0.14);
+  border-radius: 13px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guide-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.72rem;
+}
+
+.guide-progress-label {
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.64rem;
+}
+
+.guide-progress-meta strong {
+  font-family: var(--font-display);
+  color: var(--aqua);
+  font-variant-numeric: tabular-nums;
+}
+
+.guide-progress-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(176, 224, 255, 0.12);
+  overflow: hidden;
+}
+
+.guide-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38e8ff, #4ce6c2);
+  transition: width 0.35s ease;
+}
+
+.guide-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.guide-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  border: 1px solid rgba(176, 224, 255, 0.14);
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.tab-count {
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.tab-btn.active .tab-count {
+  color: #ecfeff;
+  background: rgba(56, 232, 255, 0.24);
+}
+
+.tab-btn:hover {
+  color: var(--text);
+  border-color: rgba(176, 224, 255, 0.34);
+}
+
+.tab-btn.active {
+  background: rgba(56, 232, 255, 0.18);
+  color: #ecfeff;
+  border-color: rgba(56, 232, 255, 0.55);
+}
+
+.guide-filters {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.filter-chip {
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  border: 1px solid rgba(176, 224, 255, 0.12);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.filter-chip:hover {
+  color: var(--text);
+  border-color: rgba(176, 224, 255, 0.3);
+}
+
+.filter-chip.active {
+  background: rgba(245, 185, 66, 0.16);
+  border-color: rgba(245, 185, 66, 0.45);
+  color: #fff4d6;
+}
+
+.guide-content {
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 10px;
+  padding-right: 4px;
+}
+
+.guide-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 36px 20px;
+  font-size: 0.86rem;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px dashed rgba(176, 224, 255, 0.18);
+  border-radius: 16px;
+}
+
+.guide-item {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(176, 224, 255, 0.12);
+  border-radius: 16px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.guide-item:hover {
+  transform: translateY(-1px);
+  border-color: rgba(176, 224, 255, 0.28);
+}
+
+.guide-item.undiscovered {
+  border-style: dashed;
+  border-color: rgba(176, 224, 255, 0.16);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.guide-item.undiscovered .specimen-medallion {
+  opacity: 0.72;
+  filter: saturate(0.75);
+}
+
+.guide-item.discovered {
+  border-color: rgba(76, 230, 194, 0.38);
+  background: linear-gradient(160deg, rgba(76, 230, 194, 0.07), rgba(56, 232, 255, 0.03));
+}
+
+.guide-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.specimen-medallion {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid color-mix(in srgb, var(--medallion-accent, #38e8ff) 35%, transparent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.guide-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+}
+
+.guide-item.discovered .guide-status {
+  background: rgba(76, 230, 194, 0.18);
+  color: var(--aqua);
+}
+
+.guide-status-diver {
+  color: var(--cyan);
+}
+
+.guide-item h4 {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.guide-item .guide-depth {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 0.7rem;
+  color: var(--amber);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.specimen-zone-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.specimen-tag {
+  font-size: 0.63rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: rgba(176, 224, 255, 0.1);
+  border: 1px solid rgba(176, 224, 255, 0.16);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+
+.guide-item p {
+  font-size: 0.78rem;
+  line-height: 1.46;
+  color: var(--text-secondary);
+}
+
+.comparison-banner {
+  grid-column: 1 / -1;
+  background: rgba(56, 232, 255, 0.06);
+  border: 1px solid rgba(56, 232, 255, 0.22);
+  border-radius: 16px;
+  padding: 13px 15px;
+}
+
+.comparison-banner h4 {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--cyan);
+  margin-bottom: 10px;
+}
+
+.comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 14px;
+  font-size: 0.76rem;
+  line-height: 1.46;
+  color: var(--text-secondary);
+}
+
+.comparison-head {
+  color: var(--amber);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 1120px) {
+  .zone-light-label {
+    display: none;
+  }
+  .brand .subtitle {
+    display: none;
+  }
+  .zone-pill {
+    position: fixed;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 18;
+    padding: 5px 12px;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 980px) {
+  .mission-card,
+  .expedition-globe-card {
+    display: none;
+  }
+  #app.is-rare-episode .mission-card,
+  #app.is-rare-episode .expedition-globe-card {
+    display: flex;
+  }
+  .hud-left {
+    width: 186px;
+  }
+  .locomotion-label {
+    font-size: 0.78rem;
+  }
+  .story-card {
+    padding: 10px 14px;
+    gap: 11px;
+  }
+  .story-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+  .story-title {
+    font-size: 0.94rem;
+  }
+  .story-text {
+    font-size: 0.8rem;
+    line-height: 1.52;
+    min-height: calc(1.52em * 2);
+  }
+}
+
+@media (max-width: 768px) {
+  #app.is-rare-episode .mission-card,
+  #app.is-rare-episode .expedition-globe-card {
+    display: none;
+  }
+  .hud-left {
+    display: none;
+  }
+  .zone-pill {
+    display: none;
+  }
+  .mobile-telemetry-bar {
+    display: flex;
+  }
+  .diver-seg-btn span {
+    display: none;
+  }
+  .episode-seg-btn span:first-child {
+    display: inline;
+  }
+  .diver-seg-btn {
+    padding: 7px 9px;
+  }
+  .brand .brand-title,
+  .brand h1 {
+    font-size: 0.88rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .top-bar {
+    left: 8px;
+    right: 8px;
+    gap: 4px;
+  }
+  .brand {
+    padding: 4px 6px;
+  }
+  .diver-svg-brand {
+    width: 24px;
+    height: 13px;
+  }
+  .brand-copy {
+    display: none;
+  }
+  .brand-cluster {
+    gap: 3px;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .live-profile-switcher {
+    padding: 2px;
+    gap: 1px;
+  }
+  .live-profile-btn {
+    padding: 3px 4px;
+    font-size: 0.63rem;
+  }
+  .live-replay-btn {
+    padding: 0 5px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+  .live-replay-btn span:not(.live-replay-icon),
+  .live-replay-btn kbd {
+    display: none;
+  }
+  .controls {
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .controls .ctrl-btn {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 4px;
+    font-size: 0.7rem;
+  }
+  .step-name {
+    display: none;
+  }
+  .story-dock {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+  }
+  .gemini-drawer {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: auto;
+    max-height: calc(100vh - 78px);
+  }
+  .gemini-story-progress {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .gemini-progress-telemetry {
+    flex-basis: 100%;
+    font-size: 0.69rem;
+    opacity: 0.92;
+  }
+  .story-log-dot {
+    width: 24px;
+    height: 24px;
+    font-size: 0.76rem;
+  }
+  .story-log-item:not(:last-child)::before {
+    left: 15px;
+    top: 28px;
+  }
+  .story-log-item.is-current:not(:last-child)::before {
+    left: 17px;
+    top: 32px;
+  }
+  .gemini-chip-tab {
+    padding: 3.5px;
+    min-height: 30px;
+  }
+}
+
+@media (max-width: 420px) {
+  .brand {
+    padding: 4px 5px;
+  }
+  .diver-svg-brand {
+    width: 20px;
+    height: 11px;
+  }
+  .live-profile-btn {
+    padding: 3px 3px;
+    font-size: 0.59rem;
+  }
+  .live-replay-btn {
+    padding: 0 4px;
+    min-width: 26px;
+  }
+  .controls {
+    gap: 2px;
+  }
+  .controls .ctrl-btn {
+    min-width: 26px;
+    padding: 0 3px;
+  }
+}
+
+@media (max-height: 580px) {
+  .expedition-globe-card {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px), (max-height: 600px) {
+  .gemini-drawer.is-expanded {
+    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: none;
+    z-index: 60;
+  }
+}
+
