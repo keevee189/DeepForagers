@@ -140,6 +140,9 @@ export class PassportModalController {
       }
       return true;
     }
+    if (e.key.toLowerCase() === 'q' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      return true;
+    }
     if (this.activeTab === 'stamps') {
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
