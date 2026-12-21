@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-20 | Vijay: *"fix spec approved"* (after the Opus review, refactor-first order and Antigravity as builder) |
-| 2a — Build & Polish | In progress (F5) | 2026-12-20 | Starting with F5a–F5e (one commit per step), then F1–F4 |
+| 2a — Build & Polish | Complete (pending 2b review) | 2026-12-20 | All phases F5a–F5e & F1–F4 built and verified locally |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(split-hotties-followup): implemented`): |
 | Archived | Pending | | |
 
@@ -115,18 +115,19 @@ Recorded here so they aren't lost before next week's `split-hotties` build:
 `N/A — no routing, state, or interactive behavior changes.`
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Zero visual/cascade change:** Concatenation of `styles/01-*.css`..`styles/09-*.css` matches pre-split `styles.css` byte-for-byte; `<link>` order in `index.html` matches `01`..`09`.
-- [ ] **PWA & static-server parity:** All 9 CSS sheets are served with HTTP 200 by `ts/server.ts`, included in `trackedFiles` for build-hash invalidation, and precached in `ts/pwa.ts` (`SHELL_CACHE` bumped).
-- [ ] **File-size guard active:** `tests/file-size-budget.test.ts` enforces ≤ 1,600 lines on `styles/**/*.css` and passes.
-- [ ] **F5 test split is behaviour-neutral:** same passing test count before and after; moved tests keep names and assertions; the voice-dock harness exists once (`tests/helpers/voiceDockHarness.ts`); `testCap` is 1,600 with only the two recorded overrides.
+- [x] **Zero visual/cascade change:** Concatenation of `styles/01-*.css`..`styles/09-*.css` matches pre-split `styles.css` byte-for-byte; `<link>` order in `index.html` matches `01`..`09`.
+- [x] **PWA & static-server parity:** All 9 CSS sheets are served with HTTP 200 by `ts/server.ts`, included in `trackedFiles` for build-hash invalidation, and precached in `ts/pwa.ts` (`SHELL_CACHE` bumped).
+- [x] **File-size guard active:** `tests/file-size-budget.test.ts` enforces ≤ 1,600 lines on `styles/**/*.css` and passes.
+- [x] **F5 test split is behaviour-neutral:** same passing test count before and after; moved tests keep names and assertions; the voice-dock harness exists once (`tests/helpers/voiceDockHarness.ts`); `testCap` is 1,600 with only the two recorded overrides.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Byte-for-byte CSS concat check (`cat styles/0*.css \| diff -u <pre-split> -`) | | | Zero diff |
-| F5 test-name diff (sorted test names before vs after: zero diff; pass count unchanged) | | | |
-| Live browser check (`1280×800`, `390×844`, `844×390` landscape; zero 404s, zero visual diff) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-20 | 577/577 unit tests pass (576 baseline + 1 new CSS budget guard), 0 fail; `npm run test:ui` PASS 49/49 (`score: 0`) |
+| Byte-for-byte CSS concat check (`cat styles/0*.css \| diff -u <pre-split> -`) | PASS | 2026-12-20 | Zero diff across all 10,295 lines |
+| F5 test-name diff (sorted test names before vs after: zero diff; pass count unchanged) | PASS | 2026-12-20 | 576/576 sorted leaf test names exact 0-diff match |
+| Live browser check (`1280×800`, `390×844`, `844×390` landscape; zero 404s, zero visual diff) | PASS | 2026-12-20 | Verified on Antigravity server `:8129` across all 3 viewports; all 9 `styles/0*.css?v=63` HTTP 200, zero 404s |
 | Local checkpoint commit (`fix(split-hotties-followup): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/split-hotties-followup` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/split-hotties-followup <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Opus post-implementation review ("Micro Benchmark day" thread, files read on the ThinkPad) | PASS (1 Should-Fix) | 2026-12-21 | Independently verified: `cat styles/0*.css` is byte-identical to the pre-split `styles.css` (10,295 lines); 9 sheets start at the spec's headers, largest 1,430; `index.html` links 01–09 in order at `?v=63`; `ts/server.ts` allowlist + `trackedFiles`, `ts/pwa.ts` precache + `classifySwRequest`; `testCap` 1,600 with the two overrides and the matching assertion; CSS guard added; `tests/helpers/voiceDockHarness.ts` has `makeEl({ recordListeners, rect })` per F5a and is imported by the 3 controller test files; `askOutLoud.test.ts` gone, largest new voice file 686 lines; `test:one`, ARCHITECTURE §0 and micro README rules present. Taken from AG's rows, not re-run: test counts, test-name diff, live check. **S1:** ARCHITECTURE §0 maps canvas-only surfaces (Hero Divers → `03-hud-globe.css`, Rare Episodes (Sim) and Spotlights → `04-story-dock-modals.css`) to CSS sheets; set those to `—` so agents don't read a sheet for nothing. |
