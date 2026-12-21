@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress lines and the running table added after approval (decisions 11 and 12), Vijay: "Add to spec" (each), "Yes, one table", "Yes, plain text", "lets also print this in the session". Changes from the first batch (decisions 9, 13 to 15), Vijay: "Add all five" |
+| Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress lines and the running table added after approval (decisions 11 and 12), Vijay: "Add to spec" (each), "Yes, one table", "Yes, plain text", "lets also print this in the session". Changes from the first batch (decisions 9, 13 to 15), Vijay: "Add all five". Batch measurements (decision 16), Vijay: "Add to spec" |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*. Batch `20261221-micro-night-1` has finished and is merged (`ec87a0c`), so nothing blocks this (§6) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(batch-skills): implemented`): |
 | Archived | Pending | | |
@@ -107,6 +107,8 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
   10:25  2/5 started   real-speed-badge-test-scan-helper
   ```
 - **Progress in the batch file:** after each card, once the tree is clean and before the next card starts, fill in that card's row and commit `docs(micro): <batch> progress <n>/<N>`. This is the only writer during a run.
+- **What it measures, written to the batch file with each card's row:** lines added and removed (`git show --numstat` of the card's commit, without `plans/`), tokens written and writing speed for the build (from `ollama-run-stats`, which works whichever system user ran the batch), next to the build, precheck and total times. A value that cannot be read is written `n/a`, never guessed or left out.
+- **What it ran with, written once at the start under "Run":** model, opencode version, agents repo commit (with `+ local changes` if that repo is not clean), and the base commit of the project.
 - **At the end** (also after a STOP file, Ctrl-C or SIGTERM): fill in `Result` and "Finished", set `Needs review`, commit. If no card passed or failed, set `Ready` again: no attempt was used.
 - **Leftovers after a passing build** are still saved as a patch, but named for what they are: `review row not committed` when only the card's own `DESIGN.md` changed, `LEFTOVER CODE: <files>` for anything else. The card still counts as passed, because its commit passed the tests; `/check-fixes` must look at leftover code first.
 - A problem writing progress (`run.json`, `events.log` or the batch file) is logged and never stops the batch.
@@ -130,7 +132,7 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
 4. **Qualify each one:** the problem still exists in today's code, paths and line numbers are current, no other card covers it, `micro-size` passes.
 5. **Split, rewrite or drop** the ones that fail. A second attempt whose first one was committed gets the id `<id>-2`.
 6. **Prove the risky ones** with a reference fix in a scratch copy: the test fails first, then passes (for test-only cards, the mutation check is caught). Risky means test-only, a second attempt, or split or rewritten in this session. The reference fix is never put in the card.
-7. **Pick up to 5 that qualify.** Never pad the batch. If none qualify, say so and write no file. Order: simplest first, second attempts last, cards that share a file in the order they depend on each other.
+7. **Pick up to 5 that qualify.** Never pad the batch, and never rush cards to get data; collecting them may take weeks. When enough qualify, prefer a mix of about three small and two mid-size cards (sizes in §2.8), judged by the Budget's Write line. If none qualify, say so and write no file. Order: simplest first, second attempts last, cards that share a file in the order they depend on each other.
 8. **Write the batch file** as `Draft` and commit it with the card edits on the daily branch. Show the table and what was left out, then ask for approval.
 9. **On approval:** log Vijay's words, set the cards to `Approved` and the batch to `Ready`, commit, and **stop**. Say that the batch is ready and that *"Run the batch"* or `/run-batch` starts it.
 
@@ -155,6 +157,8 @@ Runs the script and explains the result in a few plain lines: the state, the tab
 
 ### 2.8 `/check-fixes`
 No argument: takes the batch the script reports as `needs-review` or `failed`. An explicit path still works. Sets `Reviewed` at the end and leaves the local `Result` line as it was. It should run in a different session from the one that built or ran the batch, so nobody judges their own work.
+
+**It compares sizes with sizes.** Under Metrics, compare small cards (under 40 lines added) with earlier small cards, and mid-size ones (40 or more; Budget caps new cards at 80) with earlier mid-size ones: pass rate, passes with no fix, and median build time, over all batches so far. Say what changed in "What it ran with" since the last batch. Draw no conclusion about a cause, and give no pass rate as settled, from one or two batches (Vijay, 2026-12-21: "for us to cleanly say something here, we will need a few more runs").
 
 **It works in its own copy.** The runner's worktree can belong to another system user, and git then refuses to work in it (seen on `20261221-micro-night-1`, run by Antigravity and reviewed by Claude). Never get around that with a git ownership exception. Instead:
 1. Clone the main repo to a scratch folder on the batch branch. Build, test, serve and fix there.
@@ -207,6 +211,7 @@ Track A and Track B: N/A — process and tooling only.
 | 13 | 2026-12-21 | `/check-fixes` works in its own copy and hands over `<batch>-review` (Vijay: "Add all five") | A git ownership exception for the runner's worktree | Works whichever agent ran the batch, and changes no git setting |
 | 14 | 2026-12-21 | Leftover review rows and leftover code are reported differently (Vijay: "Add all five") | One "uncommitted files saved" note | A forgotten file must stand out |
 | 15 | 2026-12-21 | Two small edits to the worker instructions, and two card rules (Vijay: "Add all five"). Widens the approved scope | Leaving `fix-bug` and `precheck` untouched | Both problems came up in a real run |
+| 16 | 2026-12-21 | Every batch records card size, tokens, speed and the setup it ran with; results are compared by size over several batches (Vijay: "we will need a few more runs, however long that might be"; "Add to spec") | Freezing the setup between runs; one median per batch | Over a month the setup will change, and today's faster median came mostly from smaller cards |
 
 ## 4. Acceptance
 Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), never the real model or this repo.
@@ -226,6 +231,7 @@ Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), n
 14. A fake build that leaves only the card's `DESIGN.md` changed gives `review row not committed`; one that also leaves a code file gives `LEFTOVER CODE` with its name. Both count as passed.
 15. With a `<batch>-review` branch that is not merged, `check-batch.mjs` reads the batch file from it and returns `needs-merge`; once merged, `none`.
 16. First real batch: no card has a review row left uncommitted, and no precheck counts a NOTE as a flag.
+17. For the run in item 3, the batch file has lines added, tokens and speed for the card that passed, `n/a` where the fake opencode gives no stats, and the full "What it ran with" block.
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -241,3 +247,4 @@ Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), n
 1. Install nothing while a batch is running: the runner reads its instructions from the live agents folder at each step.
 2. `20261221-micro-night-1` finishes the old way. `/check-fixes` adds its `State` and `Result` lines, and it becomes the first closed batch in the new format.
 3. Done 2026-12-21: the results of that batch are in decisions 9 and 13 to 15.
+4. At build time, fill in size, tokens and speed for the 2026-12-19 and 2026-12-21 cards from their saved `-stats.txt` files and commits, so the comparison starts with those cards.
