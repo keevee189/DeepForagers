@@ -14,14 +14,15 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const TS_ROOT = path.join(REPO_ROOT, 'ts');
 const TESTS_ROOT = path.join(REPO_ROOT, 'tests');
+const STYLES_ROOT = path.join(REPO_ROOT, 'styles');
 const BUDGET_PATH = path.join(REPO_ROOT, 'tests', 'fixtures', 'file-size-budget.json');
 
-function collectTsFiles(dir: string, out: string[] = []): string[] {
+function collectFiles(dir: string, ext: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      collectTsFiles(full, out);
-    } else if (entry.isFile() && entry.name.endsWith('.ts')) {
+      collectFiles(full, ext, out);
+    } else if (entry.isFile() && entry.name.endsWith(ext)) {
       out.push(full);
     }
   }
@@ -35,10 +36,10 @@ function countLines(filePath: string): number {
   return text.endsWith('\n') ? parts.length - 1 : parts.length;
 }
 
-describe('File size budget (ts/**/*.ts, tests/**/*.ts)', () => {
+describe('File size budget (ts/**/*.ts, tests/**/*.ts, styles/**/*.css)', () => {
   it('keeps every TypeScript source file within its line-count cap', () => {
     const config = JSON.parse(fs.readFileSync(BUDGET_PATH, 'utf8')) as FileSizeBudgetConfig;
-    const files = collectTsFiles(TS_ROOT).sort();
+    const files = collectFiles(TS_ROOT, '.ts').sort();
     assert.ok(files.length > 0, 'Expected TypeScript files under ts/');
 
     const violations: string[] = [];
@@ -57,7 +58,7 @@ describe('File size budget (ts/**/*.ts, tests/**/*.ts)', () => {
   it('keeps every TypeScript test file within its line-count cap', () => {
     const config = JSON.parse(fs.readFileSync(BUDGET_PATH, 'utf8')) as FileSizeBudgetConfig;
     assert.equal(config.testCap, 1600, 'Expected testCap to be 1600 lines');
-    const files = collectTsFiles(TESTS_ROOT).sort();
+    const files = collectFiles(TESTS_ROOT, '.ts').sort();
     assert.ok(files.length > 0, 'Expected TypeScript files under tests/');
 
     const violations: string[] = [];
@@ -71,6 +72,24 @@ describe('File size budget (ts/**/*.ts, tests/**/*.ts)', () => {
     }
 
     assert.deepEqual(violations, [], `Test file size budget exceeded:\n${violations.join('\n')}`);
+  });
+
+  it('keeps every CSS stylesheet under styles/ within the default line-count cap', () => {
+    const config = JSON.parse(fs.readFileSync(BUDGET_PATH, 'utf8')) as FileSizeBudgetConfig;
+    const files = collectFiles(STYLES_ROOT, '.css').sort();
+    assert.ok(files.length > 0, 'Expected CSS files under styles/');
+
+    const violations: string[] = [];
+    for (const absPath of files) {
+      const relPath = path.relative(REPO_ROOT, absPath).split(path.sep).join('/');
+      const cap = config.overrides[relPath] ?? config.defaultCap;
+      const lines = countLines(absPath);
+      if (lines > cap) {
+        violations.push(`${relPath}: ${lines} lines > cap ${cap}`);
+      }
+    }
+
+    assert.deepEqual(violations, [], `CSS file size budget exceeded:\n${violations.join('\n')}`);
   });
 
   it('has no stale override entries for missing files', () => {
