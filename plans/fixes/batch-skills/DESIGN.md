@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress lines and the running table added after approval (decisions 11 and 12), Vijay: "Add to spec" (each), "Yes, one table", "Yes, plain text" |
+| Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress lines and the running table added after approval (decisions 11 and 12), Vijay: "Add to spec" (each), "Yes, one table", "Yes, plain text", "lets also print this in the session" |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*. **Not before batch `20261221-micro-night-1` has finished running** (§6) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(batch-skills): implemented`): |
 | Archived | Pending | | |
@@ -81,7 +81,18 @@ micro-night-1   10:46   4 of 5 built, 0 failed, 1 running
 4  quick-tour-stage-keyboard          built       10:38   3m00s   1m15s   4m35s  leftover files
 5  voice-mock-budget-unit-test-2      building    10:43
 ```
-Status is one of: waiting, building, precheck, built, failed (reason in Notes), not run. The headline says `stuck?` or `died` when that is the verdict. `--markdown` prints the same table for the chat.
+Status is one of: waiting, building, precheck, built, failed (reason in Notes), not run. The headline says `stuck?` or `died` when that is the verdict.
+
+`--markdown` prints the same data as a formatted table for the session, in exactly this layout (Vijay, 2026-12-21: "I really like this output"). Times are always minutes and seconds, never bare seconds:
+```
+**`20261221-micro-night-1` at 10:46: 4 of 5 built, 0 failed, 1 running**
+
+| # | Card | Status | Started | Build | Precheck | Total |
+| :-: | :--- | :--- | :-: | ---: | ---: | ---: |
+| 3 | `quick-tour-q-over-passport` | ✅ Built, 1 precheck flag, leftover files | 10:34 | 3m 14s | 1m 16s | 4m 49s |
+| 5 | `voice-mock-budget-unit-test-2` | ⏳ Building | 10:43 | – | – | – |
+```
+Icons: ✅ built, ⏳ building or in precheck, ❌ failed (with the reason); waiting and not-run cards have none.
 
 `--candidates` lists every open card with facts only: Status, Suitability, `fix(<id>)` commits in history, number of `Attempt` lines, final `PASS` row, `micro-size` result.
 
@@ -130,8 +141,8 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
 5. Build, typecheck and test. If red, remove the new worktree and branch (`git branch -d`), report, and leave the batch `Ready`.
 6. Fill in "Run", set `Running`, commit on the batch branch, launch the runner detached with `--night --batch-file` and `OPENCODE_CONFIG` set explicitly (so it works for every system user).
 7. Wait for the first heartbeat, then report the start, how to stop it, and two finish times: **typical** (cards × the median card time of recent runs in `metrics.csv`; left out if there are none) and **latest** (cards × the build and precheck limits).
-8. **Relay progress:** follow `events.log` and post each new line in the session as it arrives, unchanged and without comment, until the batch finishes. Then post the finished table from `check-batch.mjs --markdown` once, copied as it is (the agent never fills in or corrects a row), with the exact counts and the next step (`/check-fixes`).
-   - **One live table:** at the start, give the ready-to-run `watch -t -n 5 node <agents>/tools/check-batch.mjs` command (real path filled in, run from the project folder), which updates in place in a terminal beside the chat. Where the agent can open a terminal tab for Vijay (the Claude app), open it with that command. The table is not posted again after each card.
+8. **Relay progress:** follow `events.log` and post each new line in the session as it arrives, unchanged and without comment, until the batch finishes. **After every card**, post the full table from `check-batch.mjs --markdown`, copied as it is (the agent never fills in or corrects a row). After the last card, add the exact counts and the next step (`/check-fixes`).
+   - **Live table in a terminal, as well:** at the start, give the ready-to-run `watch -t -n 5 node <agents>/tools/check-batch.mjs` command (real path filled in, run from the project folder), which updates in place in a terminal beside the chat. Where the agent can open a terminal tab for Vijay (the Claude app), open it with that command.
    - Use the agent's own way of watching a file (in Claude Code, `Monitor`). Never keep a turn busy with a sleep loop.
    - If the agent cannot do that, say so once and give the ready-to-run `tail -f <path>/events.log` command instead.
    - Watching is read-only. The runner is detached, so closing the session or losing the watcher never affects the batch; `/check-batch` still works.
@@ -176,7 +187,7 @@ Track A and Track B: N/A — process and tooling only.
 | 9 | 2026-12-21 | Reference fixes only for risky cards (Vijay: "ok"); revisit after `20261221-micro-night-1` | Every card | Big-model cost |
 | 10 | 2026-12-21 | Names follow `<verb>-batch`: `build-batch`, `run-batch`, `check-batch` (Vijay) | `batch-status` | Easy to remember |
 | 11 | 2026-12-21 | Live progress lines in the session that runs the batch, one per event (Vijay: "having some output in the session logs here would be nice"; "Add to spec") | Only `/check-batch`; a line every few minutes | A long run should not be silent, and timed updates cost tokens and say little |
-| 12 | 2026-12-21 | A running table of all cards, drawn as plain text by `check-batch.mjs` and shown once, live, in a terminal; the chat gets the event lines and the finished table (Vijay: "a running table of all the cards and then the log per card"; "it would be nice if there was only one table"; "Yes, one table"; "Yes, plain text") | Posting the table again after each card; the agent keeps the table; a markdown `progress.md` | A posted message cannot be updated, a terminal can; markdown is hard to read there; the script also notices a stuck or dead runner |
+| 12 | 2026-12-21 | A running table of all cards, drawn as plain text by `check-batch.mjs` and shown live in a terminal, and also posted in the session, formatted, after every card with the event lines in between (Vijay: "a running table of all the cards and then the log per card"; "it would be nice if there was only one table"; "Yes, plain text"; then, on seeing the formatted one, "In addition to the option of watching this on terminal, lets also print this in the session", "at the end of every card") | Only the terminal table (agreed earlier the same day, then reversed); the agent keeps the table; a markdown `progress.md` | A posted message cannot be updated, a terminal can; markdown is hard to read there; the script also notices a stuck or dead runner |
 
 ## 4. Acceptance
 Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), never the real model or this repo.
@@ -191,8 +202,8 @@ Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), n
 9. A rehearsal of the full cycle in a scratch clone with the fake opencode, including recording a failed batch and closing it both ways, and checking that *"Spec approved"* alone launches nothing.
 10. First real batch: `/build-batch` and `/run-batch` with no arguments, and the live file matches `night-summary.md` after each card.
 11. For the run in item 3, `events.log` has the right lines in the right order, including the failure and the timeout, and each line appears when the event happens, not at the end.
-12. In the first real batch, the lines show up in the session while it runs, or the agent gives the `tail -f` command, and the `watch` command shows the table updating in place. Check this once in Claude Code and once in Antigravity.
-13. For the run in item 3, the table lists all three cards from the start, changes at every step, keeps its columns aligned with long card names, and ends with the same results as `night-summary.md`.
+12. In the first real batch, the lines show up in the session while it runs, or the agent gives the `tail -f` command, and the formatted table is posted after every card, and the `watch` command shows the table updating in place. Check this once in Claude Code and once in Antigravity.
+13. For the run in item 3, the table lists all three cards from the start, changes at every step, keeps its columns aligned with long card names, and ends with the same results as `night-summary.md`. `--markdown` gives the same rows in the §2.3 layout, with times in minutes and seconds.
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
