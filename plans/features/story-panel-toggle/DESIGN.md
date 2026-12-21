@@ -1,0 +1,158 @@
+# Feature Spec: Story Panel Switch (`story-panel-toggle`)
+
+> **How to use:** *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(story-panel-toggle): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until verified and explicitly archived (→ `plans/features/shipped/story-panel-toggle/`).
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(story-panel-toggle): approved` |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*, after `hud-shrink-panels` is merged into the day branch |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(story-panel-toggle): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Both` — mainly Track A (UI / state); Track B only for X-Ray pill clearance and the standards text.
+- **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2, [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) §1.1 and §1.4
+
+### Decision Log
+**Agreed with Vijay**
+- `2026-12-21` · Ideation · **The bottom panel is too tall** (*"it does seem fatty to me"*) · Rejected: showing the chapter names over the scene on mouse movement (the mouse moves constantly while clicking animals, and touch has no mouse movement).
+- `2026-12-21` · Ideation · **The user hides the panel; it never hides by itself, and the choice is remembered** (*"not automatically, but give the user an option to shrink and remember that settings"*).
+- `2026-12-21` · Ideation · **A Settings switch controls it.** Off moves Kame to the bottom right; on brings the full panel back (*"when the user goes back to the setting and re enables the story board in the setting, then we will get the full view bak"*) · Rejected: clicking the panel or a title pill to shrink and expand.
+- `2026-12-21` · Ideation · **Kame never moves during a tap or hold** (*"kame cannot move"*). It moves only when the switch changes or the layout itself changes (resize, rotation).
+- `2026-12-21` · Ideation · **Holding Kame opens a conversation panel, which closes when the conversation ends** (*"when the conversation dies, will go back to its shrunken form"*).
+- `2026-12-21` · Ideation · **Chapter title appears beside Kame for 4 s, then fades** (*"Briefly, then fade"*) · Rejected: a permanent title; no title; top-center placement (taken by `#zone-pill`, the replay label and the planned Kame Challenges coin).
+- `2026-12-21` · Ideation · **Live captions hide with the panel** (*"Hide with the panel"*) · Rejected: a separate subtitle strip.
+- `2026-12-21` · Ideation · **Portrait phones get the switch** (*"Yes, include them"*). Landscape phones already have this layout and do not change.
+- `2026-12-21` · Ideation · **The animal fact card stays near the animal, and the Gemini chat opens over Kame, as today** (*"kame cannot be seen when the gemini chat card is active"*) · Rejected: moving the fact card above Kame.
+
+**Defaults P1–P4** (proposed by Claude; not yet confirmed)
+- **P1 · Slimmer full panel:** the phase tag and chapter names share one line (§2.5).
+- **P2 · Switch text:** `Story Panel`, with the note `Hides story text` while it is on. No hotkey.
+- **P3 · Settings gear dot:** lights up while the panel is off, as it does for sound and narrator, so people can find their way back.
+- **P4 · Separate spec:** not part of `hud-shrink-panels`, which was already built and in review.
+
+## 1. Problem & Root Cause
+- `.story-card` stays on screen for the whole experience. Cinema Mode (`H`) is the only way to hide it, and that hides Kame and every other panel too.
+- On desktop, `.story-meta-row` is a column, so `#phase-stepper` takes a full line above `#story-phase` (about 26 px by CSS; not measured live).
+- Landscape phones (`isLandscapePhone()`, `styles/08-voice-landscape.css`) already hide the panel, fix Kame bottom right and open `#voice-qa-panel` above it. This feature brings that layout to the other screen sizes behind a switch.
+
+## 2. Proposed Change
+
+### 2.1 The switch
+- New row `#btn-story-panel` (`role="switch"`) in Settings → View & Utilities, above Cinema Mode. **On by default.**
+- Saved as `storyPanel: boolean` in `deepforagers.settings` (`UserSettings`). Missing or invalid → `true`.
+- Off adds the class `story-panel-off` to `#app`. It is applied at startup, before the first dive can start, so the panel never flashes.
+- It applies to all 8 Hero Divers and all 24 episodes, and takes effect at once, also while paused.
+- The row is hidden on landscape phones, where it would do nothing. The saved value is kept.
+- No URL flag. `hud=0` still means Cinema Mode.
+
+### 2.2 Layout when off
+Applies at every size except landscape phones, which keep their current rules.
+
+| Element | When off |
+|---|---|
+| `.story-card` | No background, border, shadow, blur, padding or fixed height; ignores the pointer |
+| `.story-icon`, `.story-spotlight-bar` | Hidden |
+| `.story-body` | Visually hidden, still read by screen readers |
+| Kame (`.kame-dock-wrap`) | Fixed `16 px` from the right and bottom edges (plus safe areas), at its current size, with its message count and mic badges |
+| Bottom progress bar | Unchanged |
+
+- Story beats still update and are still saved to Kame's story log. The flying title is replaced by Kame's existing short pulse, because it would start from a hidden title.
+- Chapter names are not keyboard-focusable while hidden. Keys `1`–`4` and `[` / `]` still work.
+- Cinema Mode, the Atlas and the Ocean Reel hide Kame as they do today.
+
+### 2.3 Kame when off
+1. **Tap** (or `K`): opens the chat, as today. The drawer covers Kame until it closes.
+2. **Hold** (or hold `K`): the ring fills as today. The conversation panel (`#voice-qa-panel`) opens only when voice starts at `600 ms`, so a tap never flashes it. If voice is not unlocked, a hold behaves as it does today.
+3. **Conversation panel:** `min(360px, 100vw − 32px)` wide, directly above Kame, right edges aligned. It shows the question, Kame's answer, the status and "Type instead". Kame does not move.
+4. **End** (tapped off, `5 s` of silence, "Type instead" or an error): the panel closes as soon as voice returns to idle and any notice has finished. The story resumes as today.
+5. A conversation never changes the saved switch. If the switch is changed during a conversation, the conversation continues in the new layout.
+6. The voice-limit icon sits above Kame. Its current desktop position, below Kame, would be off screen.
+7. `lockStoryCardHeight()` does nothing while the panel is off, so no invisible minimum height is left behind.
+
+### 2.4 Chapter title
+- Reuses `#chapter-toast` and its `4 s` timer. `_syncChapterToast()` also runs when the panel is off, instead of only on landscape phones.
+- Position: left of Kame, `12 px` gap, vertically centered on Kame, one line, cut off with `…` if it would leave the screen. Landscape phones keep the top-center position.
+- Clicking it opens the story log, as today. It is hidden in Cinema Mode, on the Atlas, and while the conversation panel is open.
+- Reduced motion: it appears and disappears without movement.
+- Turning the panel back on hides it at once.
+
+### 2.5 Slimmer full panel (P1)
+- Above `768 px`, `.story-meta-row` becomes one line: phase tag left, chapter names right.
+- When four names do not fit beside the phase tag, show four dots plus the **active** name. Decide by the width of `.story-body` (container query), not the window. Pick the cut-off from the longest set of names in `EPISODE_CATALOG`; the line must never wrap or overlap.
+- Hidden names keep their tooltip, accessible name and click target.
+- Keep the `6 px` title gaps (`tests/story-title-gap.test.ts`). Phones (`≤ 768 px` wide or `≤ 600 px` tall) keep their `96 px` card.
+
+### 2.6 Other cards
+- **Animal fact card:** no change. From `640 px` wide it opens near the animal and already keeps its bottom edge `96 px` above the screen edge, which clears Kame. Narrower screens keep today's bottom position, which covers Kame; the card has its own Kame button.
+- **Conversation panel over a fact card:** the conversation panel is drawn on top. `.story-dock` (`z-index: 20`) must rise above `.fact-popup` (`54`) while voice is active with the panel off.
+- **Mission and globe cards:** the conversation panel must not cover them at the sizes in §4. If it would, limit the conversation panel's height; do not move Kame.
+
+### 2.7 X-Ray pills
+- `measureHudLayout()` treats `story-panel-off` like a landscape phone for the **bottom** only: `bottomInset = 24`, with `#btn-story-archive`, a visible `#chapter-toast` and an open `#voice-qa-panel` as obstacles instead of `.story-card`. Top measurements are unchanged.
+- `HudLayoutObserver` already watches `#app` classes, so changing the switch re-measures. No DOM reads in the frame loop.
+- Creature and camera positions do not change; the freed space simply shows more ocean.
+- Tier 4 canvas cards must not sit under Kame (check in §4).
+
+### 2.8 Files touched
+| File | Change |
+|---|---|
+| `ts/chatContext.ts` | `storyPanel` in `UserSettings`, defaults and `parseUserSettings()` |
+| `ts/app/settings.ts` | Apply, save and sync the switch; gear dot |
+| `ts/app.ts`, `ts/app/bindings.ts`, `ts/app/domCache.ts`, `ts/ui/controllers/domRefs.ts` | Wire the row; focusability of chapter names |
+| `ts/ui/controllers/hud.ts` | Chapter title condition; pulse instead of flying title |
+| `ts/ui/controllers/hudLayout.ts` | Bottom inset and obstacles when off |
+| `ts/voiceDock.ts` | Skip the height lock when off |
+| `index.html` | Settings row |
+| `styles/04-story-dock-modals.css`, `styles/06-field-guide-responsive.css`, `styles/08-voice-landscape.css` | One-line row; panel-off layout, sharing the landscape rules where possible |
+| `tests/chat.test.ts`, `tests/story-panel-toggle.test.ts` (new), `tests/ui/smoke.ui.ts`, text catalog fixtures | See §4 |
+| `rules/standards/episode-platform-and-ux-spec.md` | §1.1: all four chapter names show when they fit, otherwise dots plus the active name; §1.4: story text shows while the Story Panel is on, and is always logged |
+| `rules/standards/canvas-callouts-spec.md` | Bottom inset when the panel is off |
+| `AGENTS.md`, `plans/episodes/DESIGN_TEMPLATE.md`, `plans/episodes/preview-base.html` | Same change (Living Directory Rule) |
+| `REQUIREMENTS.md`, `README.md` | Story dock requirement; Settings list |
+
+### 2.9 Related work
+- **`hud-shrink-panels` (built, in review):** touches many of the same files. Start this build only after it is merged into the day branch.
+- **`live-captions` (approved, not built):** while the panel is off, captions count as off: no caption text and no silent-caption timing. Its Settings row is disabled with the note `Needs Story Panel`, and the saved choice returns with the panel. Whichever feature is built second adds this rule.
+- **`kame-challenges` (approved, not built):** its coin sits top center; no overlap.
+
+### 2.10 Known risk
+With both the panel and the narrator off, the only running story is the brief chapter titles. The user chose this, the switch says so, and Kame's story log keeps every beat.
+
+## 3. Track Checklists
+
+### Track A — UI, Routing & State Edge Cases
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** a missing or invalid saved value means on; no URL flag can reset it (§2.1).
+- [x] **Idempotency & Re-Entry:** replay, chapter jump, `popstate` and a new experience never change the switch (§2.1).
+- [x] **History & Focus Hygiene:** the switch never touches the URL or history; hidden chapter names cannot take focus (§2.2).
+- [x] **Panel-Swap Consistency:** the conversation panel and Kame share the same right edge; the panel uses the current glass surface (§2.3).
+
+### Track B — Visual, Simulation & Standards Retrofit
+- [x] **Applicable standards:** pill clearance holds in both states (§2.7); standards text changes in the same build (§2.8). No simulation, narration, soundscape or creature rendering changes.
+- [x] **Factual claims & telemetry:** no new claims or numbers.
+
+## 4. Verification & Review Record
+
+**Acceptance checks**
+- [ ] `1280×800`, one Hero Diver and one episode: off hides the panel and moves Kame bottom right; on restores the full panel at the current story beat.
+- [ ] The choice survives a reload, with no flash of the panel.
+- [ ] Panel off: Kame's position is identical before, during and after a tap, a hold and a full conversation (`?test=true&mockVoice=1`).
+- [ ] A tap never shows the conversation panel; it closes after tapping off and after `5 s` of silence.
+- [ ] A chapter change shows the title beside Kame for 4 s; clicking it opens the story log.
+- [ ] Closing the chat drawer shows Kame in the same place.
+- [ ] `1280×720` and `834×1194`: the conversation panel does not cover the mission or globe card, big or shrunk, and is drawn above an open fact card.
+- [ ] `390×844`: the switch works; Kame, title and conversation panel stay on screen.
+- [ ] `844×390`: identical to before, and the switch row is hidden. Rotating keeps the saved choice.
+- [ ] X-Ray on with the panel off: no pill under Kame, the title or the conversation panel. No Tier 4 card under Kame in any of the 32 experiences.
+- [ ] Panel on: the phase tag and chapter names share one line at `1440`, `1280`, `1024` and `834 px`, with the longest names, without wrapping. Record the panel height before and after.
+- [ ] Keyboard only: the switch works, and hidden chapter names never take focus.
+
+**Automated tests:** settings parsing in `tests/chat.test.ts`; layout measurement, chapter title condition and height lock in `tests/story-panel-toggle.test.ts`; one smoke case (off → hold → conversation ends → reload → on).
+
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (`1280×800`, `834×1194`, `390×844`, `844×390`; routing/`Esc`/Back) | | | |
+| Local checkpoint commit (`fix(story-panel-toggle): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/features/story-panel-toggle` | | | |
+| `/check-ui plans/features/story-panel-toggle <base-branch> <url>` | | | |
