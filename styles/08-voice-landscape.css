@@ -1321,39 +1321,7 @@
     z-index: 55;
   }
 
-  #app.story-panel-off .story-card.is-voice-active .voice-qa-panel:not(.hidden) {
-    position: fixed;
-    right: var(--kame-right);
-    bottom: calc(var(--kame-bottom) + var(--kame-size) + 12px);
-    width: min(360px, calc(100vw - 32px));
-    padding: 10px 12px;
-    border-radius: 14px;
-    background: var(--glass-bg-elevated);
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--glass-shadow), var(--glass-highlight);
-    backdrop-filter: blur(18px) saturate(140%);
-    pointer-events: auto;
-    z-index: 26;
-  }
-
-  /* Keeps the badge, sound bars and "Type instead" on one line at 360 px. */
-  #app.story-panel-off .voice-qa-top {
-    gap: 8px;
-  }
-
-  #app.story-panel-off .voice-qa-badge {
-    padding: 2px 7px;
-    font-size: 0.62rem;
-    letter-spacing: 0;
-  }
-
-  #app.story-panel-off .voice-qa-answer {
-    margin-right: 0;
-  }
-
-  #app.story-panel-off .voice-qa-bottom-row {
-    padding-right: 0;
-  }
+  /* The conversation panel beside Kame is styled at the end of 06-field-guide-responsive.css. */
 
   /* Below Kame would be off screen. */
   #app.story-panel-off .story-voice-limit-msg {

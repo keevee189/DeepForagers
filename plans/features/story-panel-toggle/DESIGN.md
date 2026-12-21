@@ -25,6 +25,9 @@
 - `2026-12-21` · Ideation · **Portrait phones get the switch** (*"Yes, include them"*). Landscape phones already have this layout and do not change.
 - `2026-12-21` · Ideation · **The animal fact card stays near the animal, and the Gemini chat opens over Kame, as today** (*"kame cannot be seen when the gemini chat card is active"*) · Rejected: moving the fact card above Kame.
 
+**Build changes agreed with Vijay during 2a**
+- `2026-12-21` · 2a · **The conversation panel moves to the left of Kame, much wider, with smaller text on two lines (§2.3)** (*"maybe 80% of the available width and also the text can be a point smaller … may be even 2-3 points smaller and in two lines"*; *"i only want 80% of the available space :). yes build it"*). Why: at `360 px` only about 30 characters of the answer were visible. Two lines scroll up instead of panning sideways (proposed by Claude, so words stay still while being read) · Rejected: a `960 px` maximum width. Up to `640 px` wide the panel stays above Kame, because only about `300 px` is free beside it.
+
 **Build changes (proposed by Claude during 2a; awaiting Vijay's review)**
 - `2026-12-21` · 2a · **Chapter-name cut-off differs for Hero Divers and episodes (§2.5).** Measured: the longest episode set plus its own phase tag needs `1266 px` (Cape Gannet), but `.story-body` is never wider than `1068 px`, so one cut-off from the longest set would hide the four names everywhere. Hero Divers (longest need `826 px`) show all four from `840 px`; episodes always show dots plus the active name. A phase tag that still does not fit is cut off with `…`.
 
@@ -67,7 +70,7 @@ Applies at every size except landscape phones, which keep their current rules.
 ### 2.3 Kame when off
 1. **Tap** (or `K`): opens the chat, as today. The drawer covers Kame until it closes.
 2. **Hold** (or hold `K`): the ring fills as today. The conversation panel (`#voice-qa-panel`) opens only when voice starts at `600 ms`, so a tap never flashes it. If voice is not unlocked, a hold behaves as it does today.
-3. **Conversation panel:** `min(360px, 100vw − 32px)` wide, directly above Kame, right edges aligned. It shows the question, Kame's answer, the status and "Type instead". Kame does not move.
+3. **Conversation panel:** left of Kame with a `12 px` gap, bottom edges aligned, `80%` of the width between the left screen margin (`16 px`) and that gap. The answer is `17 px` text on two lines; when they are full it scrolls up one line, so the newest words always show. The badge, question, status and "Type instead" share one row above it; while listening, the question being spoken uses the two lines. Up to `640 px` wide the panel sits directly above Kame instead, `100vw − 32px` wide, with the same two-line answer. Kame does not move.
 4. **End** (tapped off, `5 s` of silence, "Type instead" or an error): the panel closes as soon as voice returns to idle and any notice has finished. The story resumes as today.
 5. A conversation never changes the saved switch. If the switch is changed during a conversation, the conversation continues in the new layout.
 6. The voice-limit icon sits above Kame. Its current desktop position, below Kame, would be off screen.
@@ -105,7 +108,7 @@ Applies at every size except landscape phones, which keep their current rules.
 | `ts/app.ts`, `ts/app/bindings.ts`, `ts/app/domCache.ts`, `ts/ui/controllers/domRefs.ts` | Wire the row; focusability of chapter names |
 | `ts/ui/controllers/hud.ts` | Chapter title condition; pulse instead of flying title |
 | `ts/ui/controllers/hudLayout.ts` | Bottom inset and obstacles when off |
-| `ts/voiceDock.ts` | Skip the height lock when off |
+| `ts/voiceDock.ts` | Skip the height lock when off; scroll the two-line answer up |
 | `index.html` | Settings row |
 | `styles/04-story-dock-modals.css`, `styles/06-field-guide-responsive.css`, `styles/08-voice-landscape.css` | One-line row; panel-off layout, sharing the landscape rules where possible |
 | `tests/chat.test.ts`, `tests/story-panel-toggle.test.ts` (new), `tests/ui/smoke.ui.ts`, text catalog fixtures | See §4 |
@@ -128,7 +131,7 @@ With both the panel and the narrator off, the only running story is the brief ch
 - [x] **Omitted vs. Explicit Inputs (Tri-State):** a missing or invalid saved value means on; no URL flag can reset it (§2.1).
 - [x] **Idempotency & Re-Entry:** replay, chapter jump, `popstate` and a new experience never change the switch (§2.1).
 - [x] **History & Focus Hygiene:** the switch never touches the URL or history; hidden chapter names cannot take focus (§2.2).
-- [x] **Panel-Swap Consistency:** the conversation panel and Kame share the same right edge; the panel uses the current glass surface (§2.3).
+- [x] **Panel-Swap Consistency:** the conversation panel and Kame share the same bottom edge (right edge up to `640 px` wide); the panel uses the current glass surface (§2.3).
 
 ### Track B — Visual, Simulation & Standards Retrofit
 - [x] **Applicable standards:** pill clearance holds in both states (§2.7); standards text changes in the same build (§2.8). No simulation, narration, soundscape or creature rendering changes.
@@ -154,8 +157,8 @@ With both the panel and the narrator off, the only running story is the brief ch
 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-21 | `597/597`; UI smoke `48/48`, including the new Story Panel case |
-| Live browser check (`1280×800`, `834×1194`, `390×844`, `844×390`; routing/`Esc`/Back) | PASS (simulated input) | 2026-12-21 | Claude's `:8124`, headless Chromium, mock voice; also `1280×720`, `1024`, `1440`. All 32 experiences × 4 chapters × 4 sizes: no pill or Tier 4 card under Kame. The faint background `Thermocline / Halocline` water label can still pass behind Kame (unchanged code). Real microphone and real phone not tested. |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-21 | `598/598`; UI smoke `50/50`, including the Story Panel case (rerun after the wider conversation panel) |
+| Live browser check (`1280×800`, `834×1194`, `390×844`, `844×390`; routing/`Esc`/Back) | PASS (simulated input) | 2026-12-21 | Claude's `:8124`, headless Chromium, mock voice; also `1280×720`, `1024`, `1440`. All 32 experiences × 4 chapters × 4 sizes: no pill or Tier 4 card under Kame. The faint background `Thermocline / Halocline` water label can still pass behind Kame (unchanged code). Wider two-line conversation panel rechecked with a long streamed answer at `1868`, `1440`, `1280`, `1024`, `834`, `640` and `390 px`: `80%` width, newest words in view, no HUD card or pill covered, Kame still. Real microphone and real phone not tested. |
 | Local checkpoint commit (`fix(story-panel-toggle): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/features/story-panel-toggle` | | | |
 | `/check-ui plans/features/story-panel-toggle <base-branch> <url>` | | | |

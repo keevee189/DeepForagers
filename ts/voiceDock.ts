@@ -1218,6 +1218,8 @@ export class VoiceDockController {
         0,
         this.dom.qaAnswer.scrollWidth - this.dom.qaAnswer.clientWidth
       );
+      // Panel off: the answer wraps onto two lines, so keep the newest line in view.
+      if (this.hooks.isStoryPanelOff?.()) this.dom.qaAnswer.scrollTop = this.dom.qaAnswer.scrollHeight;
       this.dom.qaStatus.textContent = '▶ Tap Kame or Esc to stop';
       this.dom.qaBars.classList.remove('hidden');
     }

@@ -50,7 +50,7 @@ export async function assertStoryPanelContract(
     assert.ok(Math.abs(home.x - (title.x + title.width) - 12) <= 1, `Title gap, got ${JSON.stringify(title)}`);
     assert.ok(Math.abs(title.y + title.height / 2 - (home.y + home.height / 2)) <= 1);
 
-    // Hold Kame: the conversation panel opens above it, then closes when tapped off.
+    // Hold Kame: the conversation panel opens to its left, then closes when tapped off.
     await page.mouse.move(home.x + home.width / 2, home.y + home.height / 2);
     await page.mouse.down();
     await page.waitForTimeout(300);
@@ -59,8 +59,9 @@ export async function assertStoryPanelContract(
     await page.mouse.up();
     const panel = await page.locator('#voice-qa-panel').boundingBox();
     assert.ok(panel);
-    assert.equal(panel.x + panel.width, 1264, 'Panel and Kame share the right edge');
-    assert.ok(panel.y + panel.height <= home.y, 'Panel sits above Kame');
+    assert.ok(Math.abs(home.x - (panel.x + panel.width) - 12) <= 1, `Panel gap, got ${JSON.stringify(panel)}`);
+    assert.ok(Math.abs(panel.y + panel.height - (home.y + home.height)) <= 1, 'Panel and Kame share the bottom edge');
+    assert.ok(Math.abs(panel.width - (home.x - 12 - 16) * 0.8) <= 1, 'Panel takes 80% of the free width');
     assert.deepEqual(await kameBox(), home, 'Kame must not move during a conversation');
     await page.mouse.down();
     await page.mouse.up();

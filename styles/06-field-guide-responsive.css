@@ -586,3 +586,116 @@
   }
 }
 
+/* ==================== STORY PANEL OFF: conversation panel (rest of the layout: 08-voice-landscape.css) ==================== */
+@media not all and (orientation: landscape) and (max-height: 500px) {
+  /* Left of Kame, 80% of the free width (16 px left margin, 12 px gap to Kame). */
+  #app.story-panel-off .story-card.is-voice-active .voice-qa-panel:not(.hidden) {
+    position: fixed;
+    right: calc(var(--kame-right) + var(--kame-size) + 12px);
+    bottom: var(--kame-bottom);
+    width: calc((100vw - var(--kame-right) - var(--kame-size) - 28px) * 0.8);
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--glass-bg-elevated);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
+    backdrop-filter: blur(18px) saturate(140%);
+    pointer-events: auto;
+    z-index: 26;
+  }
+
+  #app.story-panel-off .voice-qa-top,
+  #app.story-panel-off .voice-qa-bottom-row {
+    display: contents;
+  }
+
+  #app.story-panel-off .voice-qa-badge {
+    grid-area: 1 / 1;
+    padding: 2px 7px;
+    font-size: 0.62rem;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  #app.story-panel-off .voice-qa-bars {
+    grid-area: 1 / 2;
+  }
+
+  #app.story-panel-off .voice-qa-question {
+    grid-area: 1 / 3;
+  }
+
+  #app.story-panel-off .voice-qa-status {
+    grid-area: 1 / 4;
+    white-space: nowrap;
+  }
+
+  #app.story-panel-off .voice-type-instead-btn {
+    grid-area: 1 / 5;
+    white-space: nowrap;
+  }
+
+  /* Exactly two lines; voiceDock.ts scrolls up as the answer grows. */
+  #app.story-panel-off .voice-qa-answer {
+    grid-area: 2 / 1 / auto / -1;
+    height: 48px;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 24px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  /* No answer yet: the question being spoken gets the two lines. */
+  #app.story-panel-off .voice-qa-answer:empty {
+    display: none;
+  }
+
+  #app.story-panel-off .voice-qa-question:has(+ .voice-qa-answer:empty) {
+    grid-area: 2 / 1 / auto / -1;
+    height: 48px;
+    font-size: 17px;
+    line-height: 24px;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  /* Too little room beside Kame: sit above it, with the question and status on their own rows. */
+  @media (max-width: 640px) {
+    #app.story-panel-off .story-card.is-voice-active .voice-qa-panel:not(.hidden) {
+      right: var(--kame-right);
+      bottom: calc(var(--kame-bottom) + var(--kame-size) + 12px);
+      width: calc(100vw - 32px);
+      padding: 10px 12px;
+    }
+
+    #app.story-panel-off .voice-qa-question {
+      grid-area: 2 / 1 / auto / -1;
+    }
+
+    #app.story-panel-off .voice-qa-answer {
+      grid-area: 3 / 1 / auto / -1;
+    }
+
+    #app.story-panel-off .voice-qa-status {
+      grid-area: 4 / 1 / auto / -1;
+    }
+  }
+}

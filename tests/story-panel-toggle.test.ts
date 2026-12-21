@@ -53,7 +53,7 @@ function makeRoot(classes: string[]): ParentNode {
     '.story-card': [130, 660, 1020, 126],
     '#btn-story-archive': [1212, 732, 52, 52],
     '.chapter-toast.is-visible': [1080, 741, 120, 34],
-    '#voice-qa-panel:not(.hidden)': [904, 590, 360, 130],
+    '#voice-qa-panel:not(.hidden)': [253, 610, 947, 94],
   };
   return {
     classList: makeClassList(classes),
@@ -75,7 +75,7 @@ describe('Story Panel off: HUD clearance', () => {
     const off = measureHudLayout(makeRoot(['story-panel-off']));
     assert.equal(off.topInset, on.topInset, 'top measurement must not change');
     assert.equal(off.bottomInset, 24);
-    assert.deepEqual(off.obstacles.map((o) => o.x), [1212, 1080, 904]);
+    assert.deepEqual(off.obstacles.map((o) => o.x), [1212, 1080, 253]);
   });
 
   it('leaves landscape phones on their own rules', () => {
@@ -164,6 +164,26 @@ describe('Story Panel off: card height lock', () => {
       sync();
       assert.equal(card.style.minHeight, '');
     });
+  });
+});
+
+describe('Story Panel off: two-line answer', () => {
+  const scrollTopWhileAnswering = (off: boolean): number =>
+    withVoiceDockHarness(
+      { search: '?test=true&mockVoice=1', hooks: { isStoryPanelOff: () => off } },
+      ({ ctrl, dom }) => {
+        const answer = Object.assign(dom.qaAnswer, { scrollTop: 0, scrollHeight: 120 });
+        const internal = ctrl as unknown as { phase: string; activeMode: string; outputTranscript: string; renderState(): void };
+        Object.assign(internal, { phase: 'answering', activeMode: 'dock', outputTranscript: 'He uses his whiskers to hunt.' });
+        internal.renderState();
+        assert.equal(answer.textContent, 'He uses his whiskers to hunt.');
+        return answer.scrollTop;
+      }
+    ) as number;
+
+  it('scrolls up to the newest line only while the panel is off', () => {
+    assert.equal(scrollTopWhileAnswering(true), 120);
+    assert.equal(scrollTopWhileAnswering(false), 0);
   });
 });
 
