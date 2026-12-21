@@ -38,7 +38,7 @@ One line.
 What is wrong, with `file:line` **and** a symbol name (line numbers drift; search for the symbol).
 
 ## Allowed files
-The only files the change may touch (the files in the Budget; ≤ 3). Touching any other file is a stop-and-ask trigger.
+The only files the change may touch (the files in the Budget; ≤ 3) — name the exact source TS file, `styles/0*.css` sheet (if any), and topic test file (`tests/<topic>.test.ts`). Touching any other file is a stop-and-ask trigger.
 
 ## Failing test first
 Exact test file and what it asserts. Write it first and see it fail on current code (a compile error on a missing export counts as failing).
@@ -95,7 +95,7 @@ On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the 
 
 **Card-writing rules for `local-ok` cards (from batch `20261219-micro-bench`):**
 - Acceptance lists only commands the local agent may run: `npm run build:tests`, `node --test …`, `npm run typecheck`, `npm test`. Never `npm run build` (opencode denies it; check-fixes runs it on the batch tip). All three cards in that batch listed it and the builders hit 2–3 denials each.
-- A test that needs a big mock (`dom`, hooks, fake timers) is not `local-ok` unless a shared helper already exists in `tests/helpers/` (see Sizing). The local agent writes assertions, not harnesses. `ask-out-loud-hint-tests` timed out twice: Attempt 1 hand-built a reduced mock (constructor crashes); Attempt 2 copied the ~40-field literal into each test, which made every edit 2–11k tokens (one took 591 s) on a machine that generates at ~13 tok/s past 50k context.
+- A test that needs a big mock (`dom`, hooks, fake timers) is not `local-ok` unless a shared helper already exists in `tests/helpers/` (e.g., import `tests/helpers/voiceDockHarness.ts` for voice-dock tests — never copy a harness verbatim; see Sizing). The local agent writes assertions, not harnesses. `ask-out-loud-hint-tests` timed out twice: Attempt 1 hand-built a reduced mock (constructor crashes); Attempt 2 copied the ~40-field literal into each test, which made every edit 2–11k tokens (one took 591 s) on a machine that generates at ~13 tok/s past 50k context.
 - Add a retry stop to every card with more than one new test: "the same test fails with the same error on 3 runs → stop, write `## Builder notes`, hand back." The oc-card timeout is 40 minutes; without this the agent burns all of it.
 - When the card adds a pure helper, say in Acceptance that the production code must call it (precheck C13 draft).
 - Before handing a card over, grep `tests/` for every literal the card moves or rewrites; name any guard test that will see the change and say how it should be updated (`cuttlefish-pill-vs-tier4-card`: the replay-pill guard stopped a correct build).
