@@ -1,20 +1,18 @@
-# Micro-Spec: Quick Tour Stage Keyboard Pause & Modal Focus Trap (`quick-tour-a11y-focus-trap`)
+# Micro-Spec: Quick Tour modal focus trap (`quick-tour-a11y-focus-trap`)
 - **Status:** Exploring
-- **Suitability:** local-ok — localized accessibility attributes and Tab trap inside Quick Tour modal
+- **Suitability:** needs bigger model — testing Tab order needs a DOM mock with no shared helper in `tests/helpers/` yet
 - **Track:** A (UI / Routing / State)
-- **Source:** `plans/features/shipped/quick-tour/DESIGN.md` `/check-code` 2026-12-20 (Should-Fix #3 & #4)
+- **Source:** `plans/features/shipped/quick-tour/DESIGN.md` `/check-code` 2026-12-20 (Should-Fix #4). The stage half (#3) moved to `quick-tour-stage-keyboard` on 2026-12-21; land that first, since it adds a Tab stop
 
 ## Goal
-Add keyboard activation for click-to-pause on `#quick-tour-stage` and trap `Tab` / `Shift+Tab` focus inside `#quick-tour-modal` while open.
+Keep `Tab` / `Shift+Tab` focus inside `#quick-tour-modal` while it is open.
 
 ## Background & evidence
-- `ts/ui/quickTourModal.ts:458-470` / `index.html:1215` — `#quick-tour-stage` toggles pause/resume (and replays Slide 6 after end) on click, but lacks `role="button"`, `tabindex="0"`, dynamic `aria-label`, and `Space`/`Enter` key handling.
 - `ts/ui/quickTourModal.ts:412-446` — tabbing past the final footer button moves focus behind the modal backdrop onto hidden Atlas/app controls (unlike `cycleReelPromptFocus`).
 
 ## Allowed files
-- `index.html`
 - `ts/ui/quickTourModal.ts`
 - `tests/quick-tour.test.ts`
 
 ## Failing test first
-Assert `#quick-tour-stage` exposes `role="button"` and `tabindex="0"` in `index.html`, and verify keyboard activation / focus cycling stays inside `#quick-tour-modal`.
+Verify `Tab` from the last control wraps to the first, and `Shift+Tab` from the first wraps to the last, inside `#quick-tour-modal`.

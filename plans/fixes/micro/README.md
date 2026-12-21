@@ -101,6 +101,21 @@ On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the 
 - Before handing a card over, grep `tests/` for every literal the card moves or rewrites; name any guard test that will see the change and say how it should be updated (`cuttlefish-pill-vs-tier4-card`: the replay-pill guard stopped a correct build).
 - Test-only cards must include a mutation check (break the guarded line, confirm the new test fails, restore) and must say "do not change expected values to match what you see" (`voice-mock-budget-unit-test`, Attempt 1: vacuous test, `1/4` silently changed to `1/1`).
 
+## Batch `20261221-micro-night-1` (cards re-checked 2026-12-21 at `2325ea7`)
+All five pass `micro-size`, and each card's test was proven in a scratch copy (fails first or caught by its mutation check, then 582/582 green). They wait on Vijay's *"Spec approved"*.
+
+| # | Card | Shape | Visible |
+| :-: | :--- | :--- | :--- |
+| 1 | [`expressive-routes-6flag-comments`](./expressive-routes-6flag-comments/DESIGN.md) | 3 comments + scan test | no |
+| 2 | [`real-speed-badge-test-scan-helper`](./real-speed-badge-test-scan-helper/DESIGN.md) | test-only rewrite | no |
+| 3 | [`quick-tour-q-over-passport`](./quick-tour-q-over-passport/DESIGN.md) | one guard line + test | yes |
+| 4 | [`quick-tour-stage-keyboard`](./quick-tour-stage-keyboard/DESIGN.md) | 3 attributes + key listener + test | yes |
+| 5 | [`voice-mock-budget-unit-test-2`](./voice-mock-budget-unit-test-2/DESIGN.md) | test-only, attempt 2 | no |
+
+Not in the batch: [`autoplay-unlock-skip-mute-click`](./autoplay-unlock-skip-mute-click/DESIGN.md) (needs decision: cannot be reproduced as written), [`quick-tour-overlay-guards`](./quick-tour-overlay-guards/DESIGN.md) and [`quick-tour-a11y-focus-trap`](./quick-tour-a11y-focus-trap/DESIGN.md) (bigger model: no shared DOM helper).
+
+**Renaming for a second attempt:** `fix-bug` stops when git history already has a `fix(<id>)` commit, so a card whose first attempt was committed and reverted needs a new id (`<id>-2`) that keeps its `Attempt 1` line.
+
 ## Status (2026-12-19, re-checked at `8374bfb`)
 Every open card was re-read against today's code after this week's file splits; paths and line numbers are current as of `8374bfb`. The dated tables below are the history.
 
@@ -119,7 +134,7 @@ Every open card was re-read against today's code after this week's file splits; 
 | [`real-speed-badge-clear-telemetry`](../shipped/real-speed-badge-clear-telemetry/DESIGN.md) | shared helper + 4 call sites + test (redrafted as local-ok) | `replay-pill-top-clamp` (673 s) |
 | [`narwhal-tusk-tap-prey`](../shipped/narwhal-tusk-tap-prey/DESIGN.md) | predicate + gate + 3 copy branches + catalog refresh (new) | none |
 | [`cuttlefish-pill-vs-tier4-card`](../shipped/cuttlefish-pill-vs-tier4-card/DESIGN.md) | pure helper + one call + test; **also needs the option pick** (1 = shorter phone label, default) | `replay-badge-below-pill` |
-| [`voice-mock-budget-unit-test`](./voice-mock-budget-unit-test/DESIGN.md) | one unit test (carded from `quiz-shuffle-voice-hygiene` review) | none |
+| [`voice-mock-budget-unit-test-2`](./voice-mock-budget-unit-test-2/DESIGN.md) | one unit test (carded from `quiz-shuffle-voice-hygiene` review) | none |
 
 **Needs a decision or a bigger model (not for the benchmark):**
 - [`barreleye-lens-compact`](./barreleye-lens-compact/DESIGN.md): **Needs decision.** Still reproduces at 390×844, but `r = 56` would clip the inset's own labels and probably not clear the dome label. Options in the card (recommended: move the inset above the Story Dock on phones).

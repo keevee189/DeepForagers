@@ -1,37 +1,52 @@
-# Micro-Spec: Update stale 5-flag route comments to 6 flags (`expressive-routes-6flag-comments`)
+# Micro-Spec: Route comments say 6 flags, not 5 (`expressive-routes-6flag-comments`)
 - **Status:** Exploring
-- **Suitability:** local-ok
+- **Suitability:** local-ok — three comment edits plus one scan test
 - **Track:** A (UI / Routing / State)
-- **Source:** `plans/features/expressive-routes/DESIGN.md` `/check-code 2026-12-20`
+- **Source:** `plans/features/shipped/expressive-routes/DESIGN.md` `/check-code 2026-12-20`
 
 ## Goal
-Update stale JSDoc comments that still say `"all 5 flags"` or omit `speed` to reflect all 6 expressive route flags (`chapter`, `xray`, `hud`, `commentary`, `audio`, `speed`).
+Make the three stale route comments name all 6 live flags (`chapter`, `xray`, `hud`, `commentary`, `audio`, `speed`).
 
-## Background & evidence
-- `ts/routing.ts:235` (`serializeAppRoute` JSDoc): says `"all 5 flags are emitted explicitly"`.
-- `ts/routing.ts:268` (`isSameRouteExperience` JSDoc): lists `guideTab`, `xray`, `chapter`, `hud`, `commentary`, and `audio`, omitting `speed`.
-- `ts/app/routing.ts:297` (`buildShareEpisodeUrl` JSDoc): says `"with all 5 live flags explicit"`.
+## Budget
+| Item | Value |
+| :--- | :--- |
+| Goals | 1 |
+| Files | `ts/routing.ts`, `ts/app/routing.ts`, `tests/routing.test.ts` |
+| Read | `ts/routing.ts:230-272`; `ts/app/routing.ts:294-300`; `tests/routing.test.ts:1-20, 300-316`; `tests/helpers/repo.ts` |
+| Write | ~12 lines |
+| New test doubles | 0 |
+| Open decisions | 0 |
+
+## Background & evidence (line numbers checked 2026-12-21 at `2325ea7`)
+- `ts/routing.ts:235` (`serializeAppRoute` comment): `all 5 flags are emitted` → `all 6 flags are emitted`.
+- `ts/routing.ts:268` (`isSameRouteExperience` comment): the list `` `commentary`, and `audio` flags `` omits speed → `` `commentary`, `audio`, and `speed` flags ``.
+- `ts/app/routing.ts:297` (`buildShareEpisodeUrl` comment): `with all 5 live flags explicit` → `with all 6 live flags explicit`.
 
 ## Allowed files
 - `ts/routing.ts`
 - `ts/app/routing.ts`
+- `tests/routing.test.ts`
 
 ## Failing test first
-No runtime behavior changes; verify via source scan or comment inspection plus `npm run typecheck && npm test`.
+Append one test to `tests/routing.test.ts`, importing `scanSources` from `./helpers/repo.js`:
+- `scanSources('ts', /all 5 (live )?flags/)` deep-equals `[]` (today: 2 hits);
+- ``scanSources('ts', '`audio`, and `speed` flags').length`` is `1` (today: 0).
 
 ## Acceptance
-- `npm run typecheck && npm test` (no `npm run build`).
-- Zero remaining `"all 5"` flag references in `ts/routing.ts` or `ts/app/routing.ts`.
+- `npm run test:one -- dist-test/tests/routing.test.js`
+- `npm run typecheck && npm test` (`npm run build` is denied to the local agent; `/check-fixes` runs it on the batch tip)
 
 ## Out of scope
-- Do not change route parsing, serialization, or tests.
+- Any code change: only comment text changes under `ts/`.
+- "all 5" elsewhere (gill slits in quizzes and fact cards).
 
 ## Stop-and-ask triggers
-- Any logic change appears necessary.
+- A logic change looks necessary.
+- The same test fails with the same error on 3 runs: stop, write `## Builder notes`, hand back.
 
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
-| `/check-fixes <batch>` | | | Reviewed sha; verdict; deferred |
+| `/check-fixes <batch>` (or `/check-code <base-branch> plans/fixes/micro/expressive-routes-6flag-comments` if built by a big model) | | | Reviewed sha; verdict; deferred |
 | `/check-ui` | | | `N/A — nothing shipped changed` (comments only) |
