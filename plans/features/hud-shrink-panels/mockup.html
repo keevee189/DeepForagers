@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Compressed HUD panels mockup</title>
+<style>
+@font-face{font-family:Outfit;src:url(../../../fonts/outfit-latin.woff2);font-weight:500 700}
+@font-face{font-family:Jakarta;src:url(../../../fonts/plus-jakarta-sans-latin.woff2);font-weight:500 800}
+*{box-sizing:border-box;margin:0}
+:root{--cyan:#38e8ff;--aqua:#4ce6c2;--amber:#f5b942;--muted:#8eaec9;--line:rgba(176,224,255,.16)}
+body{height:100vh;min-height:620px;overflow:hidden;font:600 12px Jakarta,sans-serif;color:#f0f7ff;background:#041326}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#sea{position:absolute;inset:0;background:linear-gradient(#1a7fb4,#0a4a80 38%,#052548 70%,#020a1a)}
+#sea svg{position:absolute;left:50%;top:44%;width:min(46vw,560px);transform:translate(-50%,-50%)}
+.bar{position:absolute;inset:0 0 auto;height:58px;padding:0 16px;display:flex;gap:8px;align-items:center;background:rgba(5,14,28,.72);z-index:3}
+.bar b{margin-right:auto;font:700 16px Outfit}
+.bar button{height:38px;padding:0 13px;border-radius:10px;border:1px solid rgba(176,224,255,.3);background:rgba(14,42,74,.8)}
+.col{position:absolute;top:74px;display:flex;flex-direction:column;gap:8px;z-index:2;pointer-events:none}
+.L{left:16px;bottom:148px;align-items:flex-start}.R{right:16px;align-items:flex-end}
+.card{pointer-events:auto;background:rgba(5,14,28,.7);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(1,7,18,.48);backdrop-filter:blur(16px);overflow:hidden;transition:width .28s ease,height .28s ease}
+.big{padding:11px 12px}.mini{display:none;width:100%;height:100%;background:none;border:0;padding:0}
+.card.s>.big{display:none}.card.s>.mini{display:flex}
+.head{display:flex;justify-content:space-between;align-items:center;font:700 11px Outfit;letter-spacing:.1em;color:var(--aqua);min-height:22px}
+.x{width:44px;height:44px;margin:-11px -10px -11px 0;background:none;border:0;font-size:17px;color:#cfe9ff}
+/* depth */
+.depth{width:216px;height:calc(100% - 262px);min-height:190px}
+.depth.s{width:64px}
+.depth .big{height:100%;display:flex;flex-direction:column;gap:8px}
+.num{font:700 27px Outfit}.num small{font-size:13px;color:var(--muted)}
+.ruler{flex:1;display:flex;gap:10px;min-height:0}
+.spark{flex:1;border:1px solid var(--line);border-radius:8px;width:0;height:100%}
+.track{position:relative;width:12px;border-radius:8px;background:linear-gradient(#35b9e8 0 8%,#1c5fa8 8% 42%,#0c2050 42%)}
+.mk{position:absolute;left:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--cyan);border:3px solid #052038;box-shadow:0 0 10px var(--cyan)}
+.tg{position:absolute;left:-5px;right:-5px;height:3px;border-radius:3px;background:var(--amber)}
+.ticks{display:flex;flex-direction:column;justify-content:space-between;color:var(--muted);font-size:10.5px}
+.depth .mini{position:relative;flex-direction:column;align-items:center;padding-top:14px}.lbl{font:700 10.5px Outfit;letter-spacing:.08em;color:var(--aqua);margin-bottom:7px}
+.depth .mini .num{font-size:17px;line-height:1}.depth .mini small{display:block;font-size:11px;margin-top:2px}
+.depth .mini .track{position:absolute;top:83px;bottom:11px;left:25px}
+/* vitals */
+.vitals{width:216px;height:254px}.vitals.s{width:64px;height:126px}
+.row{display:flex;justify-content:space-between;color:var(--muted);margin-top:7px}.row strong{color:#f0f7ff}
+.m{height:5px;border-radius:9px;background:rgba(176,224,255,.12);margin-top:4px}.m i{display:block;height:100%;border-radius:9px;background:var(--cyan)}
+.badge{margin:9px 0 2px;padding:6px;border-radius:10px;text-align:center;font:700 14px Outfit;color:var(--aqua);border:1px solid rgba(76,255,220,.6);background:rgba(10,44,52,.74)}
+.vitals .mini{flex-direction:column;align-items:center;justify-content:space-evenly}
+.v{display:block;width:100%;padding:5px 0;text-align:center;font:700 16px Outfit;line-height:1.15}
+.v small{display:block;font:700 10.5px Jakarta;color:var(--muted)}
+.v+.v{border-top:1px solid var(--line)}
+.glow{animation:g 1.5s ease}@keyframes g{40%{background:rgba(56,232,255,.34);box-shadow:0 0 18px var(--cyan)}}
+/* right */
+.mission{width:248px;height:142px}.mission.s{width:112px;height:46px}
+.mission h3{font:700 16px Outfit}.prey{display:flex;gap:9px;align-items:center;margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:12px;color:var(--cyan)}
+.mission .mini{align-items:center;justify-content:center;gap:8px;font:700 15px Outfit}
+.globe{width:248px;height:142px}.globe.s{width:46px;height:46px}
+.globe .mini{align-items:center;justify-content:center;font-size:20px}
+.gb{display:flex;gap:12px;align-items:center;margin-top:6px}.gb svg{width:84px;flex:none}.gb p{color:var(--muted);margin-top:4px}
+.dock{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:min(80vw,1240px);height:116px;padding:18px 22px;z-index:2}
+.dock h2{font:700 17px Outfit;margin:4px 0 6px}.dock p{color:#c9def2;font-size:13.5px}
+.ep .depth,.ep .vitals{display:none}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.glow{animation:none;background:rgba(56,232,255,.25)}}
+</style></head><body>
+<div id="sea"><svg viewBox="0 0 560 190" aria-hidden="true"><path d="M18 88Q24 34 120 32Q300 26 420 78L500 62Q540 34 552 40Q544 76 512 88Q544 112 548 142Q520 140 486 108L420 104Q300 160 130 142Q28 136 18 88Z" fill="#5f8197"/><path d="M190 136Q220 178 262 176Q256 148 236 132Z" fill="#4b6b81"/><circle cx="112" cy="98" r="5" fill="#06182a"/><path d="M30 116Q70 124 104 116" stroke="#34566c" stroke-width="4" fill="none"/></svg></div>
+<div class="bar"><b>Mockup</b><button id="tog">Compress all</button><button id="play">Replay opening (5 s)</button><button id="kind">Show episode</button></div>
+<div class="col L" id="L">
+ <section class="card depth p"><div class="big"><div class="head">DEPTH<button class="x" aria-label="Compress depth">–</button></div><div class="num"><span class="d"></span> <small>m</small></div><div class="ruler"><svg class="spark" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline id="sp" fill="none" stroke="#38e8ff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="track"><i class="tg"></i><i class="mk"></i></div><div class="ticks"><span>0m</span><span>600m</span><span>1200m</span><span>1800m</span><span>2400m</span></div></div></div>
+ <button class="mini" aria-label="Expand depth"><span class="lbl">DEPTH</span><span class="num"><span class="d"></span><small>m</small></span><span class="track"><i class="tg"></i><i class="mk"></i></span></button></section>
+ <section class="card vitals p"><div class="big"><div class="head">VITALS<button class="x" aria-label="Compress vitals">–</button></div><div class="row">Oxygen<strong class="o"></strong></div><div class="m"><i id="ob"></i></div><div class="row">Heart Rate<strong><span class="h"></span> bpm</strong></div><div class="m"><i id="hb"></i></div><div class="row">Lung Volume<strong id="lu"></strong></div><div class="badge">Gliding (Freefall)</div><div class="row">Pressure<strong id="pr"></strong></div><div class="row">Temp<strong>1.1°C</strong></div><div class="row">Simulated Dive Time<strong id="ti"></strong></div></div>
+ <button class="mini" aria-label="Expand vitals"><span class="v" id="vo"><small>O₂</small><span class="o"></span></span><span class="v" id="vh"><small>♥ bpm</small><span class="h"></span></span></button></section>
+</div>
+<div class="col R" id="R">
+ <section class="card mission p" id="mi"><div class="big"><div class="head"><span id="mb">TRIP #1 • HUNT 1 OF 3</span><button class="x" aria-label="Compress mission">–</button></div><h3 id="mt">Foraging to 752m</h3><div class="prey">🦑 <span id="mp">Armhook Squid</span></div><span style="color:var(--muted)">ⓘ Click any creature to inspect</span></div>
+ <button class="mini" aria-label="Expand mission">🦑 <span id="mm">1 of 3</span></button></section>
+ <section class="card globe p"><div class="big"><div class="head">EXPEDITION<button class="x" aria-label="Compress location">–</button></div><div class="gb"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#0b3058" stroke="#5fc4cf" stroke-width="2"/><path d="M8 32L26 16L36 30L28 44L38 60L24 70Q6 56 8 32ZM52 12L70 24L66 48L54 38Z" fill="#3f9c8c"/><circle cx="44" cy="42" r="5" fill="#ff4d5a" stroke="#fff"/></svg><div><span style="font:700 14px Outfit">Baffin Bay / Lancaster Sound, Nunavut</span><p>73.5°N, 76.0°W</p></div></div></div>
+ <button class="mini" aria-label="Show location">📍</button></section>
+</div>
+<section class="card dock"><span style="color:var(--aqua)">DESCENT</span><h2>Story Dock (unchanged)</h2><p>Sample values only. Click any strip to expand it, or – to compress it.</p></section>
+<script>
+const $=i=>document.getElementById(i),q=s=>document.querySelectorAll(s),P=[...q('.p')];let timer=0,ep=false,t=0,low=false,o2=false;
+const label=()=>$('tog').textContent=P.every(p=>p.classList.contains('s'))?'Expand all':'Compress all';
+const all=s=>{clearTimeout(timer);P.forEach(p=>p.classList.toggle('s',s));label()};
+const play=()=>{t=0;low=o2=false;all(false);timer=setTimeout(()=>all(true),5000)};
+P.forEach(p=>{const a=p.querySelector('.x'),b=p.querySelector('.mini');a.onclick=()=>{p.classList.add('s');b.focus();label()};b.onclick=()=>{p.classList.remove('s');a.focus();label()}});
+$('tog').onclick=()=>all(!P.every(p=>p.classList.contains('s')));$('play').onclick=play;
+$('kind').onclick=()=>{ep=!ep;document.body.classList.toggle('ep',ep);$(ep?'L':'R').prepend($('mi'));$('kind').textContent=ep?'Show Hero Diver':'Show episode';$('mb').textContent=ep?'DEEP-SEA STORY':'TRIP #1 • HUNT 1 OF 3';$('mt').textContent=ep?'The Living Hypnotic Billboard':'Foraging to 752m';$('mp').textContent=ep?'5 m · 1.5 atm · 14°C':'Armhook Squid';$('mm').textContent=ep?'5 m':'1 of 3';play()};
+const flash=e=>{e.classList.remove('glow');void e.offsetWidth;e.classList.add('glow')};
+const T=752,pts=[];
+function tick(){t+=.1;const k=(t%60)/60,f=Math.sin(Math.PI*k),d=Math.round(T*Math.min(1,f*1.25)),o=Math.round(100-78*k),h=Math.round(60-44*Math.min(1,f*1.3));if(k<.002){low=o2=false;pts.length=0}
+q('.d').forEach(e=>e.textContent=d);q('.o').forEach(e=>e.textContent=o+'%');q('.h').forEach(e=>e.textContent=h);q('.mk').forEach(e=>e.style.top=d/24+'%');q('.tg').forEach(e=>e.style.top=T/24+'%');
+$('ob').style.width=o+'%';$('hb').style.width=h/65*100+'%';$('lu').textContent=Math.round(100/(1+d/10))+'%';$('pr').textContent=Math.round(1+d/10)+' atm';$('ti').textContent=Math.round(k*45)+' min';
+pts.push((k*100).toFixed(1)+','+(d/24).toFixed(1));$('sp').setAttribute('points',pts.join(' '));
+if(!low&&h<=30){low=true;flash($('vh'))}if(!o2&&o<=30){o2=true;flash($('vo'))}}
+q('.v').forEach(v=>v.onanimationend=()=>v.classList.remove('glow'));setInterval(tick,100);tick();
+if(location.hash==='#compressed'){t=14;all(true)}else play();
+</script></body></html>
