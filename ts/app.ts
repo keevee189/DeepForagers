@@ -448,9 +448,7 @@ export class DeepForagersApp {
       onLaunchEpisode: (ep) => {
         this._launchExperience({ kind: 'episode', episode: ep });
       },
-      onClusterChange: () => {
-        this._syncUrl('push');
-      },
+      onClusterChange: () => this._syncUrl('push'),
       isReducedMotion: () => this.reducedMotionQuery.matches,
       renderCarouselVisual: (canvas, item) => this._renderCarouselSnapshot(canvas, item),
     });
@@ -460,6 +458,7 @@ export class DeepForagersApp {
         storyIcon: this.dom.storyIcon,
         storyBody: this.dom.storyBody,
         storyVoiceLimitMsg: requireElement<HTMLElement>('story-voice-limit-msg'),
+        voiceOffCard: requireElement('voice-off-card'),
         kameBtn: this.dom.btnStoryArchive,
         kameHoldRingArc: requireElement<SVGCircleElement>('kame-hold-ring-arc'),
         kameMicBadge: requireElement('kame-mic-badge'),

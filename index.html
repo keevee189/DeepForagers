@@ -82,6 +82,13 @@
     <!-- Transient Share Confirmation Toast -->
     <div class="share-toast" id="share-toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
+    <!-- Shift+K reminder while voice is not unlocked (3 s, centered) -->
+    <div class="voice-off-card" id="voice-off-card" role="status" aria-live="polite" aria-atomic="true">
+      <span class="voice-off-icon" aria-hidden="true">🎙️</span>
+      <strong>Want to talk to Kame?</strong>
+      <span>An adult can turn on <b>Voice Questions</b> in Settings. Press <kbd>,</kbd> to open it.</span>
+    </div>
+
     <!-- Top Bar: Brand + Live Profile / Replay | Ocean Zone Pill | Controls -->
     <header class="top-bar">
       <div class="brand-cluster">
@@ -400,6 +407,7 @@
         <div class="shortcut-row"><kbd>N</kbd><span>Toggle Narrator Voice</span></div>
         <div class="shortcut-row"><kbd>F</kbd><span>Open Field Guide</span></div>
         <div class="shortcut-row"><kbd>K</kbd><span>Ask Kame · tap to chat, hold to start talking</span></div>
+        <div class="shortcut-row"><kbd>Shift</kbd><kbd>K</kbd><span>Start / Stop talking to Kame</span></div>
         <div class="shortcut-row"><kbd>T</kbd><span>Expand / Restore Kame chat</span></div>
         <div class="shortcut-row"><kbd>,</kbd><span>Open / Close Settings (↑/↓ to navigate)</span></div>
         <div class="shortcut-row"><kbd>Esc</kbd><span>Close Panel / Exit Cinema Mode</span></div>

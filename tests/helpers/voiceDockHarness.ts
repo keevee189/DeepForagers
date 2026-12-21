@@ -138,6 +138,7 @@ export function makeDom(overrides: VoiceDockDomOverrides = {}): VoiceDockDom {
     storyIcon: makeEl(),
     storyBody: makeEl(),
     storyVoiceLimitMsg: hidden(),
+    voiceOffCard: makeEl(),
     qaPanel: hidden(),
     qaBadge: makeEl(),
     qaQuestion: makeEl(),

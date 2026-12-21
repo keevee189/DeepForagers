@@ -153,6 +153,7 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the
 | **`F`** | Open / Close the **Polar Field Guide** (from the far-right Explorer menu) |
 | **`P`** | Open / Close **Kame’s Ocean Field Passport** |
 | **`K`** | **Ask Kame** · tap to chat, hold to start talking (when voice is unlocked in Settings) |
+| **`Shift+K`** | Start / Stop **talking to Kame** right away, no holding (shows a short reminder if voice is not turned on in Settings) |
 | **`T`** | Expand / Restore the **Gemini** drawer window (when open) |
 | **`Tab`** | Focus the **Gemini** prompt and cycle **`input` ↔ `Send`** (when open) |
 | **`R`** | Replay active episode or launch a fresh dive |

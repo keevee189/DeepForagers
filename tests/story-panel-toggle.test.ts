@@ -187,6 +187,49 @@ describe('Story Panel off: two-line answer', () => {
   });
 });
 
+describe('Shift+K: talk to Kame', () => {
+  const key = (k: string, shiftKey: boolean): KeyboardEvent =>
+    ({ key: k, shiftKey, ctrlKey: false, metaKey: false, altKey: false, repeat: false, preventDefault: () => {} }) as unknown as KeyboardEvent;
+
+  it('starts on the press, survives the release, and stops on the next press', () => {
+    let taps = 0;
+    withVoiceDockHarness({ search: '?test=true&mockVoice=1', hooks: { onTapKame: () => void (taps += 1) } }, ({ ctrl }) => {
+      assert.equal(ctrl.handleKeyDown(key('K', true)), true);
+      assert.equal(ctrl.isActive(), true, 'talking without a hold');
+      ctrl.handleKeyUp(key('K', true));
+      assert.equal(ctrl.isActive(), true);
+      ctrl.handleKeyDown(key('K', true));
+      assert.equal(ctrl.isActive(), false);
+      ctrl.handleKeyUp(key('K', true));
+      assert.equal(taps, 0, 'never opens the chat');
+
+      // Caps Lock sends "K" without Shift: still the plain tap.
+      ctrl.handleKeyDown(key('K', false));
+      ctrl.handleKeyUp(key('K', false));
+      assert.equal(taps, 1);
+      assert.equal(ctrl.isActive(), false);
+    });
+  });
+
+  it('shows a 3 s reminder instead while voice is not unlocked', () => {
+    let taps = 0;
+    withVoiceDockHarness({ initialStorage: [], hooks: { onTapKame: () => void (taps += 1) } }, ({ ctrl, dom, advance }) => {
+      const shown = (): boolean => dom.voiceOffCard.classList.contains('is-visible');
+      assert.equal(ctrl.handleKeyDown(key('K', true)), true);
+      ctrl.handleKeyUp(key('K', true));
+      assert.equal(shown(), true);
+      assert.equal(ctrl.isActive(), false);
+      advance(2000);
+      ctrl.handleKeyDown(key('K', true)); // pressing again restarts the 3 s
+      advance(2900);
+      assert.equal(shown(), true);
+      advance(100);
+      assert.equal(shown(), false);
+      assert.equal(taps, 0, 'does not open the chat');
+    });
+  });
+});
+
 describe('Story Panel switch', () => {
   it('applies the class, switch state, note and gear dot, and saves only when asked', () => {
     const els = { appRoot: makeEl(), btnStoryPanel: makeEl(), storyPanelNote: makeEl(), btnSettings: makeEl() };

@@ -188,6 +188,9 @@ export function computeVoiceBudgetRing(used: number, limit: number): {
   return { pct, dashOffset, exhausted: used >= limit };
 }
 
+/** How long the `Shift+K` "voice is off" reminder stays up. */
+const VOICE_OFF_CARD_MS = 3000;
+
 export type VoiceTriggerMode = 'dock' | 'chat' | 'fact';
 
 export interface VoiceDockDom {
@@ -195,6 +198,7 @@ export interface VoiceDockDom {
   storyIcon: HTMLElement;
   storyBody: HTMLElement;
   storyVoiceLimitMsg?: HTMLElement;
+  voiceOffCard: HTMLElement;
   kameBtn: HTMLButtonElement;
   kameHoldRingArc: SVGCircleElement;
   kameMicBadge: HTMLElement;
@@ -261,6 +265,7 @@ export class VoiceDockController {
   private client: LiveVoiceClient;
   private phase: VoiceClientPhase = 'idle';
   private activeMode: VoiceTriggerMode = 'dock';
+  private voiceOffTimer: number | null = null;
   private noticeText = '';
   private noticeTimer: number | null = null;
   private storyLimitTimer: ReturnType<typeof setTimeout> | null = null;
@@ -533,7 +538,7 @@ export class VoiceDockController {
     }
   }
 
-  /** Handles `keydown` for `K` (tap = chat, hold = talk) and `Esc` early stop. */
+  /** Handles `keydown` for `K` (tap = chat, hold = talk), `Shift+K` (talk at once) and `Esc` early stop. */
   public handleKeyDown(e: KeyboardEvent): boolean {
     if (!this.hooks.isDiveStarted() || this.hooks.isScreensaverActive()) {
       return false;
@@ -556,6 +561,18 @@ export class VoiceDockController {
       }
       e.preventDefault();
       this.hideHoldBubble();
+      if (e.shiftKey && !this.settings.enabled) {
+        this.showVoiceOffCard();
+        return true;
+      }
+      // Shift+K: start or stop talking on the press itself, so releasing it never cancels the mic prompt.
+      if (e.shiftKey && this.voiceFeatureActive()) {
+        const mode: VoiceTriggerMode = this.hooks.isGeminiDrawerOpen() ? 'chat' : 'dock';
+        if (this.phase !== 'idle') this.cancelActiveTurn();
+        else if (this.isBudgetExhausted()) this.showBudgetExhaustedNotice(mode);
+        else void this.beginHandsFree(mode);
+        return true;
+      }
       this.kKeyHeld = true;
       this.kKeyHoldTriggered = false;
 
@@ -602,6 +619,16 @@ export class VoiceDockController {
       return true;
     }
     return false;
+  }
+
+  /** Reminds the visitor for 3 s that voice must be unlocked in Settings; pressing again restarts the 3 s. */
+  private showVoiceOffCard(): void {
+    if (this.voiceOffTimer !== null) window.clearTimeout(this.voiceOffTimer);
+    this.dom.voiceOffCard.classList.add('is-visible');
+    this.voiceOffTimer = window.setTimeout(() => {
+      this.voiceOffTimer = null;
+      this.dom.voiceOffCard.classList.remove('is-visible');
+    }, VOICE_OFF_CARD_MS);
   }
 
   private clearKKeyHold(): void {
