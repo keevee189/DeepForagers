@@ -54,6 +54,6 @@ Do not change expected values to match what you see.
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm test` | PASS | 2026-12-21 | typecheck green; 583 pass, 0 fail (build denied per rule B) |
 | `/check-fixes <batch>` (or `/check-code <base-branch> plans/fixes/micro/voice-mock-budget-unit-test-2` if built by a big model) | | | Reviewed sha; verdict; deferred |
 | `/check-ui` | | | `N/A — nothing shipped changed` |
