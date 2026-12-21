@@ -127,7 +127,7 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
    - `none`: go on. `draft`: resume it.
    - `ready`: stop and say so. Cancel it only if Vijay says to.
    - `starting`, `running`, `stuck?`, `needs-review`, `needs-merge`, `conflict`: stop, change nothing, give the next step.
-   - `start-failed` (nothing ran): remove the leftover worktree and branch (`git branch -d`), so the batch is `ready` again, and stop.
+   - `start-failed` (nothing ran): remove the leftover worktree and try `git branch -d <batch>-batch` (never `-D`). If `-d` refuses and the branch changes only the batch file, rename it to `<batch>-aborted-<HHMM>`. If it changes anything else, stop and ask. Once cleaned up, the batch is `ready` again; stop.
    - `failed`, `died`: **deal with it**, as below.
 2. **Deal with a failed batch.**
    - **Record it first.** After a crash, look at what is there before removing anything, save uncommitted work as a patch in the oc-card folder, fill in each card's row and the exact `Result`, and set `Needs review`. A `fix(<id>)` commit without a row counts as passed, with "no precheck" in Notes.
@@ -151,7 +151,7 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
 2. Take everything from the batch file: base, cards, order, mode. Run the gates and the `micro-size` check that are in `/dispatch-fixes` today. If a card no longer passes, stop and report; the batch stays `Ready`.
 3. Check: main folder clean and on the daily branch, laptop on power, Ollama idle.
 4. Create the worktree and branch. Names come from the file name, never typed: branch `<batch>-batch`, worktree `../<Project>-local-<batch>`. Creating the branch is also the lock: a second `run-batch` fails here.
-5. Build, typecheck and test. If red, remove the new worktree and branch (`git branch -d`), report, and leave the batch `Ready`.
+5. Build, typecheck and test. If red, remove the new worktree and try `git branch -d <batch>-batch` (never `-D`). If `-d` refuses and the branch changes only the batch file, rename it to `<batch>-aborted-<HHMM>`. If it changes anything else, stop and ask. Report and leave the batch `Ready`.
 6. Fill in "Run" and `- **Ran by:** <agent> (<user>)`, set `Running`, commit on the batch branch, launch the runner detached with `--night --batch-file` and `OPENCODE_CONFIG` set explicitly (so it works for every system user).
 7. Wait for the first heartbeat, then report the start, how to stop it, and two finish times: **typical** (cards × the median card time of recent runs in `metrics.csv`; left out if there are none) and **latest** (cards × the build and precheck limits).
 8. **Relay progress:** follow `events.log` and post each new line in the session as it arrives, unchanged and without comment, until the batch finishes. **After every card**, post the full table from `check-batch.mjs --markdown`, copied as it is (the agent never fills in or corrects a row). After the last card, add the exact counts and the next step (`/check-fixes`).
@@ -224,6 +224,7 @@ Track A and Track B: N/A — process and tooling only.
 | 17 | 2026-12-21 | Git trust for `/data/agent-home/*`, set once per system user by Vijay; the skills only check it (Vijay: "Yes, one-time setup") | A step in `run-batch` that sets it; one entry per worktree | The setting belongs to the user running git, and a new entry per batch is input to remember. Accepted cost: git no longer checks ownership under that folder, which only `agent_users` can enter |
 | 18 | 2026-12-21 | First batch with the new skills swaps roles: Claude runs `/run-batch`, Antigravity runs `/check-fixes` (Vijay) | Same roles as `micro-night-1` | Exercises both agents in the opposite role |
 | 19 | 2026-12-21 | Every batch file records who ran the batch and who reviewed it (Vijay) | Informal Roles note only | Clear audit trail of runner and reviewer per batch |
+| 20 | 2026-12-21 | `start-failed` and `run-batch` step 5 cleanup: after removing the worktree, if `git branch -d` refuses and the branch changes only the batch file, rename it to `<batch>-aborted-<HHMM>`. If it changes anything else, stop and ask. Never use `-D` (Vijay) | Using `git branch -D`; leaving the branch blocking retry | Preserves safety against deleting real work while unblocking clean retries after batch-file-only start commits |
 
 ## 4. Acceptance
 Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), never the real model or this repo.
