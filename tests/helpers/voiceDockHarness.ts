@@ -145,7 +145,6 @@ export function makeDom(overrides: VoiceDockDomOverrides = {}): VoiceDockDom {
     qaAnswer: makeEl(),
     qaStatus: makeEl(),
     qaBars: makeEl(),
-    btnTypeInstead: makeEl(),
     btnGeminiSend: withHiddenChild(),
     geminiChatInput: makeEl(),
     geminiVoiceStatus: hidden(),
@@ -286,7 +285,6 @@ export function withVoiceDockHarness<T>(
       onRecordQa: () => {},
       onRecordChatQa: () => {},
       onTapKame: () => {},
-      onOpenTypeInstead: () => {},
       onOpenFactDrawerForVoice: () => {},
       ...options.hooks,
     });

@@ -84,7 +84,6 @@ describe('kame-hold-to-talk: controller, mic, VAD and silence exit', () => {
         onTapKame: () => {
           tapCount++;
         },
-        onOpenTypeInstead: () => {},
         onOpenFactDrawerForVoice: () => {},
       });
 
@@ -483,7 +482,6 @@ describe('kame-hold-to-talk: controller, mic, VAD and silence exit', () => {
         onTapKame: () => {
           tapCount += 1;
         },
-        onOpenTypeInstead: () => {},
         onOpenFactDrawerForVoice: () => {},
       });
 

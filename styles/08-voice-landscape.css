@@ -757,18 +757,6 @@
   align-self: center;
 }
 
-.voice-type-instead-btn {
-  margin-left: auto;
-  background: none;
-  border: 0;
-  color: #7ee8ff;
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
-  padding: 2px 4px;
-}
-
 .voice-qa-question {
   font-size: 0.78rem;
   font-weight: 600;

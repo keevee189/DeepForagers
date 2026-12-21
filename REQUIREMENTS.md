@@ -245,7 +245,7 @@ All **17 non-prey Antarctic neighbors** populate their natural polar depth range
 - **Ask Out Loud — Push-to-Talk Voice Questions (`ts/voiceDock.ts`, `ts/liveVoiceClient.ts`, `POST /api/live-token`)**:
   - Hidden by default until an adult unlocks it in Settings (`7 × 8 = ?` + 18+ consent checkbox, persisted in `localStorage`) and hidden in Screensaver mode.
   - Push-to-talk mic button on the left of `.story-card` (`pointerdown` → `pointerup` or hold `V`; `20 s` hold cap; `< 300 ms` quick taps show `"Hold the mic while you talk!"`).
-  - Pauses narration and chapter clock while keeping `state.time` ambient ocean motion alive, shows colorful circular ocean waves + live mic-level bars, streams `gemini-4-live` (`Kore`, `en-AU`) spoken audio + `"You asked: …"` and output captions, supports early stop (`Esc` or tap speaker) and `"Type instead"` fallback, enforces a `4`/episode limit with a `0/25/50/75/100%` circular ring (disabling the mic at `100%` until the next episode/dive), and displays completed voice Q&A in a dedicated section below the storyline inside the Dive Story Archive.
+  - Pauses narration and chapter clock while keeping `state.time` ambient ocean motion alive, shows colorful circular ocean waves + live mic-level bars, streams `gemini-4-live` (`Kore`, `en-AU`) spoken audio + `"You asked: …"` and output captions, supports early stop (`Esc`, `Shift+K` or tap Kame; with the Story Panel off a bubble at Kame says so for 3 s at the start of each conversation), enforces a `4`/episode limit with a `0/25/50/75/100%` circular ring (disabling the mic at `100%` until the next episode/dive), and displays completed voice Q&A in a dedicated section below the storyline inside the Dive Story Archive.
 
 ---
 

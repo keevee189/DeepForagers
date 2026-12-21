@@ -253,7 +253,7 @@ export class LiveVoiceClient {
       this.cancelledBeforeReady = false;
       this.callbacks.onNotice?.(
         'mic-denied',
-        'Microphone permission is off — allow mic access or tap "Type instead".'
+        'Microphone permission is off — allow mic access, or tap Kame to type.'
       );
       return false;
     }

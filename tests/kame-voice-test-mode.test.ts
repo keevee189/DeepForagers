@@ -157,7 +157,6 @@ describe('kame-hold-to-talk: test mode, mockVoice, and spoken language', () => {
           getChapterKey: () => 'diver:whale',
           getSystemInstruction: () => 'ctx',
           onTapKame: () => {},
-          onOpenTypeInstead: () => {},
           onOpenFactDrawerForVoice: () => {},
           onRecordChatQa: () => {},
           onSuspendStory: () => {},

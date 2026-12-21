@@ -187,6 +187,28 @@ describe('Story Panel off: two-line answer', () => {
   });
 });
 
+describe('Story Panel off: stop hint', () => {
+  const hintAfterStart = (off: boolean): string[] => {
+    const seen: string[] = [];
+    withVoiceDockHarness({ search: '?test=true&mockVoice=1', hooks: { isStoryPanelOff: () => off } }, ({ ctrl, dom, advance }) => {
+      const note = (): void => void seen.push(dom.kameHoldHint.classList.contains('hidden') ? '' : dom.kameHoldHint.textContent);
+      dom.kameBtn.dispatch('pointerdown');
+      advance(600);
+      dom.kameBtn.dispatch('pointerup');
+      note();
+      advance(3300);
+      note();
+      ctrl.cancelActiveTurn();
+    });
+    return seen;
+  };
+
+  it('shows for 3 s when a conversation starts, only while the panel is off', () => {
+    assert.deepEqual(hintAfterStart(true), ['Tap Kame or press Esc to stop', '']);
+    assert.deepEqual(hintAfterStart(false), ['', '']);
+  });
+});
+
 describe('Shift+K: talk to Kame', () => {
   const key = (k: string, shiftKey: boolean): KeyboardEvent =>
     ({ key: k, shiftKey, ctrlKey: false, metaKey: false, altKey: false, repeat: false, preventDefault: () => {} }) as unknown as KeyboardEvent;

@@ -595,7 +595,7 @@
     bottom: var(--hud-edge-bottom);
     width: calc((100vw - var(--kame-right) - var(--kame-size) - 28px) * 0.8);
     display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 6px 10px;
     padding: 10px 14px;
@@ -610,7 +610,7 @@
   }
 
   /* The panel is nearly clear, so the text carries its own contrast. */
-  #app.story-panel-off .voice-qa-panel :is(.voice-qa-question, .voice-qa-answer, .voice-qa-status, .voice-type-instead-btn) {
+  #app.story-panel-off .voice-qa-panel :is(.voice-qa-question, .voice-qa-answer, .voice-qa-status) {
     color: #f2fbff;
     text-shadow:
       0 0 1px rgba(3, 14, 28, 1),
@@ -655,9 +655,9 @@
     white-space: nowrap;
   }
 
-  #app.story-panel-off .voice-type-instead-btn {
-    grid-area: 1 / 5;
-    white-space: nowrap;
+  /* While talking, the 3 s bubble at Kame says how to stop; this line stays for notices. */
+  #app.story-panel-off .story-card:not([data-voice-state='idle']) .voice-qa-status {
+    display: none;
   }
 
   /* Exactly two lines; voiceDock.ts scrolls up as the answer grows. */
@@ -698,6 +698,11 @@
     -webkit-line-clamp: 2;
   }
 
+  /* Kame is shorter than the panel, so lift the stop bubble clear of the panel's top edge. */
+  #app.story-panel-off .story-card.is-voice-active .kame-hold-hint {
+    bottom: calc(100% + 28px);
+  }
+
   /* Too little room beside Kame: sit above it, with the question and status on their own rows. */
   @media (max-width: 640px) {
     #app.story-panel-off .story-card.is-voice-active .voice-qa-panel:not(.hidden) {
@@ -705,6 +710,20 @@
       bottom: calc(var(--kame-bottom) + var(--kame-size) + 12px);
       width: calc(100vw - 32px);
       padding: 10px 12px;
+    }
+
+    /* The panel is right above Kame here, so the stop bubble sits beside Kame. */
+    #app.story-panel-off .story-card.is-voice-active .kame-hold-hint {
+      right: calc(100% + 12px);
+      bottom: 50%;
+      transform: translateY(50%);
+    }
+
+    #app.story-panel-off .story-card.is-voice-active .kame-hold-hint::after {
+      top: calc(50% - 6px);
+      right: -6px;
+      border-width: 6px 0 6px 6px;
+      border-color: transparent transparent transparent #ffffff;
     }
 
     #app.story-panel-off .voice-qa-question {

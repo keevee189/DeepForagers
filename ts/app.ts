@@ -470,7 +470,6 @@ export class DeepForagersApp {
         qaAnswer: requireElement('voice-qa-answer'),
         qaStatus: requireElement('voice-qa-status'),
         qaBars: requireElement('voice-qa-bars'),
-        btnTypeInstead: requireElement<HTMLButtonElement>('btn-voice-type-instead'),
         geminiChatInput: this.dom.geminiChatInput,
         btnGeminiSend: this.dom.btnGeminiSend,
         geminiVoiceStatus: this.dom.geminiVoiceStatus,
@@ -551,9 +550,6 @@ export class DeepForagersApp {
           } else if (!this.dom.btnStoryArchive.disabled) {
             this.dom.btnStoryArchive.click();
           }
-        },
-        onOpenTypeInstead: () => {
-          this.overlays.openGeminiDrawer(undefined, this._buildLiveSceneFactData());
         },
         onOpenFactDrawerForVoice: () => {
           if (!this.overlays.isGeminiOpen()) {

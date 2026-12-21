@@ -3,6 +3,7 @@
  * parental adult gate, and per-episode conversation budget for `kame-hands-free-voice`.
  */
 
+import { isLandscapePhone } from './render/hudLayout.js';
 import { LiveVoiceClient, isMockVoiceTestMode, type VoiceClientPhase } from './liveVoiceClient.js';
 
 export const VOICE_QA_STORAGE_KEYS = {
@@ -210,7 +211,6 @@ export interface VoiceDockDom {
   qaAnswer: HTMLElement;
   qaStatus: HTMLElement;
   qaBars: HTMLElement;
-  btnTypeInstead: HTMLButtonElement;
   geminiChatInput: HTMLInputElement;
   btnGeminiSend: HTMLButtonElement;
   geminiVoiceStatus: HTMLElement;
@@ -250,7 +250,6 @@ export interface VoiceDockHooks {
   onRecordQa: (question: string, answer: string) => void;
   onRecordChatQa: (mode: 'chat' | 'fact', question: string, answer: string) => void;
   onTapKame: () => void;
-  onOpenTypeInstead: () => void;
   onOpenFactDrawerForVoice: () => void;
   onKameVoiceIdle?: () => void;
   onLiveVoiceTurnUpdate?: (state: { phase: 'listening' | 'thinking' | 'answering'; question: string; answer: string } | null) => void;
@@ -450,6 +449,7 @@ export class VoiceDockController {
 
     const canShowHint =
       voiceReady &&
+      this.phase === 'idle' &&
       this.hooks.isDiveStarted() &&
       !this.hooks.isScreensaverActive() &&
       !this.dom.kameBtn.disabled;
@@ -734,11 +734,6 @@ export class VoiceDockController {
     this.dom.geminiChatInput.addEventListener('input', () => this.syncActionButtons());
     this.dom.factAskInput?.addEventListener('input', () => this.syncActionButtons());
 
-    this.dom.btnTypeInstead.addEventListener('click', () => {
-      this.cancelActiveTurn();
-      this.hooks.onOpenTypeInstead();
-    });
-
     window.addEventListener('pagehide', () => {
       this.client.dispose();
     });
@@ -966,6 +961,12 @@ export class VoiceDockController {
     }, durationMs);
   }
 
+  /** Story Panel off: says once per conversation how to stop, in a bubble at Kame instead of a status line. */
+  private showStopHint(): void {
+    if (!this.hooks.isStoryPanelOff?.() || isLandscapePhone(window.innerWidth, window.innerHeight)) return;
+    this.showHoldBubble('Tap Kame or press Esc to stop', KAME_HOLD_HINT_MS, false);
+  }
+
   private hideHoldBubble(): void {
     if (this.hintTimer !== null) {
       window.clearTimeout(this.hintTimer);
@@ -1020,11 +1021,14 @@ export class VoiceDockController {
   }
 
   private handlePhaseChange(next: VoiceClientPhase): void {
+    const wasIdle = this.phase === 'idle';
     this.phase = next;
+    if (wasIdle && next === 'listening' && this.activeMode === 'dock') this.showStopHint();
     if (next === 'listening') {
       this.inputTranscript = '';
       this.outputTranscript = '';
     } else if (next === 'idle') {
+      this.hideHoldBubble();
       this.applyAudioLevel(0);
       this.unlockStoryCardHeight();
       this.resumeStoryIfSuspended();
