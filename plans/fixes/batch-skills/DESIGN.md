@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress lines and the running table added after approval (decisions 11 and 12), Vijay: "Add to spec" (each), "Yes, one table", "Yes, plain text", "lets also print this in the session". Changes from the first batch (decisions 9, 13 to 15), Vijay: "Add all five". Batch measurements (decision 16), Vijay: "Add to spec" |
+| Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress lines and the running table added after approval (decisions 11 and 12), Vijay: "Add to spec" (each), "Yes, one table", "Yes, plain text", "lets also print this in the session". Changes from the first batch (decisions 9, 13 to 15), Vijay: "Add all five". Batch measurements (decision 16), Vijay: "Add to spec". Git trust setup (decision 17), Vijay: "Yes, one-time setup" |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*. Batch `20261221-micro-night-1` has finished and is merged (`ec87a0c`), so nothing blocks this (§6) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(batch-skills): implemented`): |
 | Archived | Pending | | |
@@ -94,6 +94,13 @@ Status is one of: waiting, building, precheck, built, failed (reason in Notes), 
 ```
 Icons: ✅ built, ⏳ building or in precheck, ❌ failed (with the reason); waiting and not-run cards have none.
 
+**Git trust.** The agents run as separate system users on purpose (Vijay: "a way to manage quotas"), and git refuses to work in a folder another user owns. Trust is a setting of the user **running** git, so the agent that creates a worktree cannot grant it to the others. Vijay sets it up once per user, for the folder that holds the project and its worktrees:
+```bash
+git config --global --add safe.directory '/data/agent-home/*'
+sudo -u vijay_oci -H git config --global --add safe.directory '/data/agent-home/*'
+```
+The script reads the current user's setting and reports `git trust: ok` or `missing` with the exact command. `/run-batch` and `/check-fixes` check this first, and `/build-batch` before any cleanup; if it is missing they stop and show the command. **No agent ever changes this setting itself**, for its own user or another.
+
 `--candidates` lists every open card with facts only: Status, Suitability, `fix(<id>)` commits in history, number of `Attempt` lines, final `PASS` row, `micro-size` result.
 
 ### 2.4 Runner: `tools/oc-card.mjs`
@@ -125,7 +132,7 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
    - **Show the result and offer two ways to close it:**
      1. **Review it (recommended when any card passed):** `/check-fixes`, then merge. That closes the batch and keeps the good work.
      2. **Archive it now:** needs Vijay's explicit word. Set `Archived` with the date, Vijay's words and the `Result`, on the batch branch and on the daily branch. Remove the worktree. Delete the branch only if `git branch -d` allows it (never `-D`); otherwise keep it and write its name in the batch file, so passed work can still be found.
-   - **Another user's worktree:** `died` and `start-failed` need work inside the runner's worktree. If it belongs to another system user, change nothing and name the agent that ran the batch, which can run `/build-batch` itself.
+   - **Another user's worktree:** `died` and `start-failed` need work inside the runner's worktree. With git trust set up (§2.3) any agent can do it. If file permissions still block a step, change nothing more, and name the agent that ran the batch, which can run `/build-batch` itself.
    - Archived cards go back in the queue: failed ones with their attempt recorded, passed but unreviewed ones and "not run" ones with no attempt used.
    - Once the batch is final, go on to step 3. No new batch is built before that.
 3. **Find candidates** with `--candidates`. Set aside cards that are already built, have a final `PASS`, need a decision or a bigger model, or have two failed attempts. List them with the reason.
@@ -138,7 +145,7 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
 
 ### 2.6 `/run-batch`
 0. **Gate 2:** start only on Vijay's explicit *"Run the batch"* or `/run-batch`, given after the batch was approved. No other skill calls this one.
-1. Run `check-batch.mjs`. Anything but `ready`: stop and give the next step.
+1. Run `check-batch.mjs`. If git trust is missing, stop and show the command (§2.3). Anything but `ready`: stop and give the next step.
 2. Take everything from the batch file: base, cards, order, mode. Run the gates and the `micro-size` check that are in `/dispatch-fixes` today. If a card no longer passes, stop and report; the batch stays `Ready`.
 3. Check: main folder clean and on the daily branch, laptop on power, Ollama idle.
 4. Create the worktree and branch. Names come from the file name, never typed: branch `<batch>-batch`, worktree `../<Project>-local-<batch>`. Creating the branch is also the lock: a second `run-batch` fails here.
@@ -160,11 +167,11 @@ No argument: takes the batch the script reports as `needs-review` or `failed`. A
 
 **It compares sizes with sizes.** Under Metrics, compare small cards (under 40 lines added) with earlier small cards, and mid-size ones (40 or more; Budget caps new cards at 80) with earlier mid-size ones: pass rate, passes with no fix, and median build time, over all batches so far. Say what changed in "What it ran with" since the last batch. Draw no conclusion about a cause, and give no pass rate as settled, from one or two batches (Vijay, 2026-12-21: "for us to cleanly say something here, we will need a few more runs").
 
-**It works in its own copy.** The runner's worktree can belong to another system user, and git then refuses to work in it (seen on `20261221-micro-night-1`, run by Antigravity and reviewed by Claude). Never get around that with a git ownership exception. Instead:
+**It works in its own copy**, so it never disturbs the runner's worktree and does not depend on who owns it (`20261221-micro-night-1` was run by Antigravity and reviewed by Claude, and git blocked the worktree). It checks git trust first (§2.3), because the cleanup in step 4 needs it.
 1. Clone the main repo to a scratch folder on the batch branch. Build, test, serve and fix there.
 2. Commit the fixes and records there, then fetch the result into the main repo as a new local branch, `<batch>-review`. It contains the whole batch branch, so merging it closes both. If it already exists and the new result does not contain it, stop and ask.
 3. Trial-merge it with the daily branch in the copy: build, typecheck and tests must pass. Write the exact merge command in the batch file (a normal merge, since the daily branch may have moved).
-4. After the merge and archive, remove the worktree and both branches (`git branch -d` only). If the worktree belongs to another system user, give Vijay the command instead.
+4. After the merge and archive, remove the worktree and both branches (`git branch -d` only). If file permissions block removing another user's worktree, give Vijay the command instead.
 
 ### 2.9 Worker instructions and card rules (from `20261221-micro-night-1`)
 - **`fix-bug.md` rule 8:** fill in the card's typecheck/test Review row **before** `git add`, and include the card's `DESIGN.md` in the `git add`. In 3 of 5 cards the row was written after the commit.
@@ -208,10 +215,11 @@ Track A and Track B: N/A — process and tooling only.
 | 10 | 2026-12-21 | Names follow `<verb>-batch`: `build-batch`, `run-batch`, `check-batch` (Vijay) | `batch-status` | Easy to remember |
 | 11 | 2026-12-21 | Live progress lines in the session that runs the batch, one per event (Vijay: "having some output in the session logs here would be nice"; "Add to spec") | Only `/check-batch`; a line every few minutes | A long run should not be silent, and timed updates cost tokens and say little |
 | 12 | 2026-12-21 | A running table of all cards, drawn as plain text by `check-batch.mjs` and shown live in a terminal, and also posted in the session, formatted, after every card with the event lines in between (Vijay: "a running table of all the cards and then the log per card"; "it would be nice if there was only one table"; "Yes, plain text"; then, on seeing the formatted one, "In addition to the option of watching this on terminal, lets also print this in the session", "at the end of every card") | Only the terminal table (agreed earlier the same day, then reversed); the agent keeps the table; a markdown `progress.md` | A posted message cannot be updated, a terminal can; markdown is hard to read there; the script also notices a stuck or dead runner |
-| 13 | 2026-12-21 | `/check-fixes` works in its own copy and hands over `<batch>-review` (Vijay: "Add all five") | A git ownership exception for the runner's worktree | Works whichever agent ran the batch, and changes no git setting |
+| 13 | 2026-12-21 | `/check-fixes` works in its own copy and hands over `<batch>-review` (Vijay: "Add all five") | Reviewing in the runner's worktree | Works whichever agent ran the batch, and never disturbs it |
 | 14 | 2026-12-21 | Leftover review rows and leftover code are reported differently (Vijay: "Add all five") | One "uncommitted files saved" note | A forgotten file must stand out |
 | 15 | 2026-12-21 | Two small edits to the worker instructions, and two card rules (Vijay: "Add all five"). Widens the approved scope | Leaving `fix-bug` and `precheck` untouched | Both problems came up in a real run |
 | 16 | 2026-12-21 | Every batch records card size, tokens, speed and the setup it ran with; results are compared by size over several batches (Vijay: "we will need a few more runs, however long that might be"; "Add to spec") | Freezing the setup between runs; one median per batch | Over a month the setup will change, and today's faster median came mostly from smaller cards |
+| 17 | 2026-12-21 | Git trust for `/data/agent-home/*`, set once per system user by Vijay; the skills only check it (Vijay: "Yes, one-time setup") | A step in `run-batch` that sets it; one entry per worktree | The setting belongs to the user running git, and a new entry per batch is input to remember. Accepted cost: git no longer checks ownership under that folder, which only `agent_users` can enter |
 
 ## 4. Acceptance
 Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), never the real model or this repo.
@@ -232,6 +240,8 @@ Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), n
 15. With a `<batch>-review` branch that is not merged, `check-batch.mjs` reads the batch file from it and returns `needs-merge`; once merged, `none`.
 16. First real batch: no card has a review row left uncommitted, and no precheck counts a NOTE as a flag.
 17. For the run in item 3, the batch file has lines added, tokens and speed for the card that passed, `n/a` where the fake opencode gives no stats, and the full "What it ran with" block.
+18. With a test git config, the script reports git trust `missing` with the right command, and `ok` for the folder entry, an exact entry for the worktree, or `*`. It never writes a config file.
+19. Before the first real batch: from each user, `git status` and a trial removal work on a throwaway worktree created by the other user. If file permissions block the removal, record it and keep the "give Vijay the command" path.
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -248,3 +258,4 @@ Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), n
 2. `20261221-micro-night-1` finishes the old way. `/check-fixes` adds its `State` and `Result` lines, and it becomes the first closed batch in the new format.
 3. Done 2026-12-21: the results of that batch are in decisions 9 and 13 to 15.
 4. At build time, fill in size, tokens and speed for the 2026-12-19 and 2026-12-21 cards from their saved `-stats.txt` files and commits, so the comparison starts with those cards.
+5. Vijay runs the two git trust commands in §2.3 once, before the first batch with the new skills.
