@@ -294,7 +294,7 @@ function buildCurrentRoute(host: RoutingHost, options?: { explicit?: boolean }):
   };
 }
 
-/** Builds an absolute Share Episode URL with all 5 live flags explicit and no QA query params. */
+/** Builds an absolute Share Episode URL with all 6 live flags explicit and no QA query params. */
 export function buildShareEpisodeUrl(host: RoutingHost): string {
   const relative = serializeAppRoute(buildCurrentRoute(host, { explicit: true }), {
     explicitFlags: true,

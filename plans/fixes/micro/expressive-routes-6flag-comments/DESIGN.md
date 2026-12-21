@@ -47,6 +47,6 @@ Append one test to `tests/routing.test.ts`, importing `scanSources` from `./help
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS (579 pass, 0 fail) | 2026-12-21 | |
 | `/check-fixes <batch>` (or `/check-code <base-branch> plans/fixes/micro/expressive-routes-6flag-comments` if built by a big model) | | | Reviewed sha; verdict; deferred |
 | `/check-ui` | | | `N/A — nothing shipped changed` (comments only) |
