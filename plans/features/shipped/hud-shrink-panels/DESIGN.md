@@ -33,6 +33,8 @@
 - `2026-12-21` · Phase 2a polish (episode check) · **Pin shrunk 📍 to top-right in Rare Episodes** (`#app.is-rare-episode.globe-compact .expedition-globe-card { align-self: flex-start; }`) so an open mission card never pushes 📍 down onto the Tier 4 side card.
 - `2026-12-21` · Phase 2a polish (episode check) · **Size `.mission-env-strip` columns with `minmax(max-content, 1fr) minmax(0, 1fr) minmax(max-content, 1fr)`** so `"Shallow den"` fits inside the Depth cell without shrinking the other values.
 - `2026-12-21` · Phase 2a polish (confirmed by Vijay) · **Keep P1 remembering as specified** — no change to `deepforagers.hudPanels` persistence.
+- `2026-12-21` · Post-review (Vijay) · **Orca Side View card stays where it is** (*"actually orca looks good too... i do not think a fix is needed"*).
+- `2026-12-21` · Post-review (Claude recheck) · **Close deferred `268×44` globe item** (rechecked octopus, brinicle, and orca at `1280×800`: wide only if shrunk right after page load, then settles to `44×44`; no card needed).
 
 **Defaults P1–P5** (proposed by Claude; confirmed `2026-12-21` by *"Spec approved"*, including a two-value vitals strip without lung volume)
 - **P1 · Remembering:** an expanded depth, mission or vitals panel stays expanded in later dives. The globe is never remembered; it opens for each new experience.
@@ -138,17 +140,17 @@ At 5 s a Hero Diver is still near the surface, so vitals shrink before they get 
 ## 4. Verification & Review Record
 
 **Acceptance checks**
-- [ ] `1280×800`, one Hero Diver and one episode: panels open, shrink together at 5 s (±0.3 s), and expand independently.
-- [ ] Timer holds while paused and in Cinema Mode; it is unaffected by `2×` speed.
-- [ ] Hover holds a panel; keyboard focus or using an inner control cancels its auto-shrink.
-- [ ] On all four panels, two clicks at the same spot expand and then shrink it. Clicking the globe, zoom pill, `↺` or locomotion badge does not close the panel.
-- [ ] `R` and chapter jumps leave states alone; a new experience reopens the globe.
-- [ ] An expanded vitals panel stays expanded after a reload; the globe does not.
-- [ ] The depth strip keeps its height and the diver marker does not jump when panels shrink or expand.
-- [ ] `834×1194` Hero Diver: mission and globe are available, starting shrunk.
-- [ ] `390×844` and `844×390`: identical to before.
-- [ ] X-Ray on during shrink and expand: no pill under a panel, and at most one move.
-- [ ] Keyboard only: every panel can be expanded and shrunk without toggling playback.
+- [x] `1280×800`, one Hero Diver and one episode: panels open, shrink together at 5 s (±0.3 s), and expand independently.
+- [x] Timer holds while paused and in Cinema Mode; it is unaffected by `2×` speed.
+- [x] Hover holds a panel; keyboard focus or using an inner control cancels its auto-shrink.
+- [x] On all four panels, two clicks at the same spot expand and then shrink it. Clicking the globe, zoom pill, `↺` or locomotion badge does not close the panel.
+- [x] `R` and chapter jumps leave states alone; a new experience reopens the globe.
+- [x] An expanded vitals panel stays expanded after a reload; the globe does not.
+- [x] The depth strip keeps its height and the diver marker does not jump when panels shrink or expand.
+- [x] `834×1194` Hero Diver: mission and globe are available, starting shrunk.
+- [x] `390×844` and `844×390`: identical to before.
+- [x] X-Ray on during shrink and expand: no pill under a panel, and at most one move.
+- [x] Keyboard only: every panel can be expanded and shrunk without toggling playback.
 
 **Automated tests:** reducer and storage cases in `tests/hud-panels.test.ts`; pill clearance with shrunk rects in `tests/sim-hud-xray.test.ts`; one smoke case (open → shrink → expand → replay).
 
@@ -158,4 +160,4 @@ At 5 s a Hero Diver is still near the surface, so vitals shrink before they get 
 | Live browser check (`1280×800`, `834×1194`, `390×844`; routing/`Esc`/Back) | PASS | 2026-12-21 | Verified on `:8129` (Antigravity server) |
 | Local checkpoint commit (`feat(hud-shrink-panels): implemented`) | PASS | 2026-12-21 | `35a41a3` |
 | `/check-code 20261221 plans/features/hud-shrink-panels` | PASS | 2026-12-21 | Reviewed `35a41a3`; Must-Fix: 0; deferred: check-ui (live visual transitions, tooltip feel, phone/tablet rendering, smoothness); Should-Fix → `hud-panels-frame-dialog-query`, `hud-panels-preview-template-sync` |
-| `/check-ui plans/features/hud-shrink-panels 20261221 http://localhost:8129/` | PASS | 2026-12-21 | Reviewed `35a41a3` (Antigravity `:8129`); Must-Fix: 0; deferred: Rare Episode compact globe 268×44 width when mission open; blocked: T12 rAF smoothness (rig-throttled rAF); Should-Fix → `hud-panels-episode-globe-width` |
+| `/check-ui plans/features/hud-shrink-panels 20261221 http://localhost:8129/` | PASS (Vijay accepted: T12 — "spermy and elephant looked smooth to me", 2026-12-21, real GPU) | 2026-12-21 | Reviewed `35a41a3` (Antigravity `:8129`); Must-Fix: 0; deferred: none (Claude rechecked octopus, brinicle, orca at `1280×800`: `268×44` only mid-load, settles to `44×44`; no card needed) |
