@@ -1,6 +1,8 @@
 # Batch 20261221-micro-night-1
 - **State:** Reviewed
 - **Result:** Passed — 5 of 5 passed, 0 failed, 0 not run
+- **Ran by:** Antigravity (vijay_oci)
+- **Reviewed by:** Claude (vijay)
 - **Status:** Reviewed 2026-12-21, all five PASS. Merged into `20261221` as `ec87a0c`; cards archived 2026-12-21, Vijay: "verified, archive the batch". Cards: Vijay, 2026-12-21: "Spec approved". Batch file: Vijay, 2026-12-21: "sounds good. put it on the daily branch."
 - **Roles:** Antigravity dispatches (`/dispatch-fixes`). Claude reviews (`/check-fixes`) in a separate session, so the agent that ran the batch does not judge it.
 - **Purpose:** first real night-mode run with Qwen, compared with the 2026-12-19 batches ([micro-bench](./20261219-micro-bench.md), [micro-bench-2](./20261219-micro-bench-2.md), [micro-calib](./20261220-micro-calib.md)).
@@ -42,13 +44,13 @@ node $AGENT_HOME/agents/tools/oc-card.mjs --night expressive-routes-6flag-commen
 **Left out:** [`autoplay-unlock-skip-mute-click`](../autoplay-unlock-skip-mute-click/DESIGN.md) (needs Vijay's decision: cannot be reproduced as written); [`quick-tour-overlay-guards`](../quick-tour-overlay-guards/DESIGN.md) and [`quick-tour-a11y-focus-trap`](../quick-tour-a11y-focus-trap/DESIGN.md) (need a bigger model).
 
 ## Metrics
-| Card | Build s | Precheck s | Wall s | Precheck rounds | Flags r1 | False flags | Big-model lines | Whole-file reads |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| expressive-routes-6flag-comments | 192 | 96 | 310 | 1 | 0 | 0 | 0 | 0 |
-| real-speed-badge-test-scan-helper | 393 | 85 | 496 | 1 | 0 | 0 | 0 | 0 |
-| quick-tour-q-over-passport | 194 | 76 | 289 | 1 | 1 | 1 | 0 | 0 |
-| quick-tour-stage-keyboard | 180 | 75 | 275 | 1 | 0 | 0 | 7 | 0 |
-| voice-mock-budget-unit-test-2 | 482 | 94 | 595 | 1 | 0 | 0 | 0 | 0 |
+| Card | Build s | Precheck s | Wall s | Precheck rounds | Flags r1 | False flags | Big-model lines | Whole-file reads | Lines (+/-) | Build tok | Tok/s |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- | ---: | ---: |
+| expressive-routes-6flag-comments | 192 | 96 | 310 | 1 | 0 | 0 | 0 | 0 | +15/-3 | 4406 | 37.3 |
+| real-speed-badge-test-scan-helper | 393 | 85 | 496 | 1 | 0 | 0 | 0 | 0 | +13/-21 | 11050 | 35.0 |
+| quick-tour-q-over-passport | 194 | 76 | 289 | 1 | 1 | 1 | 0 | 0 | +19/-1 | 4418 | 36.5 |
+| quick-tour-stage-keyboard | 180 | 75 | 275 | 1 | 0 | 0 | 7 | 0 | +28/-2 | 4586 | 36.5 |
+| voice-mock-budget-unit-test-2 | 482 | 94 | 595 | 1 | 0 | 0 | 0 | 0 | +38/-0 | 10980 | 28.4 |
 
 Run: 33 min for five cards. Batch tip after check-fixes: build and typecheck OK, 583 pass, 0 fail (577 + 6 new). Each card's test was broken on purpose and failed.
 

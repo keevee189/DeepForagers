@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress lines and the running table added after approval (decisions 11 and 12), Vijay: "Add to spec" (each), "Yes, one table", "Yes, plain text", "lets also print this in the session". Changes from the first batch (decisions 9, 13 to 15), Vijay: "Add all five". Batch measurements (decision 16), Vijay: "Add to spec". Git trust setup (decision 17), Vijay: "Yes, one-time setup" |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*. Batch `20261221-micro-night-1` has finished and is merged (`ec87a0c`), so nothing blocks this (§6) |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(batch-skills): implemented`): |
-| Archived | Pending | | |
+| Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress lines and the running table added after approval (decisions 11 and 12), Vijay: "Add to spec" (each), "Yes, one table", "Yes, plain text", "lets also print this in the session". Changes from the first batch (decisions 9, 13 to 15), Vijay: "Add all five". Batch measurements (decision 16), Vijay: "Add to spec". Git trust setup (decision 17), Vijay: "Yes, one-time setup". Swapped first-batch roles and runner/reviewer tracking (decisions 18 and 19), Vijay, 2026-12-21 |
+| 2a — Build & Polish | Complete (ready for /verify-build) | 2026-12-21 | Trigger: *"Start implementation"*. Batch `20261221-micro-night-1` has finished and is merged (`ec87a0c`), so nothing blocks this (§6) |
+| 2b — Checkpoint & Review | PASS | 2026-12-21 | `DeepForagers@9143dce`, `agents@3f39210` (fixes verified at `agents@2d581d4`); `/check-code` PASS; `/check-ui` N/A |
+| Archived | Implemented | 2026-12-21 | Vijay: "/ship-build" |
 
 - **Track:** Process / Tooling (Track A: N/A, no app UI; Track B: N/A, no visuals)
 - **Code lives in:** the agents repo (`$AGENT_HOME/agents`), plus two docs in this repo
@@ -31,9 +31,11 @@ Running a batch of micro cards needs knowledge that is not written down, and inp
 **One active batch at a time.** A new batch can only be built when the last one is final.
 
 ### 2.2 Batch file and states
-One file per batch, `plans/fixes/micro/batches/<YYYYMMDD>-<slug>.md`, in the layout of [`20261221-micro-night-1.md`](../micro/batches/20261221-micro-night-1.md), with two machine-read lines near the top:
+One file per batch, `plans/fixes/micro/batches/<YYYYMMDD>-<slug>.md`, in the layout of [`20261221-micro-night-1.md`](../../micro/batches/20261221-micro-night-1.md), with machine-read lines near the top:
 - `- **State:** <state>`: where the batch is in the cycle.
 - `- **Result:** <Passed | Failed> — <n> of <N> passed, <n> failed, <n> not run`: how the local run went. Empty until the run ends.
+- `- **Ran by:** <agent> (<user>)`: who ran the batch, set by `/run-batch`.
+- `- **Reviewed by:** <agent> (<user>)`: who reviewed the batch, set by `/check-fixes`.
 
 **Result rules:** the counts are exact and are never rounded up into a verdict. `Passed` only if every card passed; anything else is `Failed`, whether a card failed or the runner died halfway. Example: `Failed — 3 of 5 passed, 2 failed, 0 not run`. "Passed" here means the local build passed; `/check-fixes` still gives the real verdict, in its own column. A card that never started, or was cut off when the runner died, is "not run" and uses no attempt.
 
@@ -125,7 +127,7 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
    - `none`: go on. `draft`: resume it.
    - `ready`: stop and say so. Cancel it only if Vijay says to.
    - `starting`, `running`, `stuck?`, `needs-review`, `needs-merge`, `conflict`: stop, change nothing, give the next step.
-   - `start-failed` (nothing ran): remove the leftover worktree and branch (`git branch -d`), so the batch is `ready` again, and stop.
+   - `start-failed` (nothing ran): remove the leftover worktree and try `git branch -d <batch>-batch` (never `-D`). If `-d` refuses and the branch changes only the batch file, rename it to `<batch>-aborted-<HHMM>`. If it changes anything else, stop and ask. Once cleaned up, the batch is `ready` again; stop.
    - `failed`, `died`: **deal with it**, as below.
 2. **Deal with a failed batch.**
    - **Record it first.** After a crash, look at what is there before removing anything, save uncommitted work as a patch in the oc-card folder, fill in each card's row and the exact `Result`, and set `Needs review`. A `fix(<id>)` commit without a row counts as passed, with "no precheck" in Notes.
@@ -149,8 +151,8 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
 2. Take everything from the batch file: base, cards, order, mode. Run the gates and the `micro-size` check that are in `/dispatch-fixes` today. If a card no longer passes, stop and report; the batch stays `Ready`.
 3. Check: main folder clean and on the daily branch, laptop on power, Ollama idle.
 4. Create the worktree and branch. Names come from the file name, never typed: branch `<batch>-batch`, worktree `../<Project>-local-<batch>`. Creating the branch is also the lock: a second `run-batch` fails here.
-5. Build, typecheck and test. If red, remove the new worktree and branch (`git branch -d`), report, and leave the batch `Ready`.
-6. Fill in "Run", set `Running`, commit on the batch branch, launch the runner detached with `--night --batch-file` and `OPENCODE_CONFIG` set explicitly (so it works for every system user).
+5. Build, typecheck and test. If red, remove the new worktree and try `git branch -d <batch>-batch` (never `-D`). If `-d` refuses and the branch changes only the batch file, rename it to `<batch>-aborted-<HHMM>`. If it changes anything else, stop and ask. Report and leave the batch `Ready`.
+6. Fill in "Run" and `- **Ran by:** <agent> (<user>)`, set `Running`, commit on the batch branch, launch the runner detached with `--night --batch-file` and `OPENCODE_CONFIG` set explicitly (so it works for every system user).
 7. Wait for the first heartbeat, then report the start, how to stop it, and two finish times: **typical** (cards × the median card time of recent runs in `metrics.csv`; left out if there are none) and **latest** (cards × the build and precheck limits).
 8. **Relay progress:** follow `events.log` and post each new line in the session as it arrives, unchanged and without comment, until the batch finishes. **After every card**, post the full table from `check-batch.mjs --markdown`, copied as it is (the agent never fills in or corrects a row). After the last card, add the exact counts and the next step (`/check-fixes`).
    - **Live table in a terminal, as well:** at the start, give the ready-to-run `watch -t -n 5 node <agents>/tools/check-batch.mjs` command (real path filled in, run from the project folder), which updates in place in a terminal beside the chat. Where the agent can open a terminal tab for Vijay (the Claude app), open it with that command.
@@ -163,7 +165,7 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
 Runs the script and explains the result in a few plain lines: the state, the table (`--markdown`), the exact counts, the last few `events.log` lines, and the next step. For a failed batch it shows both ways to close it. Changes nothing. Its description must say "status of the current or last batch, not a code review", so agents do not confuse it with `/check-fixes`.
 
 ### 2.8 `/check-fixes`
-No argument: takes the batch the script reports as `needs-review` or `failed`. An explicit path still works. Sets `Reviewed` at the end and leaves the local `Result` line as it was. It should run in a different session from the one that built or ran the batch, so nobody judges their own work.
+No argument: takes the batch the script reports as `needs-review` or `failed`. An explicit path still works. Records `- **Reviewed by:** <agent> (<user>)`, sets `Reviewed` at the end and leaves the local `Result` line as it was. It should run in a different session from the one that built or ran the batch, so nobody judges their own work.
 
 **It compares sizes with sizes.** Under Metrics, compare small cards (under 40 lines added) with earlier small cards, and mid-size ones (40 or more; Budget caps new cards at 80) with earlier mid-size ones: pass rate, passes with no fix, and median build time, over all batches so far. Say what changed in "What it ran with" since the last batch. Draw no conclusion about a cause, and give no pass rate as settled, from one or two batches (Vijay, 2026-12-21: "for us to cleanly say something here, we will need a few more runs").
 
@@ -220,6 +222,9 @@ Track A and Track B: N/A — process and tooling only.
 | 15 | 2026-12-21 | Two small edits to the worker instructions, and two card rules (Vijay: "Add all five"). Widens the approved scope | Leaving `fix-bug` and `precheck` untouched | Both problems came up in a real run |
 | 16 | 2026-12-21 | Every batch records card size, tokens, speed and the setup it ran with; results are compared by size over several batches (Vijay: "we will need a few more runs, however long that might be"; "Add to spec") | Freezing the setup between runs; one median per batch | Over a month the setup will change, and today's faster median came mostly from smaller cards |
 | 17 | 2026-12-21 | Git trust for `/data/agent-home/*`, set once per system user by Vijay; the skills only check it (Vijay: "Yes, one-time setup") | A step in `run-batch` that sets it; one entry per worktree | The setting belongs to the user running git, and a new entry per batch is input to remember. Accepted cost: git no longer checks ownership under that folder, which only `agent_users` can enter |
+| 18 | 2026-12-21 | First batch with the new skills swaps roles: Claude runs `/run-batch`, Antigravity runs `/check-fixes` (Vijay) | Same roles as `micro-night-1` | Exercises both agents in the opposite role |
+| 19 | 2026-12-21 | Every batch file records who ran the batch and who reviewed it (Vijay) | Informal Roles note only | Clear audit trail of runner and reviewer per batch |
+| 20 | 2026-12-21 | `start-failed` and `run-batch` step 5 cleanup: after removing the worktree, if `git branch -d` refuses and the branch changes only the batch file, rename it to `<batch>-aborted-<HHMM>`. If it changes anything else, stop and ask. Never use `-D` (Vijay) | Using `git branch -D`; leaving the branch blocking retry | Preserves safety against deleting real work while unblocking clean retries after batch-file-only start commits |
 
 ## 4. Acceptance
 Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), never the real model or this repo.
@@ -246,11 +251,12 @@ Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), n
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Tool tests (`node --test tools/*.test.mjs` in the agents repo) | | | |
-| `npm run typecheck && npm test` (this repo) | | | |
-| Rehearsal in a scratch clone (§4.9) | | | |
-| Local checkpoint commit (`fix(batch-skills): implemented`) | | | One per repo |
-| `/check-code <base-branch> plans/fixes/batch-skills` | | | |
+| Tool tests (`node --test tools/*.test.mjs` in the agents repo) | PASS | 2026-12-21 | 22 pass, 0 fail (`check-batch.test.mjs`, `micro-size.test.mjs`, `oc-card.test.mjs`) |
+| `npm run typecheck && npm test` (this repo) | PASS | 2026-12-21 | typecheck clean; 583 pass, 0 fail |
+| Rehearsal in a scratch clone (§4.9) | PASS | 2026-12-21 | `draft -> ready (no launch) -> failed -> review branch (needs-merge) -> merged (none) -> archived (none)` |
+| Local checkpoint commit (`fix(batch-skills): implemented`) | PASS | 2026-12-21 | `DeepForagers@9143dce`; `agents@3f39210`, `agents@2d581d4` (unpushed) |
+| `/check-code 20261221 plans/fixes/batch-skills` | PASS | 2026-12-21 | Reviewed `9143dce`, `agents@3f39210`; fixes verified at `agents@2d581d4`; deferred: none |
+| Post-review re-check (Claude) | PASS | 2026-12-21 | Four must-fix and three should-fix items from the review of `agents@2d581d4`, verified at `agents@96fbfed` and `DeepForagers@1d26090`; `..` to `...` fixed afterwards |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## 6. Rollout
@@ -258,4 +264,5 @@ Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), n
 2. `20261221-micro-night-1` finishes the old way. `/check-fixes` adds its `State` and `Result` lines, and it becomes the first closed batch in the new format.
 3. Done 2026-12-21: the results of that batch are in decisions 9 and 13 to 15.
 4. At build time, fill in size, tokens and speed for the 2026-12-19 and 2026-12-21 cards from their saved `-stats.txt` files and commits, so the comparison starts with those cards.
-5. Vijay runs the two git trust commands in §2.3 once, before the first batch with the new skills.
+5. Done 2026-12-21: Vijay ran the two git trust commands in §2.3 for both users.
+6. First batch with the new skills swaps roles: **Claude runs `/run-batch`, Antigravity runs `/check-fixes`**.

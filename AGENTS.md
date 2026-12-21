@@ -9,7 +9,7 @@ Every global lifecycle skill automatically loads its matching DeepForagers adden
 - **`/verify-build`** → [`rules/skills/verify-build.md`](rules/skills/verify-build.md) (orchestrates `/check-code` & `/check-ui`; Beat 2 smoke-test habit)
 - **`/ship-build`** → [`rules/skills/ship-build.md`](rules/skills/ship-build.md) (`npm run test:ui` at day-branch merge gate)
 
-**Micro-card gate:** Specs in `plans/fixes/micro/<id>/` (`plans/fixes/micro/README.md`) run in batches via `/dispatch-fixes` and `/check-fixes` (batch records in `plans/fixes/micro/batches/`); a final-`PASS` `` `/check-fixes <batch>` `` row replaces per-card `/check-code`.
+**Micro-card gate:** Specs in `plans/fixes/micro/<id>/` (`plans/fixes/micro/README.md`) run in batches via `/build-batch` → Gate 1 (*"Spec approved"*) → Gate 2 (*"Run the batch"* / `/run-batch`) → `/check-fixes` (status via `/check-batch`; batch records in `plans/fixes/micro/batches/`); a final-`PASS` `` `/check-fixes <batch>` `` row replaces per-card `/check-code`.
 
 ## Technical Standards (`rules/standards/`)
 Before designing, implementing, or modifying any **Hero Diver**, **Rare Ocean Episode**, **Radiographic X-Ray**, **on-canvas callout/telemetry**, or **narration/animation timeline**, read and follow every standard below:
