@@ -1,5 +1,5 @@
 # Micro-Spec: `Q` does not open Quick Tour over an open Passport (`quick-tour-q-over-passport`)
-- **Status:** Approved — Vijay, 2026-12-21: "Spec approved"
+- **Status:** Implemented — spec approved by Vijay, 2026-12-21: "Spec approved"
 - **Suitability:** local-ok — one guard line plus one test
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/quick-tour/DESIGN.md` `/check-code` 2026-12-20 (Should-Fix #1); split out of `quick-tour-overlay-guards` 2026-12-21
@@ -50,6 +50,6 @@ Then, in `handleKeyDown` after the `Escape` block, return `true` for `q` (any ca
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-fixes <batch>` (or `/check-code <base-branch> plans/fixes/micro/quick-tour-q-over-passport` if built by a big model) | | | Reviewed sha; verdict; deferred |
-| `/check-ui` | | | Batch run: Passport open on the Atlas and in a live expedition, press `Q`: no tour. Passport closed: `Q` still opens it |
+| `npm run typecheck && npm run build && npm test` | PASS (581 pass, 0 fail) | 2026-12-21 | Row restored from the saved patch; build run by check-fixes |
+| `/check-fixes 20261221-micro-night-1` | PASS | 2026-12-21 | Reviewed 288035c; test fails without the guard; deferred: none |
+| `/check-ui` | PASS | 2026-12-21 | Passport open: `q` and `Q` open no tour on the Atlas (1280×800, 390×844), `q` none in brinicle (1280×800); Passport closed: `q` opens it. Own server :8124; reviewer had read the diff |

@@ -1,5 +1,7 @@
 # Batch 20261221-micro-night-1
-- **Status:** Run finished, needs `/check-fixes`. Cards: Vijay, 2026-12-21: "Spec approved". Batch file: Vijay, 2026-12-21: "sounds good. put it on the daily branch."
+- **State:** Reviewed
+- **Result:** Passed — 5 of 5 passed, 0 failed, 0 not run
+- **Status:** Reviewed 2026-12-21, all five PASS, waiting for the merge. Cards: Vijay, 2026-12-21: "Spec approved". Batch file: Vijay, 2026-12-21: "sounds good. put it on the daily branch."
 - **Roles:** Antigravity dispatches (`/dispatch-fixes`). Claude reviews (`/check-fixes`) in a separate session, so the agent that ran the batch does not judge it.
 - **Purpose:** first real night-mode run with Qwen, compared with the 2026-12-19 batches ([micro-bench](./20261219-micro-bench.md), [micro-bench-2](./20261219-micro-bench-2.md), [micro-calib](./20261220-micro-calib.md)).
 
@@ -31,19 +33,49 @@ node $AGENT_HOME/agents/tools/oc-card.mjs --night expressive-routes-6flag-commen
 ## Cards
 | # | Card | Attempt | Visible change | Local result | check-fixes | Notes |
 | :-: | :--- | :-: | :--- | :--- | :--- | :--- |
-| 1 | [`expressive-routes-6flag-comments`](../expressive-routes-6flag-comments/DESIGN.md) | 1 | no | BUILT, precheck clean | (pending) | `1a29525`; build 192 s, precheck 96 s, wall 310 s |
-| 2 | [`real-speed-badge-test-scan-helper`](../real-speed-badge-test-scan-helper/DESIGN.md) | 1 | no | BUILT, precheck clean, uncommitted files saved | (pending) | `fd3020e`; build 393 s, precheck 85 s, wall 496 s; patch: `real-speed-badge-test-scan-helper-uncommitted.patch` |
-| 3 | [`quick-tour-q-over-passport`](../quick-tour-q-over-passport/DESIGN.md) | 1 | yes | BUILT, precheck 1 flags (notes), uncommitted files saved | (pending) | `288035c`; build 194 s, precheck 76 s, wall 289 s; patch: `quick-tour-q-over-passport-uncommitted.patch` |
-| 4 | [`quick-tour-stage-keyboard`](../quick-tour-stage-keyboard/DESIGN.md) | 1 | yes | BUILT, precheck clean, uncommitted files saved | (pending) | `6304fa1`; build 180 s, precheck 75 s, wall 275 s; patch: `quick-tour-stage-keyboard-uncommitted.patch` |
-| 5 | [`voice-mock-budget-unit-test-2`](../voice-mock-budget-unit-test-2/DESIGN.md) | 2 | no | BUILT, precheck clean | (pending) | `ae84301`; build 482 s, precheck 94 s, wall 595 s; last local attempt |
+| 1 | [`expressive-routes-6flag-comments`](../expressive-routes-6flag-comments/DESIGN.md) | 1 | no | BUILT, precheck clean | PASS | `1a29525`; build 192 s, precheck 96 s, wall 310 s |
+| 2 | [`real-speed-badge-test-scan-helper`](../real-speed-badge-test-scan-helper/DESIGN.md) | 1 | no | BUILT, precheck clean, uncommitted files saved | PASS | `fd3020e`; build 393 s, precheck 85 s, wall 496 s; patch: `real-speed-badge-test-scan-helper-uncommitted.patch` |
+| 3 | [`quick-tour-q-over-passport`](../quick-tour-q-over-passport/DESIGN.md) | 1 | yes | BUILT, precheck 1 flags (notes), uncommitted files saved | PASS | `288035c`; build 194 s, precheck 76 s, wall 289 s; patch: `quick-tour-q-over-passport-uncommitted.patch` |
+| 4 | [`quick-tour-stage-keyboard`](../quick-tour-stage-keyboard/DESIGN.md) | 1 | yes | BUILT, precheck clean, uncommitted files saved | PASS (fixed: focus ring) | `6304fa1`; build 180 s, precheck 75 s, wall 275 s; patch: `quick-tour-stage-keyboard-uncommitted.patch` |
+| 5 | [`voice-mock-budget-unit-test-2`](../voice-mock-budget-unit-test-2/DESIGN.md) | 2 | no | BUILT, precheck clean | PASS | `ae84301`; build 482 s, precheck 94 s, wall 595 s; last local attempt |
 
 **Left out:** [`autoplay-unlock-skip-mute-click`](../autoplay-unlock-skip-mute-click/DESIGN.md) (needs Vijay's decision: cannot be reproduced as written); [`quick-tour-overlay-guards`](../quick-tour-overlay-guards/DESIGN.md) and [`quick-tour-a11y-focus-trap`](../quick-tour-a11y-focus-trap/DESIGN.md) (need a bigger model).
 
 ## Metrics
-(`/check-fixes` fills in, next to the 2026-12-19 numbers)
+| Card | Build s | Precheck s | Wall s | Precheck rounds | Flags r1 | False flags | Big-model lines | Whole-file reads |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| expressive-routes-6flag-comments | 192 | 96 | 310 | 1 | 0 | 0 | 0 | 0 |
+| real-speed-badge-test-scan-helper | 393 | 85 | 496 | 1 | 0 | 0 | 0 | 0 |
+| quick-tour-q-over-passport | 194 | 76 | 289 | 1 | 1 | 1 | 0 | 0 |
+| quick-tour-stage-keyboard | 180 | 75 | 275 | 1 | 0 | 0 | 7 | 0 |
+| voice-mock-budget-unit-test-2 | 482 | 94 | 595 | 1 | 0 | 0 | 0 | 0 |
+
+Run: 33 min for five cards. Batch tip after check-fixes: build and typecheck OK, 583 pass, 0 fail (577 + 6 new). Each card's test was broken on purpose and failed.
+
+**Next to 2026-12-19** (eight builds of seven cards):
+
+| | 2026-12-19 | 2026-12-21 |
+| :--- | :--- | :--- |
+| Builds that ended in a PASS | 5 of 8 | 5 of 5 |
+| PASS with no fix in review | 1 of 8 | 4 of 5 |
+| Build time, median | about 820 s | 194 s |
+| Build time, slowest | 2400 s (timeout, twice) | 482 s |
+| `voice-mock-budget-unit-test` | 1339 s, FAIL (vacuous) | 482 s, PASS |
+
+This does not say which change helped: the cards are smaller and proven beforehand, and the test files, `fix-bug` rules, opencode version and time cap all changed too. Peak context is missing: the run belongs to another system user, whose opencode database this review cannot read.
 
 ## Lessons
-(`/check-fixes` fills in)
+Drafts, nothing installed yet:
+1. **`fix-bug.md` rule 8:** in 3 of 5 cards the worker committed first and filled in the Review row afterwards. That is all the "uncommitted files" were; no code was lost. Say: fill in the row **before** `git add`, and include the card's `DESIGN.md` in the `git add`.
+2. **`oc-card.mjs`:** when the only leftover is the card's own `DESIGN.md`, report "review row not committed", so a forgotten code file stands out.
+3. **`precheck.md` (false flag):** `quick-tour-q-over-passport` reported "1 FLAGS" for a check it had marked NOTE. Say: if no row says FLAG, the last line must be CLEAN and there is no "For fix-bug" list.
+4. **Card rule (micro README), my card's fault:** a card that makes something focusable must name the focus style and allow its stylesheet. `quick-tour-stage-keyboard` put CSS out of scope, but the browser's default ring could not be seen. No unit test or reference fix would have shown this, only the browser check.
+5. **Card rule (micro README):** a mutation check must still compile. Both test-only mutations left something unused, so typecheck failed and the worker had to run the compiled test by hand. Give a mutation that keeps the name in use.
+6. **Reviewing another agent's worktree:** git refuses to work in a worktree owned by another system user. This review was done in a private clone and handed over as a branch. The batch skills need a rule for this.
 
 ## Merge
-(`/check-fixes` fills in; Vijay's call)
+Vijay's call. The review is on `20261221-micro-night-1-review`, which contains the whole batch branch. The daily branch has moved since the batch started, so this is a normal merge, not `--ff-only`. From the main folder, on `20261221`:
+
+```bash
+git merge --no-ff 20261221-micro-night-1-review
+```
