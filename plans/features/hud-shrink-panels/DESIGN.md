@@ -23,6 +23,8 @@
 - `2026-12-21` · Ideation · **Depth view shrinks to a narrow strip**, with **a second narrow strip of essential vitals** (*"i do like the depth view, we can may be shrink its width to a narrow strip. The rest can be just another narrow strip of essential vitals"*) · Replaces: depth ruler left unchanged.
 - `2026-12-21` · Ideation · This is a feature change and gets a spec.
 
+- `2026-12-21` · Spec patch (after approval) · **A click anywhere on a panel toggles it**, expand ↔ shrink, on all four panels (*"for the depth and essential vitals, i cannot click to close the view. click essentially acting as a toggle there"*) · Replaces: only the small shrink button closed a panel, which sat far from the cursor on the left-hand panels.
+
 **Defaults P1–P5** (proposed by Claude; confirmed `2026-12-21` by *"Spec approved"*, including a two-value vitals strip without lung volume)
 - **P1 · Remembering:** an expanded depth, mission or vitals panel stays expanded in later dives. The globe is never remembered; it opens for each new experience.
 - **P2 · Shrunk content:** globe → 📍 handle; mission → prey icon + hunt progress (episodes: icon + depth); vitals strip → live oxygen + heart rate.
@@ -59,11 +61,12 @@
 1. `startNewTrip()` is the single entry point. When the experience (`diver:<id>` or `episode:<id>`) differs from the previous one, set the starting states: globe big; depth, mission and vitals big (P3 excepted).
 2. A **5.0 s** countdown runs in real time (`rawDt`), independent of playback speed. It holds while paused, in Cinema Mode, or while the Gemini drawer or a modal is open.
 3. At 0, all big panels shrink **together** in one `280 ms` move. With `prefers-reduced-motion`, they switch without movement.
-4. **Hover** on a panel holds that panel until 1 s after the pointer leaves. **A click or keyboard focus inside** cancels its auto-shrink for this launch.
+4. **Hover** on a panel holds that panel until 1 s after the pointer leaves. **Keyboard focus inside, or using a control inside** (e.g. the globe), cancels its auto-shrink for this launch. A click elsewhere on an open panel shrinks it at once (§2.4).
 5. Panels the user has kept expanded (P1) skip the countdown.
 6. **Same experience again** (`R`, next trip, chapter jump, `popstate` to the active route) keeps each panel as it is and starts no new countdown. Going to the Atlas and back in counts as a new launch.
 
 ### 2.4 Expanding and shrinking by hand
+- **Click toggles:** clicking a shrunk panel expands it; clicking anywhere on an open panel shrinks it, without moving the cursor. Controls inside keep their own click and do not close the panel: the globe, zoom pill, `↺`, and the locomotion badge (its tooltip needs tap/focus on touch). The shrink button stays for keyboard and screen-reader users.
 - Panels act independently, and expanding one never starts a countdown.
 - Expanding the globe shows it already landed. `↺` still replays the fly-in.
 - Keyboard: `Enter`/`Space` on the handle expands and moves focus to the shrink button; shrinking returns focus to the handle. `Space` there must not also toggle Play/Pause.
@@ -128,7 +131,8 @@ At 5 s a Hero Diver is still near the surface, so vitals shrink before they get 
 **Acceptance checks**
 - [ ] `1280×800`, one Hero Diver and one episode: panels open, shrink together at 5 s (±0.3 s), and expand independently.
 - [ ] Timer holds while paused and in Cinema Mode; it is unaffected by `2×` speed.
-- [ ] Hover holds a panel; click or focus cancels its auto-shrink.
+- [ ] Hover holds a panel; keyboard focus or using an inner control cancels its auto-shrink.
+- [ ] On all four panels, two clicks at the same spot expand and then shrink it. Clicking the globe, zoom pill, `↺` or locomotion badge does not close the panel.
 - [ ] `R` and chapter jumps leave states alone; a new experience reopens the globe.
 - [ ] An expanded vitals panel stays expanded after a reload; the globe does not.
 - [ ] The depth strip keeps its height and the diver marker does not jump when panels shrink or expand.
