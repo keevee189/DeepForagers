@@ -33,13 +33,18 @@ import {
   isVoiceTestMode,
   loadVoiceQaSettings,
   saveVoiceQaSettings,
-  type VoiceDockDom,
   type VoiceTriggerMode,
 } from '../ts/voiceDock.js';
 import { getKameLifeStage, kameIconSvg, kameVentralIconSvg } from '../ts/icons.js';
 import { HUD_OBSTACLE_SELECTORS, HudController, measureHudLayout } from '../ts/ui/controllers.js';
 import { layoutXrayOrganPills } from '../ts/render/hudLayout.js';
 import { listSources, scanSources } from './helpers/repo.js';
+import {
+  makeClassList,
+  makeDom,
+  makeEl,
+  withVoiceDockHarness,
+} from './helpers/voiceDockHarness.js';
 
 async function withServer(
   options: Parameters<typeof createAppServer>[0],
@@ -361,54 +366,6 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
   });
 
   it('drives VoiceDockController K tap/hold, shared mic/send buttons, and 0/4..4/4 badge state', async () => {
-    function makeClassList(initial: string[] = []) {
-      const set = new Set(initial);
-      return {
-        add: (...cls: string[]) => cls.forEach((c) => set.add(c)),
-        remove: (...cls: string[]) => cls.forEach((c) => set.delete(c)),
-        toggle: (c: string, force?: boolean) => {
-          if (force === undefined) {
-            if (set.has(c)) set.delete(c);
-            else set.add(c);
-          } else if (force) set.add(c);
-          else set.delete(c);
-        },
-        contains: (c: string) => set.has(c),
-      };
-    }
-    function makeEl(extra: Record<string, unknown> = {}) {
-      const attrs = new Map<string, string>();
-      const listeners = new Map<string, Array<(e: unknown) => void>>();
-      return {
-        classList: makeClassList(),
-        dataset: {} as Record<string, string>,
-        style: { setProperty: () => {} } as Record<string, unknown>,
-        textContent: '',
-        title: '',
-        value: '',
-        type: 'submit',
-        disabled: false,
-        checked: false,
-        options: [{ value: '4' }],
-        scrollLeft: 0,
-        scrollWidth: 100,
-        clientWidth: 100,
-        setAttribute: (k: string, v: string) => attrs.set(k, v),
-        getAttribute: (k: string) => attrs.get(k) ?? null,
-        addEventListener: (ev: string, fn: (e: unknown) => void) => {
-          const list = listeners.get(ev) ?? [];
-          list.push(fn);
-          listeners.set(ev, list);
-        },
-        querySelector: () => null,
-        querySelectorAll: () => [],
-        getBoundingClientRect: () => ({ width: 52, height: 52 }),
-        hasPointerCapture: () => false,
-        focus: () => {},
-        ...extra,
-      };
-    }
-
     const store = new Map<string, string>([[VOICE_QA_STORAGE_KEYS.enabled, 'true']]);
     const prevWindow = (globalThis as Record<string, unknown>).window;
     const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
@@ -441,39 +398,15 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       const kameMicBadge = makeEl({ classList: makeClassList(['hidden']) });
       const kameVoiceCount = makeEl({ classList: makeClassList(['hidden']) });
 
-      const dom = {
-        storyCard: makeEl(),
-        storyIcon: makeEl(),
-        storyBody: makeEl(),
+      const dom = makeDom({
         kameBtn,
-        kameHoldRingArc: makeEl(),
         kameMicBadge,
         kameVoiceCount,
-        kameHoldHint: makeEl({ classList: makeClassList(['hidden']) }),
-        qaPanel: makeEl({ classList: makeClassList(['hidden']) }),
-        qaBadge: makeEl(),
-        qaQuestion: makeEl(),
-        qaAnswer: makeEl(),
-        qaStatus: makeEl(),
-        qaBars: makeEl(),
-        btnTypeInstead: makeEl(),
         geminiChatInput,
         btnGeminiSend,
-        geminiVoiceStatus: makeEl({ classList: makeClassList(['hidden']) }),
-        geminiVoiceQuestion: makeEl({ classList: makeClassList(['hidden']) }),
-        geminiVoiceAnswer: makeEl(),
         factAskInput,
         btnFactAskSend,
-        btnSettingsVoice: makeEl(),
-        settingsVoiceGate: makeEl({ classList: makeClassList(['hidden']) }),
-        settingsVoiceChallenge: makeEl(),
-        settingsVoiceAnswer: makeEl(),
-        settingsVoiceConsent: makeEl(),
-        btnUnlockVoice: makeEl(),
-        settingsVoiceError: makeEl({ classList: makeClassList(['hidden']) }),
-        settingsVoiceLimitRow: makeEl({ classList: makeClassList(['hidden']) }),
-        settingsVoiceLimitSelect: makeEl(),
-      } as unknown as VoiceDockDom;
+      });
 
       let geminiOnline = true;
       let drawerOpen = false;
@@ -816,67 +749,6 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
   });
 
   it('enforces 600ms latch threshold on Kame & chat mic, tap-to-exit, budget edge cases, and a11y labels (S1, S3, R4, R7, R8)', async () => {
-    function makeClassList(initial: string[] = []) {
-      const set = new Set(initial);
-      return {
-        add: (...cls: string[]) => cls.forEach((c) => set.add(c)),
-        remove: (...cls: string[]) => cls.forEach((c) => set.delete(c)),
-        toggle: (c: string, force?: boolean) => {
-          if (force === undefined) {
-            if (set.has(c)) set.delete(c);
-            else set.add(c);
-          } else if (force) set.add(c);
-          else set.delete(c);
-        },
-        contains: (c: string) => set.has(c),
-      };
-    }
-    function makeEl(extra: Record<string, unknown> = {}) {
-      const attrs = new Map<string, string>();
-      const listeners = new Map<string, Array<(e: unknown) => void>>();
-      return {
-        classList: makeClassList(),
-        dataset: {} as Record<string, string>,
-        style: { setProperty: () => {} } as Record<string, unknown>,
-        textContent: '',
-        title: '',
-        value: '',
-        type: 'submit',
-        disabled: false,
-        checked: false,
-        options: [{ value: '4' }],
-        scrollLeft: 0,
-        scrollWidth: 100,
-        clientWidth: 100,
-        setAttribute: (k: string, v: string) => attrs.set(k, v),
-        getAttribute: (k: string) => attrs.get(k) ?? null,
-        addEventListener: (ev: string, fn: (e: unknown) => void) => {
-          const list = listeners.get(ev) ?? [];
-          list.push(fn);
-          listeners.set(ev, list);
-        },
-        dispatch: (ev: string, eventObj: Record<string, unknown> = {}) => {
-          for (const fn of listeners.get(ev) ?? []) {
-            fn({
-              button: 0,
-              pointerId: 1,
-              preventDefault: () => {},
-              stopImmediatePropagation: () => {},
-              ...eventObj,
-            });
-          }
-        },
-        querySelector: () => null,
-        querySelectorAll: () => [],
-        getBoundingClientRect: () => ({ width: 52, height: 52 }),
-        hasPointerCapture: () => false,
-        releasePointerCapture: () => {},
-        setPointerCapture: () => {},
-        focus: () => {},
-        ...extra,
-      };
-    }
-
     const store = new Map<string, string>([
       [VOICE_QA_STORAGE_KEYS.enabled, 'true'],
     ]);
@@ -914,42 +786,20 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       const storyCard = makeEl();
       const storyBody = makeEl();
 
-      const dom = {
+      const dom = makeDom({
         kameBtn,
-        kameMicBadge: makeEl({ classList: makeClassList(['hidden']) }),
-        kameHoldRingArc: makeEl(),
         kameVoiceCount,
-        kameHoldHint: makeEl({ classList: makeClassList(['hidden']) }),
         storyCard,
-        storyIcon: makeEl(),
         storyBody,
         storyVoiceLimitMsg,
-        qaPanel: makeEl({ classList: makeClassList(['hidden']) }),
-        qaBadge: makeEl(),
         qaQuestion,
-        qaAnswer: makeEl(),
         qaStatus,
-        qaBars: makeEl(),
-        btnTypeInstead: makeEl(),
         btnGeminiSend,
-        geminiChatInput: makeEl(),
-        geminiVoiceStatus: makeEl({ classList: makeClassList(['hidden']) }),
-        geminiVoiceQuestion: makeEl({ classList: makeClassList(['hidden']) }),
         geminiVoiceAnswer,
         geminiVoiceQuota,
         btnFactAskSend,
-        factAskInput: makeEl(),
         factVoiceQuota,
-        btnSettingsVoice: makeEl(),
-        settingsVoiceGate: makeEl(),
-        settingsVoiceChallenge: makeEl(),
-        settingsVoiceAnswer: makeEl(),
-        settingsVoiceConsent: makeEl(),
-        btnUnlockVoice: makeEl(),
-        settingsVoiceError: makeEl(),
-        settingsVoiceLimitRow: makeEl(),
-        settingsVoiceLimitSelect: makeEl({ value: '4' }),
-      } as unknown as VoiceDockDom;
+      });
 
       let tapCount = 0;
       let suspendCount = 0;
@@ -1287,55 +1137,6 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
         }),
       };
 
-      const makeClassList = (initial: string[] = []) => {
-        const set = new Set<string>(initial);
-        return {
-          add: (...cls: string[]) => cls.forEach((c) => set.add(c)),
-          remove: (...cls: string[]) => cls.forEach((c) => set.delete(c)),
-          toggle: (c: string, force?: boolean) => {
-            if (force === undefined) {
-              if (set.has(c)) {
-                set.delete(c);
-                return false;
-              }
-              set.add(c);
-              return true;
-            }
-            if (force) set.add(c);
-            else set.delete(c);
-            return force;
-          },
-          contains: (c: string) => set.has(c),
-        };
-      };
-      const makeEl = (extra: Record<string, unknown> = {}) => {
-        const listeners = new Map<string, Array<(ev?: unknown) => void>>();
-        const attrs = new Map<string, string>();
-        return {
-          classList: makeClassList(),
-          style: {} as Record<string, string>,
-          dataset: {} as Record<string, string>,
-          disabled: false,
-          value: '',
-          textContent: '',
-          title: '',
-          addEventListener: (t: string, fn: (ev?: unknown) => void) => {
-            const list = listeners.get(t) ?? [];
-            list.push(fn);
-            listeners.set(t, list);
-          },
-          dispatch: (t: string, ev?: unknown) => {
-            for (const fn of listeners.get(t) ?? []) fn(ev);
-          },
-          setAttribute: (k: string, v: string) => attrs.set(k, v),
-          getAttribute: (k: string) => attrs.get(k) ?? null,
-          removeAttribute: (k: string) => attrs.delete(k),
-          querySelector: () => null,
-          querySelectorAll: () => [],
-          ...extra,
-        };
-      };
-
       const options: Array<{ value: string; textContent: string; dataset: Record<string, string> }> = [
         { value: '4', textContent: '4 (Recommended)', dataset: {} },
         { value: '6', textContent: '6', dataset: {} },
@@ -1359,40 +1160,14 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       const kameVoiceCount = makeEl({ classList: makeClassList(['hidden']) });
 
       const ctrl = new VoiceDockController(
-        {
-          storyCard: makeEl(),
-          storyBody: makeEl(),
-          storyIcon: makeEl(),
-          kameBtn: makeEl(),
-          kameHoldRingArc: makeEl(),
-          kameMicBadge: makeEl({ classList: makeClassList(['hidden']) }),
+        makeDom({
           kameVoiceCount,
-          kameHoldHint: makeEl({ classList: makeClassList(['hidden']) }),
           storyVoiceLimitMsg,
-          qaPanel: makeEl({ classList: makeClassList(['hidden']) }),
-          qaBadge: makeEl(),
-          qaQuestion: makeEl(),
-          qaAnswer: makeEl(),
-          qaStatus: makeEl(),
           qaBars: makeEl({ classList: makeClassList(['hidden']) }),
-          btnTypeInstead: makeEl(),
           btnGeminiSend: makeEl(),
-          geminiChatInput: makeEl(),
-          geminiVoiceStatus: makeEl({ classList: makeClassList(['hidden']) }),
-          geminiVoiceQuestion: makeEl({ classList: makeClassList(['hidden']) }),
-          geminiVoiceAnswer: makeEl(),
           btnFactAskSend: makeEl(),
-          factAskInput: makeEl(),
-          btnSettingsVoice: makeEl(),
-          settingsVoiceGate: makeEl(),
-          settingsVoiceChallenge: makeEl(),
-          settingsVoiceAnswer: makeEl(),
-          settingsVoiceConsent: makeEl(),
-          btnUnlockVoice: makeEl(),
-          settingsVoiceError: makeEl(),
-          settingsVoiceLimitRow: makeEl(),
           settingsVoiceLimitSelect,
-        } as unknown as VoiceDockDom,
+        }),
         {
           isDiveStarted: () => true,
           isScreensaverActive: () => false,
@@ -1508,91 +1283,6 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
     const HINT_TEXT = 'Tap to chat · Hold to start talking';
     const FADE_MS = 260;
 
-    function makeClassList(initial: string[] = []) {
-      const set = new Set(initial);
-      return {
-        add: (...cls: string[]) => cls.forEach((c) => set.add(c)),
-        remove: (...cls: string[]) => cls.forEach((c) => set.delete(c)),
-        toggle: (c: string, force?: boolean) => {
-          if (force === undefined) {
-            if (set.has(c)) set.delete(c);
-            else set.add(c);
-          } else if (force) set.add(c);
-          else set.delete(c);
-        },
-        contains: (c: string) => set.has(c),
-      };
-    }
-    function makeEl(extra: Record<string, unknown> = {}) {
-      const attrs = new Map<string, string>();
-      return {
-        classList: makeClassList(),
-        dataset: {} as Record<string, string>,
-        style: { setProperty: () => {} } as Record<string, unknown>,
-        textContent: '',
-        title: '',
-        value: '',
-        type: 'submit',
-        disabled: false,
-        checked: false,
-        options: [{ value: '4' }],
-        scrollLeft: 0,
-        scrollWidth: 100,
-        clientWidth: 100,
-        setAttribute: (k: string, v: string) => attrs.set(k, v),
-        getAttribute: (k: string) => attrs.get(k) ?? null,
-        addEventListener: () => {},
-        querySelector: () => null,
-        querySelectorAll: () => [],
-        getBoundingClientRect: () => ({ width: 52, height: 52 }),
-        hasPointerCapture: () => false,
-        releasePointerCapture: () => {},
-        setPointerCapture: () => {},
-        focus: () => {},
-        ...extra,
-      };
-    }
-    function makeDom(kameHoldHint: ReturnType<typeof makeEl>): VoiceDockDom {
-      const hidden = () => makeEl({ classList: makeClassList(['hidden']) });
-      const withHiddenChild = () => makeEl({ querySelector: () => hidden() });
-      return {
-        kameBtn: makeEl(),
-        kameMicBadge: hidden(),
-        kameHoldRingArc: makeEl(),
-        kameVoiceCount: hidden(),
-        kameHoldHint,
-        storyCard: makeEl(),
-        storyIcon: makeEl(),
-        storyBody: makeEl(),
-        storyVoiceLimitMsg: hidden(),
-        qaPanel: hidden(),
-        qaBadge: makeEl(),
-        qaQuestion: makeEl(),
-        qaAnswer: makeEl(),
-        qaStatus: makeEl(),
-        qaBars: makeEl(),
-        btnTypeInstead: makeEl(),
-        btnGeminiSend: withHiddenChild(),
-        geminiChatInput: makeEl(),
-        geminiVoiceStatus: hidden(),
-        geminiVoiceQuestion: hidden(),
-        geminiVoiceAnswer: makeEl(),
-        geminiVoiceQuota: hidden(),
-        btnFactAskSend: withHiddenChild(),
-        factAskInput: makeEl(),
-        factVoiceQuota: hidden(),
-        btnSettingsVoice: makeEl(),
-        settingsVoiceGate: makeEl(),
-        settingsVoiceChallenge: makeEl(),
-        settingsVoiceAnswer: makeEl(),
-        settingsVoiceConsent: makeEl(),
-        btnUnlockVoice: makeEl(),
-        settingsVoiceError: makeEl(),
-        settingsVoiceLimitRow: makeEl(),
-        settingsVoiceLimitSelect: makeEl({ value: '4' }),
-      } as unknown as VoiceDockDom;
-    }
-
     /** Builds a controller on fake timers; the chapter key is read from `env.chapterKey` on every call. */
     function withHintHarness(fn: (env: {
       ctrl: VoiceDockController;
@@ -1601,85 +1291,18 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       advance: (ms: number) => void;
       setChapter: (key: string) => void;
     }) => void) {
-      let now = 0;
-      let nextId = 1;
-      const timers = new Map<number, { at: number; cb: () => void }>();
-      const advance = (ms: number) => {
-        const end = now + ms;
-        for (;;) {
-          let dueId = -1;
-          let dueAt = Infinity;
-          for (const [id, t] of timers) {
-            if (t.at <= end && t.at < dueAt) {
-              dueId = id;
-              dueAt = t.at;
-            }
-          }
-          if (dueId < 0) break;
-          const t = timers.get(dueId)!;
-          timers.delete(dueId);
-          now = t.at;
-          t.cb();
-        }
-        now = end;
-      };
-      const store = new Map<string, string>([
-        [VOICE_QA_STORAGE_KEYS.enabled, 'true'],
-        // A stale global flag from the old storage key must not suppress the per-episode hint.
-        ['deepforagers.kameHoldHintShown', 'true'],
-      ]);
-      const prevWindow = (globalThis as Record<string, unknown>).window;
-      const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
-      let chapterKey = 'episode:brinicle';
-      try {
-        (globalThis as Record<string, unknown>).window = {
-          localStorage: {
-            getItem: (k: string) => store.get(k) ?? null,
-            setItem: (k: string, v: string) => store.set(k, v),
-          },
-          setTimeout: (cb: () => void, ms = 0) => {
-            const id = nextId++;
-            timers.set(id, { at: now + ms, cb });
-            return id;
-          },
-          clearTimeout: (id: number) => {
-            timers.delete(id);
-          },
-          addEventListener: () => {},
-        };
-        Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
-        const hint = makeEl({ classList: makeClassList(['hidden']) });
-        const ctrl = new VoiceDockController(makeDom(hint), {
-          getSystemInstruction: () => 'SCENE',
-          getChapterKey: () => chapterKey,
-          isDiveStarted: () => true,
-          isScreensaverActive: () => false,
-          isGeminiEnabled: () => true,
-          isGeminiDrawerOpen: () => false,
-          isChatStreaming: () => false,
-          onSuspendStory: () => {},
-          onResumeStory: () => {},
-          onRecordQa: () => {},
-          onRecordChatQa: () => {},
-          onTapKame: () => {},
-          onOpenTypeInstead: () => {},
-          onOpenFactDrawerForVoice: () => {},
-        });
-        fn({
-          ctrl,
-          hint,
-          pendingTimers: () => timers.size,
-          advance,
-          setChapter: (key) => {
-            chapterKey = key;
-          },
-        });
-      } finally {
-        timers.clear();
-        (globalThis as Record<string, unknown>).window = prevWindow;
-        if (prevNavigatorDesc) Object.defineProperty(globalThis, 'navigator', prevNavigatorDesc);
-        else delete (globalThis as Record<string, unknown>).navigator;
-      }
+      return withVoiceDockHarness(
+        {
+          chapterKey: 'episode:brinicle',
+          initialStorage: [
+            [VOICE_QA_STORAGE_KEYS.enabled, 'true'],
+            // A stale global flag from the old storage key must not suppress the per-episode hint.
+            ['deepforagers.kameHoldHintShown', 'true'],
+          ],
+        },
+        ({ ctrl, dom, pendingTimers, advance, setChapter }) =>
+          fn({ ctrl, hint: dom.kameHoldHint, pendingTimers, advance, setChapter })
+      );
     }
 
     it('shows the hold hint once per episode, ignoring the old global storage flag', () => {

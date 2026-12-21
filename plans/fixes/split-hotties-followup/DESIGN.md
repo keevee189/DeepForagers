@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-20 | Vijay: *"fix spec approved"* (after the Opus review, refactor-first order and Antigravity as builder) |
-| 2a — Build & Polish | Pending | | |
+| 2a — Build & Polish | In progress (F5) | 2026-12-20 | Starting with F5a–F5e (one commit per step), then F1–F4 |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(split-hotties-followup): implemented`): |
 | Archived | Pending | | |
 
@@ -22,6 +22,7 @@
 | 2026-12-20 | **Order: refactor first (Vijay, 2026-12-20); Qwen4 benchmarks on pinned pre-refactor commits.** | F5 first (as drafted) | Keeps the model comparison clean without holding the refactor. |
 | 2026-12-20 | **Antigravity builds all of F5 (Vijay, 2026-12-20, Claude compute over budget).** | One builder for all of F5 | F5a lists every harness difference and its resolution, so no judgment is left to the builder. |
 | 2026-12-20 | **F1 re-cut into 9 sheets** anchored on section headers, not line numbers. | Keep 7 sheets | `styles.css` grew to 10,295 lines; the old 7-sheet cut no longer fits under the 1,600 cap. Line numbers go stale daily, headers don't. |
+| 2026-12-20 | **Update `tests/story-title-gap.test.ts` in F1** to read `styles/04-story-dock-modals.css`, and execute F5a–F5e before F1–F4 on `20261221-split-hotties-followup` (Vijay, 2026-12-20, `/grill-me`). | Concatenate `styles/0*.css` in `story-title-gap.test.ts`; run F1–F4 before F5 | `tests/story-title-gap.test.ts` landed after the spec draft and directly reads `styles.css`; pointing it at its exact sheet matches the single-sheet targeting discipline. |
 
 ## 1. Problem & Root Cause
 Even after `split-hotties` (H0–H4) breaks up `tests/simulation.test.ts`, `ts/ui/controllers.ts`, `ts/app.ts`, and `ts/renderer.ts`, four remaining bottlenecks still slow down small local-agent (opencode + Qwen) micro cards past the ~5-minute target:
@@ -103,7 +104,7 @@ Recorded here so they aren't lost before next week's `split-hotties` build:
 - `styles/01-base-shell.css` .. `styles/09-passport-quiz.css` (new; replaces `styles.css`)
 - `index.html`
 - `ts/server.ts`, `ts/pwa.ts`, `ts/sw.ts`
-- `tests/pwa.test.ts`, `tests/chat.test.ts`, `tests/file-size-budget.test.ts`
+- `tests/pwa.test.ts`, `tests/chat.test.ts`, `tests/story-title-gap.test.ts`, `tests/file-size-budget.test.ts`
 - F5: `tests/helpers/voiceDockHarness.ts` (new); `tests/askOutLoud.test.ts` (deleted) → `tests/ask-out-loud-api.test.ts`, `tests/ask-out-loud-budget.test.ts`, `tests/kame-hold-stages.test.ts`, `tests/kame-hold-controller.test.ts`, `tests/kame-hold-hint.test.ts`, `tests/voice-hygiene.test.ts` (+ `tests/kame-voice-test-mode.test.ts` if needed); `tests/sim-spotlights.test.ts` → + `tests/sim-spotlights-phase2.test.ts`, `tests/sim-episode-telemetry.test.ts`; `tests/fixtures/file-size-budget.json`
 - `package.json`
 - `ARCHITECTURE.md`, `plans/fixes/micro/README.md`, `plans/weekly_checks/CONFIG.md`
