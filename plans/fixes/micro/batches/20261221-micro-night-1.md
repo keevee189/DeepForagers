@@ -4,7 +4,7 @@
 - **Purpose:** first real night-mode run with Qwen, compared with the 2026-12-19 batches ([micro-bench](./20261219-micro-bench.md), [micro-bench-2](./20261219-micro-bench-2.md), [micro-calib](./20261220-micro-calib.md)).
 
 ## Plan
-- Base: `20261221` @ (dispatch fills in)   Branch: `20261221-micro-night-1-batch`   Worktree: `/data/agent-home/DeepForagers-local-micro-night-1`
+- Base: `20261221` @ `987fc31`   Branch: `20261221-micro-night-1-batch`   Worktree: `/data/agent-home/DeepForagers-local-20261221-micro-night-1`
 - Model: `ollama/qwen3.6:35b-coding`   Night run: yes (batch size 5), also when started in the daytime
 - Expected baseline: 577 tests passing, typecheck clean
 - Time: at most 30 min per card (20 build + 10 precheck), about 2.5 h for the batch
@@ -22,11 +22,11 @@ node $AGENT_HOME/agents/tools/oc-card.mjs --night expressive-routes-6flag-commen
 **After it ends:** copy the results from `night-summary.md` into the card table, set the Status line to "Run finished, needs `/check-fixes`", commit as `docs(micro): batch micro-night-1 results`, and tell Vijay. Do not push, merge or fix cards.
 
 ## Run (dispatch fills in)
-- Started:
+- Started: 2026-12-21 10:20:04
 - Finished:
-- Baseline tests:
-- opencode version:
-- oc-card output:
+- Baseline tests: 577 passing, typecheck clean
+- opencode version: v2.6.6
+- oc-card output: /data/agent-home/agents/tools/reports/20261221/oc-card-1020/
 
 ## Cards
 | # | Card | Attempt | Visible change | Local result | check-fixes | Notes |
