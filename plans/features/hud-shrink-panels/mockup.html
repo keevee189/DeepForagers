@@ -15,11 +15,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bar button{height:38px;padding:0 13px;border-radius:10px;border:1px solid rgba(176,224,255,.3);background:rgba(14,42,74,.8)}
 .col{position:absolute;top:74px;display:flex;flex-direction:column;gap:8px;z-index:2;pointer-events:none}
 .L{left:16px;bottom:148px;align-items:flex-start}.R{right:16px;align-items:flex-end}
-.card{pointer-events:auto;background:rgba(5,14,28,.7);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(1,7,18,.48);backdrop-filter:blur(16px);overflow:hidden;transition:width .28s ease,height .28s ease}
+.card{pointer-events:auto;background:rgba(5,14,28,.7);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(1,7,18,.48);backdrop-filter:blur(16px);overflow:hidden;transition:width .28s ease,height .28s ease,border-color .15s;position:relative}
 .big{padding:11px 12px;cursor:pointer}.vitals .big{height:100%}.mission .big,.globe .big{height:100%}.mini{display:none;width:100%;height:100%;background:none;border:0;padding:0}
 .card.s>.big{display:none}.card.s>.mini{display:flex}
 .head{display:flex;justify-content:space-between;align-items:center;font:700 11px Outfit;letter-spacing:.1em;color:var(--aqua);min-height:22px}
-.x{width:44px;height:44px;margin:-11px -10px -11px 0;background:none;border:0;font-size:17px;color:#cfe9ff}
+.x{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}
+.p:hover{border-color:rgba(176,224,255,.5)}.p:has(:focus-visible){outline:2px solid var(--cyan);outline-offset:2px}.p :focus-visible{outline:none}
 /* depth */
 .depth{width:216px;height:calc(100% - 262px);min-height:190px}
 .depth.s{width:64px}
@@ -51,7 +52,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .globe{width:248px;height:142px}.globe.s{width:46px;height:46px}
 .globe .mini{align-items:center;justify-content:center;font-size:20px}
 .gb{display:flex;gap:12px;align-items:center;margin-top:6px}.gb svg{width:84px;flex:none}.gb p{color:var(--muted);margin-top:4px}
-.dock{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:min(80vw,1240px);height:116px;padding:18px 22px;z-index:2}
+.card.dock{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:min(80vw,1240px);height:116px;padding:18px 22px;z-index:2}
 .dock h2{font:700 17px Outfit;margin:4px 0 6px}.dock p{color:#c9def2;font-size:13.5px}
 .ep .depth,.ep .vitals{display:none}
 @media(prefers-reduced-motion:reduce){.card{transition:none}.glow{animation:none;background:rgba(56,232,255,.25)}}
@@ -59,16 +60,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="sea"><svg viewBox="0 0 560 190" aria-hidden="true"><path d="M18 88Q24 34 120 32Q300 26 420 78L500 62Q540 34 552 40Q544 76 512 88Q544 112 548 142Q520 140 486 108L420 104Q300 160 130 142Q28 136 18 88Z" fill="#5f8197"/><path d="M190 136Q220 178 262 176Q256 148 236 132Z" fill="#4b6b81"/><circle cx="112" cy="98" r="5" fill="#06182a"/><path d="M30 116Q70 124 104 116" stroke="#34566c" stroke-width="4" fill="none"/></svg></div>
 <div class="bar"><b>Mockup</b><button id="tog">Compress all</button><button id="play">Replay opening (5 s)</button><button id="kind">Show episode</button></div>
 <div class="col L" id="L">
- <section class="card depth p"><div class="big"><div class="head">DEPTH<button class="x" aria-label="Compress depth">–</button></div><div class="num"><span class="d"></span> <small>m</small></div><div class="ruler"><svg class="spark" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline id="sp" fill="none" stroke="#38e8ff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="track"><i class="tg"></i><i class="mk"></i></div><div class="ticks"><span>0m</span><span>600m</span><span>1200m</span><span>1800m</span><span>2400m</span></div></div></div>
- <button class="mini" aria-label="Expand depth"><span class="lbl">DEPTH</span><span class="num"><span class="d"></span><small>m</small></span><span class="track"><i class="tg"></i><i class="mk"></i></span></button></section>
- <section class="card vitals p"><div class="big"><div class="head">VITALS<button class="x" aria-label="Compress vitals">–</button></div><div class="row">Oxygen<strong class="o"></strong></div><div class="m"><i id="ob"></i></div><div class="row">Heart Rate<strong><span class="h"></span> bpm</strong></div><div class="m"><i id="hb"></i></div><div class="row">Lung Volume<strong id="lu"></strong></div><div class="badge">Gliding (Freefall)</div><div class="row">Pressure<strong id="pr"></strong></div><div class="row">Temp<strong>1.1°C</strong></div><div class="row">Simulated Dive Time<strong id="ti"></strong></div></div>
- <button class="mini" aria-label="Expand vitals"><span class="v" id="vo"><small>O₂</small><span class="o"></span></span><span class="v" id="vh"><small>♥ bpm</small><span class="h"></span></span></button></section>
+ <section class="card depth p"><div class="big"><div class="head">DEPTH<button class="x" aria-label="Compress depth" aria-expanded="true"></button></div><div class="num"><span class="d"></span> <small>m</small></div><div class="ruler"><svg class="spark" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline id="sp" fill="none" stroke="#38e8ff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="track"><i class="tg"></i><i class="mk"></i></div><div class="ticks"><span>0m</span><span>600m</span><span>1200m</span><span>1800m</span><span>2400m</span></div></div></div>
+ <button class="mini" aria-expanded="false" aria-label="Expand depth"><span class="lbl">DEPTH</span><span class="num"><span class="d"></span><small>m</small></span><span class="track"><i class="tg"></i><i class="mk"></i></span></button></section>
+ <section class="card vitals p"><div class="big"><div class="head">VITALS<button class="x" aria-label="Compress vitals" aria-expanded="true"></button></div><div class="row">Oxygen<strong class="o"></strong></div><div class="m"><i id="ob"></i></div><div class="row">Heart Rate<strong><span class="h"></span> bpm</strong></div><div class="m"><i id="hb"></i></div><div class="row">Lung Volume<strong id="lu"></strong></div><div class="badge">Gliding (Freefall)</div><div class="row">Pressure<strong id="pr"></strong></div><div class="row">Temp<strong>1.1°C</strong></div><div class="row">Simulated Dive Time<strong id="ti"></strong></div></div>
+ <button class="mini" aria-expanded="false" aria-label="Expand vitals"><span class="v" id="vo"><small>O₂</small><span class="o"></span></span><span class="v" id="vh"><small>♥ bpm</small><span class="h"></span></span></button></section>
 </div>
 <div class="col R" id="R">
- <section class="card mission p" id="mi"><div class="big"><div class="head"><span id="mb">TRIP #1 • HUNT 1 OF 3</span><button class="x" aria-label="Compress mission">–</button></div><h3 id="mt">Foraging to 752m</h3><div class="prey">🦑 <span id="mp">Armhook Squid</span></div><span style="color:var(--muted)">ⓘ Click any creature to inspect</span></div>
- <button class="mini" aria-label="Expand mission">🦑 <span id="mm">1 of 3</span></button></section>
- <section class="card globe p"><div class="big"><div class="head">EXPEDITION<button class="x" aria-label="Compress location">–</button></div><div class="gb"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#0b3058" stroke="#5fc4cf" stroke-width="2"/><path d="M8 32L26 16L36 30L28 44L38 60L24 70Q6 56 8 32ZM52 12L70 24L66 48L54 38Z" fill="#3f9c8c"/><circle cx="44" cy="42" r="5" fill="#ff4d5a" stroke="#fff"/></svg><div><span style="font:700 14px Outfit">Baffin Bay / Lancaster Sound, Nunavut</span><p>73.5°N, 76.0°W</p></div></div></div>
- <button class="mini" aria-label="Show location">📍</button></section>
+ <section class="card mission p" id="mi"><div class="big"><div class="head"><span id="mb">TRIP #1 • HUNT 1 OF 3</span><button class="x" aria-label="Compress mission" aria-expanded="true"></button></div><h3 id="mt">Foraging to 752m</h3><div class="prey">🦑 <span id="mp">Armhook Squid</span></div><span style="color:var(--muted)">ⓘ Click any creature to inspect</span></div>
+ <button class="mini" aria-expanded="false" aria-label="Expand mission">🦑 <span id="mm">1 of 3</span></button></section>
+ <section class="card globe p"><div class="big"><div class="head">EXPEDITION<button class="x" aria-label="Compress location" aria-expanded="true"></button></div><div class="gb"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#0b3058" stroke="#5fc4cf" stroke-width="2"/><path d="M8 32L26 16L36 30L28 44L38 60L24 70Q6 56 8 32ZM52 12L70 24L66 48L54 38Z" fill="#3f9c8c"/><circle cx="44" cy="42" r="5" fill="#ff4d5a" stroke="#fff"/></svg><div><span style="font:700 14px Outfit">Baffin Bay / Lancaster Sound, Nunavut</span><p>73.5°N, 76.0°W</p></div></div></div>
+ <button class="mini" aria-expanded="false" aria-label="Show location">📍</button></section>
 </div>
 <section class="card dock"><span style="color:var(--aqua)">DESCENT</span><h2>Story Dock (unchanged)</h2><p>Sample values only. Click any panel to expand it; click it again to compress it.</p></section>
 <script>
@@ -76,7 +77,7 @@ const $=i=>document.getElementById(i),q=s=>document.querySelectorAll(s),P=[...q(
 const label=()=>$('tog').textContent=P.every(p=>p.classList.contains('s'))?'Expand all':'Compress all';
 const all=s=>{clearTimeout(timer);P.forEach(p=>p.classList.toggle('s',s));label()};
 const play=()=>{t=0;low=o2=false;all(false);timer=setTimeout(()=>all(true),5000)};
-P.forEach(p=>{const a=p.querySelector('.x'),b=p.querySelector('.mini');p.querySelector('.big').onclick=()=>{p.classList.add('s');b.focus({focusVisible:false});label()};b.onclick=()=>{p.classList.remove('s');a.focus({focusVisible:false});label()}});
+P.forEach(p=>{const a=p.querySelector('.x'),b=p.querySelector('.mini');p.querySelector('.big').onclick=()=>{p.classList.add('s');b.focus();label()};b.onclick=()=>{p.classList.remove('s');a.focus();label()}});
 $('tog').onclick=()=>all(!P.every(p=>p.classList.contains('s')));$('play').onclick=play;
 $('kind').onclick=()=>{ep=!ep;document.body.classList.toggle('ep',ep);$(ep?'L':'R').prepend($('mi'));$('kind').textContent=ep?'Show Hero Diver':'Show episode';$('mb').textContent=ep?'DEEP-SEA STORY':'TRIP #1 • HUNT 1 OF 3';$('mt').textContent=ep?'The Living Hypnotic Billboard':'Foraging to 752m';$('mp').textContent=ep?'5 m · 1.5 atm · 14°C':'Armhook Squid';$('mm').textContent=ep?'5 m':'1 of 3';play()};
 const flash=e=>{e.classList.remove('glow');void e.offsetWidth;e.classList.add('glow')};

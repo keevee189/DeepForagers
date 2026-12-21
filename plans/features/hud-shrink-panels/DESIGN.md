@@ -24,6 +24,7 @@
 - `2026-12-21` · Ideation · This is a feature change and gets a spec.
 
 - `2026-12-21` · Spec patch (after approval) · **A click anywhere on a panel toggles it**, expand ↔ shrink, on all four panels (*"for the depth and essential vitals, i cannot click to close the view. click essentially acting as a toggle there"*) · Replaces: only the small shrink button closed a panel, which sat far from the cursor on the left-hand panels.
+- `2026-12-21` · Spec patch (after approval) · **Remove the visible `–` icon** (*"if you are convinced, we can remove '-' as it looks like an eye sore"*) · The click toggle is natural without it; keyboard and screen-reader access stays through a visually hidden button.
 
 **Defaults P1–P5** (proposed by Claude; confirmed `2026-12-21` by *"Spec approved"*, including a two-value vitals strip without lung volume)
 - **P1 · Remembering:** an expanded depth, mission or vitals panel stays expanded in later dives. The globe is never remembered; it opens for each new experience.
@@ -53,7 +54,7 @@
 | **Vitals** `.vitals-card` (Hero Divers) | Full card | `64 px` wide strip under the depth strip: oxygen and heart rate stacked, from the same values as `#val-oxygen` / `#val-bpm` |
 
 - Episodes with `showEnvStrip = false` show only the icon and short title when shrunk; no depth is invented.
-- The whole shrunk panel is one `<button>` with `aria-expanded="false"`. Each big card gets a small shrink button (`aria-expanded="true"`) in its header. Touch targets are `≥ 44 px`.
+- The whole shrunk panel is one `<button>` with `aria-expanded="false"`. Open cards show **no shrink icon**: hovering brightens the card border and shows a pointer cursor. Each open card also holds a visually hidden shrink button (`aria-expanded="true"`) for keyboard and screen-reader users; when it has keyboard focus, the focus ring is drawn around the whole card. Shrunk panels are `≥ 44 px` touch targets.
 - Shrunk panels stay at their card's own outer corner: mission and globe on the right for Hero Divers; mission left and globe right for episodes.
 - **The depth strip changes width, not height.** `.depth-ruler-card` is `flex: 1`, so a smaller vitals card would stretch it and make the diver marker jump. Cap it at its height from the big state, and keep the depth track at the same top and bottom in both states.
 
@@ -66,7 +67,7 @@
 6. **Same experience again** (`R`, next trip, chapter jump, `popstate` to the active route) keeps each panel as it is and starts no new countdown. Going to the Atlas and back in counts as a new launch.
 
 ### 2.4 Expanding and shrinking by hand
-- **Click toggles:** clicking a shrunk panel expands it; clicking anywhere on an open panel shrinks it, without moving the cursor. Controls inside keep their own click and do not close the panel: the globe, zoom pill, `↺`, and the locomotion badge (its tooltip needs tap/focus on touch). The shrink button stays for keyboard and screen-reader users.
+- **Click toggles:** clicking a shrunk panel expands it; clicking anywhere on an open panel shrinks it, without moving the cursor. Controls inside keep their own click and do not close the panel: the globe, zoom pill, `↺`, and the locomotion badge (its tooltip needs tap/focus on touch). The visually hidden shrink button (§2.2) covers keyboard and screen-reader users.
 - Panels act independently, and expanding one never starts a countdown.
 - Expanding the globe shows it already landed. `↺` still replays the fly-in.
 - Keyboard: `Enter`/`Space` on the handle expands and moves focus to the shrink button; shrinking returns focus to the handle. `Space` there must not also toggle Play/Pause.
@@ -95,7 +96,7 @@
 | `ts/ui/controllers/hud.ts`, `ts/ui/controllers/domRefs.ts`, `ts/app/domCache.ts` | Shrunk values through the existing dirty-checked setters; new elements |
 | `ts/app.ts`, `ts/app/bindings.ts`, `ts/app/routing.ts` | Call the reducer from `startNewTrip()`, the loop and return-to-Atlas; click, hover and focus events |
 | `ts/app/keyboard.ts` | `Space` on a focused panel button does not toggle playback |
-| `index.html` | Shrunk buttons and shrink buttons |
+| `index.html` | Shrunk buttons and visually hidden shrink buttons |
 | `styles/01-base-shell.css`, `styles/03-hud-globe.css`, `styles/06-field-guide-responsive.css` | Shrunk styles, depth height cap, `769–980 px` rule |
 | `tests/hud-panels.test.ts` (new), `tests/sim-hud-xray.test.ts`, `tests/ui/smoke.ui.ts`, text catalog fixtures | See §4 |
 | `rules/standards/canvas-callouts-spec.md`, `rules/standards/episode-platform-and-ux-spec.md`, `AGENTS.md`, `plans/episodes/DESIGN_TEMPLATE.md`, `plans/episodes/preview-base.html` | Describe big/shrunk HUD states in the same change (Living Directory Rule) |
