@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(npm run stop *)",
+      "Bash(npm stop *)",
+      "Bash(fuser -k 8123/tcp *)"
+    ]
+  }
+}
