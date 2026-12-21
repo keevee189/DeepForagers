@@ -4,6 +4,37 @@
 
 ---
 
+## 0. Quick Lookup: Surface → Files
+
+| Surface / Subsystem | Primary TypeScript File(s) | CSS Sheet | Topic Test File(s) |
+| :--- | :--- | :--- | :--- |
+| **Base Shell, Tokens & Timeline Rail** | `ts/app.ts`, `ts/app/domCache.ts` | `styles/01-base-shell.css` | `tests/routing.test.ts`, `tests/file-size-budget.test.ts` |
+| **Ocean Reel Screensaver** | `ts/screensaver.ts`, `ts/app/screensaver.ts` | `styles/01-base-shell.css` | `tests/screensaver.test.ts` |
+| **Quick Tour Modal** | `ts/quickTour.ts`, `ts/ui/quickTourModal.ts` | `styles/01-base-shell.css` | `tests/quick-tour.test.ts` |
+| **Top Bar & Mobile Telemetry Strip** | `ts/app/settings.ts`, `ts/ui/controllers/hud.ts` | `styles/02-top-bar-popovers.css` | `tests/sim-hud-xray.test.ts` |
+| **Settings, Controls & Shortcuts Popovers** | `ts/app/settings.ts`, `ts/app/keyboard.ts` | `styles/02-top-bar-popovers.css` | `tests/sim-hud-xray.test.ts` |
+| **Left/Right HUD & X-Ray Pill Layout** | `ts/ui/controllers/hud.ts`, `ts/ui/controllers/hudLayout.ts`, `ts/render/hudLayout.ts` | `styles/03-hud-globe.css` | `tests/sim-hud-xray.test.ts`, `tests/waterline-pills.test.ts` |
+| **Expedition Mini-Globe Card** | `ts/geoMap.ts`, `ts/ui/controllers/hud.ts` | `styles/03-hud-globe.css` | `tests/sim-atlas-navigation.test.ts` |
+| **Bottom Story Dock & Story Archive** | `ts/ui/controllers/hud.ts`, `ts/ui/episodeChapterStory.ts` | `styles/04-story-dock-modals.css` | `tests/story-title-gap.test.ts`, `tests/storyGhostPath.test.ts` |
+| **Expedition Complete & Summary Modals** | `ts/app/completeModal.ts`, `ts/ui/controllers/overlays.ts` | `styles/04-story-dock-modals.css` | `tests/sim-spotlights-phase2.test.ts` |
+| **Creature Fact Card & Animal Coins** | `ts/ui/controllers/overlays.ts`, `ts/ui/sceneText.ts` | `styles/05-fact-card-chat.css` | `tests/animalCardKameLoop.test.ts`, `tests/creatureCoinIcons.test.ts` |
+| **Gemini Sidekick Chat Drawer & History** | `ts/ui/controllers/overlays.ts`, `ts/chatClient.ts`, `ts/chatContext.ts`, `ts/chatHistory.ts`, `ts/ui/chatHistoryUi.ts` | `styles/05-fact-card-chat.css` | `tests/chat.test.ts`, `tests/chatHistory.test.ts` |
+| **Polar Field Guide Modal** | `ts/ui/controllers/overlays.ts`, `ts/content.ts` | `styles/06-field-guide-responsive.css` | `tests/field-guide-tag.test.ts` |
+| **Expedition Atlas (Landing Map)** | `ts/atlasMap.ts`, `ts/ui/controllers/expeditionAtlas.ts`, `ts/app/routing.ts` | `styles/07-atlas.css` | `tests/atlasMap.test.ts`, `tests/sim-atlas-navigation.test.ts` |
+| **Kame & Ask Out Loud Voice Dock** | `ts/voiceDock.ts`, `ts/liveVoiceClient.ts`, `ts/icons.ts` | `styles/08-voice-landscape.css` | `tests/kame-hold-controller.test.ts`, `tests/kame-hold-stages.test.ts`, `tests/kame-hold-hint.test.ts`, `tests/kame-voice-test-mode.test.ts` |
+| **Voice API, Budget & Hygiene** | `ts/server.ts`, `ts/voiceDock.ts`, `ts/liveVoiceClient.ts` | `styles/08-voice-landscape.css` | `tests/ask-out-loud-api.test.ts`, `tests/ask-out-loud-budget.test.ts`, `tests/voice-hygiene.test.ts` |
+| **Landscape Phone Responsive Rules** | `ts/ui/controllers/hudLayout.ts`, `ts/app/settings.ts` | `styles/08-voice-landscape.css` | `tests/sim-hud-xray.test.ts` |
+| **Ocean Field Passport & Explorer Menu** | `ts/passportStore.ts`, `ts/ui/passportModal.ts`, `ts/ui/passportWiring.ts`, `ts/ui/stampArt.ts` | `styles/09-passport-quiz.css` | `tests/passportStore.test.ts` |
+| **Quiz Modal & Question Banks** | `ts/ui/quizModal.ts`, `ts/quizData.ts`, `ts/quizzes/*.ts` | `styles/09-passport-quiz.css` | `tests/quizData.test.ts` |
+| **Hero Divers (Sim & Render)** | `ts/divers.ts`, `ts/sim/hero*.ts`, `ts/render/divers.ts`, `ts/render/heroOverlays.ts` | `styles/03-hud-globe.css` | `tests/sim-hero-divers.test.ts`, `tests/hero-inspect-zoom.test.ts`, `tests/trajectory.test.ts` |
+| **Rare Ocean Episodes (Sim)** | `ts/episodes/*.ts`, `ts/episodeData.ts`, `ts/episodePhysics.ts`, `ts/sim/episode*.ts` | `styles/04-story-dock-modals.css` | `tests/sim-episodes-early.test.ts`, `tests/sim-episodes-late.test.ts`, `tests/sim-episode-telemetry.test.ts`, `tests/sim-legacy-episodes.test.ts`, `tests/episode-physics.test.ts` |
+| **Rare Ocean Episodes (Render & 2.5D)** | `ts/render/episodes.ts`, `ts/render/episodes/*/*.ts`, `ts/render/depth25d.ts`, `ts/render/spine25d.ts` | — | `tests/depth25d.test.ts`, `tests/spine25d.test.ts`, `tests/canvas-type-scale.test.ts`, `tests/dedupe-render-chrome.test.ts` |
+| **Spotlights & High-Speed Replay** | `ts/sim/episodeSpotlights.ts`, `ts/render/hudLayout.ts` | `styles/04-story-dock-modals.css` | `tests/sim-spotlights.test.ts`, `tests/sim-spotlights-phase2.test.ts`, `tests/replay-pill-top.test.ts`, `tests/replay-badge-below-pill.test.ts`, `tests/real-speed-badge.test.ts` |
+| **Audio, Narration & Soundscape** | `ts/audio.ts`, `ts/narrator.ts`, `ts/soundscape.ts` | — | `tests/narration.test.ts`, `tests/soundscape.test.ts`, `tests/sim-audio-narration.test.ts` |
+| **PWA, Service Worker & Node Server** | `ts/pwa.ts`, `ts/sw.ts`, `ts/server.ts` | `styles/01-base-shell.css`–`09-passport-quiz.css` | `tests/pwa.test.ts`, `tests/chat.test.ts` |
+
+---
+
 ## 1. High-Level Module Graph
 
 ```mermaid
