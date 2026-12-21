@@ -1,4 +1,4 @@
-# Fix Spec: Batch skills — build, run and status without arguments (`batch-skills`)
+# Fix Spec: Batch skills — build, run and check without arguments (`batch-skills`)
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -23,28 +23,34 @@ Running a batch of micro cards needs knowledge that is not written down, and inp
 ## 2. Proposed Fix & Files Touched
 
 ### 2.1 The cycle
-`/build-batch` → *"Spec approved, run it"* → `/run-batch` → `/check-fixes` → merge (Vijay). `/batch-status` works at any point. None of them needs an argument.
+`/build-batch` → **gate 1:** *"Spec approved"* → **gate 2:** *"Run the batch"* (or `/run-batch`) → `/check-fixes` → merge (Vijay). `/check-batch` works at any point. None of them needs an argument.
+
+**The two gates are separate, and each needs its own explicit message from Vijay.** Approving a batch never starts it. After gate 1 the agent stops and says the batch is ready. Both can happen in the same session. A message that seems to cover both gates still only crosses gate 1; the agent then asks for gate 2.
 
 **One active batch at a time.** A new batch can only be built when the last one is final.
 
 ### 2.2 Batch file and states
-One file per batch, `plans/fixes/micro/batches/<YYYYMMDD>-<slug>.md`, in the layout of [`20261221-micro-night-1.md`](../micro/batches/20261221-micro-night-1.md), with one machine-read line near the top: `- **State:** <state>`.
+One file per batch, `plans/fixes/micro/batches/<YYYYMMDD>-<slug>.md`, in the layout of [`20261221-micro-night-1.md`](../micro/batches/20261221-micro-night-1.md), with two machine-read lines near the top:
+- `- **State:** <state>`: where the batch is in the cycle.
+- `- **Result:** <Passed | Failed> — <n> of <N> passed, <n> failed, <n> not run`: how the local run went. Empty until the run ends.
+
+**Result rules:** the counts are exact and are never rounded up into a verdict. `Passed` only if every card passed; anything else is `Failed`, whether a card failed or the runner died halfway. Example: `Failed — 3 of 5 passed, 2 failed, 0 not run`. "Passed" here means the local build passed; `/check-fixes` still gives the real verdict, in its own column. A card that never started, or was cut off when the runner died, is "not run" and uses no attempt.
 
 | State | Set by | Meaning |
 | :--- | :--- | :--- |
 | `Draft` | `build-batch` | Waiting for Vijay's approval |
 | `Ready` | `build-batch`, on approval | The one runnable batch |
 | `Running` | `run-batch` | Runner started |
-| `Needs review` | runner (or `build-batch` after a crash) | Run over, at least one card built or failed |
+| `Needs review` | runner (or `build-batch` after a crash) | Run over, `Result` filled in |
 | `Reviewed` | `check-fixes` | Verdicts in. Final once merged into the daily branch |
-| `Did not complete` | `build-batch` | **Final.** The run died and built nothing |
+| `Archived` | `build-batch`, only on Vijay's word | **Final.** A failed batch closed without going through the full review (§2.5 step 2) |
 | `Cancelled` | `build-batch`, only on Vijay's word | **Final.** A `Draft` or `Ready` batch that was replaced |
 
-**Which copy counts:** if the batch branch exists and is not merged, the copy on the batch branch. Otherwise the copy on the daily branch. So `run-batch` never commits to the daily branch, and a fast-forward merge stays possible if nothing else lands there. While a batch runs, the daily copy still says `Ready`; `/batch-status` shows the real state and the path of the live file.
+**Which copy counts:** if the batch branch exists and is not merged, the copy on the batch branch. Otherwise the copy on the daily branch. So `run-batch` never commits to the daily branch, and a fast-forward merge stays possible if nothing else lands there. While a batch runs, the daily copy still says `Ready`; `/check-batch` shows the real state and the path of the live file.
 
 Older batch files without a `State` line are history and count as final.
 
-### 2.3 Shared script: `tools/batch-status.mjs` (read-only)
+### 2.3 Shared script: `tools/check-batch.mjs` (read-only)
 The only place that decides the state. All the skills call it; none works the state out itself. It never writes, commits or stops anything. `--json` for the skills, plain text for people.
 
 It compares the batch file, the batch branch and worktree, and the runner's `run.json` (§2.4):
@@ -57,12 +63,11 @@ It compares the batch file, the batch branch and worktree, and the runner's `run
 | Batch branch exists, no `run.json` | `starting` (under 15 min) or `start-failed` | Wait, or `/build-batch` to clean up |
 | Runner alive, heartbeat fresh, step within its limit | `running` | Wait. Shows card n of N, minutes in, results so far |
 | Runner alive, heartbeat over 2 min old or step over its limit + 2 min | `stuck?` | Vijay decides; the reason and the stop command are shown |
-| Runner gone, no end recorded | `died` | `/build-batch` |
-| End recorded, `Needs review` | `needs-review` | `/check-fixes` |
+| Runner gone, no end recorded | `died`, with the counts so far | `/build-batch`, which records the result and offers the two ways to close it |
+| `Needs review`, `Result: Passed` | `needs-review` | `/check-fixes` |
+| `Needs review`, `Result: Failed` | `failed`, with the counts and each failed card's reason | `/check-fixes`, or archive it through `/build-batch` |
 | `Reviewed`, not merged | `needs-merge` | The merge command from the batch file |
 | More than one active batch, or file and evidence disagree | `conflict` | Shows both sides and stops |
-
-A failed card is not a failed batch. Only a dead runner is.
 
 **Is the runner alive?** Agents run as different system users (`vijay`, `vijay_oci`), so a "permission denied" answer when probing the process means **alive**. The process start time must also match `run.json`, so a reused process id is not mistaken for the runner.
 
@@ -72,28 +77,34 @@ A failed card is not a failed batch. Only a dead runner is.
 New option `--batch-file <path>`. Without it, behaviour does not change.
 - **`run.json`** in the oc-card folder: process id and its start time, user, worktree, batch file, card list, current card, step, step start and limit, results, end time and end reason. Rewritten at every step change, with a heartbeat every 30 s, by writing a temporary file and renaming it. The heartbeat is needed because step logs are only written when a step ends.
 - **Progress in the batch file:** after each card, once the tree is clean and before the next card starts, fill in that card's row and commit `docs(micro): <batch> progress <n>/<N>`. This is the only writer during a run.
-- **At the end** (also after a STOP file, Ctrl-C or SIGTERM): set `Needs review`, fill in "Finished", commit. If no card was built or failed, set `Ready` again: no attempt was used.
+- **At the end** (also after a STOP file, Ctrl-C or SIGTERM): fill in `Result` and "Finished", set `Needs review`, commit. If no card passed or failed, set `Ready` again: no attempt was used.
 - A problem writing progress is logged and never stops the batch.
 
 ### 2.5 `/build-batch`
-1. **Look first.** Run `batch-status.mjs` and act on its verdict:
+1. **Look first.** Run `check-batch.mjs` and act on its verdict:
    - `none`: go on. `draft`: resume it.
    - `ready`: stop and say so. Cancel it only if Vijay says to.
    - `starting`, `running`, `stuck?`, `needs-review`, `needs-merge`, `conflict`: stop, change nothing, give the next step.
-   - `died`, `start-failed`: **close it**, as below.
-2. **Close a dead batch.** Look at what is there before removing anything. Save uncommitted work as a patch in the oc-card folder. A `fix(<id>)` commit without a row counts as built, with "no precheck" in Notes. The interrupted card and the cards not started go back in the queue with no attempt used.
-   - Something was built or failed: set `Needs review` and stop. `/check-fixes` comes first, so good work is not thrown away.
-   - Nothing was: set `Did not complete` with the reason, merge the record into the daily branch, remove the worktree, delete the branch with `git branch -d` (never `-D`), and go on.
+   - `start-failed` (nothing ran): remove the leftover worktree and branch (`git branch -d`), so the batch is `ready` again, and stop.
+   - `failed`, `died`: **deal with it**, as below.
+2. **Deal with a failed batch.**
+   - **Record it first.** After a crash, look at what is there before removing anything, save uncommitted work as a patch in the oc-card folder, fill in each card's row and the exact `Result`, and set `Needs review`. A `fix(<id>)` commit without a row counts as passed, with "no precheck" in Notes.
+   - **Show the result and offer two ways to close it:**
+     1. **Review it (recommended when any card passed):** `/check-fixes`, then merge. That closes the batch and keeps the good work.
+     2. **Archive it now:** needs Vijay's explicit word. Set `Archived` with the date, Vijay's words and the `Result`, on the batch branch and on the daily branch. Remove the worktree. Delete the branch only if `git branch -d` allows it (never `-D`); otherwise keep it and write its name in the batch file, so passed work can still be found.
+   - Archived cards go back in the queue: failed ones with their attempt recorded, passed but unreviewed ones and "not run" ones with no attempt used.
+   - Once the batch is final, go on to step 3. No new batch is built before that.
 3. **Find candidates** with `--candidates`. Set aside cards that are already built, have a final `PASS`, need a decision or a bigger model, or have two failed attempts. List them with the reason.
 4. **Qualify each one:** the problem still exists in today's code, paths and line numbers are current, no other card covers it, `micro-size` passes.
 5. **Split, rewrite or drop** the ones that fail. A second attempt whose first one was committed gets the id `<id>-2`.
 6. **Prove the risky ones** with a reference fix in a scratch copy: the test fails first, then passes (for test-only cards, the mutation check is caught). Risky means test-only, a second attempt, or split or rewritten in this session. The reference fix is never put in the card.
 7. **Pick up to 5 that qualify.** Never pad the batch. If none qualify, say so and write no file. Order: simplest first, second attempts last, cards that share a file in the order they depend on each other.
 8. **Write the batch file** as `Draft` and commit it with the card edits on the daily branch. Show the table and what was left out, then ask for approval.
-9. **On approval:** log Vijay's words, set the cards to `Approved` and the batch to `Ready`, commit. *"Spec approved"* stops here. *"Spec approved, run it"* goes straight to `/run-batch` in the same session.
+9. **On approval:** log Vijay's words, set the cards to `Approved` and the batch to `Ready`, commit, and **stop**. Say that the batch is ready and that *"Run the batch"* or `/run-batch` starts it.
 
 ### 2.6 `/run-batch`
-1. Run `batch-status.mjs`. Anything but `ready`: stop and give the next step.
+0. **Gate 2:** start only on Vijay's explicit *"Run the batch"* or `/run-batch`, given after the batch was approved. No other skill calls this one.
+1. Run `check-batch.mjs`. Anything but `ready`: stop and give the next step.
 2. Take everything from the batch file: base, cards, order, mode. Run the gates and the `micro-size` check that are in `/dispatch-fixes` today. If a card no longer passes, stop and report; the batch stays `Ready`.
 3. Check: main folder clean and on the daily branch, laptop on power, Ollama idle.
 4. Create the worktree and branch. Names come from the file name, never typed: branch `<batch>-batch`, worktree `../<Project>-local-<batch>`. Creating the branch is also the lock: a second `run-batch` fails here.
@@ -101,26 +112,24 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
 6. Fill in "Run", set `Running`, commit on the batch branch, launch the runner detached with `--night --batch-file` and `OPENCODE_CONFIG` set explicitly (so it works for every system user).
 7. Wait for the first heartbeat, then report the start, the latest finish time and how to stop it. Then leave the worktree alone.
 
-### 2.7 `/batch-status`
-Runs the script and explains the result in a few plain lines, ending with one next step. Changes nothing. Not named `check-batch`: the `check-*` skills are all reviews, and it would be easy to confuse with `/check-fixes`.
+### 2.7 `/check-batch`
+Runs the script and explains the result in a few plain lines: the state, the exact counts, and the next step. For a failed batch it shows both ways to close it. Changes nothing. Its description must say "status of the current or last batch, not a code review", so agents do not confuse it with `/check-fixes`.
 
 ### 2.8 `/check-fixes`
-No argument: takes the batch the script reports as `needs-review`. An explicit path still works. Sets `Reviewed` at the end. It should run in a different session from the one that built or ran the batch, so nobody judges their own work.
+No argument: takes the batch the script reports as `needs-review` or `failed`. An explicit path still works. Sets `Reviewed` at the end and leaves the local `Result` line as it was. It should run in a different session from the one that built or ran the batch, so nobody judges their own work.
 
 ### 2.9 Files
 | Repo | File | Change |
 | :--- | :--- | :--- |
-| agents | `tools/batch-status.mjs`, `tools/batch-status.test.mjs` | new |
+| agents | `tools/check-batch.mjs`, `tools/check-batch.test.mjs` | new |
 | agents | `tools/oc-card.mjs`, `tools/oc-card.test.mjs` | `--batch-file`, `run.json`; new test file |
-| agents | `skills/build-batch/SKILL.md`, `skills/run-batch/SKILL.md`, `skills/batch-status/SKILL.md` | new |
-| agents | `skills/check-fixes/SKILL.md` | no-argument default, `State` line |
+| agents | `skills/build-batch/SKILL.md`, `skills/run-batch/SKILL.md`, `skills/check-batch/SKILL.md` | new |
+| agents | `skills/check-fixes/SKILL.md` | no-argument default, `State` and `Result` lines |
 | agents | `skills/dispatch-fixes/` | removed; its gates move to `run-batch` |
-| agents | `skills/ideate/SKILL.md`, `skills/build/SKILL.md`, `AGENTS.md` | point to the new skills; allow *"Spec approved, run it"* for micro batches; add the skills' authorized write steps |
+| agents | `skills/ideate/SKILL.md`, `skills/build/SKILL.md`, `AGENTS.md` | point to the new skills; add the two gates and the skills' authorized write steps |
 | DeepForagers | `AGENTS.md`, `plans/fixes/micro/README.md` | replace `/dispatch-fixes`; describe the states in one place |
 
-**Rule changes that need Vijay's agreement (part of this approval):**
-- *"Spec approved, run it"* covers approval **and** launch, for micro batches only. Everywhere else, approval and building stay two separate steps.
-- `/build-batch` writes cards and batch files directly on the daily branch, without a `-spec` branch. The `Draft` state does that job.
+**Rule change (agreed by Vijay, 2026-12-21: "no spec branch needed. directly add or update the batch file definition"):** `/build-batch` writes cards and the batch file directly on the daily branch, without a `-spec` branch. The `Draft` state does that job. Tag it in the micro README as an override of the global spec-branch rule.
 
 ### 2.10 Out of scope
 Cleaning up the built Dec 14 cards, scheduled starts, more than one batch at a time, automatic merging, and changes to `fix-bug` or `precheck`.
@@ -132,27 +141,27 @@ Track A and Track B: N/A — process and tooling only.
 | # | Date | Decision | Rejected | Why |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | 2026-12-21 | One active batch; no arguments (Vijay) | Passing ids and branches | The input is always the same |
-| 2 | 2026-12-21 | Three skills: build, run, status (Vijay) | One large skill | Each has one job |
+| 2 | 2026-12-21 | Three skills: build, run, check (Vijay) | One large skill | Each has one job |
 | 3 | 2026-12-21 | `run-batch` replaces `dispatch-fixes` (proposed) | Keeping both | Two ways to start a batch |
 | 4 | 2026-12-21 | One read-only script decides the state (proposed) | Each skill decides | They would come to disagree |
 | 5 | 2026-12-21 | The runner writes progress (proposed) | An agent writes it | §1 item 5 |
-
-**Open for Vijay**
-1. **A run that died after building some cards:** review those first (as written, recommended), or close it as `Did not complete` and queue all its cards again?
-2. **Reference fixes:** only for risky cards (as written, recommended), or for every card? Revisit with the results of `20261221-micro-night-1`.
-3. **Name:** `/batch-status` (as written, recommended) or `/check-batch`?
+| 6 | 2026-12-21 | Approval and run are separate gates, each crossed explicitly (Vijay: "want us to have a gate between those tasks that we consciously cross with explicit communication") | One phrase for both | A launch is always a conscious step |
+| 7 | 2026-12-21 | No spec branch for batches (Vijay) | `-spec` branch | Edit the batch file directly |
+| 8 | 2026-12-21 | A batch with any card not passed is `Failed`, with exact counts, and gets a path to archive (Vijay: "record that 3 out 5 passed. 2 out of 5 failed. Overall batch status: failure") | `Did not complete`; hiding failures behind "needs review" | The record says what happened |
+| 9 | 2026-12-21 | Reference fixes only for risky cards (Vijay: "ok"); revisit after `20261221-micro-night-1` | Every card | Big-model cost |
+| 10 | 2026-12-21 | Names follow `<verb>-batch`: `build-batch`, `run-batch`, `check-batch` (Vijay) | `batch-status` | Easy to remember |
 
 ## 4. Acceptance
 Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), never the real model or this repo.
-1. `batch-status` returns the right verdict for every row in §2.3, and leaves the repo and files unchanged.
+1. `check-batch.mjs` returns the right verdict for every row in §2.3, and leaves the repo and files unchanged.
 2. A runner owned by another user reads as alive; a reused process id reads as dead.
-3. A run with a pass, a failure and a timeout leaves one correct row and one progress commit per card, and `Needs review` at the end.
+3. A run with a pass, a failure and a timeout leaves one correct row and one progress commit per card, `Needs review` at the end, and `Result: Failed — 1 of 3 passed, 2 failed, 0 not run`.
 4. Progress commits never make a card that made no commit count as built.
-5. `kill -9` on the runner mid-card gives `died`. A STOP file and SIGTERM give a recorded end.
+5. `kill -9` on the runner mid-card gives `died` with the right counts, and `build-batch` records them exactly. A STOP file and SIGTERM give a recorded end.
 6. A second `run-batch` cannot start while one is active.
 7. Without `--batch-file`, the runner behaves as before.
 8. `grep -rn dispatch-fixes` finds nothing in the agents repo's skills and `AGENTS.md`, or in this repo's `AGENTS.md` and micro README, except dated history.
-9. A rehearsal of the full cycle in a scratch clone with the fake opencode, including closing a dead batch.
+9. A rehearsal of the full cycle in a scratch clone with the fake opencode, including recording a failed batch and closing it both ways, and checking that *"Spec approved"* alone launches nothing.
 10. First real batch: `/build-batch` and `/run-batch` with no arguments, and the live file matches `night-summary.md` after each card.
 
 ## 5. Verification & Review Record
@@ -167,5 +176,5 @@ Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), n
 
 ## 6. Rollout
 1. Install nothing while a batch is running: the runner reads its instructions from the live agents folder at each step.
-2. `20261221-micro-night-1` finishes the old way. `/check-fixes` adds its `State` line, and it becomes the first closed batch in the new format.
-3. Update §2.5 step 6 and open question 2 with that batch's results before building this.
+2. `20261221-micro-night-1` finishes the old way. `/check-fixes` adds its `State` and `Result` lines, and it becomes the first closed batch in the new format.
+3. Revisit §2.5 step 6 and decision 9 with that batch's results before building this.
