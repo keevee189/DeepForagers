@@ -1255,7 +1255,9 @@
   #app.story-panel-off {
     --kame-size: 52px;
     --kame-right: max(16px, env(safe-area-inset-right));
-    --kame-bottom: max(16px, env(safe-area-inset-bottom));
+    --hud-edge-bottom: max(16px, env(safe-area-inset-bottom));
+    /* Centered on the 94 px conversation panel beside it. */
+    --kame-bottom: calc(var(--hud-edge-bottom) + (94px - var(--kame-size)) / 2);
   }
 
   /* Zero-inset dock: Kame stays put even when a transform or `contain` makes the dock its containing block. */
@@ -1354,6 +1356,12 @@
   @media (max-width: 768px), (max-height: 600px) {
     #app.story-panel-off {
       --kame-size: 48px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    #app.story-panel-off {
+      --kame-bottom: var(--hud-edge-bottom);
     }
   }
 

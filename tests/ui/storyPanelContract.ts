@@ -39,7 +39,7 @@ export async function assertStoryPanelContract(
     await toggle();
     assert.equal(await isOff(), true);
     const home = await kameBox();
-    assert.deepEqual([home.x + home.width, home.y + home.height], [1264, 784], 'Kame sits 16 px from both edges');
+    assert.deepEqual([home.x + home.width, home.y + home.height], [1264, 763], 'Kame sits 16 px from the right, centered on the conversation panel');
 
     // A chapter change shows its title left of Kame, on the same centre line.
     await page.keyboard.press('2');
@@ -60,7 +60,7 @@ export async function assertStoryPanelContract(
     const panel = await page.locator('#voice-qa-panel').boundingBox();
     assert.ok(panel);
     assert.ok(Math.abs(home.x - (panel.x + panel.width) - 12) <= 1, `Panel gap, got ${JSON.stringify(panel)}`);
-    assert.ok(Math.abs(panel.y + panel.height - (home.y + home.height)) <= 1, 'Panel and Kame share the bottom edge');
+    assert.ok(Math.abs(panel.y + panel.height / 2 - (home.y + home.height / 2)) <= 1, 'Panel and Kame share a center line');
     assert.ok(Math.abs(panel.width - (home.x - 12 - 16) * 0.8) <= 1, 'Panel takes 80% of the free width');
     assert.deepEqual(await kameBox(), home, 'Kame must not move during a conversation');
     await page.mouse.down();
@@ -71,8 +71,8 @@ export async function assertStoryPanelContract(
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
     assert.equal(await isOff(), true, 'The choice must survive a reload');
-    await toggle();
-    assert.equal(await isOff(), false);
+    await page.keyboard.press('b');
+    assert.equal(await isOff(), false, 'B turns the panel back on');
     const card = await page.locator('#story-card').boundingBox();
     assert.ok(card && card.width > 900 && card.height > 80, `Expected the full panel back, got ${JSON.stringify(card)}`);
     session.assertClean('[interaction] story-panel-toggle');

@@ -1,4 +1,5 @@
 import { resolveAtlasEscAction } from '../atlasMap.js';
+import { isLandscapePhone } from '../render/hudLayout.js';
 import { getDiverPhaseStepIndex } from '../simEngine.js';
 import type { SimulationState } from '../types.js';
 import type {
@@ -329,6 +330,10 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
     host.setSettingsOpen(false);
     host.setShortcutsOpen(false);
     host.setCinemaMode(!host.cinemaMode);
+  } else if (key === 'b' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    // Story Panel: no visible effect in Cinema Mode or on landscape phones, so never change it unseen.
+    if (e.repeat || !host.started || host.cinemaMode || isLandscapePhone(window.innerWidth, window.innerHeight)) return;
+    host.dom.btnStoryPanel.click();
   } else if (key === 'q' && !e.ctrlKey && !e.metaKey && !e.altKey) {
     if (
       host.overlays.isGuideOpen() ||
