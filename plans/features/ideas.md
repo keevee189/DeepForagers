@@ -81,6 +81,14 @@ _None._
   - Animated current-stream and **upwelling** layer on the Atlas globe (e.g., why cold-water Galápagos Marine Iguanas and Humboldt Squid thrive near the equator).
 - **Caveat / Sparring Note**: Keep it strictly to **one** physical layer (major currents + upwelling) — resist bundling acidification/OMZ/conveyor into a heavy slideshow. Stay honest about simplified seasonal/ENSO shifts (e.g., El Niño).
 
+### 11. Google Sign-In for the Family Account · `[Exploring]`
+- **Status**: Parked draft in [google-sign-in](./google-sign-in/DESIGN.md) (`2026-12-21`), to resume after the current tasks. Phase 1 has no blocking open questions, but the spec is not approved.
+- **Goal**: A grown-up signs in once with Google to unlock Kame's Gemini features for the family, replacing the `7 × 8` math gate.
+- **What**:
+  - Phase 1: Google sign-in, family account, sessions, daily Gemini cap, account deletion (SQLite on a paid Render disk).
+  - Later: nickname profiles with chats synced across devices, then Apple sign-in.
+- **Caveat / Sparring Note**: Any Google account can sign in and use Gemini on the project's key, limited only by the per-family cap.
+
 ---
 
 ## 2. Product Infrastructure (Speed, Reliability & Safe Iteration)

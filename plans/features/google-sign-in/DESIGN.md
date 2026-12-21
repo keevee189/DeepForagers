@@ -11,6 +11,7 @@
 | Archived | Pending | | |
 | Branch move | Exploring | 2026-12-12 | Moved from 20261211-feature-specs onto 20261212-google-sign-in (off main); entry-point names refreshed for Kame (story-panel-gemini, kame-hold-to-talk). No decision changes. |
 | Refresh | Exploring | 2026-12-21 | Copied onto `20261221-google-sign-in-spec` (off `20261221`). Four open questions answered (Vijay: "Accept all four"); updated for `local-chat-history` and the split UI/CSS files. |
+| Parked | Exploring | 2026-12-21 | Not approved; no build. Vijay: "lets keep this feature as in \"exploration\" but lets merge it back into our daily… we can come back to it after our immediate tasks are done". On resume: re-check §5 against the code of the day and Render prices, then ask for *"Spec approved"*. |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Governing standards:** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
