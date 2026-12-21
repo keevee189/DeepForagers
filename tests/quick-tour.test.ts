@@ -13,7 +13,7 @@ import {
   shouldAutoOpenQuickTour,
   shouldLoopQuickTourVideo,
 } from '../ts/quickTour.js';
-import { repoRoot } from './helpers/repo.js';
+import { repoRoot, scanSources } from './helpers/repo.js';
 
 test('QUICK_TOUR_SLIDES matches locked 6-slide copy deck, poster paths, and video files on disk', () => {
   assert.equal(QUICK_TOUR_SLIDES.length, 6);
@@ -211,4 +211,24 @@ test('Quick Tour video stage includes bottom chapter progress bar markup', () =>
   );
   assert.equal(QUICK_TOUR_INTERSTITIAL_MS, 1_100);
   assert.equal(QUICK_TOUR_VIDEO_PLAYBACK_RATE, 0.8);
+});
+
+test('Quick Tour stage has keyboard accessibility attributes and keydown listener', () => {
+  const html = fs.readFileSync(path.join(repoRoot(), 'index.html'), 'utf8');
+  const stageTagStart = html.indexOf('id="quick-tour-stage"');
+  assert.ok(stageTagStart !== -1, 'quick-tour-stage element must exist');
+  const stageTagEnd = html.indexOf('>', stageTagStart);
+  const stageTag = html.slice(stageTagStart, stageTagEnd + 1);
+  assert.match(stageTag, /role="button"/, 'stage must have role="button"');
+  assert.match(stageTag, /tabindex="0"/, 'stage must have tabindex="0"');
+  assert.match(
+    stageTag,
+    /aria-label="Pause or resume tour video"/,
+    'stage must have aria-label="Pause or resume tour video"'
+  );
+  assert.equal(
+    scanSources('ts/ui', "stage?.addEventListener('keydown'").length,
+    1,
+    'exactly one keydown listener on stage'
+  );
 });

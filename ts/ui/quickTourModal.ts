@@ -494,6 +494,12 @@ export function createQuickTourModalController(
     syncAutoAdvance();
   });
 
+  stage?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    if (!e.repeat) stage.click();
+  });
+
   if (video) {
     video.addEventListener('loadedmetadata', () => {
       applyPlaybackRate();
