@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress lines and the running table added after approval (decisions 11 and 12), Vijay: "Add to spec" (each) |
+| Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress lines and the running table added after approval (decisions 11 and 12), Vijay: "Add to spec" (each), "Yes, one table" |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*. **Not before batch `20261221-micro-night-1` has finished running** (§6) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(batch-skills): implemented`): |
 | Archived | Pending | | |
@@ -127,9 +127,10 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
 5. Build, typecheck and test. If red, remove the new worktree and branch (`git branch -d`), report, and leave the batch `Ready`.
 6. Fill in "Run", set `Running`, commit on the batch branch, launch the runner detached with `--night --batch-file` and `OPENCODE_CONFIG` set explicitly (so it works for every system user).
 7. Wait for the first heartbeat, then report the start, how to stop it, and two finish times: **typical** (cards × the median card time of recent runs in `metrics.csv`; left out if there are none) and **latest** (cards × the build and precheck limits).
-8. **Relay progress:** follow `events.log` and post each new line in the session as it arrives, unchanged and without comment, until the batch finishes. Post the table from `progress.md` at the start and again after each card, copied as it is: the agent never fills in or corrects a row. Then post the exact counts and the next step (`/check-fixes`).
+8. **Relay progress:** follow `events.log` and post each new line in the session as it arrives, unchanged and without comment, until the batch finishes. Then post the finished table from `progress.md` once, copied as it is (the agent never fills in or corrects a row), with the exact counts and the next step (`/check-fixes`).
+   - **One live table:** at the start, give the ready-to-run `watch -t -n 5 cat <path>/progress.md` command, which updates in place in a terminal beside the chat. Where the agent can open a terminal tab for Vijay (the Claude app), open it with that command. The table is not posted again after each card.
    - Use the agent's own way of watching a file (in Claude Code, `Monitor`). Never keep a turn busy with a sleep loop.
-   - If the agent cannot do that, say so once and give the ready-to-run `tail -f <path>/events.log` command instead, and the path of `progress.md`.
+   - If the agent cannot do that, say so once and give the ready-to-run `tail -f <path>/events.log` command instead.
    - Watching is read-only. The runner is detached, so closing the session or losing the watcher never affects the batch; `/check-batch` still works.
 9. Leave the worktree alone until the batch is over.
 
@@ -172,7 +173,7 @@ Track A and Track B: N/A — process and tooling only.
 | 9 | 2026-12-21 | Reference fixes only for risky cards (Vijay: "ok"); revisit after `20261221-micro-night-1` | Every card | Big-model cost |
 | 10 | 2026-12-21 | Names follow `<verb>-batch`: `build-batch`, `run-batch`, `check-batch` (Vijay) | `batch-status` | Easy to remember |
 | 11 | 2026-12-21 | Live progress lines in the session that runs the batch, one per event (Vijay: "having some output in the session logs here would be nice"; "Add to spec") | Only `/check-batch`; a line every few minutes | A long run should not be silent, and timed updates cost tokens and say little |
-| 12 | 2026-12-21 | A running table of all cards, written by the runner and posted after each card (Vijay: "a running table of all the cards and then the log per card"; "Add to spec") | The agent keeps the table | A posted message cannot be updated, and copied numbers cannot drift |
+| 12 | 2026-12-21 | A running table of all cards, written by the runner and shown once, live, in a terminal; the chat gets the event lines and the finished table (Vijay: "a running table of all the cards and then the log per card"; "it would be nice if there was only one table"; "Yes, one table") | Posting the table again after each card; the agent keeps the table | A posted message cannot be updated, a terminal can; copied numbers cannot drift |
 
 ## 4. Acceptance
 Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), never the real model or this repo.
@@ -187,7 +188,7 @@ Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), n
 9. A rehearsal of the full cycle in a scratch clone with the fake opencode, including recording a failed batch and closing it both ways, and checking that *"Spec approved"* alone launches nothing.
 10. First real batch: `/build-batch` and `/run-batch` with no arguments, and the live file matches `night-summary.md` after each card.
 11. For the run in item 3, `events.log` has the right lines in the right order, including the failure and the timeout, and each line appears when the event happens, not at the end.
-12. In the first real batch, the lines show up in the session while it runs, or the agent gives the `tail -f` command. Check this once in Claude Code and once in Antigravity.
+12. In the first real batch, the lines show up in the session while it runs, or the agent gives the `tail -f` command, and the `watch` command shows the table updating in place. Check this once in Claude Code and once in Antigravity.
 13. For the run in item 3, `progress.md` lists all three cards from the start, changes at every step, and ends with the same results as `run.json` and `night-summary.md`.
 
 ## 5. Verification & Review Record
