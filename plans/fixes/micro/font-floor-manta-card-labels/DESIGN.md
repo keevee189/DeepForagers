@@ -35,5 +35,5 @@ Any other font, size, colour, position or layout value; other baseline entries.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm test` | PASS (504 pass, 0 fail) | 2026-12-14 | Guard test failed on 8.8px → green after fix |
-| Visual check (bigger model, once for the whole batch) | | | 1280×800 and 390×844 |
-| `/check-code <base-branch> plans/fixes/micro/font-floor-manta-card-labels` | | | |
+| Visual check (bigger model, once for the whole batch) | PASS | 2026-12-21 | Antigravity (:8129) at `b1eb623`, 1280×800 & 390×844: `HANIFARU TELEMETRY` labels sit cleanly above `11px` values, 0 errors |
+| `/check-code 20261221 plans/fixes/micro/font-floor-manta-card-labels` | PASS | 2026-12-21 | Reviewed `bc7dd82` against `b1eb623` (`mantaRicochet.ts:544` = `700 9.5px`, baseline `{}`); `canvas-type-scale.test.ts` 2/2 pass; Must-Fix: 0; deferred: none |

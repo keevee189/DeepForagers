@@ -73,4 +73,5 @@ Migrating the other 6 `REPO_ROOT` copies; any change under `ts/`.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm test` | PASS (500 pass, 0 fail) | 2026-12-14 | |
-| `/check-code <base-branch> plans/fixes/micro/test-helpers` | | | |
+| `/check-code 20261221 plans/fixes/micro/test-helpers` | PASS | 2026-12-21 | Reviewed `8891f2b` against `b1eb623` (`tests/helpers/repo.ts`, `test-helpers.test.ts`, migrated in `replay-pill-top.test.ts` & `standards-sync.test.ts`, skeleton in `README.md:232`); 20/20 targeted tests pass; Must-Fix: 0; deferred: none |
+| `/check-ui` | N/A — test tooling only | | |

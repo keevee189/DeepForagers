@@ -34,5 +34,5 @@ Any other font, size, colour, position or layout value; other baseline entries.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm test` | PASS (504 pass, 0 fail) | 2026-12-14 | |
-| Visual check (bigger model, once for the whole batch) | | | 1280×800 and 390×844 |
-| `/check-code <base-branch> plans/fixes/micro/font-floor-manta-lens-caption` | | | |
+| Visual check (bigger model, once for the whole batch) | PASS | 2026-12-21 | Antigravity (:8129) at `b1eb623`, 1280×800 (X-Ray Off): caption fits cleanly inside lens box, 0 errors; pre-existing 390×844 issue noted (Ch 3 lens inset extends behind `HANIFARU TELEMETRY` card, unrelated to `9.6→9.5px` shrink) |
+| `/check-code 20261221 plans/fixes/micro/font-floor-manta-lens-caption` | PASS | 2026-12-21 | Reviewed `f88251e` against `b1eb623` (`mantaRicochet.ts:504` = `700 9.5px`, baseline `{}`); `canvas-type-scale.test.ts` 2/2 pass; Must-Fix: 0; deferred: pre-existing mobile Ch 3 lens-vs-telemetry overlap |

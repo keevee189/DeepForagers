@@ -38,5 +38,5 @@ Any other font, size, colour, position or layout value; other baseline entries.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm test` | PASS | 2026-12-14 | 504 pass, 0 fail |
-| Visual check (bigger model, once for the whole batch) | | | 1280×800 and 390×844 |
-| `/check-code <base-branch> plans/fixes/micro/font-floor-iguana-thermometer` | | | |
+| Visual check (bigger model, once for the whole batch) | PASS | 2026-12-21 | Antigravity (:8129) at `b1eb623`, 1280×800 & 390×844: rotated `TURN BACK` fits cleanly inside `BODY HEAT` card, 0 errors |
+| `/check-code 20261221 plans/fixes/micro/font-floor-iguana-thermometer` | PASS | 2026-12-21 | Reviewed `96c2b01` + `1054b1d` against `b1eb623` (`iguanaColdDive.ts:1237` = `800 9.5px`, baseline `{}`); `canvas-type-scale.test.ts` 2/2 pass; Must-Fix: 0; deferred: none |

@@ -39,6 +39,6 @@ Not fixed. The allowed files list only permits changing the specific font string
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm test` | | | |
-| Visual check (bigger model, once for the whole batch) | | | 1280×800 and 390×844 |
-| `/check-code <base-branch> plans/fixes/micro/font-floor-mantis-phase-badge` | | | |
+| `npm run typecheck && npm test` | PASS (583 pass, 0 fail) | 2026-12-21 | Verified at `b1eb623` |
+| Visual check (bigger model, once for the whole batch) | PASS | 2026-12-21 | Antigravity (:8129) at `b1eb623`, 1280×800 & 390×844: `1.0× REAL SPEED • 2.7 MS!` fits inside pill (tight ~1–2 px right padding on mobile, no overflow), 0 errors |
+| `/check-code 20261221 plans/fixes/micro/font-floor-mantis-phase-badge` | PASS | 2026-12-21 | Reviewed `416d4fd` + `6edd5a4` against `b1eb623` (`mantisShrimpStrikeCard.ts:161` = `800 9.5px`, baseline `{}`); `canvas-type-scale.test.ts` 2/2 pass; Must-Fix: 0; deferred: none |
