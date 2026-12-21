@@ -9,9 +9,9 @@
 - Finished: 2026-12-19 15:33 (oc-card), opencode v2.6.4 from PATH (old v1.19.6 removed by Vijay).
 
 ## Metrics
-| Card | Step | Wall s | Turns | Generating s (tok) | Prefill s | Prompt reused | Biggest turn | Big-model lines |
-| :--- | :--- | ---: | ---: | :--- | ---: | :--- | :--- | ---: |
-| ask-out-loud-hint-tests | fix-bug | 2400 (timeout) | 40 | 1833 (37,742) to 15:28, then one more ~5.6k-char thinking turn cut off | 139 | 86 % | turn 36: 591 s, 11,108 tokens (one edit) | ~230 (tests) + 2 (prod) |
+| Card | Step | Wall s | Turns | Generating s (tok) | Prefill s | Prompt reused | Biggest turn | Big-model lines | Lines (+/-) | Build tok | Tok/s |
+| :--- | :--- | ---: | ---: | :--- | ---: | :--- | :--- | ---: | :--- | ---: | ---: |
+| ask-out-loud-hint-tests | fix-bug | 2400 (timeout) | 40 | 1833 (37,742) to 15:28, then one more ~5.6k-char thinking turn cut off | 139 | 86 % | turn 36: 591 s, 11,108 tokens (one edit) | ~230 (tests) + 2 (prod) | n/a | 37742 | 20.6 |
 
 Timeline: reading 0–2.4 min; first edit failed (not found) at 2.4; 4 failed edits by 7.7 min; first test run 8.7 min (constructor crash: `querySelectorAll` on a missing field); run 2 at 20 min (`classList.remove is not a function`); run 3 at 32 min (harness works, assertions fail as intended); timed out composing the next big edit. Never reached the production edit.
 

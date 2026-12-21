@@ -14,13 +14,13 @@
 - Batch tip after check-fixes: `npm run build && npm run typecheck && npm test` → 550 pass, 0 fail (baseline 546 + 2 passport + 2 story-title tests).
 
 ## Metrics
-| Card | Step | Wall s | Turns | Waiting s | Generating s | Tools s | Denied | Prompt reused | Flags r1 | False flags | Big-model fix lines |
-| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- | ---: | ---: | ---: |
-| passport-live-resize-reflow | fix-bug | 296 | 29 | 65 | 230 | 51 | 2 (`npm run build`) | 0 % (cold) | | | |
-| passport-live-resize-reflow | precheck | 158 | 8 | 34 | 123 | 82 | 0 | 0 % | 0 | 0 | 4 |
-| story-title-gap | fix-bug | 195 | 24 | 23 | 172 | 59 | 3 (`npm run build`) | 86 % | | | |
-| story-title-gap | precheck | 112 | 7 | 12 | 99 | 35 | 0 | 85 % | 0 | 0 | 0 |
-| ask-out-loud-hint-tests | fix-bug | 2400 (timeout) | 58 | 160 | 2238 | 143 | 0 | 86 % | — | — | 0 |
+| Card | Step | Wall s | Turns | Waiting s | Generating s | Tools s | Denied | Prompt reused | Flags r1 | False flags | Big-model fix lines | Lines (+/-) | Build tok | Tok/s |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- | ---: | ---: | ---: | :--- | ---: | ---: |
+| passport-live-resize-reflow | fix-bug | 296 | 29 | 65 | 230 | 51 | 2 (`npm run build`) | 0 % (cold) | | | | +39/-0 | 6054 | 33.4 |
+| passport-live-resize-reflow | precheck | 158 | 8 | 34 | 123 | 82 | 0 | 0 % | 0 | 0 | 4 | – | – | – |
+| story-title-gap | fix-bug | 195 | 24 | 23 | 172 | 59 | 3 (`npm run build`) | 86 % | | | | +35/-1 | 4726 | 34.6 |
+| story-title-gap | precheck | 112 | 7 | 12 | 99 | 35 | 0 | 85 % | 0 | 0 | 0 | – | – | – |
+| ask-out-loud-hint-tests | fix-bug | 2400 (timeout) | 58 | 160 | 2238 | 143 | 0 | 86 % | — | — | 0 | n/a | 32425 | 15.0 |
 
 Card totals (oc-card): passport 454 s, 1 precheck round (Dec 14 comparable `replay-badge-below-pill` 553 s); story-title-gap 307 s, 1 round (comparable `canvas-type-scale-guard` 699 s, cold cache); ask-out-loud-hint-tests 2400 s timeout, 32,425 generated tokens, last prompt 72.5k tokens. Ollama per-session stats: `ollama-run-stats.txt` in the scratch folder.
 

@@ -13,16 +13,16 @@
 - Runs: 1 = 20:07–20:34 (real-speed, cuttlefish; stopped on dirty tree), 2 = 20:35–21:12 (narwhal; stopped on dirty tree), 3 = 21:13–21:37 (voice-mock). Batch tip after check-fixes: build OK, 566 pass, 0 fail.
 
 ## Metrics (observe-only calibration)
-| Card | Step | Wall s | Turns | Gen s | Out tok | Peak ctx | Ctx at 2 / 8 min | Result |
-| :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- |
-| real-speed-badge | fix-bug | 548 | 31 | 393 | 9,701 | 60k | 46k / 57k | CLEAN (4 edit errors) |
-| real-speed-badge | precheck | 412 | 7 | 346 | 6,749 | 25k | | 0 flags |
-| cuttlefish-pill | fix-bug | 601 | 19 | 499 | 3,704 | 27k | 19k / 27k | correct, stopped on guard test |
-| narwhal-tusk-tap | fix-bug | 1034 | 76 | 907 | 19,318 | 55k | 24k / 36k | built |
-| narwhal-tusk-tap | precheck r1 | 612 | 11 | 580 | 10,505 | 29k | | 1 flag (false) |
-| narwhal-tusk-tap | fix-flags + precheck r2 | 559 | 20 | 501 | 7,764 | 23k | | CLEAN |
-| voice-mock | fix-bug | 1339 | 34 | 1186 | 18,389 | 67k | 44k / 51k | vacuous test |
-| voice-mock | precheck | 110 | 4 | 97 | 2,302 | 18k | | 0 flags (missed vacuity) |
+| Card | Step | Wall s | Turns | Gen s | Out tok | Peak ctx | Ctx at 2 / 8 min | Result | Lines (+/-) | Build tok | Tok/s |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- | :--- | ---: | ---: |
+| real-speed-badge | fix-bug | 548 | 31 | 393 | 9,701 | 60k | 46k / 57k | CLEAN (4 edit errors) | +72/-4 | 9701 | 27.1 |
+| real-speed-badge | precheck | 412 | 7 | 346 | 6,749 | 25k | | 0 flags | – | – | – |
+| cuttlefish-pill | fix-bug | 601 | 19 | 499 | 3,704 | 27k | 19k / 27k | correct, stopped on guard test | +39/-2 | 3704 | 13.6 |
+| narwhal-tusk-tap | fix-bug | 1034 | 76 | 907 | 19,318 | 55k | 24k / 36k | built | +94/-24 | 19318 | 23.0 |
+| narwhal-tusk-tap | precheck r1 | 612 | 11 | 580 | 10,505 | 29k | | 1 flag (false) | – | – | – |
+| narwhal-tusk-tap | fix-flags + precheck r2 | 559 | 20 | 501 | 7,764 | 23k | | CLEAN | – | – | – |
+| voice-mock | fix-bug | 1339 | 34 | 1186 | 18,389 | 67k | 44k / 51k | vacuous test | +33/-0 | 18389 | 16.2 |
+| voice-mock | precheck | 110 | 4 | 97 | 2,302 | 18k | | 0 flags (missed vacuity) | – | – | – |
 
 Cache reuse: 0 % in run 1 (prompt cache cold after a 5 h idle), 85–100 % in runs 2–3.
 

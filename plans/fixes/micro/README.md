@@ -2,6 +2,14 @@
 
 A **micro-spec** is a one-page fix card, small and exact enough that a small local model (Qwen 3.6 35B via opencode) can build it alone, without needing the rest of the project in its head. It is a lean form of [`FIX_TEMPLATE.md`](../FIX_TEMPLATE.md): the same gates apply (*"Spec approved"* before code; *"Verified, archive the fix"* to archive), but the card spells out every file, test and command so nothing has to be guessed.
 
+## Batch lifecycle & states
+Cycle: `/build-batch` → **Gate 1:** *"Spec approved"* → **Gate 2:** *"Run the batch"* (or `/run-batch`) → `/check-fixes` → merge (Vijay). `/check-batch` shows read-only status at any point. All four skills take no arguments.
+- **One active batch at a time.** Gate 1 and Gate 2 are separate explicit messages; approving a batch never starts it.
+- **States** (`- **State:** <state>` in `plans/fixes/micro/batches/<YYYYMMDD>-<slug>.md`): `Draft`, `Ready`, `Running`, `Needs review`, `Reviewed`, `Archived` (final), `Cancelled` (final). Older batch files without `State` are history and count as final.
+- **Tracking lines:** `- **Result:** <Passed | Failed> — <p> of <N> passed, <f> failed, <nr> not run` (empty until run ends), `- **Ran by:** <agent> (<user>)`, `- **Reviewed by:** <agent> (<user>)`.
+- **Which copy counts:** unmerged `<batch>-review` branch if present; else unmerged `<batch>-batch` branch; else the daily branch.
+- **Overrides global §6 spec-branch rule:** `/build-batch` writes cards and the batch file directly on the daily branch without a `-spec` branch; the `Draft` state serves that role (Vijay, 2026-12-21).
+
 ## Night runs (agreed 2026-12-20)
 Local-ok cards are built overnight (about 8–10 pm to 8 am) and reviewed in Vijay's daytime.
 - **Batches of 5** cards, run one after another (15–20 cards a night). `touch $AGENT_HOME/agents/tools/reports/STOP` ends the run after the current card (not in the worktree: that would make the tree dirty); a card cut short is marked *interrupted*, not failed.
@@ -65,7 +73,7 @@ Situations the card does not cover. Stop and report instead of guessing.
 On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the card to `plans/fixes/shipped/<id>/` (not a `micro/shipped/` folder): `tests/standards-sync.test.ts` checks every folder there for a final-`PASS` `/check-fixes` or `/check-code` row, so the Review record must be filled in first.
 
 ## Rules for the builder
-1. **Batch branching (Vijay, 2026-12-20):** collect cards during the week. On run day, re-check and tag the qualifying cards against the **latest** daily branch (`micro-size` must pass there), cut one batch branch `<YYYYMMDD>-<slug>-batch` from that daily, build, update the cards, and merge back into the same daily. Never build fixes on, or keep them on, older daily branches. Benchmark replays on pinned old commits are throwaway and never merged. The batch branch lives in its own worktree via `/dispatch-fixes` (local agent), or is `<YYYYMMDD>-micro-escalated` via `/build --all-micro-issues` (big model), with one commit `fix(<id>): implemented` per card.
+1. **Batch branching (Vijay, 2026-12-20):** collect cards during the week. On run day, re-check and tag the qualifying cards against the **latest** daily branch (`micro-size` must pass there), cut one batch branch `<YYYYMMDD>-<slug>-batch` from that daily, build, update the cards, and merge back into the same daily. Never build fixes on, or keep them on, older daily branches. Benchmark replays on pinned old commits are throwaway and never merged. The batch branch lives in its own worktree via `/run-batch` (local agent), or is `<YYYYMMDD>-micro-escalated` via `/build --all-micro-issues` (big model), with one commit `fix(<id>): implemented` per card.
 2. Write the failing test first, run it, confirm it fails for the stated reason.
 3. Make the smallest change in **Allowed files** that turns it green. No refactors, no renames, no reformatting.
 4. Run the Acceptance commands. All must pass. Run a single topic test quickly with `npm run test:one -- dist-test/tests/<file>.test.js` (or `npm run build:tests && node --test dist-test/tests/<file>.test.js`), reserving full `npm test` for final verification.
@@ -85,7 +93,7 @@ On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the 
 
 **Red flags (any one makes it a fix, not a micro):** a goal with "and" in it; any "copy … verbatim" or "copy the entire" instruction; fake timers or a DOM mock with no shared helper; a read of a file over 1,000 lines with no range; more than 3 stop-and-ask triggers (the writer is unsure); a Budget the writer had to guess.
 
-**Checked, not trusted:** `/dispatch-fixes` runs `micro-size` on every card before the batch starts and skips any card that fails, with the reason in the batch record. A card may carry `Budget override: <reason> (Vijay, <date>)` for deliberate experiments (for example calibration cards); the check then warns instead of skipping.
+**Checked, not trusted:** `/build-batch` and `/run-batch` run `micro-size` on every card before the batch starts and skip any card that fails, with the reason in the batch record. A card may carry `Budget override: <reason> (Vijay, <date>)` for deliberate experiments (for example calibration cards); the check then warns instead of skipping.
 
 **Feedback loop:** when a card trips the night limits (not green in 20 min, or context past ~70k), the morning `/check-fixes` analysis adds one line under "Sizing misses" below: the card, what blew up (reads, thinking or edits), and which Budget item or red flag should have caught it. If none would have, add one.
 
@@ -100,6 +108,8 @@ On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the 
 - When the card adds a pure helper, say in Acceptance that the production code must call it (precheck C13 draft).
 - Before handing a card over, grep `tests/` for every literal the card moves or rewrites; name any guard test that will see the change and say how it should be updated (`cuttlefish-pill-vs-tier4-card`: the replay-pill guard stopped a correct build).
 - Test-only cards must include a mutation check (break the guarded line, confirm the new test fails, restore) and must say "do not change expected values to match what you see" (`voice-mock-budget-unit-test`, Attempt 1: vacuous test, `1/4` silently changed to `1/1`).
+- A card that makes something focusable names the focus style and lists its stylesheet under `Allowed files` (the browser's default ring may be invisible).
+- A mutation check must still compile: give a mutation that keeps every name in use, so `npm run test:one` can run it.
 
 ## Batch `20261221-micro-night-1` (cards re-checked 2026-12-21 at `2325ea7`)
 **Result: 5 of 5 PASS, archived 2026-12-21** ([batch record](./batches/20261221-micro-night-1.md)).
@@ -192,7 +202,7 @@ The 6 `font-floor-*` cards are deliberately the same shape (one font string + on
 Recommended order: `test-helpers` → the 6 `font-floor-*` (`canvas-type-scale-guard` landed in `5903d33`) → `barreleye-lens-compact`. Then [`dedupe-render-chrome`](../dedupe-render-chrome/DESIGN.md), a full fix spec for Claude or Gemini Neon, not a micro card; it lands before `split-giant-files`.
 
 ## Local agent playbook (opencode + Qwen 3.6 35B via Ollama)
-**Run a batch:** Use `/dispatch-fixes` to run approved `local-ok` cards (`< 2` local failures) in an isolated batch worktree (never in the main folder). Keep opencode config and commands frozen between runs you want to compare so Ollama's prompt cache hits.
+**Run a batch:** Use `/build-batch` (Gate 1: *"Spec approved"*) → `/run-batch` (Gate 2: *"Run the batch"*) to run approved `local-ok` cards (`< 2` local failures) in an isolated batch worktree (never in the main folder). Check live status any time with `/check-batch`. Keep opencode config and commands frozen between runs you want to compare so Ollama's prompt cache hits.
 
 **Escalate to a big model:** Cards marked `Suitability: needs bigger model` or with `≥ 2` local failures stay in `plans/fixes/micro/` and are swept in a batch with `/build --all-micro-issues` (or built individually via `/build <card>`).
 
