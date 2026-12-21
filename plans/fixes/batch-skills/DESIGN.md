@@ -3,8 +3,8 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress lines and the running table added after approval (decisions 11 and 12), Vijay: "Add to spec" (each), "Yes, one table", "Yes, plain text", "lets also print this in the session" |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*. **Not before batch `20261221-micro-night-1` has finished running** (§6) |
+| Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress lines and the running table added after approval (decisions 11 and 12), Vijay: "Add to spec" (each), "Yes, one table", "Yes, plain text", "lets also print this in the session". Changes from the first batch (decisions 9, 13 to 15), Vijay: "Add all five" |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*. Batch `20261221-micro-night-1` has finished and is merged (`ec87a0c`), so nothing blocks this (§6) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(batch-skills): implemented`): |
 | Archived | Pending | | |
 
@@ -47,14 +47,14 @@ One file per batch, `plans/fixes/micro/batches/<YYYYMMDD>-<slug>.md`, in the lay
 | `Archived` | `build-batch`, only on Vijay's word | **Final.** A failed batch closed without going through the full review (§2.5 step 2) |
 | `Cancelled` | `build-batch`, only on Vijay's word | **Final.** A `Draft` or `Ready` batch that was replaced |
 
-**Which copy counts:** if the batch branch exists and is not merged, the copy on the batch branch. Otherwise the copy on the daily branch. So `run-batch` never commits to the daily branch, and a fast-forward merge stays possible if nothing else lands there. While a batch runs, the daily copy still says `Ready`; `/check-batch` shows the real state and the path of the live file.
+**Which copy counts:** if the review branch (§2.8) exists and is not merged, the copy on it. Else, if the batch branch exists and is not merged, the copy on the batch branch. Otherwise the copy on the daily branch. So `run-batch` never commits to the daily branch, and a fast-forward merge stays possible if nothing else lands there. While a batch runs, the daily copy still says `Ready`; `/check-batch` shows the real state and the path of the live file.
 
 Older batch files without a `State` line are history and count as final.
 
 ### 2.3 Shared script: `tools/check-batch.mjs` (read-only)
 The only place that decides the state. All the skills call it; none works the state out itself. It never writes, commits or stops anything. `--json` for the skills, plain text for people.
 
-It compares the batch file, the batch branch and worktree, and the runner's `run.json` (§2.4):
+It compares the batch file, the batch and review branches, the worktree, and the runner's `run.json` (§2.4):
 
 | Finding | Verdict | Next step |
 | :--- | :--- | :--- |
@@ -77,8 +77,8 @@ It compares the batch file, the batch branch and worktree, and the runner's `run
 micro-night-1   10:46   4 of 5 built, 0 failed, 1 running
 
 #  Card                               Status      Start   Build   Check   Total  Notes
-3  quick-tour-q-over-passport         built       10:34   3m14s   1m16s   4m49s  1 flag, leftover files
-4  quick-tour-stage-keyboard          built       10:38   3m00s   1m15s   4m35s  leftover files
+3  quick-tour-q-over-passport         built       10:34   3m14s   1m16s   4m49s  1 flag, review row not committed
+4  quick-tour-stage-keyboard          built       10:38   3m00s   1m15s   4m35s  review row not committed
 5  voice-mock-budget-unit-test-2      building    10:43
 ```
 Status is one of: waiting, building, precheck, built, failed (reason in Notes), not run. The headline says `stuck?` or `died` when that is the verdict.
@@ -89,7 +89,7 @@ Status is one of: waiting, building, precheck, built, failed (reason in Notes), 
 
 | # | Card | Status | Started | Build | Precheck | Total |
 | :-: | :--- | :--- | :-: | ---: | ---: | ---: |
-| 3 | `quick-tour-q-over-passport` | ✅ Built, 1 precheck flag, leftover files | 10:34 | 3m 14s | 1m 16s | 4m 49s |
+| 3 | `quick-tour-q-over-passport` | ✅ Built, 1 precheck flag, review row not committed | 10:34 | 3m 14s | 1m 16s | 4m 49s |
 | 5 | `voice-mock-budget-unit-test-2` | ⏳ Building | 10:43 | – | – | – |
 ```
 Icons: ✅ built, ⏳ building or in precheck, ❌ failed (with the reason); waiting and not-run cards have none.
@@ -108,6 +108,7 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
   ```
 - **Progress in the batch file:** after each card, once the tree is clean and before the next card starts, fill in that card's row and commit `docs(micro): <batch> progress <n>/<N>`. This is the only writer during a run.
 - **At the end** (also after a STOP file, Ctrl-C or SIGTERM): fill in `Result` and "Finished", set `Needs review`, commit. If no card passed or failed, set `Ready` again: no attempt was used.
+- **Leftovers after a passing build** are still saved as a patch, but named for what they are: `review row not committed` when only the card's own `DESIGN.md` changed, `LEFTOVER CODE: <files>` for anything else. The card still counts as passed, because its commit passed the tests; `/check-fixes` must look at leftover code first.
 - A problem writing progress (`run.json`, `events.log` or the batch file) is logged and never stops the batch.
 
 ### 2.5 `/build-batch`
@@ -122,6 +123,7 @@ New option `--batch-file <path>`. Without it, behaviour does not change.
    - **Show the result and offer two ways to close it:**
      1. **Review it (recommended when any card passed):** `/check-fixes`, then merge. That closes the batch and keeps the good work.
      2. **Archive it now:** needs Vijay's explicit word. Set `Archived` with the date, Vijay's words and the `Result`, on the batch branch and on the daily branch. Remove the worktree. Delete the branch only if `git branch -d` allows it (never `-D`); otherwise keep it and write its name in the batch file, so passed work can still be found.
+   - **Another user's worktree:** `died` and `start-failed` need work inside the runner's worktree. If it belongs to another system user, change nothing and name the agent that ran the batch, which can run `/build-batch` itself.
    - Archived cards go back in the queue: failed ones with their attempt recorded, passed but unreviewed ones and "not run" ones with no attempt used.
    - Once the batch is final, go on to step 3. No new batch is built before that.
 3. **Find candidates** with `--candidates`. Set aside cards that are already built, have a final `PASS`, need a decision or a bigger model, or have two failed attempts. List them with the reason.
@@ -154,21 +156,35 @@ Runs the script and explains the result in a few plain lines: the state, the tab
 ### 2.8 `/check-fixes`
 No argument: takes the batch the script reports as `needs-review` or `failed`. An explicit path still works. Sets `Reviewed` at the end and leaves the local `Result` line as it was. It should run in a different session from the one that built or ran the batch, so nobody judges their own work.
 
-### 2.9 Files
+**It works in its own copy.** The runner's worktree can belong to another system user, and git then refuses to work in it (seen on `20261221-micro-night-1`, run by Antigravity and reviewed by Claude). Never get around that with a git ownership exception. Instead:
+1. Clone the main repo to a scratch folder on the batch branch. Build, test, serve and fix there.
+2. Commit the fixes and records there, then fetch the result into the main repo as a new local branch, `<batch>-review`. It contains the whole batch branch, so merging it closes both. If it already exists and the new result does not contain it, stop and ask.
+3. Trial-merge it with the daily branch in the copy: build, typecheck and tests must pass. Write the exact merge command in the batch file (a normal merge, since the daily branch may have moved).
+4. After the merge and archive, remove the worktree and both branches (`git branch -d` only). If the worktree belongs to another system user, give Vijay the command instead.
+
+### 2.9 Worker instructions and card rules (from `20261221-micro-night-1`)
+- **`fix-bug.md` rule 8:** fill in the card's typecheck/test Review row **before** `git add`, and include the card's `DESIGN.md` in the `git add`. In 3 of 5 cards the row was written after the commit.
+- **`precheck.md` report:** only rows marked FLAG count. With none, the last line is `PRECHECK: CLEAN` and there is no "For fix-bug" list. One card reported "1 FLAGS" for a NOTE.
+- **Card rules (micro README), checked by `build-batch` step 4:**
+  - A card that makes something focusable names the focus style and lists its stylesheet under Allowed files. The browser's default ring may be invisible.
+  - A mutation check must still compile: give a mutation that keeps every name in use, so `npm run test:one` can run it.
+
+### 2.10 Files
 | Repo | File | Change |
 | :--- | :--- | :--- |
 | agents | `tools/check-batch.mjs`, `tools/check-batch.test.mjs` | new |
 | agents | `tools/oc-card.mjs`, `tools/oc-card.test.mjs` | `--batch-file`, `run.json`, `events.log`; new test file |
 | agents | `skills/build-batch/SKILL.md`, `skills/run-batch/SKILL.md`, `skills/check-batch/SKILL.md` | new |
-| agents | `skills/check-fixes/SKILL.md` | no-argument default, `State` and `Result` lines |
+| agents | `skills/check-fixes/SKILL.md` | no-argument default, `State` and `Result` lines, own copy and review branch |
+| agents | `opencode/commands/fix-bug.md`, `opencode/commands/precheck.md` | the two edits in §2.9; run `opencode reload` afterwards |
 | agents | `skills/dispatch-fixes/` | removed; its gates move to `run-batch` |
 | agents | `skills/ideate/SKILL.md`, `skills/build/SKILL.md`, `AGENTS.md` | point to the new skills; add the two gates and the skills' authorized write steps |
-| DeepForagers | `AGENTS.md`, `plans/fixes/micro/README.md` | replace `/dispatch-fixes`; describe the states in one place |
+| DeepForagers | `AGENTS.md`, `plans/fixes/micro/README.md` | replace `/dispatch-fixes`; describe the states in one place; the card rules in §2.9 |
 
 **Rule change (agreed by Vijay, 2026-12-21: "no spec branch needed. directly add or update the batch file definition"):** `/build-batch` writes cards and the batch file directly on the daily branch, without a `-spec` branch. The `Draft` state does that job. Tag it in the micro README as an override of the global spec-branch rule.
 
-### 2.10 Out of scope
-Cleaning up the built Dec 14 cards, scheduled starts, more than one batch at a time, automatic merging, and changes to `fix-bug` or `precheck`.
+### 2.11 Out of scope
+Cleaning up the built Dec 14 cards, scheduled starts, more than one batch at a time, automatic merging, and any change to `fix-bug` or `precheck` beyond §2.9.
 
 ## 3. Track Checklists
 Track A and Track B: N/A — process and tooling only.
@@ -184,10 +200,13 @@ Track A and Track B: N/A — process and tooling only.
 | 6 | 2026-12-21 | Approval and run are separate gates, each crossed explicitly (Vijay: "want us to have a gate between those tasks that we consciously cross with explicit communication") | One phrase for both | A launch is always a conscious step |
 | 7 | 2026-12-21 | No spec branch for batches (Vijay) | `-spec` branch | Edit the batch file directly |
 | 8 | 2026-12-21 | A batch with any card not passed is `Failed`, with exact counts, and gets a path to archive (Vijay: "record that 3 out 5 passed. 2 out of 5 failed. Overall batch status: failure") | `Did not complete`; hiding failures behind "needs review" | The record says what happened |
-| 9 | 2026-12-21 | Reference fixes only for risky cards (Vijay: "ok"); revisit after `20261221-micro-night-1` | Every card | Big-model cost |
+| 9 | 2026-12-21 | Reference fixes only for risky cards (Vijay: "ok"); kept after `20261221-micro-night-1` (all five cards were proven there, so it does not show whether "risky only" is enough); revisit after the next batch | Every card | Big-model cost |
 | 10 | 2026-12-21 | Names follow `<verb>-batch`: `build-batch`, `run-batch`, `check-batch` (Vijay) | `batch-status` | Easy to remember |
 | 11 | 2026-12-21 | Live progress lines in the session that runs the batch, one per event (Vijay: "having some output in the session logs here would be nice"; "Add to spec") | Only `/check-batch`; a line every few minutes | A long run should not be silent, and timed updates cost tokens and say little |
 | 12 | 2026-12-21 | A running table of all cards, drawn as plain text by `check-batch.mjs` and shown live in a terminal, and also posted in the session, formatted, after every card with the event lines in between (Vijay: "a running table of all the cards and then the log per card"; "it would be nice if there was only one table"; "Yes, plain text"; then, on seeing the formatted one, "In addition to the option of watching this on terminal, lets also print this in the session", "at the end of every card") | Only the terminal table (agreed earlier the same day, then reversed); the agent keeps the table; a markdown `progress.md` | A posted message cannot be updated, a terminal can; markdown is hard to read there; the script also notices a stuck or dead runner |
+| 13 | 2026-12-21 | `/check-fixes` works in its own copy and hands over `<batch>-review` (Vijay: "Add all five") | A git ownership exception for the runner's worktree | Works whichever agent ran the batch, and changes no git setting |
+| 14 | 2026-12-21 | Leftover review rows and leftover code are reported differently (Vijay: "Add all five") | One "uncommitted files saved" note | A forgotten file must stand out |
+| 15 | 2026-12-21 | Two small edits to the worker instructions, and two card rules (Vijay: "Add all five"). Widens the approved scope | Leaving `fix-bug` and `precheck` untouched | Both problems came up in a real run |
 
 ## 4. Acceptance
 Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), never the real model or this repo.
@@ -204,6 +223,9 @@ Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), n
 11. For the run in item 3, `events.log` has the right lines in the right order, including the failure and the timeout, and each line appears when the event happens, not at the end.
 12. In the first real batch, the lines show up in the session while it runs, or the agent gives the `tail -f` command, and the formatted table is posted after every card, and the `watch` command shows the table updating in place. Check this once in Claude Code and once in Antigravity.
 13. For the run in item 3, the table lists all three cards from the start, changes at every step, keeps its columns aligned with long card names, and ends with the same results as `night-summary.md`. `--markdown` gives the same rows in the §2.3 layout, with times in minutes and seconds.
+14. A fake build that leaves only the card's `DESIGN.md` changed gives `review row not committed`; one that also leaves a code file gives `LEFTOVER CODE` with its name. Both count as passed.
+15. With a `<batch>-review` branch that is not merged, `check-batch.mjs` reads the batch file from it and returns `needs-merge`; once merged, `none`.
+16. First real batch: no card has a review row left uncommitted, and no precheck counts a NOTE as a flag.
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -218,4 +240,4 @@ Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), n
 ## 6. Rollout
 1. Install nothing while a batch is running: the runner reads its instructions from the live agents folder at each step.
 2. `20261221-micro-night-1` finishes the old way. `/check-fixes` adds its `State` and `Result` lines, and it becomes the first closed batch in the new format.
-3. Revisit §2.5 step 6 and decision 9 with that batch's results before building this.
+3. Done 2026-12-21: the results of that batch are in decisions 9 and 13 to 15.
