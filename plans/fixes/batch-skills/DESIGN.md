@@ -256,6 +256,7 @@ Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), n
 | Rehearsal in a scratch clone (§4.9) | PASS | 2026-12-21 | `draft -> ready (no launch) -> failed -> review branch (needs-merge) -> merged (none) -> archived (none)` |
 | Local checkpoint commit (`fix(batch-skills): implemented`) | PASS | 2026-12-21 | `DeepForagers@9143dce`; `agents@3f39210`, `agents@2d581d4` (unpushed) |
 | `/check-code 20261221 plans/fixes/batch-skills` | PASS | 2026-12-21 | Reviewed `9143dce`, `agents@3f39210`; fixes verified at `agents@2d581d4`; deferred: none |
+| Post-review re-check (Claude) | PASS | 2026-12-21 | Four must-fix and three should-fix items from the review of `agents@2d581d4`, verified at `agents@96fbfed` and `DeepForagers@1d26090`; `..` to `...` fixed afterwards |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## 6. Rollout
