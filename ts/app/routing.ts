@@ -83,6 +83,7 @@ export interface RoutingHost {
   dismissAutoplayUnlockPill(): void;
   seekExperienceStep(stepIndex: 0 | 1 | 2 | 3): void;
   startNewTrip(mode?: DiveMode): void;
+  resetHudPanelsOnAtlas(): void;
   markDirty(hud?: boolean): void;
 }
 
@@ -163,6 +164,7 @@ export function resetToLandingState(host: RoutingHost): void {
     host.canvas.classList.remove('can-click');
 
     host.started = false;
+    host.resetHudPanelsOnAtlas();
     resetGeoGlobeToNeutralHome(host.geoGlobe);
     host.dom.globeCanvasBtn.classList.remove('is-landed');
     host.lastGlobeLanded = false;

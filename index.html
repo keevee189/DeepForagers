@@ -385,195 +385,235 @@
 
     <!-- Left HUD: Slim Vertical Depth Ruler & Live Telemetry -->
     <aside class="hud-left" aria-label="Diver Vitals and Depth">
-      <div class="depth-ruler-card">
-        <div class="depth-readout">
-          <span class="depth-eyebrow">DEPTH</span>
-          <div class="depth-value-row">
-            <span class="depth-number" id="depth-value">0</span>
-            <span class="depth-unit">m</span>
+      <div class="depth-ruler-card" id="depth-ruler-card">
+        <div class="hud-panel-big depth-panel-big">
+          <button type="button" class="hud-panel-shrink-btn" id="btn-shrink-depth" aria-expanded="true" aria-label="Collapse depth"></button>
+          <div class="depth-readout">
+            <span class="depth-eyebrow">DEPTH</span>
+            <div class="depth-value-row">
+              <span class="depth-number" id="depth-value">0</span>
+              <span class="depth-unit">m</span>
+            </div>
+          </div>
+          <div class="depth-sparkline-wrap" title="Live Dive Profile (0–2,400 m)">
+            <svg class="depth-sparkline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <line x1="0" y1="8.3" x2="100" y2="8.3" class="spark-guide" />
+              <line x1="0" y1="41.7" x2="100" y2="41.7" class="spark-guide" />
+              <polyline id="depth-sparkline-line" class="spark-line" points="" />
+            </svg>
+          </div>
+          <div class="depth-track">
+            <div class="zone-band band-sunlight" title="Sunlight Zone (0–200m)"></div>
+            <div class="zone-band band-twilight" title="Twilight Zone (200–1000m)"></div>
+            <div class="zone-band band-midnight" title="Midnight Zone (1000–2400m)"></div>
+            <div class="target-marker" id="target-marker" title="Target Depth"></div>
+            <div class="whale-marker" id="whale-marker"></div>
+          </div>
+          <div class="depth-ticks">
+            <span>0m</span>
+            <span>600m</span>
+            <span>1200m</span>
+            <span>1800m</span>
+            <span>2400m</span>
           </div>
         </div>
-        <div class="depth-sparkline-wrap" title="Live Dive Profile (0–2,400 m)">
-          <svg class="depth-sparkline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <line x1="0" y1="8.3" x2="100" y2="8.3" class="spark-guide" />
-            <line x1="0" y1="41.7" x2="100" y2="41.7" class="spark-guide" />
-            <polyline id="depth-sparkline-line" class="spark-line" points="" />
-          </svg>
-        </div>
-        <div class="depth-track">
-          <div class="zone-band band-sunlight" title="Sunlight Zone (0–200m)"></div>
-          <div class="zone-band band-twilight" title="Twilight Zone (200–1000m)"></div>
-          <div class="zone-band band-midnight" title="Midnight Zone (1000–2400m)"></div>
-          <div class="target-marker" id="target-marker" title="Target Depth"></div>
-          <div class="whale-marker" id="whale-marker"></div>
-        </div>
-        <div class="depth-ticks">
-          <span>0m</span>
-          <span>600m</span>
-          <span>1200m</span>
-          <span>1800m</span>
-          <span>2400m</span>
-        </div>
+        <button type="button" class="hud-panel-mini depth-panel-mini" id="btn-expand-depth" aria-expanded="false" aria-label="Expand depth">
+          <span class="depth-mini-eyebrow">DEPTH</span>
+          <span class="depth-mini-num"><span id="depth-mini-value">0</span><span class="depth-mini-unit" id="depth-mini-unit">m</span></span>
+          <span class="depth-track depth-track-mini" aria-hidden="true">
+            <span class="zone-band band-sunlight"></span>
+            <span class="zone-band band-twilight"></span>
+            <span class="zone-band band-midnight"></span>
+            <span class="target-marker" id="target-marker-mini"></span>
+            <span class="whale-marker" id="whale-marker-mini"></span>
+          </span>
+        </button>
       </div>
 
-      <div class="vitals-card">
-        <div class="vital-row">
-          <div class="vital-header">
-            <span class="vital-label">
-              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/></svg>
-              Oxygen
-            </span>
-            <strong id="val-oxygen">100%</strong>
+      <div class="vitals-card" id="vitals-card">
+        <div class="hud-panel-big vitals-panel-big">
+          <button type="button" class="hud-panel-shrink-btn" id="btn-shrink-vitals" aria-expanded="true" aria-label="Collapse vitals"></button>
+          <div class="vital-row">
+            <div class="vital-header">
+              <span class="vital-label">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/></svg>
+                Oxygen
+              </span>
+              <strong id="val-oxygen">100%</strong>
+            </div>
+            <div class="meter"><div class="meter-fill oxygen-fill" id="bar-oxygen"></div></div>
           </div>
-          <div class="meter"><div class="meter-fill oxygen-fill" id="bar-oxygen"></div></div>
-        </div>
 
-        <div class="vital-row">
-          <div class="vital-header">
-            <span class="vital-label">
-              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-              Heart Rate
-            </span>
-            <strong id="val-bpm">58 bpm</strong>
+          <div class="vital-row">
+            <div class="vital-header">
+              <span class="vital-label">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                Heart Rate
+              </span>
+              <strong id="val-bpm">58 bpm</strong>
+            </div>
+            <div class="meter"><div class="meter-fill bpm-fill" id="bar-bpm"></div></div>
           </div>
-          <div class="meter"><div class="meter-fill bpm-fill" id="bar-bpm"></div></div>
-        </div>
 
-        <div class="vital-row">
-          <div class="vital-header">
-            <span class="vital-label" id="label-lungs">
-              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v7"/><path d="M12 11 8.5 13.5"/><path d="M12 11l3.5 2.5"/><path d="M9 9.5C5.5 10.5 3.5 14 3.5 17.5A2.5 2.5 0 0 0 6 20h2.5A1.5 1.5 0 0 0 10 18.5V11"/><path d="M15 9.5c3.5 1 5.5 4.5 5.5 8A2.5 2.5 0 0 1 18 20h-2.5a1.5 1.5 0 0 1-1.5-1.5V11"/></svg>
-              <span id="label-lungs-text">Lung Volume</span>
-            </span>
-            <strong id="val-lungs">100% Full</strong>
+          <div class="vital-row">
+            <div class="vital-header">
+              <span class="vital-label" id="label-lungs">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v7"/><path d="M12 11 8.5 13.5"/><path d="M12 11l3.5 2.5"/><path d="M9 9.5C5.5 10.5 3.5 14 3.5 17.5A2.5 2.5 0 0 0 6 20h2.5A1.5 1.5 0 0 0 10 18.5V11"/><path d="M15 9.5c3.5 1 5.5 4.5 5.5 8A2.5 2.5 0 0 1 18 20h-2.5a1.5 1.5 0 0 1-1.5-1.5V11"/></svg>
+                <span id="label-lungs-text">Lung Volume</span>
+              </span>
+              <strong id="val-lungs">100% Full</strong>
+            </div>
+            <div class="meter"><div class="meter-fill lungs-fill" id="bar-lungs"></div></div>
           </div>
-          <div class="meter"><div class="meter-fill lungs-fill" id="bar-lungs"></div></div>
-        </div>
 
-        <div
-          class="locomotion-badge is-stroking"
-          id="glide-indicator"
-          tabindex="0"
-          role="status"
-          aria-live="polite"
-          aria-describedby="glide-tooltip"
-        >
-          <span class="locomotion-dot" aria-hidden="true"></span>
-          <span class="locomotion-label" id="glide-effort-text">Stroking</span>
-          <div class="locomotion-tooltip" id="glide-tooltip" role="tooltip">
-            <strong id="glide-tooltip-title">Active Swimming • 100% Fluke Effort</strong>
-            <p id="glide-tooltip-body">Buoyant air in the lungs resists sinking near the surface, so the diver actively kicks to descend or climb.</p>
+          <div
+            class="locomotion-badge is-stroking"
+            id="glide-indicator"
+            tabindex="0"
+            role="status"
+            aria-live="polite"
+            aria-describedby="glide-tooltip"
+          >
+            <span class="locomotion-dot" aria-hidden="true"></span>
+            <span class="locomotion-label" id="glide-effort-text">Stroking</span>
+            <div class="locomotion-tooltip" id="glide-tooltip" role="tooltip">
+              <strong id="glide-tooltip-title">Active Swimming • 100% Fluke Effort</strong>
+              <p id="glide-tooltip-body">Buoyant air in the lungs resists sinking near the surface, so the diver actively kicks to descend or climb.</p>
+            </div>
           </div>
-        </div>
 
-        <div class="vital-row">
-          <div class="vital-header">
-            <span class="vital-label">
-              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M4 19h16"/></svg>
-              Pressure
-            </span>
-            <strong id="val-pressure">1 atm</strong>
+          <div class="vital-row">
+            <div class="vital-header">
+              <span class="vital-label">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M4 19h16"/></svg>
+                Pressure
+              </span>
+              <strong id="val-pressure">1 atm</strong>
+            </div>
+            <div class="meter"><div class="meter-fill pressure-fill" id="bar-pressure"></div></div>
           </div>
-          <div class="meter"><div class="meter-fill pressure-fill" id="bar-pressure"></div></div>
-        </div>
 
-        <div class="vital-row compact-grid">
-          <div class="mini-stat" title="Water temperature at the diver's current depth.">
-            <span class="mini-label">
-              <svg class="icon-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
-              Temp
-            </span>
-            <strong id="val-temp">-1.2°C</strong>
-          </div>
-          <div class="mini-stat">
-            <span class="mini-label" id="label-sense">Sonar</span>
-            <strong id="val-sonar">Quiet</strong>
-          </div>
-          <div class="mini-stat mini-stat-wide">
-            <span class="mini-label">
-              <svg class="icon-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              Simulated Dive Time
-            </span>
-            <strong id="val-dive-time">0 min</strong>
+          <div class="vital-row compact-grid">
+            <div class="mini-stat" title="Water temperature at the diver's current depth.">
+              <span class="mini-label">
+                <svg class="icon-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
+                Temp
+              </span>
+              <strong id="val-temp">-1.2°C</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label" id="label-sense">Sonar</span>
+              <strong id="val-sonar">Quiet</strong>
+            </div>
+            <div class="mini-stat mini-stat-wide">
+              <span class="mini-label">
+                <svg class="icon-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Simulated Dive Time
+              </span>
+              <strong id="val-dive-time">0 min</strong>
+            </div>
           </div>
         </div>
+        <button type="button" class="hud-panel-mini vitals-panel-mini" id="btn-expand-vitals" aria-expanded="false" aria-label="Expand vitals">
+          <span class="vitals-mini-cell" id="vitals-mini-o2-cell">
+            <span class="vitals-mini-label">O₂</span>
+            <span class="vitals-mini-value" id="vitals-mini-oxygen">100%</span>
+          </span>
+          <span class="vitals-mini-cell" id="vitals-mini-hr-cell">
+            <span class="vitals-mini-label" id="vitals-mini-hr-label">♥ bpm</span>
+            <span class="vitals-mini-value" id="vitals-mini-bpm">58</span>
+          </span>
+        </button>
       </div>
     </aside>
 
     <!-- Right HUD: Compact Active Mission Card -->
     <aside class="hud-right" aria-label="Current Dive Mission">
-      <div class="mission-card">
-        <div class="mission-header">
-          <div class="mission-badge" id="mission-badge">Trip #1</div>
-        </div>
-        <div class="mission-title" id="mission-title">Preparing to Dive...</div>
-        <div class="mission-prey">
-          <span class="prey-emoji" id="mission-prey-emoji">🦑</span>
-          <div class="mission-prey-copy">
-            <div class="prey-label" id="mission-prey-label">Target Prey</div>
-            <div class="prey-name" id="mission-prey-name">Mystery Deep-Sea Prey</div>
+      <div class="mission-card" id="mission-card">
+        <div class="hud-panel-big mission-panel-big">
+          <button type="button" class="hud-panel-shrink-btn" id="btn-shrink-mission" aria-expanded="true" aria-label="Collapse mission"></button>
+          <div class="mission-header">
+            <div class="mission-badge" id="mission-badge">Trip #1</div>
+          </div>
+          <div class="mission-title" id="mission-title">Preparing to Dive...</div>
+          <div class="mission-prey">
+            <span class="prey-emoji" id="mission-prey-emoji">🦑</span>
+            <div class="mission-prey-copy">
+              <div class="prey-label" id="mission-prey-label">Target Prey</div>
+              <div class="prey-name" id="mission-prey-name">Mystery Deep-Sea Prey</div>
+            </div>
+          </div>
+          <div class="mission-env-strip hidden" id="mission-env-strip" aria-label="Episode Environment Telemetry">
+            <div class="mission-env-cell">
+              <span class="mission-env-label">Depth</span>
+              <strong class="mission-env-val" id="mission-env-depth">0 m</strong>
+            </div>
+            <div class="mission-env-cell">
+              <span class="mission-env-label">Pressure</span>
+              <strong class="mission-env-val" id="mission-env-pressure">1 atm</strong>
+            </div>
+            <div class="mission-env-cell">
+              <span class="mission-env-label">Temp</span>
+              <strong class="mission-env-val" id="mission-env-temp">-1.8°C</strong>
+            </div>
+          </div>
+          <div class="mission-caught-row hidden" id="mission-caught-row">
+            <span class="caught-label">Caught</span>
+            <span class="caught-badges" id="mission-caught-badges"></span>
+          </div>
+          <div class="mission-tip">
+            <svg class="icon-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            <span id="mission-tip-text">Click any diver, prey, or neighbor to inspect</span>
           </div>
         </div>
-        <div class="mission-env-strip hidden" id="mission-env-strip" aria-label="Episode Environment Telemetry">
-          <div class="mission-env-cell">
-            <span class="mission-env-label">Depth</span>
-            <strong class="mission-env-val" id="mission-env-depth">0 m</strong>
-          </div>
-          <div class="mission-env-cell">
-            <span class="mission-env-label">Pressure</span>
-            <strong class="mission-env-val" id="mission-env-pressure">1 atm</strong>
-          </div>
-          <div class="mission-env-cell">
-            <span class="mission-env-label">Temp</span>
-            <strong class="mission-env-val" id="mission-env-temp">-1.8°C</strong>
-          </div>
-        </div>
-        <div class="mission-caught-row hidden" id="mission-caught-row">
-          <span class="caught-label">Caught</span>
-          <span class="caught-badges" id="mission-caught-badges"></span>
-        </div>
-        <div class="mission-tip">
-          <svg class="icon-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-          <span id="mission-tip-text">Click any diver, prey, or neighbor to inspect</span>
-        </div>
+        <button type="button" class="hud-panel-mini mission-panel-mini" id="btn-expand-mission" aria-expanded="false" aria-label="Expand mission">
+          <span class="mission-mini-emoji" id="mission-mini-emoji" aria-hidden="true">🦑</span>
+          <span class="mission-mini-text" id="mission-mini-text">1 of 3</span>
+        </button>
       </div>
 
       <div class="expedition-globe-card" id="expedition-globe-card" aria-label="Expedition Location">
-        <div class="globe-header">
-          <span class="globe-eyebrow">EXPEDITION</span>
-          <div class="globe-header-actions">
+        <div class="hud-panel-big globe-panel-big">
+          <button type="button" class="hud-panel-shrink-btn" id="btn-shrink-globe" aria-expanded="true" aria-label="Collapse location"></button>
+          <div class="globe-header">
+            <span class="globe-eyebrow">EXPEDITION</span>
+          </div>
+          <div class="globe-body">
+            <button
+              type="button"
+              class="globe-canvas-btn"
+              id="globe-canvas-btn"
+              aria-label="Toggle globe zoom between Full Earth and regional view"
+              aria-describedby="globe-tooltip"
+            >
+              <canvas id="expedition-globe-canvas" width="168" height="168"></canvas>
+              <span class="globe-css-beacon" aria-hidden="true">
+                <span class="beacon-halo"></span>
+                <span class="beacon-ring"></span>
+                <span class="beacon-ring beacon-ring-2"></span>
+                <span class="beacon-dot"></span>
+              </span>
+            </button>
+            <div class="globe-info">
+              <div class="globe-place" id="globe-place">Drake Passage / Antarctic Peninsula</div>
+              <div class="globe-coords" id="globe-coords">62.5°S, 61.0°W</div>
+              <button type="button" class="globe-zoom-pill" id="globe-zoom-pill">2.80× Region</button>
+            </div>
+          </div>
+          <div class="globe-card-footer">
+            <span class="globe-card-hint">Click: Zoom · Double-click: Replay</span>
             <button type="button" class="globe-replay-btn" id="btn-globe-replay" title="Replay Fly-To from North America" aria-label="Replay globe fly-to from North America">↺</button>
           </div>
-        </div>
-        <div class="globe-body">
-          <button
-            type="button"
-            class="globe-canvas-btn"
-            id="globe-canvas-btn"
-            aria-label="Toggle globe zoom between Full Earth and regional view"
-            aria-describedby="globe-tooltip"
-          >
-            <canvas id="expedition-globe-canvas" width="168" height="168"></canvas>
-            <span class="globe-css-beacon" aria-hidden="true">
-              <span class="beacon-halo"></span>
-              <span class="beacon-ring"></span>
-              <span class="beacon-ring beacon-ring-2"></span>
-              <span class="beacon-dot"></span>
-            </span>
-          </button>
-          <div class="globe-info">
-            <div class="globe-place" id="globe-place">Drake Passage / Antarctic Peninsula</div>
-            <div class="globe-coords" id="globe-coords">62.5°S, 61.0°W</div>
-            <button type="button" class="globe-zoom-pill" id="globe-zoom-pill">2.80× Region</button>
+          <div class="globe-tooltip" id="globe-tooltip" role="tooltip">
+            <div class="globe-tooltip-region" id="globe-tooltip-region">Southern Ocean</div>
+            <strong class="globe-tooltip-title" id="globe-tooltip-title">Drake Passage / Antarctic Peninsula</strong>
+            <div class="globe-tooltip-scale" id="globe-tooltip-scale">11,640 km from N. America • 3,060 km from South Pole</div>
+            <p class="globe-tooltip-why" id="globe-tooltip-why">Deep continental slopes plunge past 2,000 m into nutrient-rich Southern Ocean currents packed with giant and colossal squid.</p>
           </div>
         </div>
-        <div class="globe-card-hint">Click: Zoom · Double-click: Replay</div>
-        <div class="globe-tooltip" id="globe-tooltip" role="tooltip">
-          <div class="globe-tooltip-region" id="globe-tooltip-region">Southern Ocean</div>
-          <strong class="globe-tooltip-title" id="globe-tooltip-title">Drake Passage / Antarctic Peninsula</strong>
-          <div class="globe-tooltip-scale" id="globe-tooltip-scale">11,640 km from N. America • 3,060 km from South Pole</div>
-          <p class="globe-tooltip-why" id="globe-tooltip-why">Deep continental slopes plunge past 2,000 m into nutrient-rich Southern Ocean currents packed with giant and colossal squid.</p>
-        </div>
+        <button type="button" class="hud-panel-mini globe-panel-mini" id="btn-expand-globe" aria-expanded="false" aria-label="Show location">
+          <span aria-hidden="true">📍</span>
+        </button>
       </div>
     </aside>
 

@@ -12,18 +12,14 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  chromium,
-  type Browser,
-  type BrowserContext,
-  type ConsoleMessage,
-  type Page,
-  type Response,
+  chromium, type Browser, type BrowserContext, type ConsoleMessage, type Page, type Response,
 } from 'playwright';
 import { DIVER_SPECS } from '../../ts/divers.js';
 import { EPISODE_CATALOG } from '../../ts/episodes.js';
 import { SHELL_CACHE } from '../../ts/pwa.js';
 import { getEpisodeQuiz } from '../../ts/quizData.js';
 import { createAppServer, type InteractionStreamFn } from '../../ts/server.js';
+import { assertHudPanelsContract } from './hudPanelsContract.js';
 
 type SmokeTag = 'systemic' | 'crash' | 'interaction' | 'layout';
 
@@ -1712,6 +1708,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
           'Closing Quick Tour opened from Settings must restore focus to #btn-explorer-menu'
         );
 
+        await assertHudPanelsContract(page, baseUrl);
         // M1: Mobile 390×844 longest Episode Highlights title must stay clear of top-right × dismiss
         await page.setViewportSize(MOBILE_VIEWPORT);
         await page.goto(`${baseUrl}/?test=true`, { waitUntil: 'domcontentloaded' });
@@ -1731,8 +1728,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
           return { titleRight, dismissLeft, gap: dismissLeft - titleRight };
         });
         assert.ok(titleGap && titleGap.gap >= 8, `Expected mobile title right edge clear of dismiss button, got ${JSON.stringify(titleGap)}`);
-
-        session.assertClean('[interaction] quick tour & episode highlights');
+        session.assertClean('[interaction] quick tour, episode highlights & hud-shrink-panels');
       } finally {
         await session.context.close();
       }

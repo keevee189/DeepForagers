@@ -377,6 +377,14 @@
   .hud-left {
     width: 186px;
   }
+  .depth-ruler-card,
+  .vitals-card {
+    width: 186px;
+  }
+  .depth-panel-big,
+  .vitals-panel-big {
+    width: 160px;
+  }
   .locomotion-label {
     font-size: 0.78rem;
   }
@@ -396,6 +404,16 @@
     font-size: 0.8rem;
     line-height: 1.52;
     min-height: calc(1.52em * 2);
+  }
+}
+
+@media (min-width: 769px) and (max-width: 980px) and (min-height: 601px) {
+  .mission-card,
+  .expedition-globe-card {
+    display: flex;
+  }
+  .hud-right {
+    align-items: flex-end;
   }
 }
 

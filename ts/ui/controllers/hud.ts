@@ -570,8 +570,15 @@ export class HudController {
       this.dom.missionEnvStrip.classList.toggle('hidden', !epTel.showEnvStrip);
       this.dom.missionTipText.textContent = 'Click any creature or feature to inspect';
       this.dom.missionCaughtRow.classList.add('hidden');
+      this._setTextIfChanged('missionMiniEmoji', this.dom.missionMiniEmoji, meta.emoji);
+      this._setTextIfChanged(
+        'missionMiniText',
+        this.dom.missionMiniText,
+        epTel.showEnvStrip ? (epTel.depthText ?? `${epTel.depthM.toLocaleString()} m`) : meta.shortTitle
+      );
       const targetD = epTel.depthM;
       this.dom.targetMarker.style.top = `${Math.min(98, Math.max(4, (targetD / 2400) * 100))}%`;
+      this.dom.targetMarkerMini.style.top = `${Math.min(98, Math.max(4, (targetD / 2400) * 100))}%`;
       this.dom.targetMarker.title = `${meta.shortTitle} (${epTel.depthText ?? `${targetD} m`})`;
       return;
     }
@@ -588,7 +595,11 @@ export class HudController {
       this.dom.missionPreyLabel.textContent = 'Sleep Bout';
       this.dom.missionPreyName.textContent = sleepMission.preyName;
       this.dom.missionCaughtRow.classList.add('hidden');
-      this.dom.targetMarker.style.top = `${Math.min(98, Math.max(4, (s.sleepDepth / maxScaleM) * 100))}%`;
+      this._setTextIfChanged('missionMiniEmoji', this.dom.missionMiniEmoji, '💤');
+      this._setTextIfChanged('missionMiniText', this.dom.missionMiniText, '');
+      const sleepTop = `${Math.min(98, Math.max(4, (s.sleepDepth / maxScaleM) * 100))}%`;
+      this.dom.targetMarker.style.top = sleepTop;
+      this.dom.targetMarkerMini.style.top = sleepTop;
       return;
     }
 
@@ -604,6 +615,8 @@ export class HudController {
     this.dom.missionPreyEmoji.textContent = pData.emoji;
     this.dom.missionPreyLabel.textContent = `Target ${stepNum}/${total}`;
     this.dom.missionPreyName.textContent = pData.name;
+    this._setTextIfChanged('missionMiniEmoji', this.dom.missionMiniEmoji, pData.emoji);
+    this._setTextIfChanged('missionMiniText', this.dom.missionMiniText, `${stepNum} of ${total}`);
 
     if (s.caughtPreyThisTrip.length > 0) {
       this.dom.missionCaughtRow.classList.remove('hidden');
@@ -618,6 +631,7 @@ export class HudController {
     const markerDepth = s.repositionWaypoint !== null ? s.repositionWaypoint : s.targetDepth;
     const markerPct = Math.min(98, Math.max(4, (markerDepth / maxScaleM) * 100));
     this.dom.targetMarker.style.top = `${markerPct}%`;
+    this.dom.targetMarkerMini.style.top = `${markerPct}%`;
     if (s.repositionWaypoint !== null) {
       this.dom.targetMarker.title = `Shallow Excursion Waypoint (~${s.repositionWaypoint} m)`;
     } else {
@@ -634,8 +648,11 @@ export class HudController {
     const depthText = t.depthText;
     const zone = t.zone;
 
-    this._setTextIfChanged('depthValue', this.dom.depthValue, depthText ?? depth.toLocaleString());
+    const depthDisplay = depthText ?? depth.toLocaleString();
+    this._setTextIfChanged('depthValue', this.dom.depthValue, depthDisplay);
     this._toggleClassIfChanged('depthValueText', this.dom.depthValue, 'is-text', depthText !== null);
+    this._setTextIfChanged('depthMiniValue', this.dom.depthMiniValue, depthDisplay);
+    this._toggleClassIfChanged('depthMiniUnitHidden', this.dom.depthMiniUnit, 'hidden', depthText !== null);
     this._setTextIfChanged('zoneName', this.dom.zoneName, t.zoneName);
     this._setTextIfChanged('zoneRange', this.dom.zoneRange, t.zoneRange);
     this._setTextIfChanged('zoneLightLabel', this.dom.zoneLightLabel, t.zoneLightLabel);
@@ -646,6 +663,7 @@ export class HudController {
     const maxScaleM = getDiverMaxDepthScaleM(s.diver, s.episode !== null);
     const pct = Math.min(100, Math.max(0, (depth / maxScaleM) * 100));
     this._setStyleIfChanged('whaleMarkerTop', this.dom.whaleMarker, 'top', `${pct}%`);
+    this._setStyleIfChanged('whaleMarkerMiniTop', this.dom.whaleMarkerMini, 'top', `${pct}%`);
     this._setAttrIfChanged(
       'sparklinePoints',
       this.dom.depthSparklineLine,
@@ -664,11 +682,15 @@ export class HudController {
 
     const oxy = Math.round(w.oxygen);
     this._setTextIfChanged('valOxygen', this.dom.valOxygen, `${oxy}%`);
+    this._setTextIfChanged('vitalsMiniOxygen', this.dom.vitalsMiniOxygen, `${oxy}%`);
     this._setStyleIfChanged('barOxygenWidth', this.dom.barOxygen, 'width', `${oxy}%`);
 
     const bpm = Math.round(w.bpm);
     const hrDisplay = t.heartRate;
+    const isTrendHr = spec.heartRateMode === 'trend';
     this._setTextIfChanged('valBpm', this.dom.valBpm, hrDisplay);
+    this._setTextIfChanged('vitalsMiniHrLabel', this.dom.vitalsMiniHrLabel, isTrendHr ? '♥' : '♥ bpm');
+    this._setTextIfChanged('vitalsMiniBpm', this.dom.vitalsMiniBpm, hrDisplay.replace(/\s*bpm$/i, ''));
     const maxBpm = spec.maxHudBpm;
     this._setStyleIfChanged('barBpmWidth', this.dom.barBpm, 'width', `${Math.min(100, (bpm / maxBpm) * 100)}%`);
 
@@ -748,6 +770,21 @@ export class HudController {
     this._syncPhaseStepper(s);
     this._syncEpisodeProgressBar(s, started);
     this.syncSpotlightUI(s);
+  }
+
+  /** Triggers the one-shot 1.5 s highlight glow on a shrunk vitals strip cell (P4). */
+  public triggerVitalsMiniGlow(which: 'oxygen' | 'hr'): void {
+    const el = which === 'oxygen' ? this.dom.vitalsMiniO2Cell : this.dom.vitalsMiniHrCell;
+    el.classList.remove('is-glow');
+    void el.offsetWidth;
+    el.classList.add('is-glow');
+    const clear = (): void => {
+      el.classList.remove('is-glow');
+    };
+    el.addEventListener('animationend', clear, { once: true });
+    if (typeof window !== 'undefined') {
+      window.setTimeout(clear, 1600);
+    }
   }
 
   // Dirty-checking setters suppress unchanged DOM/style mutations so 60 FPS animation avoids layout thrash.

@@ -285,6 +285,9 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
     if (host.isSettingsOpen() && target && host.dom.settingsPopover.contains(target)) {
       return;
     }
+    if (target?.closest('.hud-panel-mini, .hud-panel-shrink-btn, .globe-canvas-btn, .globe-zoom-pill, .globe-replay-btn')) {
+      return;
+    }
     if (!host.started) return;
     e.preventDefault();
     host.dom.btnPlayPause.click();

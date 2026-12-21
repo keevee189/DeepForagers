@@ -489,7 +489,7 @@ export const PREY_CATALOG: readonly PreyItem[] = [
   {
     id: 'starry_skate',
     name: 'Antarctic Starry Skate',
-    emoji: '🪁',
+    emoji: '🐟',
     type: 'typical',
     habitat: 'benthic',
     struggleLevel: 'medium',

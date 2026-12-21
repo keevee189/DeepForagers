@@ -387,6 +387,40 @@ describe('Callout Layout & Species Guards', () => {
     );
   });
 
+  it('layoutXrayOrganPills keeps pills clear of shrunk HUD panel obstacle rects (hud-shrink-panels)', () => {
+    const shrunkHud: HudLayout = {
+      topInset: 61,
+      bottomInset: 141,
+      obstacles: [
+        { x: 16, y: 74, w: 64, h: 268 }, // depth-compact
+        { x: 16, y: 350, w: 64, h: 126 }, // vitals-compact
+        { x: 1152, y: 74, w: 112, h: 46 }, // mission-compact
+        { x: 1220, y: 128, w: 44, h: 44 }, // globe-compact
+      ],
+      viewportW: 1280,
+      viewportH: 800,
+    };
+    const placed = layoutXrayOrganPills(
+      [
+        { organ: { x: 80, y: 180 }, slot: { x: 52, y: 180 }, text: 'Depth', color: '#38e8ff', bw: 76 },
+        { organ: { x: 1180, y: 96 }, slot: { x: 1210, y: 96 }, text: 'Lungs', color: '#ff9ab6', bw: 80 },
+      ],
+      1280,
+      800,
+      { hud: shrunkHud }
+    );
+    assert.equal(placed.length, 2);
+    for (const p of placed) {
+      for (const o of shrunkHud.obstacles) {
+        assert.equal(
+          pillHitsRect(p.lx, p.ly, p.bw, p.bh, o, HUD_PILL_PAD - 1),
+          false,
+          `pill "${p.text}" must clear shrunk obstacle ${JSON.stringify(o)}`
+        );
+      }
+    }
+  });
+
   it('placeSpotlightBadge routes spotlight corner badges clear of placed Tier 1 X-Ray pill rects', () => {
     const hud: HudLayout = {
       topInset: 61,

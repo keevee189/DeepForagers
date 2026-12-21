@@ -6,9 +6,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-21 | *"Spec approved"* — ready for Phase 2a |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(hud-shrink-panels): implemented`): |
-| Archived | Pending | | |
+| 2a — Build & Polish | Done | 2026-12-21 | Verified live; `/verify-build` started |
+| 2b — Checkpoint & Review | PASS | 2026-12-21 | Commit (`feat(hud-shrink-panels): implemented`): `35a41a3` |
+| Archived | Done | 2026-12-21 | Archived to `plans/features/shipped/hud-shrink-panels/` |
 
 - **Track:** `Both` — mainly Track A (UI / state); Track B only for X-Ray pill clearance and the standards text.
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2, [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) §1.6
@@ -25,6 +25,14 @@
 
 - `2026-12-21` · Spec patch (after approval) · **A click anywhere on a panel toggles it**, expand ↔ shrink, on all four panels (*"for the depth and essential vitals, i cannot click to close the view. click essentially acting as a toggle there"*) · Replaces: only the small shrink button closed a panel, which sat far from the cursor on the left-hand panels.
 - `2026-12-21` · Spec patch (after approval) · **Remove the visible `–` icon** (*"if you are convinced, we can remove '-' as it looks like an eye sore"*) · The click toggle is natural without it; keyboard and screen-reader access stays through a visually hidden button.
+- `2026-12-21` · Phase 2a polish (from Vijay's 12:34 recording) · **Move globe `↺` button to the card's bottom row** (`.globe-card-footer`) so two clicks at the same 📍 spot expand and then shrink instead of hitting `↺`.
+- `2026-12-21` · Phase 2a polish (from Vijay's 12:34 recording) · **Give `.hud-panel-big` fixed inner widths (`flex-shrink: 0`)** so contents reveal cleanly without reflow during the `280 ms` expand/shrink transition.
+- `2026-12-21` · Phase 2a polish (requested by Vijay) · **Render the live diver silhouette marker on the shrunk depth strip** (`#whale-marker-mini`) for depth perspective across all Hero Divers.
+- `2026-12-21` · Phase 2a polish (confirmed by Vijay) · **Show `.globe-tooltip` only when hovering/focusing `.globe-canvas-btn`** (*"yes only when the mouse is on the globe within the panel, that way contraction or expansion of the panel does not trigger it"*).
+- `2026-12-21` · Phase 2a polish (confirmed by Vijay) · **Replace Antarctic Starry Skate emoji `🪁` with `🐟`** (`ts/content.ts`, `ts/quizzes/diverTargets.ts`) so the shrunk mission pill is clear without a species name beside it.
+- `2026-12-21` · Phase 2a polish (episode check) · **Pin shrunk 📍 to top-right in Rare Episodes** (`#app.is-rare-episode.globe-compact .expedition-globe-card { align-self: flex-start; }`) so an open mission card never pushes 📍 down onto the Tier 4 side card.
+- `2026-12-21` · Phase 2a polish (episode check) · **Size `.mission-env-strip` columns with `minmax(max-content, 1fr) minmax(0, 1fr) minmax(max-content, 1fr)`** so `"Shallow den"` fits inside the Depth cell without shrinking the other values.
+- `2026-12-21` · Phase 2a polish (confirmed by Vijay) · **Keep P1 remembering as specified** — no change to `deepforagers.hudPanels` persistence.
 
 **Defaults P1–P5** (proposed by Claude; confirmed `2026-12-21` by *"Spec approved"*, including a two-value vitals strip without lung volume)
 - **P1 · Remembering:** an expanded depth, mission or vitals panel stays expanded in later dives. The globe is never remembered; it opens for each new experience.
@@ -146,8 +154,8 @@ At 5 s a Hero Diver is still near the surface, so vitals shrink before they get 
 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800`, `834×1194`, `390×844`; routing/`Esc`/Back) | | | |
-| Local checkpoint commit (`fix(hud-shrink-panels): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/hud-shrink-panels` | | | |
-| `/check-ui plans/features/hud-shrink-panels <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-21 | 590/590 unit tests + 47/47 `test:ui` (score 0) |
+| Live browser check (`1280×800`, `834×1194`, `390×844`; routing/`Esc`/Back) | PASS | 2026-12-21 | Verified on `:8129` (Antigravity server) |
+| Local checkpoint commit (`feat(hud-shrink-panels): implemented`) | PASS | 2026-12-21 | `35a41a3` |
+| `/check-code 20261221 plans/features/hud-shrink-panels` | PASS | 2026-12-21 | Reviewed `35a41a3`; Must-Fix: 0; deferred: check-ui (live visual transitions, tooltip feel, phone/tablet rendering, smoothness); Should-Fix → `hud-panels-frame-dialog-query`, `hud-panels-preview-template-sync` |
+| `/check-ui plans/features/hud-shrink-panels 20261221 http://localhost:8129/` | PASS | 2026-12-21 | Reviewed `35a41a3` (Antigravity `:8129`); Must-Fix: 0; deferred: Rare Episode compact globe 268×44 width when mission open; blocked: T12 rAF smoothness (rig-throttled rAF); Should-Fix → `hud-panels-episode-globe-width` |
