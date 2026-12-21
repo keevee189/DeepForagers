@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-20 | Vijay: *"fix spec approved"* (after the Opus review, refactor-first order and Antigravity as builder) |
 | 2a — Build & Polish | Complete (pending 2b review) | 2026-12-20 | All phases F5a–F5e & F1–F4 built and verified locally |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(split-hotties-followup): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-21 | Commit (`fix(split-hotties-followup): implemented`): `3017ad4`; `/check-code` PASS, `/check-ui` PASS (Vijay accepted: T4, T10; carded: `popover-stacking-esc-order`, `back-nav-stale-dom-cache`; blocked: T9 rig-throttled rAF) |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` (pure CSS move + test split/tooling/docs; zero behavior or visual change)
@@ -127,7 +127,7 @@ Recorded here so they aren't lost before next week's `split-hotties` build:
 | Byte-for-byte CSS concat check (`cat styles/0*.css \| diff -u <pre-split> -`) | PASS | 2026-12-20 | Zero diff across all 10,295 lines |
 | F5 test-name diff (sorted test names before vs after: zero diff; pass count unchanged) | PASS | 2026-12-20 | 576/576 sorted leaf test names exact 0-diff match |
 | Live browser check (`1280×800`, `390×844`, `844×390` landscape; zero 404s, zero visual diff) | PASS | 2026-12-20 | Verified on Antigravity server `:8129` across all 3 viewports; all 9 `styles/0*.css?v=63` HTTP 200, zero 404s |
-| Local checkpoint commit (`fix(split-hotties-followup): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/split-hotties-followup` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/split-hotties-followup <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(split-hotties-followup): implemented`) | PASS | 2026-12-20 | `3017ad4` (clean git tree before review) |
+| `/check-code <base-branch> plans/fixes/split-hotties-followup` | PASS | 2026-12-20 | Reviewed `3017ad4`; Must-Fix: 0; deferred: none (NTH: stale `styles.css` comment in `tests/sim-atlas-navigation.test.ts`) |
+| `/check-ui plans/fixes/split-hotties-followup <base-branch> <url>` | PASS (Vijay accepted: T4, T10; carded: `popover-stacking-esc-order`, `back-nav-stale-dom-cache`) | 2026-12-21 | Reviewed `3017ad4` (built from `3017ad4`, Antigravity `:8129`); Must-Fix: 0 open (T4 popover stacking/Esc & T10 Back-nav `#quick-tour-icon` crash accepted as pre-existing and carded); deferred: T6 Parental Gate scroll overlap, T2/T8 minor Atlas badge/pin touch, T5 Krill asterisks; blocked: T9 (rig-throttled rAF — real-GPU check pending per Vijay) |
 | Opus post-implementation review ("Micro Benchmark day" thread, files read on the ThinkPad) | PASS (1 Should-Fix) | 2026-12-21 | Independently verified: `cat styles/0*.css` is byte-identical to the pre-split `styles.css` (10,295 lines); 9 sheets start at the spec's headers, largest 1,430; `index.html` links 01–09 in order at `?v=63`; `ts/server.ts` allowlist + `trackedFiles`, `ts/pwa.ts` precache + `classifySwRequest`; `testCap` 1,600 with the two overrides and the matching assertion; CSS guard added; `tests/helpers/voiceDockHarness.ts` has `makeEl({ recordListeners, rect })` per F5a and is imported by the 3 controller test files; `askOutLoud.test.ts` gone, largest new voice file 686 lines; `test:one`, ARCHITECTURE §0 and micro README rules present. Taken from AG's rows, not re-run: test counts, test-name diff, live check. **S1:** ARCHITECTURE §0 maps canvas-only surfaces (Hero Divers → `03-hud-globe.css`, Rare Episodes (Sim) and Spotlights → `04-story-dock-modals.css`) to CSS sheets; set those to `—` so agents don't read a sheet for nothing. |
