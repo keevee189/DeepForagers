@@ -1,5 +1,5 @@
 # Micro-Spec: Real-speed badge source scan uses the shared scan helper (`real-speed-badge-test-scan-helper`)
-- **Status:** Exploring
+- **Status:** Approved — Vijay, 2026-12-21: "Spec approved"
 - **Suitability:** local-ok — one test file, no production change
 - **Track:** Test-only
 - **Source:** `real-speed-badge-clear-telemetry` `/check-fixes 20261220-micro-calib` 2026-12-20, Should-Fix (carded at archive)

@@ -102,7 +102,7 @@ On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the 
 - Test-only cards must include a mutation check (break the guarded line, confirm the new test fails, restore) and must say "do not change expected values to match what you see" (`voice-mock-budget-unit-test`, Attempt 1: vacuous test, `1/4` silently changed to `1/1`).
 
 ## Batch `20261221-micro-night-1` (cards re-checked 2026-12-21 at `2325ea7`)
-All five pass `micro-size`, and each card's test was proven in a scratch copy (fails first or caught by its mutation check, then 582/582 green). They wait on Vijay's *"Spec approved"*.
+All five pass `micro-size`, and each card's test was proven in a scratch copy (fails first or caught by its mutation check, then 582/582 green). Approved by Vijay, 2026-12-21: "Spec approved".
 
 | # | Card | Shape | Visible |
 | :-: | :--- | :--- | :--- |
