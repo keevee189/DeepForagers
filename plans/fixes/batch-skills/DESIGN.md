@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-21 | Vijay: "Spec approved". Live progress lines and the running table added after approval (decisions 11 and 12), Vijay: "Add to spec" (each), "Yes, one table", "Yes, plain text", "lets also print this in the session". Changes from the first batch (decisions 9, 13 to 15), Vijay: "Add all five". Batch measurements (decision 16), Vijay: "Add to spec". Git trust setup (decision 17), Vijay: "Yes, one-time setup". Swapped first-batch roles and runner/reviewer tracking (decisions 18 and 19), Vijay, 2026-12-21 |
 | 2a — Build & Polish | Complete (ready for /verify-build) | 2026-12-21 | Trigger: *"Start implementation"*. Batch `20261221-micro-night-1` has finished and is merged (`ec87a0c`), so nothing blocks this (§6) |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(batch-skills): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-21 | `DeepForagers@9143dce`, `agents@3f39210` (fixes verified at `agents@2d581d4`); `/check-code` PASS; `/check-ui` N/A |
 | Archived | Pending | | |
 
 - **Track:** Process / Tooling (Track A: N/A, no app UI; Track B: N/A, no visuals)
@@ -250,11 +250,11 @@ Script tests use temporary git repos and a fake opencode (`OC_CARD_OPENCODE`), n
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Tool tests (`node --test tools/*.test.mjs` in the agents repo) | PASS | 2026-12-21 | 21 pass, 0 fail (`check-batch.test.mjs`, `micro-size.test.mjs`, `oc-card.test.mjs`) |
+| Tool tests (`node --test tools/*.test.mjs` in the agents repo) | PASS | 2026-12-21 | 22 pass, 0 fail (`check-batch.test.mjs`, `micro-size.test.mjs`, `oc-card.test.mjs`) |
 | `npm run typecheck && npm test` (this repo) | PASS | 2026-12-21 | typecheck clean; 583 pass, 0 fail |
 | Rehearsal in a scratch clone (§4.9) | PASS | 2026-12-21 | `draft -> ready (no launch) -> failed -> review branch (needs-merge) -> merged (none) -> archived (none)` |
-| Local checkpoint commit (`fix(batch-skills): implemented`) | | | One per repo |
-| `/check-code <base-branch> plans/fixes/batch-skills` | | | |
+| Local checkpoint commit (`fix(batch-skills): implemented`) | PASS | 2026-12-21 | `DeepForagers@9143dce`; `agents@3f39210`, `agents@2d581d4` (unpushed) |
+| `/check-code 20261221 plans/fixes/batch-skills` | PASS | 2026-12-21 | Reviewed `9143dce`, `agents@3f39210`; fixes verified at `agents@2d581d4`; deferred: none |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## 6. Rollout
