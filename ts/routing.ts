@@ -232,7 +232,7 @@ function appendExperienceFlags(
 /**
  * Serializes an `AppRoute` to a canonical URL path + query string (relative to `/`).
  * Default landing (`atlas: null`, `guideTab: null`) serializes to `'/'`.
- * When `options.explicitFlags` is true (used by Share Episode), all 5 flags are emitted
+ * When `options.explicitFlags` is true (used by Share Episode), all 6 flags are emitted
  * explicitly with defaults filled in.
  */
 export function serializeAppRoute(route: AppRoute, options?: SerializeAppRouteOptions): string {
@@ -265,7 +265,7 @@ export function serializeAppRoute(route: AppRoute, options?: SerializeAppRouteOp
 
 /**
  * Returns true when `target` represents the same active experience as `current`
- * (ignoring subsidiary `guideTab`, `xray`, `chapter`, `hud`, `commentary`, and `audio` flags),
+ * (ignoring subsidiary `guideTab`, `xray`, `chapter`, `hud`, `commentary`, `audio`, and `speed` flags),
  * so `popstate` or live URL mirroring never restarts an active dive.
  */
 export function isSameRouteExperience(current: AppRoute, target: AppRoute): boolean {

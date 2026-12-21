@@ -14,6 +14,7 @@ import {
 } from '../ts/voiceDock.js';
 import { HUD_OBSTACLE_SELECTORS, measureHudLayout } from '../ts/ui/controllers.js';
 import { layoutXrayOrganPills } from '../ts/render/hudLayout.js';
+import { withVoiceDockHarness } from './helpers/voiceDockHarness.js';
 
 describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
   it('requires both correct math answer and 18+ consent', () => {
@@ -204,5 +205,42 @@ describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
       (globalThis as Record<string, unknown>).getComputedStyle = prevGetComputedStyle;
       (globalThis as Record<string, unknown>).document = prevDocument;
     }
+  });
+});
+
+describe('two-turn mock conversation counts as 1 question', () => {
+  it('conversationBudgetRecorded guard prevents double-count', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+
+    let turns = 0;
+    let budget: { getCount: (k: string) => number } | undefined;
+    let kameVoiceCount: { textContent: string | null } | undefined;
+    await withVoiceDockHarness(
+      {
+        search: '?test=true&mockVoice=1',
+        fakeTimers: false,
+        hooks: {
+          onRecordQa: () => {
+            turns += 1;
+          },
+        },
+      },
+      async ({ ctrl, dom }) => {
+        (ctrl as unknown as { testLimitOverride: number }).testLimitOverride = 4;
+        await (ctrl as unknown as { beginHandsFree: (mode: string) => Promise<void> }).beginHandsFree('dock');
+
+        for (const ms of [450, 300, 500, 1500, 450, 300, 500]) {
+          t.mock.timers.tick(ms);
+        }
+
+        (ctrl as unknown as { syncVisibility: () => void }).syncVisibility();
+        budget = (ctrl as unknown as { budget: { getCount: (k: string) => number } }).budget;
+        kameVoiceCount = dom.kameVoiceCount;
+      },
+    );
+
+    assert.equal(turns, 2);
+    assert.equal(budget!.getCount('episode:brinicle'), 1);
+    assert.equal(kameVoiceCount!.textContent, '1/4');
   });
 });

@@ -7,7 +7,7 @@ import {
   parsePassportState,
   PassportStore,
 } from '../ts/passportStore.js';
-import { shouldReflowPassportOnResize } from '../ts/ui/passportModal.js';
+import { shouldReflowPassportOnResize, PassportModalController } from '../ts/ui/passportModal.js';
 
 test('ALL_EXPERIENCE_IDS includes all 32 experiences (8 divers + 24 episodes)', () => {
   assert.equal(ALL_EXPERIENCE_IDS.length, 32);
@@ -122,4 +122,19 @@ test('shouldReflowPassportOnResize returns false when staying on same side of 64
   assert.equal(shouldReflowPassportOnResize(4, 360), false);
   // Same width
   assert.equal(shouldReflowPassportOnResize(8, 800), false);
+});
+
+test('handleKeyDown: Q over open Passport is swallowed (q-over-passport)', () => {
+  const modal = Object.create(PassportModalController.prototype) as PassportModalController;
+  Object.assign(modal, { root: { classList: { contains: () => false } }, activeTab: 'stickers' });
+
+  // Open passport: `q` → true (swallowed)
+  assert.equal(modal.handleKeyDown({ key: 'q', ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent), true);
+  // Open passport: `Q` → true (swallowed)
+  assert.equal(modal.handleKeyDown({ key: 'Q', ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent), true);
+  // Open passport: `q` with Ctrl → false (pass through)
+  assert.equal(modal.handleKeyDown({ key: 'q', ctrlKey: true, metaKey: false, altKey: false } as KeyboardEvent), false);
+  // Closed passport: `q` → false (always pass through)
+  Object.assign(modal, { root: { classList: { contains: () => true } } });
+  assert.equal(modal.handleKeyDown({ key: 'q', ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent), false);
 });

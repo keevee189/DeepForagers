@@ -1,5 +1,5 @@
 # Micro-Spec: Real-speed badge source scan uses the shared scan helper (`real-speed-badge-test-scan-helper`)
-- **Status:** Approved — Vijay, 2026-12-21: "Spec approved"
+- **Status:** Implemented — spec approved by Vijay, 2026-12-21: "Spec approved"
 - **Suitability:** local-ok — one test file, no production change
 - **Track:** Test-only
 - **Source:** `real-speed-badge-clear-telemetry` `/check-fixes 20261220-micro-calib` 2026-12-20, Should-Fix (carded at archive)
@@ -46,6 +46,6 @@ Remove the `fs`, `path` and `repoRoot` imports once they are unused.
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-fixes <batch>` (or `/check-code <base-branch> plans/fixes/micro/real-speed-badge-test-scan-helper` if built by a big model) | | | Reviewed sha; verdict; deferred |
-| `/check-ui` | | | `N/A — nothing shipped changed` |
+| `npm run typecheck && npm run build && npm test` | PASS (580 pass, 0 fail) | 2026-12-21 | Row restored from the saved patch; build run by check-fixes |
+| `/check-fixes 20261221-micro-night-1` | PASS | 2026-12-21 | Reviewed fd3020e; test 2 fails with `108` in electricRayBattery, tests 1 and 2 with `108` in cuttlefishHypnosis; deferred: none |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-21 | |

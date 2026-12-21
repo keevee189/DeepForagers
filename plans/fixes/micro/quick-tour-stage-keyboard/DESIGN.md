@@ -1,5 +1,5 @@
 # Micro-Spec: Quick Tour video pauses from the keyboard (`quick-tour-stage-keyboard`)
-- **Status:** Approved — Vijay, 2026-12-21: "Spec approved"
+- **Status:** Implemented — spec approved by Vijay, 2026-12-21: "Spec approved"
 - **Suitability:** local-ok — three attributes, one key listener, one test
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/quick-tour/DESIGN.md` `/check-code` 2026-12-20 (Should-Fix #3); split out of `quick-tour-a11y-focus-trap` 2026-12-21
@@ -47,6 +47,6 @@ Then add the three attributes, plus a `keydown` listener right after the `click`
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-fixes <batch>` (or `/check-code <base-branch> plans/fixes/micro/quick-tour-stage-keyboard` if built by a big model) | | | Reviewed sha; verdict; deferred |
-| `/check-ui` | | | Batch run: Tab to the stage shows a visible focus ring; `Space` and `Enter` each toggle the pause badge once, at 1280×800 and 390×844 |
+| `npm run typecheck && npm run build && npm test` | PASS (582 pass, 0 fail) | 2026-12-21 | Row restored from the saved patch; build run by check-fixes |
+| `/check-fixes 20261221-micro-night-1` | PASS (check-fixes fixed: visible focus ring, 5 CSS lines + test) | 2026-12-21 | Reviewed 6304fa1, fix 932687c; test fails without the attributes, the listener or the ring; deferred: none |
+| `/check-ui` | PASS | 2026-12-21 | Tab reaches the video; `Space`, `Enter` and click each toggle once, a held key toggles once, last slide replays; ring was 1 px and near-black, now 3 px on all sides (1280×800, 390×844). Own server :8124; reviewer had read the diff |

@@ -1,5 +1,5 @@
 # Micro-Spec: Unit test that a two-turn voice conversation counts once (`voice-mock-budget-unit-test-2`)
-- **Status:** Approved — Vijay, 2026-12-21: "Spec approved"
+- **Status:** Implemented — spec approved by Vijay, 2026-12-21: "Spec approved"
 - **Suitability:** local-ok — one test in one file, shared harness exists
 - **Track:** Test-only
 - **Source:** `quiz-shuffle-voice-hygiene` `/check-code` 2026-12-19. Was `voice-mock-budget-unit-test`; renamed because `fix-bug` rule 2 refuses an id that already has a `fix(<id>)` commit (5d9a4ac, reverted in 8abb326).
@@ -54,6 +54,6 @@ Do not change expected values to match what you see.
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-fixes <batch>` (or `/check-code <base-branch> plans/fixes/micro/voice-mock-budget-unit-test-2` if built by a big model) | | | Reviewed sha; verdict; deferred |
-| `/check-ui` | | | `N/A — nothing shipped changed` |
+| `npm run typecheck && npm test` | PASS | 2026-12-21 | typecheck green; 583 pass, 0 fail (build denied per rule B) |
+| `/check-fixes 20261221-micro-night-1` | PASS | 2026-12-21 | Reviewed ae84301; without the guard the test fails with actual 2, expected 1; deferred: none |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-21 | |

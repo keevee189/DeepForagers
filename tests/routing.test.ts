@@ -16,6 +16,7 @@ import {
 import { EPISODE_CATALOG } from '../ts/episodes.js';
 import type { AtlasClusterId } from '../ts/atlasMap.js';
 import type { DiverSpecies, GuideTab, RareEpisodeId } from '../ts/types.js';
+import { scanSources } from './helpers/repo.js';
 
 const ALL_DIVERS: readonly DiverSpecies[] = ['whale', 'seal', 'weddell', 'narwhal', 'penguin'];
 const ALL_HERO_MODES: readonly HeroRouteMode[] = ['typical', 'deep', 'sleep'];
@@ -313,4 +314,15 @@ test('expressive route flags (hud, commentary, audio) parse, validate, and seria
 
   // isSameRouteExperience ignores all 6 flags and guideTab
   assert.equal(isSameRouteExperience(parsed, parseAppRoute('?episode=brinicle')), true);
+});
+
+// ── expressive-routes-6flag-comments: stale "5 flags" comments ──
+test('no "all 5 flags" or "all 5 live flags" comments remain in ts/', () => {
+  const hits = scanSources('ts', /all 5 (live )?flags/);
+  assert.deepEqual(hits, []);
+});
+
+test('isSameRouteExperience comment lists commentary, audio, and speed flags', () => {
+  const hits = scanSources('ts', '`audio`, and `speed` flags');
+  assert.equal(hits.length, 1);
 });

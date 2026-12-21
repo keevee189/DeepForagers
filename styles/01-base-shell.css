@@ -906,6 +906,11 @@ html, body {
   cursor: pointer;
 }
 
+.quick-tour-stage:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.85);
+  outline-offset: -3px; /* inside: .quick-tour-card clips an outer ring */
+}
+
 .quick-tour-media {
   width: 100%;
   height: 100%;

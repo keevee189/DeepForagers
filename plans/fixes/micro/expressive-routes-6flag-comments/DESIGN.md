@@ -1,5 +1,5 @@
 # Micro-Spec: Route comments say 6 flags, not 5 (`expressive-routes-6flag-comments`)
-- **Status:** Approved — Vijay, 2026-12-21: "Spec approved"
+- **Status:** Implemented — spec approved by Vijay, 2026-12-21: "Spec approved"
 - **Suitability:** local-ok — three comment edits plus one scan test
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/expressive-routes/DESIGN.md` `/check-code 2026-12-20`
@@ -47,6 +47,6 @@ Append one test to `tests/routing.test.ts`, importing `scanSources` from `./help
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-fixes <batch>` (or `/check-code <base-branch> plans/fixes/micro/expressive-routes-6flag-comments` if built by a big model) | | | Reviewed sha; verdict; deferred |
-| `/check-ui` | | | `N/A — nothing shipped changed` (comments only) |
+| `npm run typecheck && npm run build && npm test` | PASS (579 pass, 0 fail) | 2026-12-21 | |
+| `/check-fixes 20261221-micro-night-1` | PASS | 2026-12-21 | Reviewed 1a29525; both scan tests fail with the old comments; deferred: none |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-21 | |
