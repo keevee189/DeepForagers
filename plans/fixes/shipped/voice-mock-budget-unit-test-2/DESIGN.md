@@ -1,5 +1,5 @@
 # Micro-Spec: Unit test that a two-turn voice conversation counts once (`voice-mock-budget-unit-test-2`)
-- **Status:** Implemented — spec approved by Vijay, 2026-12-21: "Spec approved"
+- **Status:** Implemented (2026-12-21 — `/check-fixes 20261221-micro-night-1` PASS; approved 2026-12-21: "Spec approved"). Archived 2026-12-21, Vijay: "verified, archive the batch"
 - **Suitability:** local-ok — one test in one file, shared harness exists
 - **Track:** Test-only
 - **Source:** `quiz-shuffle-voice-hygiene` `/check-code` 2026-12-19. Was `voice-mock-budget-unit-test`; renamed because `fix-bug` rule 2 refuses an id that already has a `fix(<id>)` commit (5d9a4ac, reverted in 8abb326).

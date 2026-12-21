@@ -161,7 +161,7 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the
 | **`?`** | Open / Close the **Keyboard Shortcuts** popover |
 | **`←`** **`→`** **`↑`** **`↓`** / **`Enter`** | Move the focus halo between **Expedition Atlas** markers (wrapping horizontally) / open the focused cluster or launch the focused expedition |
 | **`V`** | Start **Episode Highlights** (Atlas landing page) |
-| **`Q`** | Open **Quick Tour** (Atlas & live expeditions) |
+| **`Q`** | Open **Quick Tour** (Atlas & live expeditions; does nothing while the Passport is open). Inside it, `Tab` to the video, then `Space` or `Enter` pauses and resumes |
 | **`Esc`** | Step back one layer: stop an active voice Q&A answer, close any open modal/drawer/fact card/Atlas preview card, exit Cinema Mode, return from a live dive/episode to the **Global Expedition Atlas**, or zoom out from a regional Atlas cluster to **World View** |
 
 ### Mouse / Touch Interactions

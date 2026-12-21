@@ -102,15 +102,16 @@ On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the 
 - Test-only cards must include a mutation check (break the guarded line, confirm the new test fails, restore) and must say "do not change expected values to match what you see" (`voice-mock-budget-unit-test`, Attempt 1: vacuous test, `1/4` silently changed to `1/1`).
 
 ## Batch `20261221-micro-night-1` (cards re-checked 2026-12-21 at `2325ea7`)
+**Result: 5 of 5 PASS, archived 2026-12-21** ([batch record](./batches/20261221-micro-night-1.md)).
 All five pass `micro-size`, and each card's test was proven in a scratch copy (fails first or caught by its mutation check, then 582/582 green). Approved by Vijay, 2026-12-21: "Spec approved".
 
 | # | Card | Shape | Visible |
 | :-: | :--- | :--- | :--- |
-| 1 | [`expressive-routes-6flag-comments`](./expressive-routes-6flag-comments/DESIGN.md) | 3 comments + scan test | no |
-| 2 | [`real-speed-badge-test-scan-helper`](./real-speed-badge-test-scan-helper/DESIGN.md) | test-only rewrite | no |
-| 3 | [`quick-tour-q-over-passport`](./quick-tour-q-over-passport/DESIGN.md) | one guard line + test | yes |
-| 4 | [`quick-tour-stage-keyboard`](./quick-tour-stage-keyboard/DESIGN.md) | 3 attributes + key listener + test | yes |
-| 5 | [`voice-mock-budget-unit-test-2`](./voice-mock-budget-unit-test-2/DESIGN.md) | test-only, attempt 2 | no |
+| 1 | [`expressive-routes-6flag-comments`](../shipped/expressive-routes-6flag-comments/DESIGN.md) | 3 comments + scan test | no |
+| 2 | [`real-speed-badge-test-scan-helper`](../shipped/real-speed-badge-test-scan-helper/DESIGN.md) | test-only rewrite | no |
+| 3 | [`quick-tour-q-over-passport`](../shipped/quick-tour-q-over-passport/DESIGN.md) | one guard line + test | yes |
+| 4 | [`quick-tour-stage-keyboard`](../shipped/quick-tour-stage-keyboard/DESIGN.md) | 3 attributes + key listener + test | yes |
+| 5 | [`voice-mock-budget-unit-test-2`](../shipped/voice-mock-budget-unit-test-2/DESIGN.md) | test-only, attempt 2 | no |
 
 Not in the batch: [`autoplay-unlock-skip-mute-click`](./autoplay-unlock-skip-mute-click/DESIGN.md) (needs decision: cannot be reproduced as written), [`quick-tour-overlay-guards`](./quick-tour-overlay-guards/DESIGN.md) and [`quick-tour-a11y-focus-trap`](./quick-tour-a11y-focus-trap/DESIGN.md) (bigger model: no shared DOM helper).
 
@@ -134,14 +135,14 @@ Every open card was re-read against today's code after this week's file splits; 
 | [`real-speed-badge-clear-telemetry`](../shipped/real-speed-badge-clear-telemetry/DESIGN.md) | shared helper + 4 call sites + test (redrafted as local-ok) | `replay-pill-top-clamp` (673 s) |
 | [`narwhal-tusk-tap-prey`](../shipped/narwhal-tusk-tap-prey/DESIGN.md) | predicate + gate + 3 copy branches + catalog refresh (new) | none |
 | [`cuttlefish-pill-vs-tier4-card`](../shipped/cuttlefish-pill-vs-tier4-card/DESIGN.md) | pure helper + one call + test; **also needs the option pick** (1 = shorter phone label, default) | `replay-badge-below-pill` |
-| [`voice-mock-budget-unit-test-2`](./voice-mock-budget-unit-test-2/DESIGN.md) | one unit test (carded from `quiz-shuffle-voice-hygiene` review) | none |
+| [`voice-mock-budget-unit-test-2`](../shipped/voice-mock-budget-unit-test-2/DESIGN.md) | one unit test (carded from `quiz-shuffle-voice-hygiene` review) | none |
 
 **Needs a decision or a bigger model (not for the benchmark):**
 - [`barreleye-lens-compact`](./barreleye-lens-compact/DESIGN.md): **Needs decision.** Still reproduces at 390×844, but `r = 56` would clip the inset's own labels and probably not clear the dome label. Options in the card (recommended: move the inset above the Story Dock on phones).
 - [`barreleye-dome-label-clearance`](./barreleye-dome-label-clearance/DESIGN.md): needs bigger model; paths refreshed; waits on the lens decision.
 - [`depth25d-all-chapters-test`](./depth25d-all-chapters-test/DESIGN.md) (new): widening the 2.5D test to all 4 chapters exposes a real `orca_wave_wash` chapter 4 seek drift (+13 px); cause not traced.
 
-**Archived 2026-12-20** to `plans/fixes/shipped/`: passport-live-resize-reflow, story-title-gap, ask-out-loud-hint-tests, real-speed-badge-clear-telemetry, cuttlefish-pill-vs-tier4-card, narwhal-tusk-tap-prey. New card from the archive Should-Fix: [`real-speed-badge-test-scan-helper`](./real-speed-badge-test-scan-helper/DESIGN.md) (Exploring, local-ok).
+**Archived 2026-12-20** to `plans/fixes/shipped/`: passport-live-resize-reflow, story-title-gap, ask-out-loud-hint-tests, real-speed-badge-clear-telemetry, cuttlefish-pill-vs-tier4-card, narwhal-tusk-tap-prey. New card from the archive Should-Fix: [`real-speed-badge-test-scan-helper`](../shipped/real-speed-badge-test-scan-helper/DESIGN.md) (Exploring, local-ok).
 
 **Built but never closed out:**
 - Dec 14 afternoon batch, built by opencode, **never reviewed** with `/check-fixes`: `test-helpers` (`8891f2b`), `font-floor-iguana-thermometer` (`96c2b01`, `1054b1d`), `font-floor-mantis-phase-badge` (`416d4fd`, `6edd5a4`), `font-floor-manta-lens-caption` (`f88251e`), `font-floor-manta-card-labels` (`bc7dd82`), `font-floor-ray-card-labels` (`b4bd332`, code already fixed), `font-floor-dolphin-card-labels` (`1d0cb5c`). The new font sizes are in today's code (no 8.6 / 8.8 / 9.6 px left in `ts/render/`).

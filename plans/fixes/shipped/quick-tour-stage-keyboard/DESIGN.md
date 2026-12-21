@@ -1,5 +1,5 @@
 # Micro-Spec: Quick Tour video pauses from the keyboard (`quick-tour-stage-keyboard`)
-- **Status:** Implemented — spec approved by Vijay, 2026-12-21: "Spec approved"
+- **Status:** Implemented (2026-12-21 — `/check-fixes 20261221-micro-night-1` PASS; approved 2026-12-21: "Spec approved"). Archived 2026-12-21, Vijay: "verified, archive the batch"
 - **Suitability:** local-ok — three attributes, one key listener, one test
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/quick-tour/DESIGN.md` `/check-code` 2026-12-20 (Should-Fix #3); split out of `quick-tour-a11y-focus-trap` 2026-12-21

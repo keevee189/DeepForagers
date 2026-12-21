@@ -1,7 +1,7 @@
 # Batch 20261221-micro-night-1
 - **State:** Reviewed
 - **Result:** Passed — 5 of 5 passed, 0 failed, 0 not run
-- **Status:** Reviewed 2026-12-21, all five PASS, waiting for the merge. Cards: Vijay, 2026-12-21: "Spec approved". Batch file: Vijay, 2026-12-21: "sounds good. put it on the daily branch."
+- **Status:** Reviewed 2026-12-21, all five PASS. Merged into `20261221` as `ec87a0c`; cards archived 2026-12-21, Vijay: "verified, archive the batch". Cards: Vijay, 2026-12-21: "Spec approved". Batch file: Vijay, 2026-12-21: "sounds good. put it on the daily branch."
 - **Roles:** Antigravity dispatches (`/dispatch-fixes`). Claude reviews (`/check-fixes`) in a separate session, so the agent that ran the batch does not judge it.
 - **Purpose:** first real night-mode run with Qwen, compared with the 2026-12-19 batches ([micro-bench](./20261219-micro-bench.md), [micro-bench-2](./20261219-micro-bench-2.md), [micro-calib](./20261220-micro-calib.md)).
 
@@ -33,11 +33,11 @@ node $AGENT_HOME/agents/tools/oc-card.mjs --night expressive-routes-6flag-commen
 ## Cards
 | # | Card | Attempt | Visible change | Local result | check-fixes | Notes |
 | :-: | :--- | :-: | :--- | :--- | :--- | :--- |
-| 1 | [`expressive-routes-6flag-comments`](../expressive-routes-6flag-comments/DESIGN.md) | 1 | no | BUILT, precheck clean | PASS | `1a29525`; build 192 s, precheck 96 s, wall 310 s |
-| 2 | [`real-speed-badge-test-scan-helper`](../real-speed-badge-test-scan-helper/DESIGN.md) | 1 | no | BUILT, precheck clean, uncommitted files saved | PASS | `fd3020e`; build 393 s, precheck 85 s, wall 496 s; patch: `real-speed-badge-test-scan-helper-uncommitted.patch` |
-| 3 | [`quick-tour-q-over-passport`](../quick-tour-q-over-passport/DESIGN.md) | 1 | yes | BUILT, precheck 1 flags (notes), uncommitted files saved | PASS | `288035c`; build 194 s, precheck 76 s, wall 289 s; patch: `quick-tour-q-over-passport-uncommitted.patch` |
-| 4 | [`quick-tour-stage-keyboard`](../quick-tour-stage-keyboard/DESIGN.md) | 1 | yes | BUILT, precheck clean, uncommitted files saved | PASS (fixed: focus ring) | `6304fa1`; build 180 s, precheck 75 s, wall 275 s; patch: `quick-tour-stage-keyboard-uncommitted.patch` |
-| 5 | [`voice-mock-budget-unit-test-2`](../voice-mock-budget-unit-test-2/DESIGN.md) | 2 | no | BUILT, precheck clean | PASS | `ae84301`; build 482 s, precheck 94 s, wall 595 s; last local attempt |
+| 1 | [`expressive-routes-6flag-comments`](../../shipped/expressive-routes-6flag-comments/DESIGN.md) | 1 | no | BUILT, precheck clean | PASS | `1a29525`; build 192 s, precheck 96 s, wall 310 s |
+| 2 | [`real-speed-badge-test-scan-helper`](../../shipped/real-speed-badge-test-scan-helper/DESIGN.md) | 1 | no | BUILT, precheck clean, uncommitted files saved | PASS | `fd3020e`; build 393 s, precheck 85 s, wall 496 s; patch: `real-speed-badge-test-scan-helper-uncommitted.patch` |
+| 3 | [`quick-tour-q-over-passport`](../../shipped/quick-tour-q-over-passport/DESIGN.md) | 1 | yes | BUILT, precheck 1 flags (notes), uncommitted files saved | PASS | `288035c`; build 194 s, precheck 76 s, wall 289 s; patch: `quick-tour-q-over-passport-uncommitted.patch` |
+| 4 | [`quick-tour-stage-keyboard`](../../shipped/quick-tour-stage-keyboard/DESIGN.md) | 1 | yes | BUILT, precheck clean, uncommitted files saved | PASS (fixed: focus ring) | `6304fa1`; build 180 s, precheck 75 s, wall 275 s; patch: `quick-tour-stage-keyboard-uncommitted.patch` |
+| 5 | [`voice-mock-budget-unit-test-2`](../../shipped/voice-mock-budget-unit-test-2/DESIGN.md) | 2 | no | BUILT, precheck clean | PASS | `ae84301`; build 482 s, precheck 94 s, wall 595 s; last local attempt |
 
 **Left out:** [`autoplay-unlock-skip-mute-click`](../autoplay-unlock-skip-mute-click/DESIGN.md) (needs Vijay's decision: cannot be reproduced as written); [`quick-tour-overlay-guards`](../quick-tour-overlay-guards/DESIGN.md) and [`quick-tour-a11y-focus-trap`](../quick-tour-a11y-focus-trap/DESIGN.md) (need a bigger model).
 

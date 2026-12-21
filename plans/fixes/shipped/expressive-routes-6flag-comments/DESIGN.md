@@ -1,5 +1,5 @@
 # Micro-Spec: Route comments say 6 flags, not 5 (`expressive-routes-6flag-comments`)
-- **Status:** Implemented — spec approved by Vijay, 2026-12-21: "Spec approved"
+- **Status:** Implemented (2026-12-21 — `/check-fixes 20261221-micro-night-1` PASS; approved 2026-12-21: "Spec approved"). Archived 2026-12-21, Vijay: "verified, archive the batch"
 - **Suitability:** local-ok — three comment edits plus one scan test
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/expressive-routes/DESIGN.md` `/check-code 2026-12-20`

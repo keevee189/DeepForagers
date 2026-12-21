@@ -1,5 +1,5 @@
 # Micro-Spec: `Q` does not open Quick Tour over an open Passport (`quick-tour-q-over-passport`)
-- **Status:** Implemented — spec approved by Vijay, 2026-12-21: "Spec approved"
+- **Status:** Implemented (2026-12-21 — `/check-fixes 20261221-micro-night-1` PASS; approved 2026-12-21: "Spec approved"). Archived 2026-12-21, Vijay: "verified, archive the batch"
 - **Suitability:** local-ok — one guard line plus one test
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/quick-tour/DESIGN.md` `/check-code` 2026-12-20 (Should-Fix #1); split out of `quick-tour-overlay-guards` 2026-12-21
