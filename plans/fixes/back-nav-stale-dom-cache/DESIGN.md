@@ -36,7 +36,8 @@ During `/check-ui` on `1280×800`, pressing browser `Back` from an Atlas deep li
 ## 2. Proposed Fix & Files Touched
 To be confirmed after reproducing with clean vs. pre-existing SW cache:
 - Ensure `index.html` is never paired with newer JS bundles across reloads or browser `Back`/`Forward` (e.g., `Cache-Control: no-cache` on HTML navigations in `ts/server.ts`, and/or normalizing `handleNavigate` cache keys in `ts/sw.ts`).
-- Add a focused test covering the reproduced failure mode (e.g., `tests/pwa.test.ts` or `tests/chat.test.ts` server header test, plus a regression note for `tests/ui/smoke.ui.ts`).
+- Add a focused unit/server test covering the reproduced failure mode (`tests/pwa.test.ts` and/or `tests/chat.test.ts` for HTML `Cache-Control` headers and SW `handleNavigate` caching).
+- **Update UI tests (`tests/ui/smoke.ui.ts`):** Add a `/?episode=…` → `/?atlas=…` → browser `Back` regression case if live-navigation hydration is implicated. *(Note: `tests/ui/smoke.ui.ts` is currently at its `1,741`-line override cap in `tests/fixtures/file-size-budget.json`, so split or trim it before adding if needed.)*
 
 **Candidate files:**
 - `ts/server.ts`

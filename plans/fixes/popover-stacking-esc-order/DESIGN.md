@@ -39,6 +39,7 @@ Investigate and confirm the simplest clean fix during ideation:
 - Ensure `setSettingsOpen(true)` in `ts/app/settings.ts` closes the Explorer Menu popover (`setExplorerMenuOpen(false)`).
 - Reorder `Escape` handling in `ts/app/keyboard.ts` so `isShortcutsOpen()` is checked before `isSettingsOpen()` (defense in depth).
 - Add a focused unit test covering mutual exclusion and `Esc` dismissal order across Settings, Shortcuts, and Explorer Menu.
+- **Update UI tests (`tests/ui/smoke.ui.ts`):** Add a real-browser Popover API (`popover="auto"`) regression case for Settings → Shortcuts nesting, Explorer Menu → `,` swap, and single-`Esc` dismissal order. *(Note: `tests/ui/smoke.ui.ts` is currently at its `1,741`-line override cap in `tests/fixtures/file-size-budget.json`, so split or trim it before adding if needed.)*
 
 **Candidate files:**
 - `index.html`
@@ -46,6 +47,7 @@ Investigate and confirm the simplest clean fix during ideation:
 - `ts/app/settings.ts`
 - `ts/app/keyboard.ts`
 - `tests/` (new or existing HUD/settings topic test)
+- `tests/ui/smoke.ui.ts`
 
 ## 3. Track Checklists
 
