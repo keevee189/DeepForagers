@@ -1,5 +1,5 @@
 # Micro-Spec: Replay-time badges stack below the replay pill (`replay-badge-below-pill`)
-- **Status:** Approved — Vijay, 2026-12-14: "we should throw all simple fixes to opencode" (Must-Fix from the `replay-pill-top-clamp` reviews)
+- **Status:** Implemented (archived 2026-12-21; was Approved — Vijay, 2026-12-14: "we should throw all simple fixes to opencode")
 - **Suitability:** local-ok — one pure helper, 5 one-value swaps, one test file.
 - **Track:** B (Visual) — `high-speed-replay-spec.md` §4: "any concurrent Tier 3 Hit badge … MUST stack cleanly below it"
 - **Source:** `/check-code` and `/check-ui` rows in [`replay-pill-top-clamp`](../replay-pill-top-clamp/DESIGN.md) (reviewed `5903d33`).

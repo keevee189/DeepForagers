@@ -1,5 +1,5 @@
 # Micro-Spec: Replay pills clear the mobile telemetry bar (`replay-pill-top-clamp`)
-- **Status:** Approved — Vijay, 2026-12-14: "approve replay-pill"
+- **Status:** Implemented (archived 2026-12-21; was Approved — Vijay, 2026-12-14: "approve replay-pill")
 - **Suitability:** local-ok — one new pure helper plus 8 identical one-line swaps; the test pins the exact behavior.
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2 (Tier 3 badges stay clear of the live HUD)
 - **Source:** [`plans/weekly_checks/20261207/report.md`](../../../weekly_checks/20261207/report.md) Must-Fix 1 and 2 (filed there as a "hardcoded pill height"; it is the pill's **Y**).
@@ -56,7 +56,6 @@ The spotlight badge overlaps from the same report (`placeSpotlightBadge` in `ts/
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm test` | PASS (487/487) | 2026-12-14 | Build not run (shared dist/). Source scan fixed after review: it read dist-test/ and checked nothing |
-| `/check-code 20261214 plans/fixes/micro/replay-pill-top-clamp` | PASS AFTER FIXES | 2026-12-14 | Reviewed 5903d33 (fix 0ff33e6 + 19cb474); Must-Fix: 1 — replay-time Tier 3 badges at fixed y=138 (cuttlefish, mantis, electric ray ×2, gannet) overlap the moved pill on phones (high-speed-replay-spec §4); fix: `max(138, replayPillTopY + 44)` + overlap test; deferred: none |
+| `/check-code 20261214 plans/fixes/micro/replay-pill-top-clamp` | PASS | 2026-12-14 | Reviewed 5903d33 (fix 0ff33e6 + 19cb474; Round 1 PASS AFTER FIXES, Must-Fix: 1 — replay-time Tier 3 badges at fixed y=138 overlapped the moved pill on phones), fixes verified at 4130008 (`replay-badge-below-pill`); deferred: none |
 | `/check-ui plans/fixes/micro/replay-pill-top-clamp 20261214 http://localhost:8124/` | PASS AFTER FIXES | 2026-12-14 | Reviewed 5903d33 (built from 5903d33); Must-Fix: 1 (same badge overlap, seen in all 4 episodes at 390×844; desktop clean); Should-Fix: cuttlefish phone pill runs under the Skin & Buoyancy card; 1.0× REAL SPEED badges touch the phone telemetry bar (pre-existing) |
-| `/check-code 20261214 plans/fixes/micro/replay-pill-top-clamp` (re-check) | PASS | 2026-12-14 | Reviewed 5903d33, fixes verified at 4130008 (`replay-badge-below-pill`); deferred: none |
-| `/check-ui plans/fixes/micro/replay-pill-top-clamp 20261214 http://localhost:8124/` (re-check) | PASS | 2026-12-14 | Reviewed 5903d33, fixes verified at 4130008; deferred: cuttlefish pill vs Tier 4 card, REAL SPEED badge vs telemetry bar (own cards) |
+| `/check-ui plans/fixes/micro/replay-pill-top-clamp 20261214 http://localhost:8124/` (re-check) | PASS | 2026-12-14 | Reviewed 5903d33, fixes verified at 4130008; deferred: cuttlefish pill vs Tier 4 card, REAL SPEED badge vs telemetry bar (own cards) → shipped: cuttlefish-pill-vs-tier4-card, real-speed-badge-clear-telemetry |

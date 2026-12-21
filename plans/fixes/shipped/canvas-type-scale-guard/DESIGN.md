@@ -1,5 +1,5 @@
 # Micro-Spec: Canvas type-scale guard test (`canvas-type-scale-guard`)
-- **Status:** Approved — Vijay, 2026-12-14: "type-scale as recommended" (decisions a–d below)
+- **Status:** Implemented (archived 2026-12-21; was Approved — Vijay, 2026-12-14: "type-scale as recommended", decisions a–d below)
 - **Suitability:** local-ok — one test-only file plus a small JSON baseline; no production code changes.
 - **Track:** Test-only (guard for `rules/standards/canvas-callouts-spec.md` §1 typography)
 - **Source:** [`plans/fixes/shipped/xray-pill-followup/DESIGN.md`](../../shipped/xray-pill-followup/DESIGN.md) Decision Log (2026-12-07, "moved to the canvas type-scale fix"); `known-text-leaks` `/check-ui` deferred item (1).

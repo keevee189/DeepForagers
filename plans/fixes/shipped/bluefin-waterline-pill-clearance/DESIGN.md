@@ -1,5 +1,5 @@
 # Micro-Spec: Bluefin X-ray pills stay off the wave crest (`bluefin-waterline-pill-clearance`)
-- **Status:** Exploring
+- **Status:** Implemented (archived 2026-12-21; Vijay: "only the ones that were fully shipped have to be archived")
 - **Suitability:** needs bigger model — touches the shared renderer and `DiverRenderContext`, and the result must be checked by eye in the browser.
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2, `x-ray-spec.md` pills
 - **Source:** [`plans/fixes/ui-issues/20261209/report.md`](../../ui-issues/20261209/report.md) item 1 (screenshots there).

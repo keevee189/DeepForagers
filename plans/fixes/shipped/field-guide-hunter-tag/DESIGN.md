@@ -1,5 +1,5 @@
 # Micro-Spec: Field Guide names the diver that really hunts a prey (`field-guide-hunter-tag`)
-- **Status:** Implemented (pending /check-code) — built by opencode; Vijay, 2026-12-14: "pls commit" after review (no explicit "Fix spec approved" before the build)
+- **Status:** Implemented (archived 2026-12-21; built by opencode; Vijay, 2026-12-14: "pls commit" after review)
 - **Suitability:** local-ok — one pure function with table-driven tests and a one-line call-site swap.
 - **Track:** A (UI) — text only, no state or routing change
 - **Source:** [`plans/fixes/shipped/known-text-leaks/DESIGN.md`](../../shipped/known-text-leaks/DESIGN.md) §4 `/check-ui` row, deferred item (2).
