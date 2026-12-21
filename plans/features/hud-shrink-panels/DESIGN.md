@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-21 | *"Spec approved"* — ready for Phase 2a |
 | 2a — Build & Polish | Done | 2026-12-21 | Verified live; `/verify-build` started |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(hud-shrink-panels): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-21 | Commit (`feat(hud-shrink-panels): implemented`): `35a41a3` |
 | Archived | Pending | | |
 
 - **Track:** `Both` — mainly Track A (UI / state); Track B only for X-Ray pill clearance and the standards text.
@@ -156,6 +156,6 @@ At 5 s a Hero Diver is still near the surface, so vitals shrink before they get 
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-21 | 590/590 unit tests + 47/47 `test:ui` (score 0) |
 | Live browser check (`1280×800`, `834×1194`, `390×844`; routing/`Esc`/Back) | PASS | 2026-12-21 | Verified on `:8129` (Antigravity server) |
-| Local checkpoint commit (`fix(hud-shrink-panels): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/hud-shrink-panels` | | | |
-| `/check-ui plans/features/hud-shrink-panels <base-branch> <url>` | | | |
+| Local checkpoint commit (`feat(hud-shrink-panels): implemented`) | PASS | 2026-12-21 | `35a41a3` |
+| `/check-code 20261221 plans/features/hud-shrink-panels` | PASS | 2026-12-21 | Reviewed `35a41a3`; Must-Fix: 0; deferred: check-ui (live visual transitions, tooltip feel, phone/tablet rendering, smoothness) |
+| `/check-ui plans/features/hud-shrink-panels 20261221 http://localhost:8129/` | PASS | 2026-12-21 | Reviewed `35a41a3` (Antigravity `:8129`); Must-Fix: 0; deferred: Rare Episode compact globe 268×44 width when mission open; blocked: T12 rAF smoothness (rig-throttled rAF) |
