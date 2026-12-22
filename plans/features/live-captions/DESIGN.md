@@ -18,6 +18,7 @@
   - `2026-12-19` · Ideation · **Muted classroom support:** Even when Commentary / Audio is OFF, leaving **`CC` ON** still displays each narration cue's text for its natural reading window before fading back to the static chapter summary.
   - `2026-12-19` · Ideation · **Drop legacy `?kiosk=1` / auto-screensaver pairing** from `plans/features/ideas.md` since `quick-tour` retires the auto-idle screensaver.
   - `2026-12-20` · Spec Patch · Specify silent-caption lifecycle in `DocumentaryNarrator`: freeze/resume the reading timer on `suspend('pause')` / `resumeInterrupted()` (everything pauses); keep `narrator.isBusy === true` during active silent captions so chapter/completion timing is identical whether voice is ON or OFF; and skip live captions at `2×` speed (`speedMultiplier >= 2`, clearing on `suspend('fast_forward')`) to match voice behavior. Cap the Story Dock live-caption slot to **2 lines max**, rolling to show only the **last 2 lines** (audio-stream style) so the dock never grows upward. Also fix `ts/ui/hud.ts` → `ts/ui/controllers/hud.ts`, rename Settings modal → `#settings-popover`, and add Section 4 Verification table. *(User: "2. yes. it can only be 2 lines long. after that it needs to only show the last 2 lines... / 3. yes / 1a: option a please. everything pauses / 1b: same behavior from animation (timing) with both voice on and voice off / 1c: option A... at 2x there is no voice and no voice captions")*
+  - `2026-12-21` · Spec Patch · **Captions follow the Story Panel switch:** while the Story Panel is off, captions count as off (§2.D). Carries over the rule agreed in [story-panel-toggle](../shipped/story-panel-toggle/DESIGN.md) (*"Hide with the panel"*), which that spec left to whichever feature is built second. *(User: "yes yes. lets add it.")*
 
 ## 1. Problem & Goal
 - Right now, **Documentary Narration** (`ts/content.ts` `NARRATION_CUES`, spoken by `DocumentaryNarrator` in [ts/narrator.ts](../../../ts/narrator.ts)) and the **Story Dock** summary ([ts/ui/episodeChapterStory.ts](../../../ts/ui/episodeChapterStory.ts)) are **different scripts** — and Hero Dives fire extra mid-dive cues (oxygen/heart-rate drops, echolocation clicks, prey catches, surfacing) that never appear in the Story Dock text.
@@ -53,12 +54,20 @@
 - Add a **`Live Captions (CC)`** toggle row inside `#settings-popover` **right next to Documentary Voiceover / Commentary**.
 - Toggling `CC` OFF immediately restores the static chapter summary (unless Kame Talk Live is actively speaking); toggling `CC` ON immediately shows any active cue caption.
 
+### D. Story Panel Off (`storyPanel === false`)
+- Captions show inside the story panel, so they are active only when **`liveCaptionsEnabled && storyPanel`**. Use this combined value wherever sections A and B check `liveCaptionsEnabled`.
+- While the panel is off: no caption text and **no silent-caption reading timer** (so no `isBusy` hold from it). Turning the panel off mid-caption clears the active caption, the same as toggling `CC` OFF.
+- The **`Live Captions (CC)`** row in `#settings-popover` is disabled with the note **`Needs Story Panel`**.
+- The saved `liveCaptionsEnabled` choice is never changed by the panel switch (Settings or `B`); it applies again when the panel is turned back on.
+- Kame's conversation box beside Kame is unaffected: it still shows Kame's answers with the panel off.
+
 ### Exact Files Likely Touched
 - `ts/narrator.ts` — add `onCaptionChange` callback + silent reading-window timer when `liveCaptionsEnabled && !commentaryEnabled` (with pause/resume timer freezing, `isBusy` timing parity, and `2×` skip).
 - `ts/app/settings.ts` — persist `liveCaptionsEnabled` (default `true`) and wire the Settings toggle right beside Commentary.
+  - Also disable the `CC` row with `Needs Story Panel` while `storyPanel` is off, without changing the saved choice (§2.D).
 - `ts/app.ts` / `ts/ui/controllers/hud.ts` — add pure `resolveStoryDockBodyText()` enforcing Kame → Narration → Chapter Summary priority and update the Story Dock body cleanly without resetting the chapter title/kicker.
 - `index.html`, `styles.css` — add **`Live Captions (CC)`** toggle next to Documentary Voiceover in `#settings-popover`; add gentle crossfade and strict 2-line rolling caption cap for the Story Dock body slot (`@media (prefers-reduced-motion)` safe).
-- `tests/liveCaptions.test.ts` *(new unit test)* — verify 3-tier precedence (Kame overrides Narration overrides Summary), `CC` default ON, `CC` OFF fallback, muted-classroom silent timer duration bounds, pause/resume timer freeze, `isBusy` timing parity, `2×` skip, and clean cancellation on chapter switch / episode exit.
+- `tests/liveCaptions.test.ts` *(new unit test)* — verify 3-tier precedence (Kame overrides Narration overrides Summary), `CC` default ON, `CC` OFF fallback, muted-classroom silent timer duration bounds, pause/resume timer freeze, `isBusy` timing parity, `2×` skip, clean cancellation on chapter switch / episode exit, and Story Panel off (no caption, no silent timer, row disabled, saved choice returns with the panel).
 - `REQUIREMENTS.md`, `README.md` — document **`Live Captions (CC)`** in Settings and the unified Story Dock behavior.
 
 ## 3. Track Checklists
@@ -69,13 +78,14 @@
 - [x] **Muted Classroom Parity:** With Commentary OFF and `CC` ON, timed captions still play silently with zero audio output, freeze/resume on pause (`suspend('pause')` / `resumeInterrupted()`), keep `narrator.isBusy === true` for identical chapter/completion timing, skip at `2×` speed, and clear cleanly on chapter-jump/exit.
 - [x] **No Layout Jump:** Strict 2-line rolling caption cap (showing only the latest 2 lines, audio-stream style) + gentle crossfade prevent Story Dock bounce or upward growth on desktop and `390×844` mobile; `prefers-reduced-motion` disables the transition.
 - [x] **Defaults & Persistence:** `Live Captions (CC)` defaults to **`true`** and persists in `localStorage` right beside Documentary Voiceover / Commentary.
+- [x] **Story Panel Off:** Captions count as off, with no text and no silent timer; the `CC` row is disabled with `Needs Story Panel`; the saved choice returns with the panel (§2.D).
 - [x] **No Auto-Screensaver Coupling:** Legacy `?kiosk=1` / `screensaver.ts` pairing intentionally excluded.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; 3-tier precedence, 2-line rolling captions, pause freeze, `2×` skip, `#settings-popover` toggle) | | | |
+| Live browser check (`1280×800` & `390×844`; 3-tier precedence, 2-line rolling captions, pause freeze, `2×` skip, `#settings-popover` toggle, Story Panel off and on again) | | | |
 | Local checkpoint commit (`fix(live-captions): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/features/live-captions` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/features/live-captions <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
