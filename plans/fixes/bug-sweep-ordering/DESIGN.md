@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"Draft the spec"* |
-| 2a — Build & Polish | Built, ready for review | 2026-12-22 | Vijay: *"bug-sweep-ordering"*, after `/build` |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-sweep-ordering): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-22 | Vijay: *"bug-sweep-ordering"*, after `/build` |
+| 2b — Checkpoint & Review | In progress | 2026-12-22 | Vijay: *"Ready for review"*. Commit (`fix(bug-sweep-ordering): implemented`): `37ee338`, `agents@2f894c0` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -198,9 +198,9 @@ In a throwaway clone of the build branch, renamed to the day branch, following t
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (agents) | PASS | 2026-12-22 | 154/154 at `agents@6a697ca`, 35 of them for `bug-sweep` |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 639/639 at `f33a4f1` |
-| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | At `f33a4f1`, `agents@6a697ca`. **Part A:** passed in round 3 (§5). **Part B**, in clones on a branch named `20261222`: (1) two clean `claude -p` agents ran `/bug-sweep`: the same 19 cards in the same order, equal to the list Vijay approved, and neither rated a card; both were Claude. (2) line removed: listed, 1 card without a line. (3) `bloked`: treated as no line, card and word named. (4) High rated Low: in Low, `rated by you`, kept after the card changed. (5) Fix soon first, Later hidden and counted, Drop last. (6) `npm test` check fails and names `orca-scale-bar-dock`. Command: `bug-sweep.mjs --json`, then `--judged … --cards …` |
-| Local checkpoint commit (`fix(bug-sweep-ordering): implemented`) | | | Clean git tree before review |
+| `node --test tools/*.test.mjs` (agents) | PASS | 2026-12-22 | 154/154 at `agents@2f894c0`, 35 of them for `bug-sweep` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 639/639 at `37ee338` |
+| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | At `37ee338`, `agents@2f894c0` (the build commits, squashed with no file changed). **Part A:** passed in round 3 (§5). **Part B**, in clones on a branch named `20261222`: (1) two clean `claude -p` agents ran `/bug-sweep`: the same 19 cards in the same order, equal to the list Vijay approved, and neither rated a card; both were Claude. (2) line removed: listed, 1 card without a line. (3) `bloked`: treated as no line, card and word named. (4) High rated Low: in Low, `rated by you`, kept after the card changed. (5) Fix soon first, Later hidden and counted, Drop last. (6) `npm test` check fails and names `orca-scale-bar-dock`. Command: `bug-sweep.mjs --json`, then `--judged … --cards …` |
+| Local checkpoint commit (`fix(bug-sweep-ordering): implemented`) | Done | 2026-12-22 | `37ee338`, `agents@2f894c0`; clean tree |
 | `/check-code <day-branch> plans/fixes/bug-sweep-ordering` | | | Reviewed sha in both repos |
 | `/check-ui` | | | `N/A — nothing shipped changed` |
