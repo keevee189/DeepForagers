@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-22 | Draft asked for with *"Draft the spec"* |
+| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"Draft the spec"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-sweep-ordering): implemented`): |
 | Archived | Pending | | |
@@ -115,7 +115,7 @@ It keeps Vijay's decisions, plus the sentences agents would otherwise write agai
 Track A: `N/A — no app change`. Track B: `N/A — no app change`.
 
 ### Track C — Process / Tooling
-*"Spec approved" settles these. Ticked when built.*
+*Settled 2026-12-22 by Vijay's "Spec approved". Ticked when built.*
 - [ ] **Where it lives:** §2.6. DeepForagers is the home repo (day branch). agents merges into `main`, which makes it live for every agent and needs its own OK.
 - [ ] **Who runs it:** Vijay starts `/bug-sweep` by hand, in Claude or Antigravity. Any agent that writes a bug card fills in the line.
 - [ ] **What it can change:** a sweep still writes only `plans/fixes/SWEEP.md`, after a yes. The build itself adds one line to 24 cards.
@@ -181,6 +181,7 @@ In a throwaway clone of the build branch, renamed to the day branch, following t
 | 2026-12-22 | Compare the questions one by one, no points | Proposed by Claude: with points, two mild answers can outweigh one serious one, and nobody can see why |
 | 2026-12-22 | One agent of each kind in part A | Proposed by Claude: the difference showed up between two agents |
 | 2026-12-22 | `npm test` requires the line on open bug cards | Proposed by Claude: without a check, new cards will forget it |
+| 2026-12-22 | The choices above marked "Proposed by Claude", the part A pass bar, and Vijay checking the final list once | Settled by Vijay's *"Spec approved"* |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
