@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-22 | Vijay: "update our build process to also build for "tools" in addition to "feature", "episode" and "fix""; "Write the spec" |
+| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: "Spec approved". Asked for with: "update our build process to also build for "tools" in addition to "feature", "episode" and "fix""; "Write the spec" |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(tools-build-track): implemented`), in both repos |
 | Archived | Pending | | |
@@ -15,7 +15,7 @@
 
 ### Decision Log
 - **2026-12-22, what marks a tool:** the existing `Track: Process / Tooling` line. Vijay agreed to a tag instead of a new folder: "yes please. lets do that". Rejected: a `plans/tools/` tree, because the lifecycle skills, `check-batch`, `project-summary` and the archive steps all expect today's three trees.
-- **Proposed by Claude, settled by "Spec approved":** everything in §2, and the wording-only exception.
+- **2026-12-22, proposed by Claude, settled by Vijay's "Spec approved":** everything in §2, and the wording-only exception.
 
 ## 1. Problem & Root Cause
 `/ideate`, `/build`, `/verify-build` and `/ship-build` assume the code is in this repo and shows up in the app. For a skill or agent script neither is true:
