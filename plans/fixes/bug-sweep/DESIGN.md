@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-22 | Draft asked for by Vijay: *"Draft the spec"* |
+| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"Draft the spec"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-sweep): implemented`): |
 | Archived | Pending | | |
@@ -111,7 +111,7 @@ After saving, list the **Fix soon** bugs with the command for each, and stop.
 Track A: `N/A — no app change`. Track B: `N/A — no app change`.
 
 ### Track C — Process / Tooling
-*Proposed; settled by "Spec approved".*
+*Settled 2026-12-22 by Vijay's "Spec approved". Ticked when built.*
 - [ ] **Where it lives:** §2.6. DeepForagers is the home repo (day branch). agents merges into `main`, which makes the skill live for every agent and needs its own OK.
 - [ ] **Who runs it:** Vijay starts it by hand, in Claude or Antigravity.
 - [ ] **What it can change:** after a yes, `plans/fixes/SWEEP.md` and one local commit on the day branch. It overwrites that file and nothing else. Everything else is read-only.
@@ -142,9 +142,9 @@ Run in a throwaway clone of DeepForagers at `52b044d`, on a branch named `202612
 | 2026-12-22 | One bug at a time, most urgent first, top N on request | Vijay: *"the bugs should be disclosed 1 by 1"*; *"in the order of urgency or priority"*; *"i can also ask for the top 10 bugs"* |
 | 2026-12-22 | A ranked list first, then the walk | Vijay: *"List, then walk"* |
 | 2026-12-22 | Sort by player impact, with the next step shown separately | Vijay: *"Draft the spec"*, in answer to this ordering. Rejected: five groups (Fix now, Next batch, Needs your decision, Later, Consider dropping), because they mixed how much a bug matters with what to do next |
-| 2026-12-22 | Answers in one file, `SWEEP.md` | Proposed by Claude. Rejected: a line on every card, because each sweep would edit many cards |
-| 2026-12-22 | In the chat, no page | Proposed by Claude: one by one needs answers, which a page can't take. Rejected: a page in `.reports/` |
-| 2026-12-22 | A script sorts and saves | Proposed by Claude: the order and file stay the same whichever agent runs it |
+| 2026-12-22 | Answers in one file, `SWEEP.md` | Proposed by Claude, settled by Vijay's "Spec approved". Rejected: a line on every card, because each sweep would edit many cards |
+| 2026-12-22 | In the chat, no page | Proposed by Claude, settled by Vijay's "Spec approved": one by one needs answers, which a page can't take. Rejected: a page in `.reports/` |
+| 2026-12-22 | A script sorts and saves | Proposed by Claude, settled by Vijay's "Spec approved": the order and file stay the same whichever agent runs it |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
