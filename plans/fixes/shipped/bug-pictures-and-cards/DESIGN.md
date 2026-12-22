@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"* |
+| Fix Spec | Implemented | 2026-12-22 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: *"Start implementation"*; *"Ready for review"*. Branch `20261222-bug-pictures-and-cards`, a worktree in both repos. Trigger was *"Start implementation"*. Starts only after `tools-build-track` is merged in both repos (it changes five of the same files) |
 | 2b — Checkpoint & Review | PASS | 2026-12-22 | `fa6cf07`, `agents@6825ed3` (`fix(bug-pictures-and-cards): implemented`). Reviewer: Antigravity. Review findings fixed in `4e51597`, `agents@48295c4`; re-check PASS |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-22 | Vijay: *"Verified, archive the fix"*; for the agents repo's `main`: *"Yes, merge it"* (merged as `agents@48295c4`) |
 
 - **Track:** `Process / Tooling`
 - **Source:** Chat with Vijay, 2026-12-22.
