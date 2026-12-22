@@ -63,17 +63,20 @@ const IMPACT_WORDS = [
 function impactProblems(fixesDir: string): { problems: string[]; cards: number } {
   const problems: string[] = [];
   let cards = 0;
-  for (const dir of [fixesDir, path.join(fixesDir, 'micro')]) {
+  const micro = path.join(fixesDir, 'micro');
+  for (const dir of [fixesDir, micro]) {
     if (!fs.existsSync(dir)) continue;
     for (const id of fs.readdirSync(dir).sort()) {
       const file = path.join(dir, id, 'DESIGN.md');
       if (!fs.existsSync(file)) continue;
       const text = fs.readFileSync(file, 'utf8');
-      if (/^\s*-\s*\*\*Track:\*\*\s*`?(Process \/ )?Tooling/m.test(text)) continue;
+      // Same rule as project-summary's isTooling(): a tool is a spec in plans/fixes/, never a micro card.
+      if (dir !== micro && /^[ \t>*-]*\*{0,2}Track:\*{0,2}[ \t]*[`*]*(?:Process\s*\/\s*)?Tooling\b/im.test(text)) continue;
       cards += 1;
-      const value = text.match(/^- \*\*Player impact:\*\*[ \t]*(.*)$/m)?.[1]?.trim();
+      // Case, spaces and backticks do not matter, as in the bug-sweep script.
+      const value = text.match(/^\s*-\s*\*\*Player impact:\*\*[ \t]*(.*)$/m)?.[1]?.replace(/`/g, '').trim().toLowerCase();
       if (value === 'not a bug') continue;
-      const parts = value?.split(' · ') ?? [];
+      const parts = value?.split('·').map((p) => p.replace(/\s+/g, ' ').trim()) ?? [];
       const wrong = IMPACT_WORDS.findIndex((words, i) => !words.includes(parts[i] ?? ''));
       if (!value) problems.push(`${id}: no "Player impact:" line`);
       else if (wrong >= 0) problems.push(`${id}: Player impact "${parts[wrong] ?? ''}" must be one of: ${IMPACT_WORDS[wrong].join(', ')}`);
@@ -383,10 +386,18 @@ describe('Process & technical standards stay in sync', () => {
       card('micro/short', '- **Player impact:** blocked · on opening');
       card('micro/self', `${good} · with self`);
       card('shipped/old', '');
-      assert.deepEqual(impactProblems(dir), { cards: 7, problems: [
+      // The same lines and tools as the bug-sweep script accepts.
+      card('micro/loose', '  - **Player impact:** `Blocked`·on  opening · stays · everyone · With `good`');
+      card('micro/caps', '- **Player impact:** Not a bug');
+      card('micro/tool-card', '', 'Process / Tooling');
+      card('tool-loose', '', '*process/tooling*');
+      card('not-a-tool', '', 'ToolingFoo');
+      assert.deepEqual(impactProblems(dir), { cards: 11, problems: [
         'missing: no "Player impact:" line',
+        'not-a-tool: no "Player impact:" line',
         'self: Player impact may only end with "with <another card id>"',
         'short: Player impact "" must be one of: stays, clears itself',
+        'tool-card: no "Player impact:" line',
         'typo: Player impact "bloked" must be one of: blocked, looks wrong, no visible effect',
       ] });
     } finally {
