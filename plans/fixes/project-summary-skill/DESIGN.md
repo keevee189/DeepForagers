@@ -33,6 +33,7 @@
   - "This week" says how many items are already listed under "Last day", so the numbers add up.
 - **2026-12-22, review order:** merge into the day branch before review; Antigravity runs `/check-feature` once its current feature is done, and findings are fixed here afterwards. Not archived until then. Vijay: "we can merge it on daily. i am breaking process here as AG is busy with a feature. I will ask it to d a check-feature as soon as it is done. and we can come back and fix anything if needed based on its findings."
 - **2026-12-22, shorter progress (first morning's feedback):** sections 8 and 9 give features and episodes a line each, fixes share one comma-separated line, and micros are only a count. Vijay: "the work for yesterday and month seems to be quite long. wondering if we should just restrict ourselves to features and a one liner at the bottom that lists all the "fixes" in a comma separated format", then "Sure. that looks much better."
+- **2026-12-22, unfinished goals:** the goals conversation starts with last week's unfinished ones and Vijay chooses which to keep. Rejected: copying them over automatically, because stale goals would pile up. Skill text only, no script change. Vijay, to the offer to add it: "awesome."
 
 ## 1. Objective
 **Each morning, in two pages at most, give Vijay a good lay of the land:** what is open, what is blocked or needs a decision, what keeps going wrong, what runs next, and what got done.
@@ -142,7 +143,7 @@ The script gathers findings from the last 14 days; the model groups them.
 ### 3.8 Weekly goals
 - File: `plans/goals/<YYYYMMDD>.md`, named for that week's Monday, with 3–5 lines: `- [ ] <goal> — <spec ids, optional>`.
 - **Status:** with IDs, "n of m shipped", and done when all are shipped. Without IDs, the checkbox decides.
-- **Setting them:** Vijay asks to set goals. The agent suggests some from the current report, they talk it through, and it writes the file only once Vijay agrees. The report never writes or changes goals.
+- **Setting them:** Vijay asks to set goals. The agent first lists last week's unfinished goals and asks which to keep, then suggests some from the current report. They talk it through, and it writes the file only once Vijay agrees. The report never writes or changes goals.
 - No file for this week prints "No goals set".
 
 ### 3.9 Micro plan
