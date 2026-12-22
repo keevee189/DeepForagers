@@ -276,10 +276,11 @@ describe('Shift+K when talking is not possible', () => {
       { limit: 0, dom: { storyVoiceLimitMsg: makeEl({ classList: makeClassList(['hidden']) }) }, hooks: { onTapKame: () => void (taps += 1) } },
       ({ ctrl, dom }) => {
         assert.equal(ctrl.isBudgetExhausted(), true);
+        assert.equal(dom.storyVoiceLimitMsg.classList.contains('is-pulsing'), false);
         ctrl.handleKeyDown(press);
         ctrl.handleKeyUp(press);
         assert.equal(ctrl.isActive(), false);
-        assert.equal(dom.storyVoiceLimitMsg.classList.contains('hidden'), false);
+        assert.equal(dom.storyVoiceLimitMsg.classList.contains('is-pulsing'), true);
         assert.equal(taps, 0);
       }
     );
