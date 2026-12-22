@@ -169,8 +169,8 @@ With both the panel and the narrator off, the only running story is the brief ch
 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-21 | `602/602`; UI smoke `50/50`, including the Story Panel case (rerun after the last 2a change) |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-21 | `605/605`; UI smoke `50/50`, including the Story Panel case (rerun after the last 2a change) |
 | Live browser check (`1280×800`, `834×1194`, `390×844`, `844×390`; routing/`Esc`/Back) | PASS (simulated input) | 2026-12-21 | Claude's `:8124`, headless Chromium, mock voice; also `1280×720`, `1024`, `1440`. All 32 experiences × 4 chapters × 4 sizes: no pill or Tier 4 card under Kame. The faint background `Thermocline / Halocline` water label can still pass behind Kame (unchanged code). Wider two-line conversation panel rechecked with a long streamed answer at `1868`, `1440`, `1280`, `1024`, `834`, `640` and `390 px`: `80%` width, newest words in view, no HUD card or pill covered, Kame still. See-through panel checked over all 32 experiences at `1280×720` (text and badge outline strengthened for the pale sand in the dolphin episode); 32-experience Kame sweep rerun at Kame's new height. `B` checked: on/off and saved, with Settings open, mid-conversation; ignored while typing, with `Ctrl`, in Cinema Mode, on the Atlas and at `844×390`. `Shift+K` checked with the panel on and off (starts at once, stops on `Shift+K` or `Esc`), its voice-off card at 3 sizes, and the 3 s stop bubble at 5 sizes (never over the panel or Kame; `844×390` keeps the status line). Real microphone and real phone not tested. |
-| Local checkpoint commit (`feat(story-panel-toggle): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/story-panel-toggle` | | | |
+| Local checkpoint commit (`feat(story-panel-toggle): implemented`) | `cdfc484` | 2026-12-21 | Clean git tree before review |
+| `/check-code 20261221 plans/features/story-panel-toggle` | PASS | 2026-12-21 | Reviewed `cdfc484`, fixes verified at `22f476b` (tests for the `B` guards, and for `Shift+K` at the voice limit or with the mic blocked); deferred: none |
 | `/check-ui plans/features/story-panel-toggle <base-branch> <url>` | | | |
