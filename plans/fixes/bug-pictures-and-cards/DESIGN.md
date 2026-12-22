@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*. Starts only after `tools-build-track` is merged in both repos (it changes five of the same files) |
+| 2a — Build & Polish | Built, awaiting *"Ready for review"* | 2026-12-22 | Vijay: *"Start implementation"*. Branch `20261222-bug-pictures-and-cards`, a worktree in both repos. Trigger was *"Start implementation"*. Starts only after `tools-build-track` is merged in both repos (it changes five of the same files) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-pictures-and-cards): implemented`): |
 | Archived | Pending | | |
 
@@ -64,6 +64,7 @@ After the report is written, look for an existing open card for each finding (li
 | agents | `skills/check-feature/SKILL.md` | Pointer to the picture rule; the card step |
 | agents | `skills/check-weekly/SKILL.md` | Pointer to the picture rule; pointer to the card step, replacing the "remind the user" line |
 | agents | `skills/ship-build/SKILL.md` | Mode A step 2: copy the picture onto the card |
+| agents | `AGENTS.md` | Guardrail 2: the late reviews may write their report, bug pictures and the agreed cards |
 | agents | `skills/scaffold-project/…/FIX_TEMPLATE.md` | Picture lines |
 | DeepForagers | `plans/fixes/FIX_TEMPLATE.md`, `plans/fixes/micro/README.md` | Picture lines and rules |
 | DeepForagers | `tests/standards-sync.test.ts` | Pictures under `plans/fixes/**/shots/`: at most 50 KB, at most 2 per card, named after the card, and shown in its `DESIGN.md` |
@@ -82,11 +83,11 @@ Add a picture to `gannet-landscape-telemetry-overlap`, `manta-lens-mobile-teleme
 Track A: `N/A — no app change`. Track B: `N/A — no app change`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** the files in §2.5. DeepForagers merges into the day branch; agents merges into `main`, which makes it live for every agent and needs its own OK.
-- [ ] **Who runs it:** Claude and Antigravity, inside the existing check commands. Nothing new to start.
-- [ ] **What it can change:** writes pictures to `.reports/shots/`; after the user's answer, creates cards and one local commit on the day branch. It deletes nothing except its own merged branch, and never pushes.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** `git revert` of the named commits in both repos. Cards and pictures already made stay valid.
+- [x] **Where it lives:** the files in §2.5. DeepForagers merges into the day branch; agents merges into `main`, which makes it live for every agent and needs its own OK.
+- [x] **Who runs it:** Claude and Antigravity, inside the existing check commands. Nothing new to start.
+- [x] **What it can change:** writes pictures to `.reports/shots/`; after the user's answer, creates cards and one local commit on the day branch. It deletes nothing except its own merged branch, and never pushes.
+- [x] **Trial:** §4.
+- [x] **Undo:** `git revert` of the named commits in both repos. Cards and pictures already made stay valid.
 
 ## 4. Trial (expected results written before the build)
 Run in throwaway copies, by a fresh agent that has not seen this spec. Cases 2–7 start from a prepared report, so no full review is needed.
@@ -112,12 +113,16 @@ Run in throwaway copies, by a fresh agent that has not seen this spec. Cases 2�
 | 2026-12-22 | Take the picture when the bug is seen, and say when it shows | Two of the three trial bugs show for only part of a chapter; the first tries missed them |
 | 2026-12-22 | The card question comes at the end of `/check-weekly` and `/check-feature`; no new gate | Vijay: *"always run by the user. So there is some gating there"* |
 | 2026-12-22 | Must-Fixes can be fixed right away; on "no", everything is carded, Nice-to-haves included | Vijay: *"lets have that option for must fixes to be taken care of immediately. If the user says no, we will create "fix" specs for all of them (must, should, nice to have)"*. Rejected: leaving Nice-to-haves out (Claude's worry: triage already piles up). The tier on the `Source:` line makes them easy to find and drop |
+| 2026-12-22 | During the build: the picture test skips `fixes/shipped/ask-out-loud-ui-polish/shots/` by name | Its three PNGs (up to 900 KB) are walk evidence archived on 2026-12-11, before this rule. Rewriting an archived spec's evidence was rejected |
+| 2026-12-22 | During the build: the test also fails when a card shows a picture that is missing | A picture left behind when a card moves would otherwise go unnoticed |
+| 2026-12-22 | Added during the build, from the trial: global Guardrail 2 names what `/check-feature` and `/check-weekly` may write | A trial agent noticed the card step writes files but was not on the list of agreed write steps |
+| 2026-12-22 | Added during the build, from the trial: whoever writes the card looks at the picture first, and leaves out one that shows something else | The first trial kit had stand-in pictures of another page; the archive agent copied one as told |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial (§4; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 637 tests; agents `node --test tools/*.test.mjs`: 119 |
+| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | All 8 cases, on `agents@2bb5335`, with fresh agents that had not seen this spec; results checked in git. **1:** 3 numbered findings, one picture each in the main checkout, 15–49 KB, with when it shows. **2:** three `Exploring` cards, 2 pictures. **3:** S1 and N1 carded first, M1 fix spec stopped at *"Spec approved"*, no app code changed. **4:** S1 carded, N1 dropped. **5:** linked, no second card; answered "no" this time, link kept and report committed. **6:** no cards, `Cards: not decided`. **7:** picture on the archived fix's card. **8:** a 60 KB picture not shown on its card failed the test on both counts, by file name. A first round on `agents@3ed2f88` also matched and led to the two wording changes in the Decision Log. To repeat: `$AGENT_HOME/scratch/claude/20261222-bug-pictures-and-cards/trial/PROMPT.md` |
 | Local checkpoint commit (`fix(bug-pictures-and-cards): implemented`) | | | Clean tree in both repos before review |
 | `/check-code <base-branch> plans/fixes/bug-pictures-and-cards` | | | Both repos' commits; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui` | | | `N/A — nothing shipped changed` |

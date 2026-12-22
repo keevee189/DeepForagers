@@ -13,6 +13,12 @@
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `split-hotties-followup /check-ui 2026-12-21` (`T2`, `T8`)
 
+![Gulf & Florida count badge covers the start of the Leatherback label](shots/atlas-marker-badge-overlap-desktop.webp)
+*`1280×800` · `/`, close the Quick Tour, no scrolling · all the time · `cf87242` · 2026-12-22*
+
+![Electric Ray circle covers the middle of the Leatherback label](shots/atlas-marker-badge-overlap-landscape.webp)
+*`844×390` · `/`, close the Quick Tour, scroll to the map · all the time · `cf87242` · 2026-12-22*
+
 ## 1. Problem & Root Cause
 Minor marker/badge overlap observed on the Expedition Atlas across two viewports:
 1. **`1280×800` (`T2`):** The green `4` cluster badge on `Gulf & Florida` slightly touches the left edge of the `Leatherback` marker circle (`Spotlight Expeditions` sits below the `800px` fold).

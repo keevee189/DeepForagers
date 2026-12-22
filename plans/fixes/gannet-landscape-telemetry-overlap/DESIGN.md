@@ -14,6 +14,11 @@
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
 - **Source:** Observed during `/check-feature plans/features/shipped/story-panel-toggle` (2026-12-21, pre-existing outside `story-panel-toggle` footprint).
 
+![Voice panel covers the lower half of the Ballistic Telemetry card; two X-Ray labels overlap above it](shots/gannet-landscape-telemetry-overlap-landscape.webp)
+*`844×390` · `/?episode=gannet_plunge_dive&test=true&mockVoice=1`, hold `K` · while Kame is listening · `cf87242` · 2026-12-22*
+
+**Also seen while taking the picture (2026-12-22):** the `Chest Airbags` and `Sealed Nostrils` X-Ray labels overlap each other above the telemetry card. The Settings `X` close button was clear in Chromium, so problem 2 below may only show in a webview.
+
 ## 1. Problem & Root Cause
 On **Cape Gannet** (`episode=gannet_plunge_dive`) at **`844×390` (landscape phone)**:
 1. **Voice panel overlap:** `#voice-qa-panel` (`styles/08-voice-landscape.css:1220-1233`, `bottom: calc(max(16px, env(safe-area-inset-bottom)) + 68px)`, measured `y=225.13..306.18`) overlaps the bottom row (`Airbags: Compressed`) of the Tier 4 Ballistic Telemetry canvas card (`ts/render/episodes/cetaceanPack/gannetPlungeDive.ts:1001`, rect from `gannetTelemetryCardRect()` in `ts/render/episodesShared.ts:479-491`, `w = 112`, `h = 180`, `x = 722`).

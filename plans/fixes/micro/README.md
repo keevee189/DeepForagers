@@ -27,7 +27,10 @@ Local-ok cards are built overnight (about 8–10 pm to 8 am) and reviewed in Vij
 - **Status:** Exploring | Approved | Needs decision | Parked | Implemented
 - **Suitability:** local-ok | needs bigger model — <one-line reason>
 - **Track:** A (UI / Routing / State) | B (Visual / Simulation) | Test-only
-- **Source:** where the finding came from (report path + item)
+- **Source:** where the finding came from (report path + item, e.g. `Should-Fix S1`)
+
+![<what is wrong, in words>](shots/<id>-<screen>.webp)
+*<screen size> · <link or steps> · <when it shows> · `<commit>` · <date>*
 
 ## Goal
 One line.
@@ -68,7 +71,9 @@ Situations the card does not cover. Stop and report instead of guessing.
 | `/check-ui` | | | Batch run if visible, else `N/A — nothing shipped changed` |
 ```
 
-**Review-born cards:** cards created from open Should-Fixes at archive time (`/ship-build` Mode A step 2) start as `Status: Exploring` and carry a `Source:` line (`<spec> /check-ui <date>`). `/check-weekly` lists `Exploring` cards older than 7 days for a fix-or-abandon call.
+**Bug picture (visible bugs only; otherwise leave the two lines out):** one small crop of the bug, never of the fix, copied from the check's `.reports/shots/` folder to `plans/fixes/micro/<id>/shots/<id>-<screen>.<ext>` (`desktop`, `phone` or `landscape`; WebP or JPEG, ≤ 50 KB; a second one only if phone and desktop differ). The text must be enough on its own: the local model may not see images. `tests/standards-sync.test.ts` checks size, count, name and that the card shows it.
+
+**Review-born cards:** cards created from open Should-Fixes at archive time (`/ship-build` Mode A step 2) start as `Status: Exploring` and carry a `Source:` line (`<spec> /check-ui <date> (Should-Fix S1)`). `/check-weekly` and `/check-feature` ask at the end whether to create cards, the same way. `/check-weekly` lists `Exploring` cards older than 7 days for a fix-or-abandon call.
 
 On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the card to `plans/fixes/shipped/<id>/` (not a `micro/shipped/` folder): `tests/standards-sync.test.ts` checks every folder there for a final-`PASS` `/check-fixes` or `/check-code` row, so the Review record must be filled in first.
 

@@ -1,10 +1,50 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { repoRoot } from './helpers/repo.js';
 
 const REPO_ROOT = repoRoot();
+
+const MAX_PICTURE_BYTES = 50 * 1024;
+// Walk evidence archived before bug pictures existed (2026-12-11); kept as it was.
+const PRE_RULE_SHOTS = new Set(['ask-out-loud-ui-polish']);
+
+/** Checks every bug picture (`<card>/shots/`) under a fixes folder. Returns one line per problem, naming the file. */
+function pictureProblems(fixesDir: string): { problems: string[]; pictures: number } {
+  const problems: string[] = [];
+  let pictures = 0;
+  const entries = fs.readdirSync(fixesDir, { recursive: true, withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.isFile() && entry.name === 'DESIGN.md') {
+      const text = fs.readFileSync(path.join(entry.parentPath, entry.name), 'utf8').replace(/^```[\s\S]*?^```/gm, ''); // examples in code blocks
+      for (const [, shown] of text.matchAll(/^!\[[^\]]*\]\((shots\/[^)]+)\)/gm)) {
+        const file = path.join(entry.parentPath, shown);
+        if (!fs.existsSync(file)) problems.push(`${path.relative(fixesDir, file)}: shown in its card but missing`);
+      }
+    }
+    if (!entry.isDirectory() || entry.name !== 'shots') continue;
+    const card = path.basename(entry.parentPath);
+    if (PRE_RULE_SHOTS.has(card)) continue;
+    const designPath = path.join(entry.parentPath, 'DESIGN.md');
+    const design = fs.existsSync(designPath) ? fs.readFileSync(designPath, 'utf8') : '';
+    const shotsDir = path.join(entry.parentPath, entry.name);
+    const names = fs.readdirSync(shotsDir).sort();
+    if (names.length > 2) problems.push(`${path.relative(fixesDir, shotsDir)}: ${names.length} pictures (at most 2 per card)`);
+    for (const name of names) {
+      pictures++;
+      const file = path.join(shotsDir, name);
+      const label = path.relative(fixesDir, file);
+      const bytes = fs.statSync(file).size;
+      const suffix = name.startsWith(`${card}-`) ? name.slice(card.length + 1) : '';
+      if (bytes > MAX_PICTURE_BYTES) problems.push(`${label}: ${Math.ceil(bytes / 1024)} KB (at most 50 KB)`);
+      if (!/^(desktop|phone|landscape)\.(webp|jpe?g)$/.test(suffix)) problems.push(`${label}: name must be ${card}-<desktop|phone|landscape>.<webp|jpg>`);
+      if (!design.includes(`](shots/${name})`)) problems.push(`${label}: not shown in its card's DESIGN.md`);
+    }
+  }
+  return { problems, pictures };
+}
 
 describe('Process & technical standards stay in sync', () => {
   const standardsDir = path.join(REPO_ROOT, 'rules', 'standards');
@@ -233,6 +273,44 @@ describe('Process & technical standards stay in sync', () => {
       assert.ok(fixTemplateMd.includes(`/${skillName}`), `FIX_TEMPLATE.md should include /${skillName} in verification`);
     }
     assert.doesNotMatch(fixTemplateMd, /\b(grill-this|audit-me)\b/, 'FIX_TEMPLATE.md still references a retired review skill');
+  });
+
+  it('keeps bug pictures on fix cards small, named after the card and shown in it', () => {
+    const { problems, pictures } = pictureProblems(path.join(REPO_ROOT, 'plans', 'fixes'));
+    assert.deepEqual(problems, []);
+    assert.ok(pictures > 0, 'expected at least one bug picture under plans/fixes/**/shots/');
+  });
+
+  it('names the file of a bug picture that breaks a rule', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'card-pictures-'));
+    try {
+      const card = (id: string, design: string, shots: Record<string, number>): void => {
+        fs.mkdirSync(path.join(dir, id, 'shots'), { recursive: true });
+        fs.writeFileSync(path.join(dir, id, 'DESIGN.md'), design);
+        for (const [name, bytes] of Object.entries(shots)) fs.writeFileSync(path.join(dir, id, 'shots', name), Buffer.alloc(bytes));
+      };
+      card('micro/good', '```markdown\n![x](shots/<id>-<screen>.webp)\n```\n![a](shots/good-phone.webp)\n![b](shots/good-desktop.jpg)', { 'good-phone.webp': 50 * 1024, 'good-desktop.jpg': 10 });
+      assert.deepEqual(pictureProblems(dir), { problems: [], pictures: 2 });
+
+      card('big', '![a](shots/big-phone.webp)', { 'big-phone.webp': 60 * 1024 });
+      card('hidden', 'no picture here', { 'hidden-phone.webp': 10 });
+      card('misnamed', '![a](shots/S1-phone.webp)', { 'S1-phone.webp': 10 });
+      card('png', '![a](shots/png-phone.png)', { 'png-phone.png': 10 });
+      card('gone', '![a](shots/gone-phone.webp)', {});
+      card('many', '![a](shots/many-phone.webp) ![b](shots/many-desktop.webp) ![c](shots/many-landscape.webp)', {
+        'many-phone.webp': 1, 'many-desktop.webp': 1, 'many-landscape.webp': 1,
+      });
+      assert.deepEqual(pictureProblems(dir).problems.sort(), [
+        'big/shots/big-phone.webp: 60 KB (at most 50 KB)',
+        'gone/shots/gone-phone.webp: shown in its card but missing',
+        "hidden/shots/hidden-phone.webp: not shown in its card's DESIGN.md",
+        'many/shots: 3 pictures (at most 2 per card)',
+        'misnamed/shots/S1-phone.webp: name must be misnamed-<desktop|phone|landscape>.<webp|jpg>',
+        'png/shots/png-phone.png: name must be png-<desktop|phone|landscape>.<webp|jpg>',
+      ]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('enforces mandatory 2.5D in standards/template and requires every episode to satisfy is25dScene', async () => {

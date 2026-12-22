@@ -4,6 +4,9 @@
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2
 - **Source:** `font-floor-manta-lens-caption` `/check-ui` 2026-12-21
 
+![Telemetry card covers the right end of the ricochet lens title, the "Plankton → Throat" label and the caption](shots/manta-lens-mobile-telemetry-overlap-phone.webp)
+*`390×844` · `/?episode=manta_ricochet&chapter=3&xray=0&test=true` · for part of chapter 3, while the lens is shown · `cf87242` · 2026-12-22*
+
 ## Problem
 On mobile (`390×844`), `/?episode=manta_ricochet&chapter=3&test=true` (X-Ray Off) renders `drawMantaRicochetLens` (`ts/render/episodes/sensoryReef/mantaRicochet.ts:364`) in the lower-left where it extends behind `drawMantaTelemetryCard` (`ts/render/episodes/sensoryReef/mantaRicochet.ts:511`) on the right.
 
