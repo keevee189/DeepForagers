@@ -34,6 +34,7 @@
 - **2026-12-22, review order:** merge into the day branch before review; Antigravity runs `/check-feature` once its current feature is done, and findings are fixed here afterwards. Not archived until then. Vijay: "we can merge it on daily. i am breaking process here as AG is busy with a feature. I will ask it to d a check-feature as soon as it is done. and we can come back and fix anything if needed based on its findings."
 - **2026-12-22, shorter progress (first morning's feedback):** sections 8 and 9 give features and episodes a line each, fixes share one comma-separated line, and micros are only a count. Vijay: "the work for yesterday and month seems to be quite long. wondering if we should just restrict ourselves to features and a one liner at the bottom that lists all the "fixes" in a comma separated format", then "Sure. that looks much better."
 - **2026-12-22, unfinished goals:** the goals conversation starts with last week's unfinished ones and Vijay chooses which to keep. Rejected: copying them over automatically, because stale goals would pile up. Skill text only, no script change. Vijay, to the offer to add it: "awesome."
+- **2026-12-22, shorter micros:** the micro plan (section 3) and the open micros list (section 6) become one block: how many are open, one line per kind with its count, and one closing line where the model gives its read of the pipeline. Only the next batch is named, 5 cards at most; the night-by-night schedule is dropped. Vijay: "we might have to shorten the whole micro block. it can quickly get unwieldy"; "1. number of issues 2. issues ready for batching 3. issues with other categorization"; "we want one bullet for each and may be a bullet of your assessment at the end of the pipeline in general". Supersedes the 10-section order.
 
 ## 1. Objective
 **Each morning, in two pages at most, give Vijay a good lay of the land:** what is open, what is blocked or needs a decision, what keeps going wrong, what runs next, and what got done.
@@ -44,7 +45,7 @@
 | Vijay did not have to open spec folders or ask an agent where things stand | After 3 mornings | Change or cut sections |
 | It changed what Vijay chose to work on at least once | After 2 weeks | Change or cut sections |
 
-**Design rule:** a script does all collecting, sorting and counting, and the model prints its report unchanged. The model writes only two parts: failure patterns (§3.7) and up to 3 lines of suggested focus.
+**Design rule:** a script does all collecting, sorting and counting, and the model prints its report unchanged. The model writes only three parts: a one-line micro assessment (§3.9), failure patterns (§3.7) and up to 3 lines of suggested focus.
 
 **Why not just use the existing commands:** `/check-batch`, `/check-weekly`, and the no-argument `/build` and `/verify-build` lists each cover one stage. None shows the whole picture.
 
@@ -146,10 +147,12 @@ The script gathers findings from the last 14 days; the model groups them.
 - **Setting them:** Vijay asks to set goals. The agent first lists last week's unfinished goals and asks which to keep, then suggests some from the current report. They talk it through, and it writes the file only once Vijay agrees. The report never writes or changes goals.
 - No file for this week prints "No goals set".
 
-### 3.9 Micro plan
-- **Tonight:** if a batch is active, its headline. Otherwise the oldest 5 cards in the Qwen bucket (§3.4 row 6), or fewer if fewer qualify.
-- **Next nights:** the remaining Qwen cards in groups of 5.
-- **Needs something first:** counts and IDs of cards waiting for a bigger model, a decision, approval, or a rewrite to pass `micro-size`.
+### 3.9 Micros
+One line per kind that has cards, so the block stays the same size however many are open. The counts always add up to the number in the heading.
+- **In the active batch:** only when there is one: card count, headline and next step.
+- **Ready to batch:** always shown: the count and the oldest 5 cards in the Qwen bucket (§3.4 row 6), then "+<n> more".
+- **Every other kind in §3.4:** a count, with no names. Triage also shows the age of its oldest card. Cards to decide or archive are named in section 1; cards over budget or with an unknown status in section 9.
+- **Assessment (model-written, one line):** whether the pipeline is moving or piling up, and where it is stuck, using only the counts and ages in the report.
 - It is only a proposal. `/build-batch` and `/run-batch` keep their approvals.
 
 ## 4. Report (two pages: at most 120 lines, with one line per item)
@@ -163,31 +166,30 @@ The script gathers findings from the last 14 days; the model groups them.
 ## 2. Goals this week
 - <goal> — <n of m shipped | done | open>
 
-## 3. Micro plan
-- Tonight: <ids> → /build-batch
-- Next: <ids>
-- Needs something first: <n> bigger model · <n> decision · <n> approval · <n> over budget
+## 3. Micros (<n> open)
+- <n> · Ready to batch: <up to 5 ids> → /build-batch
+- <n> · To triage, oldest <n>d
+- <n> · <each other kind that has cards>
+- Assessment: <model-written, one line>
 
 ## 4. Open features and episodes (<n>)
 - <id> — <state>, <age>d
 ## 5. Open fixes (<n>)
 - <id> — <state>, <age>d
-## 6. Open micros (<n>)
-- <id> — <state>, <age>d          (Exploring cards share one line)
 
-## 7. Failure patterns, last 14 days (model-written, max 3)
+## 6. Failure patterns, last 14 days (model-written, max 3)
 - <pattern> — <ids> · found by <checks> → <suggestion>
 
-## 8. Last day (<n>)
+## 7. Last day (<n>)
 - <id> — <title>          (features and episodes)
 - Fixes (<n>): <ids>
 - Micros: <n>
-## 9. This week (<n> shipped)
+## 8. This week (<n> shipped)
 - <id> — <title>          (features and episodes)
 - Fixes (<n>): <ids>
 - Already listed under Last day: <n> · Micros: <n>
 
-## 10. Branches and tidying
+## 9. Branches and tidying
 - Gate: <state> · Weekly check: <age>d ago
 - Unpushed / not merged into day branch / safe to delete / worktrees / dirty tree
 - Tidy: <file> — <reason>
@@ -196,7 +198,7 @@ Suggested focus (model-written, max 3 lines)
 ```
 - **States:** needs you, ready to build, needs fixes, in review, exploring, parked. They come from the buckets in §3.3 and §3.4.
 - **Order in section 1:** stuck, blocked, batch, merge, decide, archive, weekly, triage. Oldest first within each. Triage is one line, because `/ship-build` creates `Exploring` cards automatically and they would bury real decisions.
-- **Staying within two pages:** the script leaves 9 lines for the model's parts. If the report is too long, it shortens sections 9, 8, 10, 6, 5, then 4, ending each with "+<n> more". Sections 1 to 3 are never shortened. Headings always show the full count.
+- **Staying within two pages:** the script leaves 10 lines for the model's parts. If the report is too long, it shortens sections 8, 7, 9, 5, then 4, ending each with "+<n> more". Sections 1 to 3 are never shortened. Headings always show the full count.
 - An empty section prints "Nothing".
 
 ## 5. Out of scope for v1
@@ -208,7 +210,7 @@ Suggested focus (model-written, max 3 lines)
 ## 6. Verification
 Tests build small temporary git repos, so they do not go stale when live specs ship. Cover at least:
 - every row of §3.3 and §3.4, and every line of §3.5;
-- progress across midnight and across Monday; goals with and without IDs, and no goals file; the micro plan with 0, 4 and 12 cards and with an active batch;
+- progress across midnight and across Monday; goals with and without IDs, and no goals file; the micros block with 0, 4 and 12 ready cards, with every other kind, and with an active batch;
 - findings: the same bug in a review, its card and a gate row counts once; findings older than 14 days are left out;
 - a very long report is shortened to 120 lines in the stated order;
 - the traps: blank review rows whose notes say `PASS` or start with `N/A`; `PASS (Vijay accepted: …; blocked: …)`; both column orders; the "How to use" note; a `FAIL` row followed by a `PASS` row; a gate row made stale by a later commit;
@@ -229,7 +231,7 @@ Tests build small temporary git repos, so they do not go stale when live specs s
 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test $AGENT_HOME/agents/tools/project-summary.test.mjs` | PASS | 2026-12-22 | 78/78 |
+| `node --test $AGENT_HOME/agents/tools/project-summary.test.mjs` | PASS | 2026-12-22 | 79/79 |
 | Trial buckets match the table above exactly | PASS | 2026-12-22 | Detached worktree at `f2b491c`; all 30 open items accounted for |
 | Runs in under 5 s; leaves `git status` unchanged, with and without `--save` | PASS | 2026-12-22 | 0.8 s; `git status` identical with and without `--save` |
 | Report is at most 120 lines, model parts included | PASS | 2026-12-22 | 91 lines with both model parts (Claude) |
@@ -249,3 +251,4 @@ Tests build small temporary git repos, so they do not go stale when live specs s
 | Date | Acted on | Ignored | Wrong / missing |
 | :--- | :--- | :--- | :--- |
 | 2026-12-22 (first run) | | | Progress too long: 22 lines for last day, only 3 of them features. Shortened the same day |
+| 2026-12-22 (second look) | Branch cleanup info is useful | | Micro block too long, and it will grow. Now a fixed-size summary |
