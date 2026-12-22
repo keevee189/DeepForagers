@@ -7,6 +7,7 @@ import {
   depthToYFraction,
   formatDepthM,
   formatDepthRange,
+  formatDiveLabel,
   nextDepthTarget,
   visibleClusterMembers,
   yFractionToDepth,
@@ -37,6 +38,10 @@ const NARROW_WIDTH_PX = 640;
 const PREVIEW_CLOSE_DELAY_MS = 180;
 /** Same pause as the map before arrow keys open a preview card, so passing over icons does not flicker. */
 const KEYBOARD_PREVIEW_DWELL_MS = 1000;
+/** A dive line shorter than this is hidden behind its own icon. */
+const MIN_TETHER_PX = 27;
+const NEAR_SURFACE_PX = 60;
+const SHORT_LINE_PX = 110;
 const MINOR_TICKS_PER_BAND = 5;
 
 /**
@@ -60,6 +65,7 @@ export class DepthColumnController<E extends DepthColumnEntry> {
   private closeTimer: number | null = null;
   private keyboardPreviewTimer: number | null = null;
   private quietFocus = false;
+  private readonly rangeLabel = document.createElement('div');
 
   constructor(
     private readonly dom: DomRefs,
@@ -67,6 +73,9 @@ export class DepthColumnController<E extends DepthColumnEntry> {
   ) {
     this.entryMap = new Map(host.entries.map((e) => [e.id, e]));
     this.bands = computeDepthBands(host.entries);
+    this.rangeLabel.className = 'atlas-depth-range hidden';
+    this.rangeLabel.setAttribute('aria-hidden', 'true');
+    dom.atlasDepthWrap.appendChild(this.rangeLabel);
     this._renderScale();
     this._bindEvents();
     new ResizeObserver(() => this.syncLayout(false)).observe(this.dom.atlasDepthWrap);
@@ -126,14 +135,16 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     const icons = [...layer.querySelectorAll<HTMLElement>('.depth-marker:not(.is-search-dimmed)')];
     if (icons.length === 0) return false;
     const idOf = (el: HTMLElement): string => el.dataset.entryId ?? el.dataset.clusterId!;
-    const focused = icons.find((el) => el === document.activeElement) ?? icons.find((el) => idOf(el) === this.selectedId);
+    this.dom.atlasDepthWrap.classList.remove('is-mouse-preview');
+    // Start from the icon being previewed (by mouse or keys), else from the focused one
+    const focused = icons.find((el) => idOf(el) === this.selectedId) ?? icons.find((el) => el === document.activeElement);
     const targets = icons.map((el) => {
       const r = el.getBoundingClientRect();
       return { id: idOf(el), x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
     const nextId = focused ? nextDepthTarget(targets, idOf(focused), direction) : targets[0]!.id;
     const next = icons.find((el) => idOf(el) === nextId)!;
-    if (next === document.activeElement) return true;
+    if (next === document.activeElement && (!this.selectedId || this.selectedId === nextId)) return true;
 
     this.clearSelection();
     this._focusQuietly(next);
@@ -183,6 +194,7 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     if (!this.active) return;
     this.dom.atlasPreviewCard.classList.add('hidden');
     this.dom.atlasDepthTether.classList.add('hidden');
+    this.rangeLabel.classList.add('hidden');
     this.dom.atlasDepthCursor.classList.add('hidden');
     this.dom.atlasDepthWrap.querySelectorAll('.depth-marker.is-selected').forEach((el) => el.classList.remove('is-selected'));
   }
@@ -210,7 +222,10 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       if (marker) {
         // Hover starts from real movement: `mouseenter` also fires when the view opens under a resting pointer
         const entry = this.entryMap.get(marker.dataset.entryId ?? '');
-        if (entry && !this.tappedId) this._select(entry);
+        if (entry && !this.tappedId) {
+          wrap.classList.add('is-mouse-preview');
+          this._select(entry);
+        }
         return;
       }
       if (this.selectedId || this.openCluster) return;
@@ -218,6 +233,13 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       const depth = yFractionToDepth(y / this.height, this.bands);
       this._showCursor(y, depth > 3000 ? '3,000 m+' : formatDepthM(Math.round(depth)));
     });
+    // The next key brings the focus ring back. If it was hidden, Enter or Space only shows where focus is.
+    wrap.addEventListener('keydown', (ev) => {
+      if (!wrap.classList.contains('is-mouse-preview')) return;
+      wrap.classList.remove('is-mouse-preview');
+      const marker = (ev.target as HTMLElement).closest<HTMLElement>('.depth-marker');
+      if (marker && !marker.classList.contains('is-selected') && (ev.key === 'Enter' || ev.key === ' ')) ev.preventDefault();
+    }, true);
     wrap.addEventListener('pointerleave', () => {
       if (!this.selectedId) this.dom.atlasDepthCursor.classList.add('hidden');
     });
@@ -437,19 +459,43 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     cursor.classList.remove('hidden');
   }
 
-  /** Line from the marker to the other end of its dive: up to `minDepthM`, or down into the water from the sky. */
+  /** Dotted line from the marker to the other end of its dive (up to `minDepthM`, or down from the sky), with its range. */
   private _showTether(spot: { x: number; y: number }, entry: E): void {
     const { minDepthM, maxDepthM } = entry.depthRangeM;
     const farDepth = minDepthM < 0 ? maxDepthM : minDepthM;
     const farY = depthToYFraction(farDepth, this.bands) * this.height;
     const fromSky = minDepthM < 0;
-    if (minDepthM === maxDepthM || (fromSky ? farY <= spot.y : farY >= spot.y)) return;
+    const length = fromSky ? farY - spot.y : spot.y - farY;
+    if (this.openCluster || minDepthM === maxDepthM || length < MIN_TETHER_PX) return;
     const tether = this.dom.atlasDepthTether;
     tether.style.left = `${spot.x.toFixed(1)}px`;
     tether.style.top = `${Math.min(farY, spot.y).toFixed(1)}px`;
-    tether.style.height = `${Math.abs(farY - spot.y).toFixed(1)}px`;
-    tether.classList.toggle('is-from-sky', fromSky);
+    tether.style.height = `${length.toFixed(1)}px`;
     tether.classList.remove('hidden');
+
+    const label = this.rangeLabel;
+    label.textContent = formatDiveLabel(entry.depthRangeM);
+    label.classList.remove('hidden');
+    const halfW = label.offsetWidth / 2;
+    const halfH = label.offsetHeight / 2;
+    let x = spot.x;
+    // Lines ending near the surface are labeled in the sky strip, clear of the crowded top row
+    const surfaceY = depthToYFraction(0, this.bands) * this.height;
+    let y = Math.max(halfH + 2, (farY - surfaceY < NEAR_SURFACE_PX ? surfaceY : farY) - halfH - 3);
+    if (fromSky) {
+      x = spot.x + MIN_TETHER_PX + halfW;
+      y = spot.y;
+    } else {
+      // Step aside for an icon in the sky strip
+      const reach = MIN_TETHER_PX - 3;
+      const inWay = this.rows
+        .flatMap((r) => r.markers)
+        .find((m) => m.id !== entry.id && this.entryMap.get(m.id)!.depthRangeM.minDepthM < 0
+          && Math.abs(m.x - x) < reach + halfW && Math.abs(m.y - y) < reach + halfH);
+      if (inWay) x = inWay.x + (x < inWay.x ? -1 : 1) * (reach + halfW);
+    }
+    label.style.left = `${Math.max(halfW + 4, Math.min(this.width - halfW - 4, x)).toFixed(1)}px`;
+    label.style.top = `${y.toFixed(1)}px`;
   }
 
   private _positionCard(anchor: HTMLElement): void {
@@ -470,12 +516,15 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     const obstacles: AtlasPreviewObstacle[] = [...this.dom.atlasDepthMarkers.querySelectorAll<HTMLElement>('.depth-marker')]
       .filter((el) => el !== anchor)
       .map((el) => ({ ...centerOf(el), radius: 22 }));
+    if (!this.rangeLabel.classList.contains('hidden')) obstacles.push({ ...centerOf(this.rangeLabel), radius: this.rangeLabel.offsetWidth / 2 });
     const at = centerOf(anchor);
+    // A short dive line and its label count as part of the icon, so the card opens beside or beyond them
+    const labelReach = this.rangeLabel.classList.contains('hidden') ? 0 : at.y - centerOf(this.rangeLabel).y + this.rangeLabel.offsetHeight / 2;
     const placement = computeAtlasPreviewCardPosition({
       anchorX: at.x,
       anchorY: at.y,
       anchorRadiusX: 24,
-      anchorRadiusY: 24,
+      anchorRadiusY: labelReach < SHORT_LINE_PX ? Math.max(24, labelReach) : 24,
       cardWidth: card.offsetWidth,
       cardHeight: card.offsetHeight,
       wrapWidth: this.width,
@@ -486,6 +535,26 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     });
     card.style.left = `${placement.left.toFixed(1)}px`;
     card.style.top = `${placement.top.toFixed(1)}px`;
+    this._keepLabelClearOfCard(at.x);
+  }
+
+  /** Moves the range label to the free side of its line when the card covers it, or hides it when neither side is free. */
+  private _keepLabelClearOfCard(lineX: number): void {
+    const label = this.rangeLabel;
+    if (label.classList.contains('hidden')) return;
+    const isCovered = (): boolean => {
+      const a = label.getBoundingClientRect();
+      const b = this.dom.atlasPreviewCard.getBoundingClientRect();
+      return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    };
+    if (!isCovered()) return;
+    const offset = label.offsetWidth / 2 + 8;
+    for (const x of [lineX - offset, lineX + offset]) {
+      if (x - offset < 0 || x + offset > this.width) continue;
+      label.style.left = `${x.toFixed(1)}px`;
+      if (!isCovered()) return;
+    }
+    label.classList.add('hidden');
   }
 
   private _markerEl(id: string): HTMLElement | null {

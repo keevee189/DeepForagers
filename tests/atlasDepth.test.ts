@@ -9,6 +9,7 @@ import {
   depthToYFraction,
   formatDepthM,
   formatDepthRange,
+  formatDiveLabel,
   nextDepthTarget,
   validateDepthRange,
   visibleClusterMembers,
@@ -66,6 +67,9 @@ describe('Atlas Depth view data', () => {
   it('never shows a bare depth for the two stories that avoid one', () => {
     const labeled = Object.values(EPISODE_CATALOG).filter((ep) => ep.depthRangeM.cursorLabel);
     assert.deepEqual(labeled.map((ep) => ep.id).sort(), ['larvacean_mucus_palace', 'octopus_long_watch']);
+    const { larvacean_mucus_palace: larvacean, barreleye_thief: barreleye } = EPISODE_CATALOG;
+    assert.equal(formatDiveLabel(larvacean.depthRangeM), larvacean.depthLabel, 'the dive line uses the approved wording');
+    assert.equal(formatDiveLabel(barreleye.depthRangeM), '600–800 m');
   });
 });
 

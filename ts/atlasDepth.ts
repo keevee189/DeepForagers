@@ -130,6 +130,13 @@ export function formatDepthRange(range: DepthRangeM): string {
   return `${formatDepthM(range.minDepthM).replace(' m', '')}–${formatDepthM(range.maxDepthM)}`;
 }
 
+/** Label on the dive line: the whole range, or the approved wording for stories that avoid a bare number. */
+export function formatDiveLabel(range: DepthRangeM): string {
+  if (!range.cursorLabel) return formatDepthRange(range);
+  if (range.minDepthM === range.maxDepthM) return range.cursorLabel;
+  return `~${formatDepthM(range.minDepthM)} → ${range.cursorLabel.toLowerCase()}`;
+}
+
 /** Problems with a depth range, empty when valid. */
 export function validateDepthRange(range: DepthRangeM): string[] {
   const issues: string[] = [];

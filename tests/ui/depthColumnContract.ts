@@ -71,6 +71,7 @@ export async function assertDepthColumnContract(
     await page.locator('#atlas-preview-card').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#atlas-depth-cursor').textContent(), '2,150 m');
     assert.ok(await isOpen(page, 'atlas-depth-tether'));
+    assert.equal(await page.locator('.atlas-depth-range').textContent(), '0–2,150 m', 'The dive line is labeled with its range');
     assert.match((await page.locator('#atlas-preview-card').textContent()) ?? '', /0–2,150 m • Midnight Zone/);
     await page.locator('#atlas-preview-card').hover();
     await page.waitForTimeout(260);
@@ -106,6 +107,22 @@ export async function assertDepthColumnContract(
     await page.locator('#atlas-preview-card').waitFor({ state: 'visible', timeout: 2_000 });
     await page.keyboard.press('Escape');
     assert.equal(await focusedId(), 'diver:beaked_whale', 'Esc keeps your place');
+
+    // The mouse previews another icon: the old focus ring hides, and Enter only brings it back
+    const ring = (): Promise<string> =>
+      page.locator('[data-entry-id="diver:beaked_whale"] .depth-marker-disc').evaluate((el) => getComputedStyle(el).boxShadow);
+    await page.waitForTimeout(250);
+    const withRing = await ring();
+    await page.locator('[data-entry-id="episode:barreleye_thief"]').hover();
+    assert.equal(await page.locator('.atlas-depth-range:not(.hidden)').textContent(), '600–800 m', 'A mid-water range stays readable beside the card');
+    await page.waitForTimeout(250);
+    assert.notEqual(await ring(), withRing, 'Only one icon may look selected');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#welcome-overlay.hidden').count(), 0, 'Enter must not launch an icon that looks unselected');
+    await page.waitForTimeout(250);
+    assert.equal(await ring(), withRing);
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(260);
 
     // Search dims misses in place
     const before = await page.locator(WHALE).boundingBox();
