@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"Draft the spec"* |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: *"shall we get started"*. Branch `20261222-bug-sweep`, a worktree in both repos; *"Ready for review"* |
-| 2b — Checkpoint & Review | In review | 2026-12-22 | `89e4608`, `agents@a4181b8` (`fix(bug-sweep): implemented`) |
+| 2b — Checkpoint & Review | PASS | 2026-12-22 | `89e4608`, `agents@a4181b8` (`fix(bug-sweep): implemented`). Review findings fixed in `agents@7c2c2d8`; re-check PASS |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -128,7 +128,7 @@ Run in a throwaway clone of DeepForagers at `52b044d`, on a branch named `202612
 | # | Case | Expected |
 | :--- | :--- | :--- |
 | 1 | `/bug-sweep` | 28 open items read; 19 bugs in 18 stops. Left out: 2 features, 2 tools, and 5 cards named as `not a bug` (`dedupe-render-chrome`, `episode-cycle-key-docs`, `hud-panels-frame-dialog-query`, `hud-panels-preview-template-sync`, `live-captions-edge-unit-tests`) |
-| 2 | Ranking | The Barreleye stop, `gannet-landscape-telemetry-overlap`, `parental-gate-popover-overlap` and `manta-lens-mobile-telemetry-overlap` are High. `autoplay-unlock-skip-mute-click` is Low |
+| 2 | Ranking | The Barreleye stop, `gannet-landscape-telemetry-overlap` and `manta-lens-mobile-telemetry-overlap` are High. `parental-gate-popover-overlap` is Medium *(first written as High; changed after the trial, §5)*. `autoplay-unlock-skip-mute-click` is Low |
 | 3 | Pictures | Shown for the 4 cards that have one (`atlas-marker-badge-overlap` has two); the others say `No picture on the card` |
 | 4 | `/bug-sweep 3` | A list of 3, then a walk of 3 |
 | 5 | Answer Later, Fix soon, Drop, *"that's Low"*, then Stop; save: yes | One commit with only `SWEEP.md`; no card changed |
@@ -151,13 +151,14 @@ Run in a throwaway clone of DeepForagers at `52b044d`, on a branch named `202612
 | 2026-12-22 | A script sorts and saves | Proposed by Claude, settled by Vijay's "Spec approved": the order and file stay the same whichever agent runs it |
 | 2026-12-22 | Build details Claude added: (1) a card's version is its text's blob id, not its last commit, so edits not committed yet count and a rebase does not; (2) `SWEEP.md` also keeps "where" and "what the player sees", so a repeat sweep reads only changed cards; (3) bugs marked Drop go last; (4) the script also formats each bug's message; (5) after the trial: a bug that comes back says "changed since you said Later", and the skill now defines two edge cases (things that only slightly touch are Medium; wrong behavior with no described effect is Low) | Vijay to confirm at review |
 | 2026-12-22 | Review fixes: list and message wording in §2.1 now match what the script prints; damaged `SWEEP.md` stops the sweep; each sweep starts a new judgment file | `/check-code` M1–M3, S1 |
+| 2026-12-22 | Trial case 2: `parental-gate-popover-overlap` is Medium, not High | Vijay: *"Accept Medium"*. Two fresh agents rated it Medium on their own; the panel covers the Kame button only while the player has it open |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `node --test tools/bug-sweep.test.mjs` (agents) | 18/18 | 2026-12-22 | `agents@7c2c2d8`; all agents tool tests 137/137 |
 | `npm run typecheck && npm run build && npm test` | 637/637 | 2026-12-22 | Build worktree; only this file changes in DeepForagers |
-| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched, except one rating in case 2 | 2026-12-22 | `/bug-sweep` in a clone at `52b044d`, by a fresh Sonnet agent, Claude answering as the user. Case 1: 28 items, 19 bugs, 18 stops, the 5 expected cards not bugs. Case 2: Barreleye, Gannet and Manta High, autoplay Low; **`parental-gate-popover-overlap` came out Medium, expected High**. Cases 3–9 as expected. Run at `agents@66cb777` (first list) and `agents@a0f179e` (the rest); after the last wording changes, cases 3, 7, 9 and the save in 5 were repeated by script at `agents@d5bcb73`. The WIP commits were then squashed into `agents@a4181b8`, whose code is identical to `d5bcb73`. **Reviewer's repeat** (a second fresh Sonnet agent, own clone and ratings, `agents@a4181b8`): cases 1 and 3–9 matched; case 2 again gave Parental gate Medium. Changed parts re-checked by script at `agents@7c2c2d8`. Waiting for Vijay's word on that rating |
+| Trial (§4; replaces the browser check and `/check-ui`) | PASS (Vijay accepted: case 2 rating) | 2026-12-22 | `/bug-sweep` in a clone at `52b044d`, by a fresh Sonnet agent, Claude answering as the user. Case 1: 28 items, 19 bugs, 18 stops, the 5 expected cards not bugs. Case 2: Barreleye, Gannet and Manta High, autoplay Low; **`parental-gate-popover-overlap` came out Medium, expected High**. Cases 3–9 as expected. Run at `agents@66cb777` (first list) and `agents@a0f179e` (the rest); after the last wording changes, cases 3, 7, 9 and the save in 5 were repeated by script at `agents@d5bcb73`. The WIP commits were then squashed into `agents@a4181b8`, whose code is identical to `d5bcb73`. **Reviewer's repeat** (a second fresh Sonnet agent, own clone and ratings, `agents@a4181b8`): cases 1 and 3–9 matched; case 2 again gave Parental gate Medium. Changed parts re-checked by script at `agents@7c2c2d8`. Vijay, on that rating: *"Accept Medium"* |
 | Local checkpoint commit (`fix(bug-sweep): implemented`) | Done | 2026-12-22 | `89e4608`, `agents@a4181b8`; clean tree in both repos |
 | `/check-code 20261222 plans/fixes/bug-sweep` | PASS | 2026-12-22 | Reviewed `b361a72`, `agents@a4181b8`, fixes verified at `agents@7c2c2d8`; Must-Fix M1–M3 and Should-Fix S1–S5 fixed; deferred: N1. Reviewed in the builder's session, so not by an independent agent |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-22 | |
