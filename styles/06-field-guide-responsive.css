@@ -601,12 +601,18 @@
     padding: 10px 14px;
     border-radius: 14px;
     background: rgba(6, 20, 38, 0.1);
-    border: 1px solid transparent;
+    border: 1px dashed transparent;
+    transition: border-color 0.3s ease;
     box-shadow: none;
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
     pointer-events: auto;
     z-index: 26;
+  }
+
+  /* "Your turn": dashed only while Kame listens; fades as the answer starts. */
+  #app.story-panel-off .story-card.is-voice-active[data-voice-state='listening'] .voice-qa-panel:not(.hidden) {
+    border-color: rgba(255, 255, 255, 0.34);
   }
 
   /* The panel is nearly clear, so the text carries its own contrast. */

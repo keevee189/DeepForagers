@@ -63,6 +63,21 @@ export async function assertStoryPanelContract(
     assert.ok(Math.abs(panel.y + panel.height / 2 - (home.y + home.height / 2)) <= 1, 'Panel and Kame share a center line');
     assert.ok(Math.abs(panel.width - (home.x - 12 - 16) * 0.8) <= 1, 'Panel takes 80% of the free width');
     assert.deepEqual(await kameBox(), home, 'Kame must not move during a conversation');
+    const borderIn = (state: string): Promise<string> =>
+      page.evaluate((s) => {
+        const card = document.querySelector<HTMLElement>('.story-card')!;
+        const el = document.getElementById('voice-qa-panel')!;
+        const before = card.dataset.voiceState;
+        el.style.transition = 'none';
+        card.dataset.voiceState = s;
+        const css = getComputedStyle(el);
+        const seen = `${css.borderTopStyle} ${css.borderTopColor}`;
+        card.dataset.voiceState = before;
+        el.style.transition = '';
+        return seen;
+      }, state);
+    assert.equal(await borderIn('listening'), 'dashed rgba(255, 255, 255, 0.34)', 'Dashed border while Kame listens');
+    assert.equal(await borderIn('answering'), 'dashed rgba(0, 0, 0, 0)', 'No border while Kame answers');
     await page.mouse.down();
     await page.mouse.up();
     await page.locator('#voice-qa-panel').waitFor({ state: 'hidden' });

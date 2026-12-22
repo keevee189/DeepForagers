@@ -1226,7 +1226,7 @@ export class VoiceDockController {
         ? this.inputTranscript
         : this.completedTurnsInSession > 0
           ? 'Ask a follow-up…'
-          : 'Speak your question…';
+          : 'Ask me! What do you want to know? 🙂';
       this.dom.qaAnswer.textContent = '';
       this.dom.qaStatus.textContent =
         this.completedTurnsInSession > 0

@@ -187,6 +187,20 @@ describe('Story Panel off: two-line answer', () => {
   });
 });
 
+describe('Listening prompt', () => {
+  it('invites a question, then shows the words being spoken', () => {
+    withVoiceDockHarness({ search: '?test=true&mockVoice=1' }, ({ ctrl, dom }) => {
+      const internal = ctrl as unknown as { phase: string; activeMode: string; inputTranscript: string; renderState(): void };
+      Object.assign(internal, { phase: 'listening', activeMode: 'dock' });
+      internal.renderState();
+      assert.equal(dom.qaQuestion.textContent, 'Ask me! What do you want to know? 🙂');
+      internal.inputTranscript = 'Why is it so dark?';
+      internal.renderState();
+      assert.equal(dom.qaQuestion.textContent, 'Why is it so dark?');
+    });
+  });
+});
+
 describe('Story Panel off: stop hint', () => {
   const hintAfterStart = (off: boolean): string[] => {
     const seen: string[] = [];
