@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-21 | *"Spec approved"* — ready for Phase 2a once `hud-shrink-panels` is merged |
-| 2a — Build & Polish | In progress | 2026-12-21 | Started with *"/build @plans/features/story-panel-toggle/ por favor"* on `20261221-story-panel-toggle` |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(story-panel-toggle): implemented`): |
+| 2a — Build & Polish | Approved | 2026-12-21 | *"2a approved"* — started with *"/build @plans/features/story-panel-toggle/ por favor"* on `20261221-story-panel-toggle` |
+| 2b — Checkpoint & Review | In progress | 2026-12-21 | Commit (`feat(story-panel-toggle): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Both` — mainly Track A (UI / state); Track B only for X-Ray pill clearance and the standards text.
@@ -37,7 +37,7 @@
 - `2026-12-21` · 2a · **The listening prompt reads "Ask me! What do you want to know? 🙂", with the Story Panel on or off (§2.3)** (*"should we say "speak your question". feels funny"*; *"cool"* to the proposal). Leaves out "I am listening" because the badge above already says it.
 - `2026-12-21` · 2a · **A thin dashed white border shows only while Kame is listening, Story Panel off (§2.3)** (*"wondering if a nice dashed border (white or gray) around the box would be [c]ool"*; *"cool"* to the proposal; *"only when this mode is on. to have that border"*). It marks the child's turn to talk and fades as Kame answers · Rejected: always on, which brings the boxed look back; gray, which gets lost on dark water.
 
-**Build changes (proposed by Claude during 2a; awaiting Vijay's review)**
+**Build changes (proposed by Claude during 2a; accepted `2026-12-21` with *"2a approved"*, which was stated to cover this and the unchanged switch note `Hides story text`)**
 - `2026-12-21` · 2a · **Chapter-name cut-off differs for Hero Divers and episodes (§2.5).** Measured: the longest episode set plus its own phase tag needs `1266 px` (Cape Gannet), but `.story-body` is never wider than `1068 px`, so one cut-off from the longest set would hide the four names everywhere. Hero Divers (longest need `826 px`) show all four from `840 px`; episodes always show dots plus the active name. A phase tag that still does not fit is cut off with `…`.
 
 **Defaults P1–P4** (proposed by Claude; confirmed `2026-12-21` by *"Spec approved"*)
@@ -171,6 +171,6 @@ With both the panel and the narrator off, the only running story is the brief ch
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-21 | `602/602`; UI smoke `50/50`, including the Story Panel case (rerun after the last 2a change) |
 | Live browser check (`1280×800`, `834×1194`, `390×844`, `844×390`; routing/`Esc`/Back) | PASS (simulated input) | 2026-12-21 | Claude's `:8124`, headless Chromium, mock voice; also `1280×720`, `1024`, `1440`. All 32 experiences × 4 chapters × 4 sizes: no pill or Tier 4 card under Kame. The faint background `Thermocline / Halocline` water label can still pass behind Kame (unchanged code). Wider two-line conversation panel rechecked with a long streamed answer at `1868`, `1440`, `1280`, `1024`, `834`, `640` and `390 px`: `80%` width, newest words in view, no HUD card or pill covered, Kame still. See-through panel checked over all 32 experiences at `1280×720` (text and badge outline strengthened for the pale sand in the dolphin episode); 32-experience Kame sweep rerun at Kame's new height. `B` checked: on/off and saved, with Settings open, mid-conversation; ignored while typing, with `Ctrl`, in Cinema Mode, on the Atlas and at `844×390`. `Shift+K` checked with the panel on and off (starts at once, stops on `Shift+K` or `Esc`), its voice-off card at 3 sizes, and the 3 s stop bubble at 5 sizes (never over the panel or Kame; `844×390` keeps the status line). Real microphone and real phone not tested. |
-| Local checkpoint commit (`fix(story-panel-toggle): implemented`) | | | Clean git tree before review |
+| Local checkpoint commit (`feat(story-panel-toggle): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/features/story-panel-toggle` | | | |
 | `/check-ui plans/features/story-panel-toggle <base-branch> <url>` | | | |
