@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"Write the card"* |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: *"Start implementation"*, then *"Ready for review"*. Branch `20261222-tools-symlink-entry` in both repos |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(tools-symlink-entry): implemented`): |
+| 2b — Checkpoint & Review | In review | 2026-12-22 | Commit (`fix(tools-symlink-entry): implemented`): `2352bdb`, `agents@909a108` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -50,9 +50,9 @@ Track A: `N/A — no app change`. Track B: `N/A — no app change`.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (agents) | 163/163 pass | 2026-12-22 | `agents@e40ea6e`; the 2 new tests failed before the fix |
+| `node --test tools/*.test.mjs` (agents) | 163/163 pass | 2026-12-22 | `agents@909a108`; the 2 new tests failed before the fix |
 | `npm run typecheck && npm run build && npm test` | 640/640 pass | 2026-12-22 | `50bb9d6` (no DeepForagers code changed) |
-| Trial (§3; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | `agents@e40ea6e`, on the real cards. `check-micro-batch.mjs --json` and `--markdown`: "No active batch", exit 0. `micro-size.mjs .` on `voice-off-card-clear-on-cancel`: `FAIL`, exit 1; on `orca-scale-bar-dock`: `PASS`, exit 0. Same output through the worktree copy, a link to it, and the live copy at its real path. `project-summary.mjs` prints the same as before; importing either file prints nothing |
-| Local checkpoint commit (`fix(tools-symlink-entry): implemented`) | | | Clean git tree before review |
+| Trial (§3; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | `agents@909a108`, on the real cards. `check-micro-batch.mjs --json` and `--markdown`: "No active batch", exit 0. `micro-size.mjs .` on `voice-off-card-clear-on-cancel`: `FAIL`, exit 1; on `orca-scale-bar-dock`: `PASS`, exit 0. Same output through the worktree copy, a link to it, and the live copy at its real path. `project-summary.mjs` prints the same as before; importing either file prints nothing |
+| Local checkpoint commit (`fix(tools-symlink-entry): implemented`) | Done | 2026-12-22 | `2352bdb`, `agents@909a108`; the WIP commits, squashed with the same content |
 | `/check-code <base-branch> plans/fixes/tools-symlink-entry` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui` | N/A — nothing shipped changed | | |
