@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-19 | *"spec approved"* — ready for Phase 2a |
+| Fix Spec | Implemented | 2026-12-19 | *"spec approved"* — ready for Phase 2a |
 | 2a — Build & Polish | Approved | 2026-12-22 | *"love it. 2a approved"* — branch `20261221-depth-column-explorer` |
 | 2b — Checkpoint & Review | PASS | 2026-12-22 | Commit `feat(depth-column-explorer): implemented` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-22 | *"Verified, archive it"* |
 
 - **Track:** `Track A — UI / Layout / Data / Input Parity` *(Track B: `N/A — no simulation, physics, canvas creature rendering, or narration changes`)*
 - **Visual Mockups:**
@@ -46,7 +46,7 @@
 
 ## 1. Problem & Goal
 - The Living Ocean Atlas (`index.html`, `ts/ui/controllers/expeditionAtlas.ts`) currently offers only **two** ways to browse the 32 experiences (`8` Foraging Heroes + `24` Deep-Sea Stories): **Atlas** (geographic map) and **All** (flat list).
-- Existing depth metadata is locked inside free-text `depthLabel` strings in [ts/episodeData.ts](../../../ts/episodeData.ts) and dive configs in [ts/divers.ts](../../../ts/divers.ts), giving visitors no visual way to compare *how deep* every creature lives and dives across the ocean's vertical zones.
+- Existing depth metadata is locked inside free-text `depthLabel` strings in [ts/episodeData.ts](../../../../ts/episodeData.ts) and dive configs in [ts/divers.ts](../../../../ts/divers.ts), giving visitors no visual way to compare *how deep* every creature lives and dives across the ocean's vertical zones.
 - This feature adds **`Depth`** as a pictorial, non-linear ocean cross-section view right between `Atlas` and `Index`, keeping the Atlas minimal and visual while reusing `#atlas-preview-card`, search, filter chips, and existing episode/diver icons.
 
 ## 2. Proposed Design & Files Touched
@@ -72,7 +72,7 @@
 - For the **8 Foraging Heroes**, anchor at their **deepest operating/foraging depth** (never secondary sleep dives).
 - For the **24 Deep-Sea Stories**, populate exact `minDepthM` / `maxDepthM` from each episode's canonical depth range (e.g., Marine Iguana `0..5`, Cape Gannet `-30..12`, Diel Vertical Migration `38..580`, Cold-Seep `1800..1800`, Whale Fall `0..2200`, Hydrothermal Vent `2400..2400`).
 - Pure helper module `ts/atlasDepth.ts`:
-  - Defines the canonical **5 vertical segments** (matching [ts/render/sceneMath.ts](../../../ts/render/sceneMath.ts) zone boundaries), with initial viewport-height proportions (`~7%` Sky, `43%` Sunlight, `26%` Twilight, `18%` Midnight, `6%` `3,000 m+` teaser — tunable in Phase 2a):
+  - Defines the canonical **5 vertical segments** (matching [ts/render/sceneMath.ts](../../../../ts/render/sceneMath.ts) zone boundaries), with initial viewport-height proportions (`~7%` Sky, `43%` Sunlight, `26%` Twilight, `18%` Midnight, `6%` `3,000 m+` teaser — tunable in Phase 2a):
     1. **Sky / Surface sliver:** `-50 m → 0 m` (compact top strip)
     2. **Sunlight Zone:** `0 m → 200 m`
     3. **Twilight Zone:** `200 m → 1,000 m`
@@ -125,4 +125,4 @@
 | Live browser check (`1280×800`, `834×1194`, & `390×844`; Depth view, clusters, search filter, `Esc`, `pointerType`) | PASS (simulated touch) | 2026-12-22 | Claude, `:8124`, headless Chromium, also `1280×720`, `1440×900`, `1024×768`, `844×390`. Real phone not checked |
 | Local checkpoint commit (`feat(depth-column-explorer): implemented`) | Done | 2026-12-22 | `4f1df7d`; clean git tree before review |
 | `/check-code 20261221` | PASS | 2026-12-22 | Reviewed 4f1df7d, fixes verified at 0af88d5 (4 Must-Fix, 2 Should-Fix, all fixed); deferred: none |
-| `/check-ui plans/features/depth-column-explorer 20261221 http://localhost:8124` | PASS | 2026-12-22 | Claude, `:8124`. Reviewed 69a18e4 (built from 69a18e4); Must-Fix: 0; simulated touch; deferred: the preview card covers neighboring icons (up to 26 of 32 at `834×1194`; every neighbor stays reachable), `3,000 m+` label tight on phones; blocked: T11 (rig-throttled rAF), T14 (real phone touch, manual check) |
+| `/check-ui plans/features/depth-column-explorer 20261221 http://localhost:8124` | PASS | 2026-12-22 | Claude, `:8124`. Reviewed 69a18e4 (built from 69a18e4); Must-Fix: 0; simulated touch; deferred: the preview card covers neighboring icons (up to 26 of 32 at `834×1194`; every neighbor stays reachable), `3,000 m+` label tight on phones (Nice-to-have, not carded); Should-Fix → `depth-preview-card-coverage`; blocked: T11 (rig-throttled rAF), T14 (real phone touch, manual check) |
