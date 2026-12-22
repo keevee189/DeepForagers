@@ -9,7 +9,6 @@ import {
   depthToYFraction,
   formatDepthM,
   formatDepthRange,
-  formatDiveLabel,
   nextDepthTarget,
   validateDepthRange,
   visibleClusterMembers,
@@ -67,9 +66,6 @@ describe('Atlas Depth view data', () => {
   it('never shows a bare depth for the two stories that avoid one', () => {
     const labeled = Object.values(EPISODE_CATALOG).filter((ep) => ep.depthRangeM.cursorLabel);
     assert.deepEqual(labeled.map((ep) => ep.id).sort(), ['larvacean_mucus_palace', 'octopus_long_watch']);
-    const { larvacean_mucus_palace: larvacean, barreleye_thief: barreleye } = EPISODE_CATALOG;
-    assert.equal(formatDiveLabel(larvacean.depthRangeM), larvacean.depthLabel, 'the dive line uses the approved wording');
-    assert.equal(formatDiveLabel(barreleye.depthRangeM), '600–800 m');
   });
 });
 
@@ -86,7 +82,7 @@ describe('Atlas Depth view scale', () => {
     }
   });
 
-  it('keeps Cape Gannet in the sky and tethers it into the water', () => {
+  it('keeps Cape Gannet in the sky', () => {
     const range = EPISODE_CATALOG.gannet_plunge_dive.depthRangeM;
     assert.equal(anchorDepthM(range), -30);
     assert.equal(depthBandAt(anchorDepthM(range), BANDS).id, 'sky');

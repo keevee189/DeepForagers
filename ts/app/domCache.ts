@@ -236,7 +236,6 @@ export function cacheDOM(): DomRefs {
     atlasPreviewCard: requireElement('atlas-preview-card'),
     atlasDepthWrap: requireElement('atlas-depth-wrap'),
     atlasDepthScale: requireElement('atlas-depth-scale'),
-    atlasDepthTether: requireElement('atlas-depth-tether'),
     atlasDepthMarkers: requireElement('atlas-depth-markers'),
     atlasDepthCursor: requireElement('atlas-depth-cursor'),
     atlasDepthPanel: requireElement('atlas-depth-panel'),

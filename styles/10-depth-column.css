@@ -40,8 +40,6 @@
 
 .atlas-depth-wrap.hidden,
 .atlas-depth-panel.hidden,
-.atlas-depth-tether.hidden,
-.atlas-depth-range.hidden,
 .atlas-depth-cursor.hidden {
   display: none;
 }
@@ -227,33 +225,6 @@
   left: 3px;
   padding: 2px 6px;
   font-size: 0.7rem;
-}
-
-/* Dive range: a dotted path (round dots, unlike the dashed zone lines) with the range written at its top */
-.atlas-depth-tether {
-  position: absolute;
-  width: 6px;
-  transform: translateX(-50%);
-  background: radial-gradient(circle, rgba(160, 246, 255, 0.95) 1.7px, transparent 2.3px) center top / 6px 10px repeat-y;
-  pointer-events: none;
-}
-
-.atlas-depth-range {
-  position: absolute;
-  z-index: 4;
-  transform: translate(-50%, -50%);
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(4, 19, 40, 0.92);
-  border: 1px solid rgba(125, 243, 255, 0.6);
-  color: #dffaff;
-  font-family: var(--font-display);
-  font-size: 0.72rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.25;
-  white-space: nowrap;
-  pointer-events: none;
 }
 
 /* Markers: icon only. Heroes are larger with a thick ring, stories smaller with a thin one */

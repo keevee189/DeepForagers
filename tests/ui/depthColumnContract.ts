@@ -66,12 +66,10 @@ export async function assertDepthColumnContract(
       assert.ok(gap < 1, `The highlight must sit on ${view}, off by ${gap}px`);
     }
 
-    // Mouse: hover shows the card, tether and depth; the card can be reached with the pointer
+    // Mouse: hover shows the card and depth; the card can be reached with the pointer
     await page.locator(WHALE).hover();
     await page.locator('#atlas-preview-card').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#atlas-depth-cursor').textContent(), '2,150 m');
-    assert.ok(await isOpen(page, 'atlas-depth-tether'));
-    assert.equal(await page.locator('.atlas-depth-range').textContent(), '0–2,150 m', 'The dive line is labeled with its range');
     assert.match((await page.locator('#atlas-preview-card').textContent()) ?? '', /0–2,150 m • Midnight Zone/);
     await page.locator('#atlas-preview-card').hover();
     await page.waitForTimeout(260);
@@ -114,7 +112,6 @@ export async function assertDepthColumnContract(
     await page.waitForTimeout(250);
     const withRing = await ring();
     await page.locator('[data-entry-id="episode:barreleye_thief"]').hover();
-    assert.equal(await page.locator('.atlas-depth-range:not(.hidden)').textContent(), '600–800 m', 'A mid-water range stays readable beside the card');
     await page.waitForTimeout(250);
     assert.notEqual(await ring(), withRing, 'Only one icon may look selected');
     await page.keyboard.press('Enter');

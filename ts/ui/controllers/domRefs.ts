@@ -223,7 +223,6 @@ export interface DomRefs {
   atlasPreviewCard: HTMLElement;
   atlasDepthWrap: HTMLElement;
   atlasDepthScale: HTMLElement;
-  atlasDepthTether: HTMLElement;
   atlasDepthMarkers: HTMLElement;
   atlasDepthCursor: HTMLElement;
   atlasDepthPanel: HTMLElement;

@@ -62,7 +62,7 @@ const SKY_TOP_M = -50;
 const TRENCH_FROM_M = 3000;
 const TRENCH_TEASER_WEIGHT = 6;
 const TRENCH_OPEN_WEIGHT = 18;
-/** Row centers drift by these fractions of the free width, so tethers do not all share one line. */
+/** Row centers drift by these fractions of the free width, so the rows do not stack in one block. */
 const ROW_DRIFT = [-0.28, 0.16, -0.08, 0.3, -0.2, 0.06] as const;
 
 /** The five vertical bands. The `3,000 m+` strip opens up once any entry goes deeper than 3,000 m. */
@@ -128,13 +128,6 @@ export function formatDepthRange(range: DepthRangeM): string {
   if (range.minDepthM === range.maxDepthM) return formatDepthM(range.maxDepthM);
   if (range.minDepthM < 0) return `${formatDepthM(range.minDepthM)} → ${formatDepthM(range.maxDepthM)}`;
   return `${formatDepthM(range.minDepthM).replace(' m', '')}–${formatDepthM(range.maxDepthM)}`;
-}
-
-/** Label on the dive line: the whole range, or the approved wording for stories that avoid a bare number. */
-export function formatDiveLabel(range: DepthRangeM): string {
-  if (!range.cursorLabel) return formatDepthRange(range);
-  if (range.minDepthM === range.maxDepthM) return range.cursorLabel;
-  return `~${formatDepthM(range.minDepthM)} → ${range.cursorLabel.toLowerCase()}`;
 }
 
 /** Problems with a depth range, empty when valid. */
