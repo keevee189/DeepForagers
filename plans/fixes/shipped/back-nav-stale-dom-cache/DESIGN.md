@@ -1,14 +1,14 @@
 # Fix Spec: Start-up crash when HTML and JS come from different builds (`back-nav-stale-dom-cache`)
 
-> **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` (or `plans/features/<id>/DESIGN.md`) with `Status: Exploring`. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(<id>): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/<id>/` or `plans/features/shipped/<id>/`).
+> **How to use:** `Status: Implemented (Archived 2026-12-22)`. Shipped; kept for reference.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Carded 2026-12-21 from `/check-ui` T10 on `split-hotties-followup` (Vijay: *"Ok. lets raise them as 'fix' issues for investigation"*); drafted 2026-12-22 after both causes were reproduced (Vijay: *"Write the spec"*) |
 | 2a — Build & Polish | Approved | 2026-12-22 | Vijay: *"Ready for review"*. Trigger: Vijay ran `/build` right after approving the spec; *"lets build in a worktree"* |
-| 2b — Checkpoint & Review | PASS | 2026-12-22 | Commit (`fix(back-nav-stale-dom-cache): implemented`): |
-| Archived | Pending | | |
+| 2b — Checkpoint & Review | PASS | 2026-12-22 | Commit (`fix(back-nav-stale-dom-cache): implemented`): `b1e1525`; `/check-code` PASS, `/check-ui` PASS |
+| Archived | Archived | 2026-12-22 | Vijay: *"Verified, archive it"*; moved to `plans/fixes/shipped/back-nav-stale-dom-cache/` |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Discovered during:** `/check-ui` T10 on `split-hotties-followup` (`Back`, 2026-12-21) and `/check-ui --merge main` T16 on `20261221` (first load after an update; Vijay: *"it is pre-existing. Lets file it as a "fix" or a "micro""*).
@@ -110,8 +110,8 @@ One run each unless noted. Safari, Firefox and real phones were not tested. The 
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 625 of 625 |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-22 | Claude `:8124`, built-in browser: `Back` at both sizes and `Esc` at 1280 work with no page errors. That browser cannot install any Service Worker (the old build's fails the same way), so worker behavior was checked in standalone Chromium: real v162 build → this build, 3 of 3 runs, no page errors |
-| Local checkpoint commit (`fix(back-nav-stale-dom-cache): implemented`) | | | Clean git tree before review |
+| Local checkpoint commit (`fix(back-nav-stale-dom-cache): implemented`) | Done (`b1e1525`) | 2026-12-22 | Clean git tree before review |
 | `npm run test:ui` (includes the new update test) | PASS | 2026-12-22 | Smoke 51 of 51; update test 4 of 4, in 4 of 4 runs (all 4 fail on the unfixed code); 5 of 5 in 3 of 3 runs after `/check-code` added the failed-install test. The two files were run separately on one build |
-| Real-phone update check (old build → new build) | | | Vijay |
-| `/check-code 20261222` | PASS | 2026-12-22 | Reviewed b1e1525, fixes verified at 082e4f1 (added a test for a failed install); deferred: S1, the recovery script only recognises `Required DOM element` errors, not a `SyntaxError` from mixed modules (not reproduced in 82 timed tries) |
+| Real-phone update check (old build → new build) | Open | | Vijay |
+| `/check-code 20261222` | PASS | 2026-12-22 | Reviewed b1e1525, fixes verified at 082e4f1 (added a test for a failed install); deferred: S1, the recovery script only recognises `Required DOM element` errors, not a `SyntaxError` from mixed modules (not reproduced in 82 timed tries). Should-Fix → `update-recovery-any-startup-error` |
 | `/check-ui plans/fixes/back-nav-stale-dom-cache 20261222 http://localhost:8124` | PASS | 2026-12-22 | Reviewed f9165f5 (built from f9165f5) on Claude `:8124`, by the builder (not a blind review); Must-Fix: 0; deferred: none; blocked: T8 (rig-throttled rAF: comparison samples 6.5 % and 0 % smooth), T12 (real-phone update check, Vijay) |
