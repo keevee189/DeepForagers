@@ -120,9 +120,9 @@ Applies at every size except landscape phones, which keep their current rules.
 | `ts/ui/controllers/hud.ts` | Chapter title condition; pulse instead of flying title |
 | `ts/ui/controllers/hudLayout.ts` | Bottom inset and obstacles when off |
 | `ts/app/keyboard.ts` | `B` shortcut |
-| `ts/voiceDock.ts` | Skip the height lock when off; scroll the two-line answer up |
-| `index.html` | Settings row |
-| `styles/04-story-dock-modals.css`, `styles/06-field-guide-responsive.css`, `styles/08-voice-landscape.css` | One-line row; panel-off layout, sharing the landscape rules where possible |
+| `ts/voiceDock.ts`, `ts/liveVoiceClient.ts` | Skip the height lock when off; scroll the two-line answer up; `Shift+K`, reminder card, stop bubble, listening prompt; blocked-microphone notice |
+| `index.html` | Settings row; reminder card; shortcuts list |
+| `styles/01-base-shell.css`, `styles/02-top-bar-popovers.css`, `styles/04-story-dock-modals.css`, `styles/06-field-guide-responsive.css`, `styles/08-voice-landscape.css` | One-line row; panel-off layout, sharing the landscape rules where possible |
 | `tests/chat.test.ts`, `tests/story-panel-toggle.test.ts` (new), `tests/ui/smoke.ui.ts`, text catalog fixtures | See §4 |
 | `rules/standards/episode-platform-and-ux-spec.md` | §1.1: all four chapter names show when they fit, otherwise dots plus the active name; §1.4: story text shows while the Story Panel is on, and is always logged |
 | `rules/standards/canvas-callouts-spec.md` | Bottom inset when the panel is off |

@@ -112,7 +112,8 @@ export function bindAppEvents(host: BindingsHost): void {
     if (host.overlays.isGeminiOpen()) {
       host.overlays.updateHistoryLayout();
     }
-    host.markDirty(false);
+    // Also refresh the HUD: rotating a paused phone changes which chapter names can take focus.
+    host.markDirty(true);
   });
 
   const handleGlobeZoomToggle = (): void => {

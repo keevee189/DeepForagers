@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { handleGlobalKeyDown, type KeyboardHost } from '../ts/app/keyboard.js';
 import { applyStoryPanel, persistUserSettings, type SettingsHost } from '../ts/app/settings.js';
 import { USER_SETTINGS_STORAGE_KEY, parseUserSettings } from '../ts/chatContext.js';
 import { HudController } from '../ts/ui/controllers/hud.js';
@@ -263,6 +264,72 @@ describe('Shift+K: talk to Kame', () => {
       assert.equal(shown(), false);
       assert.equal(taps, 0, 'does not open the chat');
     });
+  });
+});
+
+describe('Shift+K when talking is not possible', () => {
+  const press = { key: 'K', shiftKey: true, ctrlKey: false, metaKey: false, altKey: false, repeat: false, preventDefault: () => {} } as unknown as KeyboardEvent;
+
+  it('shows the limit notice instead of starting at the voice limit', () => {
+    let taps = 0;
+    withVoiceDockHarness(
+      { limit: 0, dom: { storyVoiceLimitMsg: makeEl({ classList: makeClassList(['hidden']) }) }, hooks: { onTapKame: () => void (taps += 1) } },
+      ({ ctrl, dom }) => {
+        assert.equal(ctrl.isBudgetExhausted(), true);
+        ctrl.handleKeyDown(press);
+        ctrl.handleKeyUp(press);
+        assert.equal(ctrl.isActive(), false);
+        assert.equal(dom.storyVoiceLimitMsg.classList.contains('hidden'), false);
+        assert.equal(taps, 0);
+      }
+    );
+  });
+
+  it('acts like plain K while the microphone is blocked', () => {
+    let taps = 0;
+    withVoiceDockHarness({ search: '?test=true&mockVoice=1', hooks: { onTapKame: () => void (taps += 1) } }, ({ ctrl, dom }) => {
+      (ctrl as unknown as { micDenied: boolean }).micDenied = true;
+      ctrl.handleKeyDown(press);
+      ctrl.handleKeyUp(press);
+      assert.equal(ctrl.isActive(), false);
+      assert.equal(dom.voiceOffCard.classList.contains('is-visible'), false);
+      assert.equal(taps, 1, 'opens the chat');
+    });
+  });
+});
+
+describe('B shortcut', () => {
+  const clicksAfter = (host: { started?: boolean; cinemaMode?: boolean } = {}, event: Partial<KeyboardEvent> = {}): number => {
+    let clicks = 0;
+    const no = (): boolean => false;
+    const fake = {
+      started: true,
+      cinemaMode: false,
+      screensaverActive: false,
+      isQuickTourOpen: no,
+      isSettingsOpen: no,
+      isShortcutsOpen: no,
+      isCompleteOpen: no,
+      passportWiring: { handleGlobalKey: no },
+      voiceDock: { handleKeyDown: no },
+      overlays: { isGuideOpen: no, isGeminiOpen: no },
+      dom: { welcomeOverlay: makeEl({ classList: makeClassList(['hidden']) }), btnStoryPanel: { click: () => void (clicks += 1) } },
+      ...host,
+    } as unknown as KeyboardHost;
+    handleGlobalKeyDown(fake, { key: 'b', target: null, preventDefault: () => {}, ...event } as unknown as KeyboardEvent);
+    return clicks;
+  };
+
+  it('toggles the panel, and never changes the saved choice where nothing would show', () => {
+    assert.equal(clicksAfter(), 1);
+    assert.equal(clicksAfter({ cinemaMode: true }), 0, 'Cinema Mode');
+    assert.equal(clicksAfter({ started: false }), 0, 'before the dive starts');
+    for (const event of [{ repeat: true }, { ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+      assert.equal(clicksAfter({}, event), 0, JSON.stringify(event));
+    }
+    assert.equal(clicksAfter({}, { target: { tagName: 'INPUT' } as unknown as EventTarget }), 0, 'while typing');
+    setViewport(844, 390);
+    assert.equal(clicksAfter(), 0, 'landscape phone');
   });
 });
 
