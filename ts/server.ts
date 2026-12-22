@@ -411,6 +411,7 @@ function computeBuildVersion(resolvedRoot: string): string {
     'styles/07-atlas.css',
     'styles/08-voice-landscape.css',
     'styles/09-passport-quiz.css',
+    'styles/10-depth-column.css',
     'dist/app.js',
     'dist/sw.js',
   ];

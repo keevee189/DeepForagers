@@ -134,7 +134,7 @@ Once the server is running, open your web browser and go to:
 - **Health Endpoint:** `http://localhost:8123/api/health` (see [plans/API.md](plans/API.md) for full endpoint documentation)
 - *(If you chose another port, e.g., `8124`, open `http://localhost:8124/`.)*
 
-Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the **All 17** list view): click a marker or habitat cluster to open its preview card, then click **Launch Dive →** for a **Foraging Hero** or **Watch Story →** for a **Deep-Sea Story**!
+Pick an expedition on the landing page's **World Ocean Atlas** (or switch to **Depth**, an ocean cross-section that places every expedition by how deep it goes, or **Index**, the full list): click a marker or habitat cluster to open its preview card, then click **Launch Dive →** for a **Foraging Hero** or **Watch Story →** for a **Deep-Sea Story**!
 
 ---
 
@@ -221,6 +221,7 @@ DeepForagers/
 │   ├── steering.ts       # Marine collision avoidance, orthogonal escape & hazard evasion
 │   ├── hitHistory.ts     # Smart click-trail forgiveness buffer for fast-moving sea life
 │   ├── episodes.ts       # Physics & 4-chapter state machines for Rare Ocean Episodes
+│   ├── atlasDepth.ts     # Depth view zones, depth-to-height scale, rows & grouping (pure)
 │   ├── atlasMap.ts       # Equal-Earth landing-page Expedition Atlas projection, clustering & painter
 │   ├── geoMap.ts         # 3D orthographic mini-globe math, offline continents & fly-to renderer
 │   ├── simEngine.ts      # Pure headless stepSimulation dive & episode simulation engine

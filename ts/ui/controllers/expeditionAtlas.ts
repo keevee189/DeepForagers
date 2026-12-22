@@ -24,10 +24,13 @@ import { DIVER_ORDER, DIVER_SPECS } from '../../divers.js';
 import { EPISODE_CATALOG } from '../../episodes.js';
 import { formatGeoCoordinates } from '../../geoMap.js';
 import { diverSilhouetteSvg } from '../../icons.js';
-import type { DiverSpecies, RareEpisodeId } from '../../types.js';
+import type { DepthRangeM, DiverSpecies, RareEpisodeId } from '../../types.js';
+import { DepthColumnController } from '../depthColumn.js';
 import type { DomRefs } from './domRefs.js';
 
 // ==================== IDEA 15: EXPEDITION ATLAS LANDING CONTROLLER ====================
+
+export type AtlasViewMode = 'atlas' | 'depth' | 'list';
 
 interface AtlasCatalogEntry {
   readonly id: string;
@@ -44,6 +47,7 @@ interface AtlasCatalogEntry {
   readonly scientificName?: string;
   readonly lat: number;
   readonly lon: number;
+  readonly depthRangeM: DepthRangeM;
 }
 
 export interface ExpeditionAtlasCallbacks {
@@ -78,7 +82,8 @@ export class ExpeditionAtlasController {
   private carouselPaused = false;
   private carouselSwapTimer: number | null = null;
 
-  private viewMode: 'atlas' | 'list' = 'atlas';
+  private readonly depth: DepthColumnController<AtlasCatalogEntry>;
+  private viewMode: AtlasViewMode = 'atlas';
   private activeClusterId: AtlasClusterId | null = null;
   private focusedTargetId: string | null = null;
   private returnClusterFocusId: AtlasClusterId | null = null;
@@ -131,6 +136,14 @@ export class ExpeditionAtlasController {
       label: e.shortLabel,
     }));
 
+    this.depth = new DepthColumnController(this.dom, {
+      entries: this.entries,
+      searchMatches: () => (this.hasActiveSearch() ? this.matchedIds : null),
+      fillPreviewCard: (entry, depthText) => this._fillPreviewCard(entry, depthText),
+      renderIcon: (el, entry) => this._renderEntryIcon(el, entry),
+      launch: (entry) => this._launchEntry(entry),
+    });
+
     this._syncTotalCountLabels();
     this._initCarousel();
     this._renderListFallback();
@@ -147,8 +160,6 @@ export class ExpeditionAtlasController {
     if (legendDivers) legendDivers.textContent = `Foraging Heroes (${diverCount})`;
     const legendEps = document.getElementById('atlas-legend-episodes');
     if (legendEps) legendEps.textContent = `Deep-Sea Stories (${epCount})`;
-    const listCount = document.getElementById('atlas-list-count');
-    if (listCount) listCount.textContent = `All ${total}`;
     this.dom.atlasListView.setAttribute('aria-label', `All ${total} Ocean Expeditions`);
   }
 
@@ -170,6 +181,7 @@ export class ExpeditionAtlasController {
         scientificName: spec.bioCard.name,
         lat: spec.location.lat,
         lon: spec.location.lon,
+        depthRangeM: spec.depthRangeM,
       });
     }
     for (const ep of Object.values(EPISODE_CATALOG)) {
@@ -187,6 +199,7 @@ export class ExpeditionAtlasController {
         scientificName: ep.featureFact.name,
         lat: ep.location.lat,
         lon: ep.location.lon,
+        depthRangeM: ep.depthRangeM,
       });
     }
     return out;
@@ -194,6 +207,7 @@ export class ExpeditionAtlasController {
 
   private _bindEvents(): void {
     this.dom.btnViewAtlas.addEventListener('click', () => this.setViewMode('atlas'));
+    this.dom.btnViewDepth.addEventListener('click', () => this.setViewMode('depth'));
     this.dom.btnViewList.addEventListener('click', () => this.setViewMode('list'));
     this.dom.btnAtlasBack.addEventListener('click', () => this.stepOutCluster());
     this.dom.atlasSearchInput.addEventListener('input', () => {
@@ -247,7 +261,7 @@ export class ExpeditionAtlasController {
     });
 
     this.dom.atlasPreviewCard.addEventListener('mouseleave', () => {
-      if (!this.previewPinnedByTap) {
+      if (this.viewMode === 'atlas' && !this.previewPinnedByTap) {
         this._schedulePreviewClose();
       }
     });
@@ -356,6 +370,7 @@ export class ExpeditionAtlasController {
     }
 
     this._syncSearchMarkerStates();
+    this.depth.syncSearch();
     if (this.currentLayout) {
       this._ensureFocusedTarget(this.currentLayout, this._mapCssWidth(), this._mapCssHeight());
       this._syncFocusedMarkerClass();
@@ -396,30 +411,39 @@ export class ExpeditionAtlasController {
         if (activeTargets.length > 0) {
           this._setFocusedTarget(activeTargets[0]!.id, true);
         }
+      } else if (this.viewMode === 'depth') {
+        this.depth.focusFirstMatch();
       }
       return true;
     }
     return false;
   }
 
-  /** Returns the current Atlas view mode (`atlas` map or `list` catalog). */
-  public getViewMode(): 'atlas' | 'list' {
+  /** Returns the current Atlas view mode (`atlas` map, `depth` column or `list` index). */
+  public getViewMode(): AtlasViewMode {
     return this.viewMode;
   }
 
-  /** Switches between the Equal-Earth Atlas canvas and the unified All-14 scrollable index. */
-  public setViewMode(mode: 'atlas' | 'list'): void {
-    this.viewMode = mode;
-    const isAtlas = mode === 'atlas';
-    this.dom.btnViewAtlas.classList.toggle('active', isAtlas);
-    this.dom.btnViewAtlas.setAttribute('aria-pressed', String(isAtlas));
-    this.dom.btnViewList.classList.toggle('active', !isAtlas);
-    this.dom.btnViewList.setAttribute('aria-pressed', String(!isAtlas));
-    this.dom.atlasMapWrap.classList.toggle('hidden', !isAtlas);
-    this.dom.atlasListView.classList.toggle('hidden', isAtlas);
+  /** Switches between the Equal-Earth map, the ocean depth column and the scrollable index. */
+  public setViewMode(mode: AtlasViewMode): void {
     this.hidePreview();
+    this.viewMode = mode;
+    const views = [
+      ['atlas', this.dom.btnViewAtlas, this.dom.atlasMapWrap],
+      ['depth', this.dom.btnViewDepth, this.dom.atlasDepthWrap],
+      ['list', this.dom.btnViewList, this.dom.atlasListView],
+    ] as const;
+    for (const [id, btn, panel] of views) {
+      btn.classList.toggle('active', id === mode);
+      btn.setAttribute('aria-pressed', String(id === mode));
+      panel.classList.toggle('hidden', id !== mode);
+    }
+    this.dom.atlasStage.parentElement?.classList.toggle('is-depth-view', mode === 'depth');
+    // The map and the depth column share one preview card, positioned inside whichever is showing
+    (mode === 'depth' ? this.dom.atlasDepthWrap : this.dom.atlasMapWrap).appendChild(this.dom.atlasPreviewCard);
     this._syncToolbarState();
-    if (isAtlas) {
+    this.depth.setActive(mode === 'depth');
+    if (mode === 'atlas') {
       this.syncLayout(true);
     }
   }
@@ -569,7 +593,10 @@ export class ExpeditionAtlasController {
       this.dom.atlasSectorLabel.textContent = 'World Ocean View';
     }
 
-    if (this.viewMode === 'list') {
+    if (this.viewMode === 'depth') {
+      this.dom.atlasMapFooter.textContent =
+        'Hover or tap any icon to see how deep it goes • Press / to search';
+    } else if (this.viewMode === 'list') {
       this.dom.atlasMapFooter.textContent =
         'Click any expedition card to launch • Press / to filter by species, alias, or habitat';
     } else if (zoomed) {
@@ -710,6 +737,7 @@ export class ExpeditionAtlasController {
 
   /** Resizes the HiDPI canvas if needed, recomputes Equal-Earth layout, paints map, and syncs markers. */
   public syncLayout(rebuildMarkers: boolean): void {
+    if (this.viewMode === 'depth') this.depth.syncLayout(false);
     if (this.viewMode !== 'atlas') return;
     const rect = this.dom.atlasMapWrap.getBoundingClientRect();
     const cssW = Math.round(rect.width);
@@ -873,11 +901,7 @@ export class ExpeditionAtlasController {
       const disc = document.createElement('span');
       disc.className = 'atlas-pin-disc';
       disc.setAttribute('aria-hidden', 'true');
-      if (entry.kind === 'diver' && entry.diverId) {
-        disc.innerHTML = diverSilhouetteSvg(entry.diverId, 'atlas-pin-svg');
-      } else {
-        disc.textContent = entry.emoji;
-      }
+      this._renderEntryIcon(disc, entry);
 
       const label = document.createElement('span');
       label.className = 'atlas-pin-label';
@@ -994,6 +1018,14 @@ export class ExpeditionAtlasController {
     }
 
     this._syncSearchMarkerStates();
+  }
+
+  private _renderEntryIcon(el: HTMLElement, entry: AtlasCatalogEntry): void {
+    if (entry.diverId) {
+      el.innerHTML = diverSilhouetteSvg(entry.diverId, 'atlas-pin-svg');
+    } else {
+      el.textContent = entry.emoji;
+    }
   }
 
   private _syncSearchMarkerStates(): void {
@@ -1137,10 +1169,18 @@ export class ExpeditionAtlasController {
     this.previewTargetId = null;
     this.previewPinnedByTap = false;
     this.dom.atlasPreviewCard.classList.add('hidden');
+    this.depth.clearSelection();
+  }
+
+  /** True while `Esc` has a preview card (or an open depth group) to close. */
+  public hasOpenPreview(): boolean {
+    if (this.viewMode === 'depth') return this.depth.hasOpenLayer();
+    return this.viewMode === 'atlas' && !this.dom.atlasPreviewCard.classList.contains('hidden');
   }
 
   /** Dismisses an open Atlas preview card in map mode, returning focus to the active marker if needed. */
   public dismissPreview(): boolean {
+    if (this.viewMode === 'depth') return this.depth.dismissLayer();
     if (this.viewMode !== 'atlas' || this.dom.atlasPreviewCard.classList.contains('hidden')) {
       return false;
     }
@@ -1163,6 +1203,12 @@ export class ExpeditionAtlasController {
     }
     this.previewTargetId = entry.id;
     this._setFocusedTarget(entry.id);
+    this._fillPreviewCard(entry, formatGeoCoordinates(entry.lat, entry.lon));
+    this._positionPreviewCard(pin.x, pin.y, 'pin', entry.id);
+  }
+
+  /** Shows `entry` in the shared preview card; `cornerText` is its coordinates or, in Depth view, its depth. */
+  private _fillPreviewCard(entry: AtlasCatalogEntry, cornerText: string): void {
     const card = this.dom.atlasPreviewCard;
     card.classList.remove('hidden', 'is-episode', 'is-diver');
     card.classList.add(entry.kind === 'episode' ? 'is-episode' : 'is-diver');
@@ -1175,7 +1221,7 @@ export class ExpeditionAtlasController {
     badge.textContent = entry.kind === 'diver' ? 'Foraging Hero' : 'Deep-Sea Story';
     const coords = document.createElement('span');
     coords.className = 'atlas-preview-coords';
-    coords.textContent = formatGeoCoordinates(entry.lat, entry.lon);
+    coords.textContent = cornerText;
     top.append(badge, coords);
 
     const title = document.createElement('div');
@@ -1206,7 +1252,6 @@ export class ExpeditionAtlasController {
     footer.append(tag, cta);
 
     card.append(top, title, place, desc, footer);
-    this._positionPreviewCard(pin.x, pin.y, 'pin', entry.id);
   }
 
   private _showClusterPreview(clusterId: AtlasClusterId): void {

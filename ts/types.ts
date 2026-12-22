@@ -7,6 +7,16 @@
 export type DiverSpecies = 'whale' | 'seal' | 'weddell' | 'narwhal' | 'penguin' | 'leatherback' | 'beaked_whale' | 'bluefin_tuna';
 export type PolarRegion = 'antarctic' | 'arctic' | 'both' | 'north_atlantic' | 'north_pacific';
 
+/** How deep an expedition goes, for the Atlas Depth view. */
+export interface DepthRangeM {
+  /** Shallowest point in meters (negative = sky above the waterline, e.g. -30 for Cape Gannet). */
+  readonly minDepthM: number;
+  /** Deepest operating/foraging point in meters (positive underwater). */
+  readonly maxDepthM: number;
+  /** Ruler text for stories that deliberately show no bare depth number (e.g. `Shallow den`). */
+  readonly cursorLabel?: string;
+}
+
 export interface GeoLocation {
   name: string;
   region: string;

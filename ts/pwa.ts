@@ -4,7 +4,7 @@
  * and unit tests share a single source of truth for offline caching and build-version checks.
  */
 
-export const SHELL_CACHE = 'deepforagers-shell-v156';
+export const SHELL_CACHE = 'deepforagers-shell-v157';
 export const AUDIO_CACHE = 'deepforagers-audio-v2';
 export const STAMP_CACHE = 'deepforagers-stamps-v1';
 
@@ -29,6 +29,8 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/styles/08-voice-landscape.css?v=63',
   '/styles/09-passport-quiz.css',
   '/styles/09-passport-quiz.css?v=63',
+  '/styles/10-depth-column.css',
+  '/styles/10-depth-column.css?v=63',
   '/manifest.webmanifest',
   '/fonts/outfit-latin.woff2',
   '/fonts/plus-jakarta-sans-latin.woff2',
@@ -48,6 +50,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/app/screensaver.js',
   '/dist/app/settings.js',
   '/dist/app/wildlife.js',
+  '/dist/atlasDepth.js',
   '/dist/atlasMap.js',
   '/dist/audio.js',
   '/dist/chatClient.js',
@@ -181,6 +184,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/ui/controllers/hud.js',
   '/dist/ui/controllers/hudLayout.js',
   '/dist/ui/controllers/overlays.js',
+  '/dist/ui/depthColumn.js',
   '/dist/ui/episodeChapterStory.js',
   '/dist/ui/hudPanels.js',
   '/dist/ui/hudText.js',

@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-19 | *"spec approved"* — ready for Phase 2a |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | In progress | 2026-12-22 | Vijay: *"/build depth-column-explorer in a new worktree"* — branch `20261221-depth-column-explorer` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(depth-column-explorer): implemented`): |
 | Archived | Pending | | |
 
@@ -25,6 +25,14 @@
   - `2026-12-19` · Ideation · **Input-aware interactions (`pointerType`)**: **mouse/trackpad** → hover opens `#atlas-preview-card` + dive-range tether, click launches immediately; **touchscreen** → first tap opens `#atlas-preview-card` (with **`Launch →`** button) + tether, second tap or `Launch →` starts the episode; **keyboard** → `Tab` focus previews, `Enter`/`Space` launches. Existing Atlas search & filter chips stay live and **dim non-matching icons in place**.
   - `2026-12-19` · Ideation · Add a small structured **`depthRangeM`** field (`minDepthM` / `maxDepthM`, using negative values for sky height like `-30` for Cape Gannet) instead of regex-parsing free-text `depthLabel` strings · Rejected: runtime regex parsing of strings like `'+30 m sky → 12 m sea'` or `'0–40 m • Aerial'` (brittle).
   - `2026-12-20` · Spec Patch · Add **dynamic overflow clustering** for dense depth hotspots (initial 5-band viewport weights ~Sky `7%`, Sunlight `43%`, Twilight `26%`, Midnight `18%`, `3,000 m+` `6%`, tunable in 2a): buckets render as individual icons when they fit cleanly (`≥ 36px` targets), and collapse into a **Depth Cluster badge** only when overflowing; clicking opens a spacious multi-row icon grid overlay (`Esc`/outside-click closes and restores focus). Under search/filter, clusters dim at `0` matches, highlight at `≥ 1` match, and show **only matching entries** when opened (matching Atlas). Also fix `ts/atlas.ts` → `ts/ui/controllers/expeditionAtlas.ts`, confirm `Depth` stays a global view with no v1 URL param, and add Section 4 Verification table. *(User: "1. dynmic overflow clustering : yes i love it / 2. yes / 3. yes -> should work very similar to atlas. The group gets highlighted if it has at least one entry and when the group is selected only the entries matching the search will be shown.")*
+  - `2026-12-22` · Phase 2a (Claude) · **Depth numbers follow the app, not this spec's examples:** heroes use the deepest dive in their own `modeLabels.deep` (Sperm Whale `2,150 m`, not `2,200 m`; Leatherback `1,200 m`, not its `1,280 m` record), guarded by a test · Why: the preview card and the dive itself already show these numbers.
+  - `2026-12-22` · Phase 2a (Claude) · `DepthRangeM` gets an optional **`cursorLabel`** for the two episodes that deliberately show no bare depth: Octopus (`Shallow den`) and Giant Larvacean (`Canyon floor`) · Why: a made-up `12 m` / `1,001 m` on the ruler would break their approved wording.
+  - `2026-12-22` · Phase 2a (Claude) · An entry that starts in the sky (Cape Gannet) is **anchored at its sky height**, with the tether running down to `12 m` · Why: Section 2 asks for it "perched above `0 m`", which the general "anchor at the deepest point" rule would contradict.
+  - `2026-12-22` · Phase 2a (Claude) · Band heights tuned to Sky `9%` / Sunlight `31%` / Twilight `26%` / Midnight `28%` / `3,000 m+` `6%` · Why: the sky strip must fit one marker, and Midnight must fit three rows on a 720 px tall window, so `1,800 m` and `2,992 m` never share one.
+  - `2026-12-22` · Phase 2a (Claude) · A row that is too wide first splits into two rows when its zone has room (tablet and desktop); otherwise it becomes a Depth Cluster · Why: an iPad has room for every icon. Phones still group the crowded shallows.
+  - `2026-12-22` · Phase 2a (Claude) · On phones the zone names run vertically up the ruler, and an open group's preview card sits below the group · Why: there they do not cover icons.
+  - `2026-12-22` · Phase 2a (Claude) · In Depth view the intro sentence, the "World Ocean View" row and the Spotlight carousel are hidden · Why: the column must fill one screen without scrolling. The preview card keeps its existing `Launch Dive →` / `Watch Story →` button text.
+  - `2026-12-22` · Phase 2a (Claude) · New code lives in `ts/ui/depthColumn.ts` and `styles/10-depth-column.css` · Why: `expeditionAtlas.ts` and `07-atlas.css` are close to the 1,600-line file limit. `DepthRangeM` is declared in `ts/types.ts` because the catalog files may import only from there.
 
 ## 1. Problem & Goal
 - The Living Ocean Atlas (`index.html`, `ts/ui/controllers/expeditionAtlas.ts`) currently offers only **two** ways to browse the 32 experiences (`8` Foraging Heroes + `24` Deep-Sea Stories): **Atlas** (geographic map) and **All** (flat list).
@@ -103,8 +111,8 @@
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800`, `834×1194`, & `390×844`; Depth view, clusters, search filter, `Esc`, `pointerType`) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 619/619; `npm run test:ui` cases also pass, with a new Depth view case |
+| Live browser check (`1280×800`, `834×1194`, & `390×844`; Depth view, clusters, search filter, `Esc`, `pointerType`) | PASS (simulated touch) | 2026-12-22 | Claude, `:8124`, headless Chromium, also `1280×720`, `1440×900`, `1024×768`, `844×390`. Real phone not checked |
 | Local checkpoint commit (`fix(depth-column-explorer): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/features/depth-column-explorer` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/features/depth-column-explorer <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |

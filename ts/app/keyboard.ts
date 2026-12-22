@@ -104,8 +104,8 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
       const escAction = resolveAtlasEscAction({
         shortcutsOpen: host.isShortcutsOpen(),
         guideOpen: host.overlays.isGuideOpen(),
-        previewOpen: !host.dom.atlasPreviewCard.classList.contains('hidden') && host.atlas.getViewMode() === 'atlas',
-        zoomedIn: host.atlas.isZoomedIn(),
+        previewOpen: host.atlas.hasOpenPreview(),
+        zoomedIn: host.atlas.isZoomedIn() && host.atlas.getViewMode() !== 'depth',
         hasSearchQuery: host.atlas.hasActiveSearch(),
         searchFocused: host.atlas.isSearchInputFocused(),
       });

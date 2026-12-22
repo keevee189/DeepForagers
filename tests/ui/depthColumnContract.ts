@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict';
+import type { BrowserContext, Page } from 'playwright';
+
+interface ContractSession {
+  context: BrowserContext;
+  page: Page;
+  assertClean: (contextLabel: string) => void;
+}
+
+const WHALE = '#atlas-depth-markers [data-entry-id="diver:whale"]';
+
+async function openDepthView(page: Page, baseUrl: string): Promise<void> {
+  await page.goto(`${baseUrl}/?test=true`, { waitUntil: 'domcontentloaded' });
+  await page.locator('#btn-view-depth').click();
+  await page.locator('#atlas-depth-markers .depth-marker').first().waitFor({ state: 'visible' });
+}
+
+const isOpen = (page: Page, id: string): Promise<boolean> => page.locator(`#${id}`).isVisible();
+
+/** Contract test for the Atlas `Depth` view: fit, mouse, keyboard, search, touch, clusters and launching. */
+export async function assertDepthColumnContract(
+  createSession: (viewport?: { width: number; height: number }) => Promise<ContractSession>,
+  baseUrl: string
+): Promise<void> {
+  const desktop = await createSession({ width: 1280, height: 720 });
+  try {
+    const { page } = desktop;
+    await openDepthView(page, baseUrl);
+    assert.equal(await page.locator('#btn-view-depth').getAttribute('aria-pressed'), 'true');
+    const overflow = await page.evaluate(() => {
+      const o = document.getElementById('welcome-overlay')!;
+      return o.scrollHeight - o.clientHeight;
+    });
+    assert.ok(overflow <= 0, `The column must fit a 720 px window, overflows by ${overflow}`);
+    assert.equal(await page.locator('#atlas-depth-markers [data-entry-id]').count(), 32);
+
+    // A pointer resting where an icon appears must not open its card
+    const gannet = await page.locator('#atlas-depth-markers [data-entry-id="episode:gannet_plunge_dive"]').boundingBox();
+    assert.ok(gannet);
+    await page.mouse.move(gannet.x + 20, gannet.y + 20);
+    await page.evaluate(() => {
+      document.getElementById('btn-view-atlas')!.click();
+      document.getElementById('btn-view-depth')!.click();
+    });
+    await page.waitForTimeout(250);
+    assert.equal(await isOpen(page, 'atlas-preview-card'), false, 'Opening the view must not select an icon');
+
+    // Mouse: hover shows the card, tether and depth; the card can be reached with the pointer
+    await page.locator(WHALE).hover();
+    await page.locator('#atlas-preview-card').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#atlas-depth-cursor').textContent(), '2,150 m');
+    assert.ok(await isOpen(page, 'atlas-depth-tether'));
+    assert.match((await page.locator('#atlas-preview-card').textContent()) ?? '', /0–2,150 m • Midnight Zone/);
+    await page.locator('#atlas-preview-card').hover();
+    await page.waitForTimeout(260);
+    assert.ok(await isOpen(page, 'atlas-preview-card'), 'The card must stay open under the pointer');
+
+    // Keyboard: Tab goes shallowest first, Esc closes the card and keeps focus
+    await page.mouse.move(2, 2);
+    await page.locator('#btn-landing-explorer').focus();
+    await page.keyboard.press('Tab');
+    const focusedId = (): Promise<string | undefined> =>
+      page.evaluate(() => (document.activeElement as HTMLElement).dataset.entryId);
+    assert.equal(await focusedId(), 'episode:gannet_plunge_dive');
+    assert.equal(await page.locator('#atlas-depth-cursor').textContent(), '+30 m');
+    await page.keyboard.press('Escape');
+    assert.equal(await isOpen(page, 'atlas-preview-card'), false);
+    assert.equal(await focusedId(), 'episode:gannet_plunge_dive');
+
+    // Search dims misses in place
+    const before = await page.locator(WHALE).boundingBox();
+    await page.locator('#atlas-search-input').fill('narwhal');
+    assert.deepEqual(await page.locator(WHALE).boundingBox(), before, 'Searching must not move icons');
+    assert.ok(await page.locator(`${WHALE}.is-search-dimmed`).count());
+    assert.equal(await page.locator('#atlas-depth-markers .is-search-match').count(), 1);
+    await page.locator('#btn-atlas-search-clear').click();
+
+    // The map gets its preview card back
+    await page.locator('#btn-view-atlas').click();
+    assert.equal(await page.locator('#atlas-map-wrap #atlas-preview-card').count(), 1);
+    await page.locator('#btn-view-depth').click();
+
+    await page.locator(WHALE).click();
+    await page.waitForFunction(() => document.getElementById('welcome-overlay')!.classList.contains('hidden'));
+    assert.match(page.url(), /diver=whale/);
+    desktop.assertClean('[interaction] depth-column desktop');
+
+    const phone = await desktop.context.browser()!.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      serviceWorkers: 'block',
+    });
+    try {
+      const touch = await phone.newPage();
+      await openDepthView(touch, baseUrl);
+      const sideways = await touch.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      assert.ok(sideways <= 0, `No sideways scroll on a phone, got ${sideways}`);
+
+      // First tap previews, second tap launches
+      await touch.locator(WHALE).tap();
+      await touch.locator('#atlas-preview-card').waitFor({ state: 'visible' });
+      await touch.waitForTimeout(300);
+      assert.ok(await isOpen(touch, 'atlas-preview-card'), 'A tapped card stays open');
+      assert.equal(await touch.locator('#welcome-overlay.hidden').count(), 0, 'The first tap must not launch');
+
+      // Crowded depths open as a group; Esc unwinds card, then group, then returns focus to the badge
+      const badge = touch.locator('.depth-marker.is-cluster').first();
+      await badge.tap();
+      const members = touch.locator('#atlas-depth-panel .depth-marker');
+      assert.equal(await members.count(), Number(await badge.locator('.depth-cluster-count').textContent()));
+      await members.first().tap();
+      await touch.locator('#atlas-preview-card').waitFor({ state: 'visible' });
+      await touch.keyboard.press('Escape');
+      assert.equal(await isOpen(touch, 'atlas-preview-card'), false);
+      assert.ok(await isOpen(touch, 'atlas-depth-panel'));
+      await touch.waitForTimeout(420);
+      await touch.keyboard.press('Escape');
+      assert.equal(await isOpen(touch, 'atlas-depth-panel'), false);
+      assert.ok(await badge.evaluate((el) => el === document.activeElement), 'Focus returns to the group badge');
+
+      // A search shows only matching members
+      await touch.locator('#atlas-search-input').fill('dolphin');
+      assert.equal(await badge.locator('.depth-cluster-count').textContent(), '1');
+      await badge.tap();
+      assert.equal(await members.count(), 1);
+      await members.first().tap();
+      assert.equal(await touch.locator('#welcome-overlay.hidden').count(), 0);
+      await members.first().tap();
+      await touch.waitForFunction(() => document.getElementById('welcome-overlay')!.classList.contains('hidden'));
+      assert.match(touch.url(), /episode=dolphin_mud_ring/);
+    } finally {
+      await phone.close();
+    }
+  } finally {
+    await desktop.context.close();
+  }
+}

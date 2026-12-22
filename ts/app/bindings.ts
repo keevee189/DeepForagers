@@ -21,7 +21,7 @@ import type {
   HoveredTarget,
 } from '../types.js';
 import { bindChatHistoryDomEvents } from '../ui/chatHistoryUi.js';
-import type { FactPopupData, HudController } from '../ui/controllers.js';
+import type { AtlasViewMode, FactPopupData, HudController } from '../ui/controllers.js';
 import { bindHudPanelEvents, type HudPanelId } from '../ui/hudPanels.js';
 import { handleGlobalKeyDown, type KeyboardHost } from './keyboard.js';
 
@@ -35,7 +35,7 @@ export interface BindingsHost extends KeyboardHost {
   readonly reducedMotionQuery: MediaQueryList;
   readonly clickTrail: { clear(): void };
   readonly screensaverFadePhase: 'none' | 'out' | 'in';
-  readonly screensaverSavedAtlasView: 'atlas' | 'list';
+  readonly screensaverSavedAtlasView: AtlasViewMode;
   readonly reelPromptOpenedMs: number;
   readonly reelPromptClip: ScreensaverClipId | null;
   readonly paused: boolean;
@@ -374,8 +374,8 @@ export function bindAppEvents(host: BindingsHost): void {
       host.stopScreensaver('popstate');
     }
     host.applyRoute(parseAppRoute(window.location.search), false);
-    if (wasScreensaver && host.screensaverSavedAtlasView === 'list') {
-      host.atlas.setViewMode('list');
+    if (wasScreensaver && host.screensaverSavedAtlasView !== 'atlas') {
+      host.atlas.setViewMode(host.screensaverSavedAtlasView);
     }
   });
 
