@@ -1,5 +1,5 @@
 # Micro-Spec: Update recovery for any start-up error (`update-recovery-any-startup-error`)
-- **Status:** Approved
+- **Status:** Implemented
 - **Suitability:** needs bigger model — the tests need two real builds and a Service Worker
 - **Track:** A (UI / Routing / State)
 - **Source:** `back-nav-stale-dom-cache` `/check-code` 2026-12-22 (Should-Fix S1)
@@ -54,6 +54,6 @@ The service worker's caching rules, the server's build ID, and errors after a su
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-code <base-branch> plans/fixes/micro/update-recovery-any-startup-error` | | | Reviewed sha; verdict; deferred |
-| `/check-ui` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 625 unit tests; `test:ui` suites also green (update 8, smoke 51) |
+| `/check-code 20261222 plans/fixes/micro/update-recovery-any-startup-error` | PASS | 2026-12-22 | Reviewed 5cab844; Must-Fix: 0; deferred: none |
+| `/check-ui plans/fixes/micro/update-recovery-any-startup-error 20261222 http://localhost:8124` | PASS | 2026-12-22 | Reviewed 5cab844 (built from 5cab844) on Claude's server `:8124`, by the agent that built it; Must-Fix: 0; deferred: none; blocked: T9 (rig-throttled rAF), T10b (headless browser allows sound before a click) |
