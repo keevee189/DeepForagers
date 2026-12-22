@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: "Spec approved". Asked for with: "update our build process to also build for "tools" in addition to "feature", "episode" and "fix""; "Write the spec" |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: "Start implementation"; "Ready for review". Worktrees and branch `20261222-tools-build-track` in both repos |
 | 2b — Checkpoint & Review | PASS | 2026-12-22 | `c0aafb0`, `agents@c8cf9a3` (`fix(tools-build-track): implemented`). Reviewer: Antigravity |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-22 | Vijay: "Verified, archive the fix"; for the agents repo's `main`: "Yes, merge it" (`agents@8c21f10`, live) |
 
 - **Track:** `Process / Tooling` (Track A and Track B: N/A — no app code or shipped files change)
 - **Depends on:** the Tools section of `/project-summary` (`cf283e2` here, `agents@d3f0411`), built but not merged on 2026-12-22. It adds `Process / Tooling` to the Track line of `FIX_TEMPLATE.md`.
