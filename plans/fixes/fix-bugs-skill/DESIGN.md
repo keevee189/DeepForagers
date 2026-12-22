@@ -189,6 +189,9 @@ If a card in case 6 hits one of its own stop-and-ask triggers, it is skipped wit
 | 2026-12-22 | Two rows added to the table in §2.4: cards an earlier run skipped, and cards already in review | Found while building. As written, both would have counted as ready, so a second run would have built them again |
 | 2026-12-22 | `--list` is required when printing a list, and the script refuses without it | Found while building: if it were optional, a forgotten option would leave an old list for `fix-bugs` |
 | 2026-12-22 | A stop where only some cards are ready is marked ` · ready (1 of 2)` | Found while building: §2.2 did not cover it |
+| 2026-12-22 | "Depends on" is read in any heading or line form, and ids are matched whole, dots included | Review M1 and S1: a missed dependency made a waiting card look ready |
+| 2026-12-22 | When a card is skipped during `/build --cards`, later cards that depend on it are skipped too. A card with `## Builder notes` is asked about before it is built again | Review S2 and S5 |
+| 2026-12-22 | Not changed: a micro card with a failed `/check-code` row on the day branch still counts as ready (review N1), and the ready mark also shows without a day branch (N2) | That row normally sits on an unmerged branch, which is caught. Without a day branch, `fix-bugs` refuses anyway |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -197,5 +200,5 @@ If a card in case 6 hits one of its own stop-and-ask triggers, it is skipped wit
 | `npm test` | 640 pass | 2026-12-22 | Only this spec changes in DeepForagers |
 | Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | `agents@6c73e50`, in a clone at `fd83f1e` (`$AGENT_HOME/scratch/claude/20261222-fix-bugs-skill/DeepForagers`), with `bug-sweep.mjs --list` and `fix-bugs.mjs --list`. **Part A:** 12 big stops in the expected order, only 3 ready, 6 small (2 High); *only Low* saved 9–12; the 6 small ids as listed; all 13 card results as expected. **Part B:** 1–5 as expected, with no branch made. 6: both cards named as changed and one yes asked for; the yes was assumed for the trial; `/build --cards` gave one branch with two `fix(<id>): implemented` commits (`bbbdaf7`, `ab2d8cd`), each with a failing test first and all 642 tests passing. 7: both already started, branch named. 8: in the unit tests. **Not tried:** a real agent asking about the three Cape Gannet approaches (Part A, 3): the skill's step 3 tells it to |
 | Local checkpoint commit (`fix(fix-bugs-skill): implemented`) | `3a4a533`, `agents@6c73e50` | 2026-12-22 | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/fix-bugs-skill` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-code 20261222 plans/fixes/fix-bugs-skill` | PASS AFTER FIXES | 2026-12-22 | Independent reviewer, `edc73b5`, `agents@6c73e50`. Must-Fix M1 (dotted ids in "Depends on") and Should-Fix S1–S5 fixed in `agents@27c9d92`; re-check pending |
 | `/check-ui` | N/A — nothing shipped changed | | |
