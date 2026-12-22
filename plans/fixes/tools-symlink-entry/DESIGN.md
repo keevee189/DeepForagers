@@ -1,4 +1,4 @@
-# Fix Spec: Two scripts do nothing when run through a link (`tools-symlink-entry`)
+# Fix Spec: Three scripts do nothing when run through a link (`tools-symlink-entry`)
 
 > **How to use:** Process/tooling spec. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits `spec(tools-symlink-entry): approved`, then stops. No script or test changes until *"Start implementation"*.
 
@@ -14,16 +14,17 @@
 - **Source:** found in the trial of [`micro-skill-rename`](../shipped/micro-skill-rename/DESIGN.md), 2026-12-22 (case 6). Older than that change.
 
 ## 1. Problem & Root Cause
-`/home/agent-home` is a link to `/data/agent-home`. Run through the link, two scripts in the agents repo print nothing and exit 0:
+`/home/agent-home` is a link to `/data/agent-home`. Run through the link, three scripts in the agents repo print nothing and exit 0:
 
 | Script | Through `/data/agent-home` | Through `/home/agent-home` |
 | :--- | :--- | :--- |
 | `check-micro-batch.mjs --json` | "No active batch" | nothing, exit 0 |
 | `micro-size.mjs` on `voice-off-card-clear-on-cancel`, a card that fails its check | `FAIL`, exit 1 | nothing, exit 0 |
+| `skills/check-weekly/picks.mjs --bogus`, a wrong option | an error, exit 2 | nothing, exit 0 |
 
-The second is the worse one: exit 0 reads as a pass.
+`micro-size.mjs` is the worst one: exit 0 reads as a pass.
 
-**Cause:** each script checks that it was started directly by comparing the path it was called with against its real path (`check-micro-batch.mjs:766`, `micro-size.mjs:111`). `path.resolve` keeps the link, so the two never match and the main part is skipped.
+**Cause:** each script checks that it was started directly by comparing the path it was called with against its real path (`check-micro-batch.mjs:766`, `micro-size.mjs:111`, `picks.mjs:331`). `path.resolve` keeps the link, so the two never match and the main part is skipped.
 
 **Who is affected:** nobody known today. `AGENT_HOME` is `/data/agent-home` for Claude (`vijay`); Antigravity's user (`vijay_oci`) was not checked.
 
@@ -33,19 +34,25 @@ Use `fs.realpathSync(process.argv[1])` in place of `path.resolve(process.argv[1]
 | Repo | File | Change |
 | :--- | :--- | :--- |
 | agents | `tools/check-micro-batch.mjs`, `tools/micro-size.mjs` | The one line in each |
+| agents | `skills/check-weekly/picks.mjs`, `skills/check-weekly/picks.test.mjs` | The same line and the same test |
 | agents | `tools/check-micro-batch.test.mjs`, `tools/micro-size.test.mjs` | One test each: run the script through a temporary link and expect the same output and exit code as without it. Written first, and seen to fail |
 
-Out of scope: `oc-card.mjs` and the other scripts in `tools/`, which have no such check. *(Corrected 2026-12-22 by the review: `skills/check-weekly/picks.mjs:331` has the same fault; see S1 in §4.)*
+Out of scope: every other script in the agents repo. A search on 2026-12-22 found this check in no other file.
 
 ## 3. Track Checklists
 Track A: `N/A — no app change`. Track B: `N/A — no app change`.
 
 ### Track C — Process / Tooling
 - [x] **Where it lives:** the agents repo (§2), merged into its `main` on a separate OK. DeepForagers holds only this spec.
-- [x] **Who runs it:** Claude and Antigravity, through the micro batch skills. `project-summary.mjs` and `check-micro-batch.mjs` also import these files; an import must still run nothing.
-- [x] **What it can change:** nothing. Both scripts are read-only.
-- [x] **Trial:** run both commands from §1 through each path. Expected: the same output and exit code through both, matching the `/data/agent-home` column. Before the merge, use a link to the worktree copy. Then `project-summary.mjs` prints the same as before.
+- [x] **Who runs it:** Claude and Antigravity, through the micro batch skills and `/check-weekly`. `project-summary.mjs` and `check-micro-batch.mjs` also import these files; an import must still run nothing.
+- [x] **What it can change:** nothing. The two scripts in `tools/` are read-only; what `picks.mjs` does when run is unchanged.
+- [x] **Trial:** run the commands from §1 through each path, and `picks.mjs --dry-run`. Expected: the same output and exit code through both, matching the `/data/agent-home` column. Before the merge, use a link to the worktree copy. Then `project-summary.mjs` prints the same as before.
 - [x] **Undo:** `git revert` of the one commit in agents.
+
+### Decision Log
+| Date | Decision | Why |
+| :--- | :--- | :--- |
+| 2026-12-22 | `picks.mjs` added after the review | Review finding S1: it has the same fault, which the draft wrongly ruled out. Vijay: *"Add it here"* |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
