@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"Write the card"* |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: *"Start implementation"*, then *"Ready for review"*. Branch `20261222-tools-symlink-entry` in both repos |
-| 2b — Checkpoint & Review | PASS | 2026-12-22 | Commit (`fix(tools-symlink-entry): implemented`): `2352bdb`, `agents@909a108` |
+| 2b — Checkpoint & Review | PASS | 2026-12-22 | Commit (`fix(tools-symlink-entry): implemented`): `2352bdb`, `agents@909a108`; `picks.mjs` added at `agents@9898630` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -37,7 +37,7 @@ Use `fs.realpathSync(process.argv[1])` in place of `path.resolve(process.argv[1]
 | agents | `skills/check-weekly/picks.mjs`, `skills/check-weekly/picks.test.mjs` | The same line and the same test |
 | agents | `tools/check-micro-batch.test.mjs`, `tools/micro-size.test.mjs` | One test each: run the script through a temporary link and expect the same output and exit code as without it. Written first, and seen to fail |
 
-Out of scope: every other script in the agents repo. A search on 2026-12-22 found this check in no other file.
+Out of scope: every other script in the agents repo. A search on 2026-12-22 found the faulty form (`path.resolve`) in no other file.
 
 ## 3. Track Checklists
 Track A: `N/A — no app change`. Track B: `N/A — no app change`.
@@ -47,7 +47,7 @@ Track A: `N/A — no app change`. Track B: `N/A — no app change`.
 - [x] **Who runs it:** Claude and Antigravity, through the micro batch skills and `/check-weekly`. `project-summary.mjs` and `check-micro-batch.mjs` also import these files; an import must still run nothing.
 - [x] **What it can change:** nothing. The two scripts in `tools/` are read-only; what `picks.mjs` does when run is unchanged.
 - [x] **Trial:** run the commands from §1 through each path, and `picks.mjs --dry-run`. Expected: the same output and exit code through both, matching the `/data/agent-home` column. Before the merge, use a link to the worktree copy. Then `project-summary.mjs` prints the same as before.
-- [x] **Undo:** `git revert` of the one commit in agents.
+- [x] **Undo:** `git revert` of the two commits in agents.
 
 ### Decision Log
 | Date | Decision | Why |
@@ -57,9 +57,9 @@ Track A: `N/A — no app change`. Track B: `N/A — no app change`.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (agents) | 163/163 pass | 2026-12-22 | `agents@909a108`; the 2 new tests failed before the fix |
+| `node --test tools/*.test.mjs skills/check-weekly/picks.test.mjs` (agents) | 178/178 pass | 2026-12-22 | `agents@9898630`; the 3 new tests each failed before the fix |
 | `npm run typecheck && npm run build && npm test` | 640/640 pass | 2026-12-22 | `50bb9d6` (no DeepForagers code changed) |
-| Trial (§3; replaces the browser check and `/check-ui`) | PASS | 2026-12-22 | Repeated by an independent reviewer at `2352bdb`, `agents@909a108`, on the real cards. Both scripts give the same output and exit code through the worktree copy, a folder link, a script-file link, and the live copy (`agents@835a604`) at its real path. The live copy through `/home/agent-home` still prints nothing, exit 0. `project-summary.mjs` prints the same, live against worktree |
+| Trial (§3; replaces the browser check and `/check-ui`) | PASS | 2026-12-22 | By an independent reviewer: first at `2352bdb`, `agents@909a108`; widened to `picks.mjs` and repeated at `9816309`, `agents@9898630`, on the real cards. All three scripts give the same output and exit code through the worktree copy, a link to it, and the live copy (`agents@835a604`) at its real path. The live copy through `/home/agent-home` still prints nothing, exit 0. `project-summary.mjs` prints the same, live against worktree |
 | Local checkpoint commit (`fix(tools-symlink-entry): implemented`) | Done | 2026-12-22 | `2352bdb`, `agents@909a108`; the WIP commits, squashed with the same content |
-| `/check-code 20261222 plans/fixes/tools-symlink-entry` | PASS | 2026-12-22 | Reviewed `2352bdb`, `agents@909a108`; Must-Fix: 0; open: S1 (Should-Fix: `skills/check-weekly/picks.mjs:331` has the same fault), waiting for Vijay: add it here or card it |
+| `/check-code 20261222 plans/fixes/tools-symlink-entry` | PASS | 2026-12-22 | Reviewed `2352bdb`, `agents@909a108`; re-checked at `9816309`, `agents@9898630`; Must-Fix: 0; S1 (`picks.mjs` had the same fault) fixed and verified; N1, N2 (spec wording) fixed; deferred: none |
 | `/check-ui` | N/A — nothing shipped changed | | |
