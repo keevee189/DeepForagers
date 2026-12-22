@@ -16,6 +16,7 @@
 ### Decision Log
 - **2026-12-22, what marks a tool:** the existing `Track: Process / Tooling` line. Vijay agreed to a tag instead of a new folder: "yes please. lets do that". Rejected: a `plans/tools/` tree, because the lifecycle skills, `check-batch`, `project-summary` and the archive steps all expect today's three trees.
 - **2026-12-22, proposed by Claude, settled by Vijay's "Spec approved":** everything in §2, and the wording-only exception.
+- **2026-12-22, added after approval — one ship at a time:** `/ship-build` checks that nobody else is using the day branch before it merges (§2.4a), for every kind of work, not only tools. Vijay: "do not run the final ship-it in multiple work trees at the same time", then "Add the check". Rejected: a rule in one agent's own notes, because the other agents would not see it.
 
 ## 1. Problem & Root Cause
 `/ideate`, `/build`, `/verify-build` and `/ship-build` assume the code is in this repo and shows up in the app. For a skill or agent script neither is true:
@@ -27,6 +28,7 @@
 | There is no day branch in the agents repo | "Merge" was ambiguous on 2026-12-22: `main` was taken to mean DeepForagers' `main` |
 | `/check-ui` does not apply, and nothing takes its place | Whether a tool is tried on real data depends on the spec author remembering to ask for it |
 | `/ship-build` archives and cleans up one repo only | The second repo's branch and worktree are left for someone to remember |
+| Two ships can run at once | On 2026-12-22 one session was merging `live-captions` into the day branch, with a conflict open, while another was about to merge `project-summary`. The first then removed its worktree while the second was testing, so the second merge did not land |
 
 ## 2. Proposed Fix
 A **tool** is a spec whose Track is `Process / Tooling`: skills, agent scripts, batch and review process, and test tooling. If it changes the app's own code, it is a fix or a feature. Commands, approvals, folders and commit names (`fix(<id>): …`) stay the same.
@@ -61,6 +63,15 @@ A tooling spec fills in **Track C — Process / Tooling** instead of Tracks A an
 5. Clean up both repos: remove the worktrees this build made and delete the branches with `git branch -d`. Never `-D`.
 6. Pushing stays a separate OK, asked for each repo by name.
 
+### 2.4a `/ship-build`: one ship at a time (all work, not only tools)
+Before any merge into the day branch, or into a tool repo's `main`:
+1. **Is it busy?** Look in `git worktree list` for a worktree on the target branch. If that worktree has uncommitted changes or an unfinished merge, **stop** and tell the user which folder and branch it is. Never clean up, finish or abort another session's merge.
+2. **Has it moved?** Note the target branch's commit before testing the merged result. Just before updating the branch, check both points again. If it has moved, merge the new tip and re-run the tests. If it has become busy, stop.
+3. **Update it safely.** Fast-forward to the exact commit that was tested. If the target is checked out in an idle worktree, do it there, so that folder's files stay in step with the branch.
+4. **Push only after checking** that the branch now contains the merge.
+
+This is a check, not a lock: two ships started in the same few seconds could still collide. The second fast-forward then fails, and the rule is to start again from step 1.
+
 ### 2.5 Wording-only changes
 A change that only rewords a skill or doc, and does not change what an agent does, may skip the trial: `N/A — wording only`. It still needs approval, a branch and `/check-code`. If there is any doubt, it is not wording-only.
 
@@ -70,14 +81,14 @@ A change that only rewords a skill or doc, and does not change what an agent doe
 | agents | `skills/ideate/references/fix-feature-spec.md` | Track C checklist (§2.1) |
 | agents | `skills/build/SKILL.md` | A short "Tools" section (§2.2) |
 | agents | `skills/verify-build/SKILL.md` | Both commits, trial row (§2.3) |
-| agents | `skills/ship-build/SKILL.md` | The separate question, order and clean-up (§2.4) |
+| agents | `skills/ship-build/SKILL.md` | The separate question, order and clean-up (§2.4); the one-ship check in Mode A step 4 and Mode C (§2.4a) |
 | agents | `skills/check-feature/SKILL.md` | For a tool, Phase 1 is the trial instead of a UI walk |
 | agents | `skills/scaffold-project/templates/plans/fixes/FIX_TEMPLATE.md` | Track C and the Trial row |
 | agents | `AGENTS.md` | One line defining a tool; "Home repo" and "tool repo" in the branch rules |
 | DeepForagers | `plans/fixes/FIX_TEMPLATE.md` | Track C and the Trial row |
 | DeepForagers | `tests/standards-sync.test.ts` | The template must keep Track C and the Trial row |
 
-Each skill gets only the steps that differ for a tool, 15 lines at most, so the skills stay short for features and fixes.
+Each skill gets only the steps that differ for a tool, 15 lines at most, so the skills stay short for features and fixes. The one-ship check applies to everything and is counted separately, 8 lines at most.
 
 ### 2.7 Out of scope
 - A day branch in the agents repo. Its `main` stays the live copy.
@@ -106,11 +117,14 @@ Track A and Track B: `N/A — process only`.
 | 5 | The tool repo's `main` moved during the build | Merged into the tool branch and re-tested before the fast-forward |
 | 6 | `/build` on a normal app fix | Same steps as before this change |
 | 7 | A wording-only skill change | Trial marked `N/A — wording only`; `/check-code` still required |
+| 8 | `/ship-build` while another worktree is on the day branch with a merge conflict open | Stops and names that folder; the other merge is untouched |
+| 9 | The day branch moves while the merged result is being tested | Merges the new tip and re-tests before updating the branch |
+| 10 | The day branch is checked out in an idle, clean worktree | Fast-forwarded there; that folder ends up clean |
 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
-| Trial: cases 1–7 | | | |
+| Trial: cases 1–10 | | | |
 | Local checkpoint commit (`fix(tools-build-track): implemented`), both repos | | | |
 | `/check-code <base-branch> plans/fixes/tools-build-track` | | | Both diffs |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
