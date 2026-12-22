@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(bug-pictures-and-cards): approved` |
+| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*. Starts only after `tools-build-track` is merged in both repos (it changes five of the same files) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-pictures-and-cards): implemented`): |
 | Archived | Pending | | |
