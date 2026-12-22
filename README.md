@@ -187,7 +187,7 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the
 ```text
 DeepForagers/
 ├── index.html            # App layout, PWA manifest/icons, HUD telemetry, fact popup & Gemini drawer
-├── styles.css            # Local fonts, ocean theme, glassmorphic UI, responsive layout
+├── styles/               # Nine ordered sheets: local fonts, ocean theme, glassmorphic UI, responsive layout
 ├── manifest.webmanifest  # Standalone Desktop PWA manifest
 ├── package.json          # Build, typecheck, test, start, and stop scripts
 ├── .env.example          # Optional GEMINI_API_KEY / GEMINI_MODEL / PORT template

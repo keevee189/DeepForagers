@@ -38,10 +38,10 @@ Compare against the 1–3 most similar episodes on: **core behavior/phenomenon**
    - Before 1c sign-off, check every line of §8–§10b against the Science Claims Table (hedges kept, zero words from another animal or place, no claim IDs or author notes on screen, kid-friendly tone), then run a fresh-eyes reader pass (subagent preferred; outsider reread if compute is tight) and log the result in the 1c Sign-Off row.
 
 ### Stage 1 Untouched Paths (DeepForagers)
-Stage 1 touches design files only: alongside the generic untouched paths in `episode-spec.md` (`ts/`, `tests/`, `index.html`, `styles.css`, `REQUIREMENTS.md`, `plans/episodes/shipped/`), also leave `audio/narration/` untouched and generate no narration WAVs during Stage 1.
+Stage 1 touches design files only: alongside the generic untouched paths in `episode-spec.md` (`ts/`, `tests/`, `index.html`, `REQUIREMENTS.md`, `plans/episodes/shipped/`), also leave `styles/` and `audio/narration/` untouched and generate no narration WAVs during Stage 1.
 
 ---
 
 ## When Targeting `plans/features/<id>/` or `plans/fixes/<id>/`
 - **Track B DeepForagers checklist:** Explicitly verify every touched standard invariant: $C^0$ seam continuity, narration headroom (`≥ 3.0 s` new/widened, `≥ 1.5 s` floor), `state.time` ambient motion, live-HUD pill clearance via `exclusions`, Tier A/B/C dimensional rendering & crowd sprite caching, mandatory 2.5D parity (`is25dScene`), and `1 - 0.74 * xa` X-Ray skin fade.
-- Platform ideas still start in `plans/episodes/ideas.md` and receive a `plans/features/<id>/` folder at spec stage.
+- Platform ideas start in `plans/features/ideas.md` and receive a `plans/features/<id>/` folder at spec stage.

@@ -12,7 +12,7 @@ Investigate and fix why `.speed-seg-btn` and controls inside the visually open `
 - Candidate areas: native `popover` top-layer CSS, `aria-hidden`, `visibility`, or container sizing.
 
 ## Allowed files
-- `styles.css`
+- `styles/02-top-bar-popovers.css`, `styles/07-atlas.css` (only the `.settings-popover` and `.speed-seg-btn` rules)
 - `index.html`
 - `ts/app/settings.ts` (only if ARIA/toggle state is involved)
 

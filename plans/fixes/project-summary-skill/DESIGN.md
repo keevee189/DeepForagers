@@ -10,6 +10,10 @@
 | 2b Review | Pending | | |
 | Archived | Pending | | |
 
+### Decision Log
+- **2026-12-21 (plan change, §3):** micro-card status and the `local-ok` flag come from the card folders only. The guide's old index had wrong statuses and moved to `plans/fixes/micro/HISTORY.md`. Vijay: "Yes, do it".
+- **2026-12-21 (plan change, §3):** stuck re-check detection matches per-item `(2/2)` counts from the updated review row format (plus legacy `re-check 2/2`). Vijay: "yes please".
+
 ## 1. Goal
 One command each morning that tells Vijay, on one screen: what needs him, what's urgent, what's ready for agents, and what's untidy. It must be cheap enough to run daily on a local model (Qwen) or Antigravity, without Claude quota.
 
@@ -27,7 +31,7 @@ One command each morning that tells Vijay, on one screen: what needs him, what's
 | :--- | :--- | :--- |
 | `plans/fixes/*/DESIGN.md`, `plans/features/*/DESIGN.md`, `plans/episodes/*/DESIGN.md` (not `shipped/`, not `abandoned/`) | Status (table `Status` field or `> **Status:**` line), sign-off log rows, `Priority:`, `Blocked by:` | Open items |
 | `plans/*/shipped/*` | Folder mtime from `git log -1 --format=%cs` | "Shipped in last 7 days" count |
-| `plans/fixes/micro/README.md` index + `plans/fixes/micro/*/DESIGN.md` | Card status, `local-ok` flag | Micro cards |
+| `plans/fixes/micro/*/DESIGN.md` | Card status, `local-ok` flag | Micro cards |
 | `plans/fixes/ui-issues/*/report.md` | Rows not marked fixed/accepted | Open UI issues |
 | git | Local branches, ahead/behind upstream, merged into day branch, last commit date, `git worktree list`, dirty tree | Bookkeeping |
 | `.reports/` (optional) | Last Qwen batch / check-fixes report, last check-weekly result if present | Health |
@@ -39,7 +43,7 @@ One command each morning that tells Vijay, on one screen: what needs him, what's
 | Status `Approved`, 2a empty | Ready to build |
 | 2a filled, 2b/review rows empty | Building / needs review |
 | Review row starts with `PASS`, not archived | Waiting on Vijay: "Verified, archive the fix" |
-| Any row with `BLOCKED` or `re-check 2/2` | Waiting on Vijay: blocked / stuck |
+| Any row with `BLOCKED`, a per-item `(2/2)` re-check count, or legacy `re-check 2/2` | Waiting on Vijay: blocked / stuck |
 | Row `PASS AFTER FIXES` / `FAIL` with open Must-Fix | Urgent |
 | No status line or no sign-off log | Needs tidying |
 
