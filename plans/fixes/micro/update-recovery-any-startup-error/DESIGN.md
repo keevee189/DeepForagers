@@ -1,5 +1,5 @@
 # Micro-Spec: Update recovery for any start-up error (`update-recovery-any-startup-error`)
-- **Status:** Exploring
+- **Status:** Approved
 - **Suitability:** needs bigger model — the tests need two real builds and a Service Worker
 - **Track:** A (UI / Routing / State)
 - **Source:** `back-nav-stale-dom-cache` `/check-code` 2026-12-22 (Should-Fix S1)
@@ -49,6 +49,7 @@ The service worker's caching rules, the server's build ID, and errors after a su
 
 ## Decision log
 - 2026-12-22, card update: fix rather than abandon, and accept any script failure before start, with a started marker. Rejected: matching more error messages (browser wording varies, and failed loads have none). Vijay: "Update the card".
+- 2026-12-22, spec gate: approved as written. Vijay: "Spec approved".
 
 ## Review record
 | Check | Result | Date | Notes |
