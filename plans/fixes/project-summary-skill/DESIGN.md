@@ -11,35 +11,45 @@
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (Track A and Track B: N/A — no app code or shipped files change)
-- **Builder:** Claude. **Reviewer:** Antigravity (`/check-code`). **Morning runner:** Antigravity, later Qwen.
+- **Builder:** Claude. **Reviewer:** Antigravity (`/check-code`). **Runner:** Vijay starts it by hand each morning, in whichever agent is open.
 
 ### Decision Log
 - **2026-12-21 (superseded by revision 2):** micro-card status comes from the card folders only, not the old guide index. Vijay: "Yes, do it". *Still true; now read through `check-batch.mjs`.*
 - **2026-12-21 (kept):** a stuck re-check is a per-item `(2/2)` count, or the legacy `re-check 2/2`. Vijay: "yes please".
 - **2026-12-22, why a revision:** the lifecycle skills, statuses, batch tools and merge gates changed after 2026-12-16, so revision 1 would sort specs wrongly. Vijay: "we will carefully revise this and activate this skillset from tomorrow".
 - **2026-12-22, builder:** Claude builds instead of Antigravity. Vijay: "this week you can build a lot".
-- **2026-12-22, proposed by Claude, settled only by "Spec approved":** the objective and success measure (§1), four sections instead of seven (§4), Antigravity as first runner (§7), no `Priority:` / `Blocked by:` template fields, and `ui-issues/` dropped as a source.
+- **2026-12-22, objective:** a full lay of the land, not only decisions. Vijay: "get a good lay of the land", with a 10-item list (now §4).
+- **2026-12-22, length:** two pages at most, terse. Vijay: "How about 2, definitely not more than 2". Rejected: one screen.
+- **2026-12-22, patterns:** failure patterns come from every check that looks for bugs, micro runs included. Vijay: "general failure patterns observed in your check-code and check-ui. Might help us prioritize \"fixes\". It should include micros too"; "all of them, where we go looking for bugs". Each bug counts once, and the report shows which check found it. Vijay: "agree with your rules".
+- **2026-12-22, goals:** agreed in a conversation, on Friday or during the week; the report only tracks them. Vijay: "i think it needs us having a conversation".
+- **2026-12-22, success:** all three tests in §1. Vijay: "A, B , C. I am hoping we benefit in all of those".
+- **2026-12-22, runner:** Vijay starts it by hand. Vijay: "i will run it with my coffee cup in my other hand :)". So the skill must work the same in any agent.
+- **2026-12-22, proposed by Claude, settled only by "Spec approved":** no `Priority:` / `Blocked by:` template fields, `ui-issues/` dropped as a source, the section order and trimming rule (§4), and the goals file format (§3.8).
 
 ## 1. Objective
-**In under two minutes, Vijay knows which decisions only he can make today, and what agents can start without him.** Anything that does not serve this is left out.
+**Each morning, in two pages at most, give Vijay a good lay of the land:** what is open, what is blocked or needs a decision, what keeps going wrong, what runs next, and what got done.
 
-**Success, over the first 3 mornings:** no item in a wrong bucket, nothing missed that was waiting on Vijay, and at least one item acted on each day.
+| Success test | When | If it fails |
+| :--- | :--- | :--- |
+| Everything is in the right place, nothing is missing, at most two pages | Every morning | Fix the same day, with a new fixture test |
+| Vijay did not have to open spec folders or ask an agent where things stand | After 3 mornings | Change or cut sections |
+| It changed what Vijay chose to work on at least once | After 2 weeks | Change or cut sections |
 
-**Design rule:** a script does all collecting, sorting and counting. The model prints the script's report unchanged and adds at most 3 lines of "Suggested focus". It never counts or re-sorts.
+**Design rule:** a script does all collecting, sorting and counting, and the model prints its report unchanged. The model writes only two parts: failure patterns (§3.7) and up to 3 lines of suggested focus.
 
-**Why not just use the existing commands:** `/check-batch`, `/check-weekly`, and the no-argument `/build` and `/verify-build` lists each cover one stage. None shows what waits on Vijay across all of them.
+**Why not just use the existing commands:** `/check-batch`, `/check-weekly`, and the no-argument `/build` and `/verify-build` lists each cover one stage. None shows the whole picture.
 
 ## 2. Files
 | Repo | File | Change |
 | :--- | :--- | :--- |
 | agents | `tools/project-summary.mjs` | New. Node, no packages, read-only except the saved report |
 | agents | `tools/project-summary.test.mjs` | New. Fixture tests (§6) |
-| agents | `skills/project-summary/SKILL.md` | New. Run, print, add focus lines, stop |
+| agents | `skills/project-summary/SKILL.md` | New. Run, print, add patterns and focus, stop. Also holds the weekly goals conversation (§3.8) |
 | agents | `AGENTS.md` | Add `/project-summary` to "Other global skills" |
 | DeepForagers | `.gitignore` | Add `.reports/` |
 
 Usage: `node $AGENT_HOME/agents/tools/project-summary.mjs [--repo <path>] [--day-branch <name>] [--json | --markdown] [--save]`
-- `--save` writes `<repo>/.reports/project-summary/<YYYYMMDD>.md` and keeps the newest 14. It refuses if `.reports/` is not gitignored, so it can never dirty the tree.
+- `--save` writes `<repo>/.reports/project-summary/<YYYYMMDD>.md` and keeps the newest 14; the model then adds its two parts to that file. It refuses if `.reports/` is not gitignored, so it can never dirty the tree.
 - Without `--save` it writes nothing. It never commits, switches branches, fetches, or stops processes.
 - If `AGENT_HOME` is unset, stop and ask.
 - New files under `$AGENT_HOME` get `chmod ug+rwx`.
@@ -51,8 +61,11 @@ Usage: `node $AGENT_HOME/agents/tools/project-summary.mjs [--repo <path>] [--day
 | `plans/{fixes,features,episodes}/<id>/DESIGN.md` or `EXPLORATION.md` (not `shipped/`, `abandoned/`, `micro/`, `ui-issues/`) | Open specs |
 | `listCandidates()` from `check-batch.mjs` | Micro cards: status, suitability, attempts, final PASS, `micro-size` result |
 | `inspectBatch()` from `check-batch.mjs` | Batch verdict, headline, next step |
-| `plans/merge_gates.md` | Last gate and last merge to `main` |
-| `plans/weekly_checks/LEDGER.md` | Date of the last weekly check |
+| `plans/merge_gates.md` | Last gate, last merge to `main`, gate failures |
+| `plans/weekly_checks/LEDGER.md` and `<date>/report.md` | Date of the last weekly check, its findings |
+| `plans/code_reviews/*_feature_check/report.md` | `/check-feature` findings |
+| `plans/fixes/micro/batches/*.md` | Micro run results and failures |
+| `plans/goals/<YYYYMMDD>.md` | This week's goals (§3.8) |
 | git (local refs only) | Build commits, branches, worktrees, dirty tree |
 
 Import the two `check-batch.mjs` functions; do not copy their parsing. A missing optional source prints `n/a`, never an error. Folders with no `DESIGN.md` or `EXPLORATION.md` (such as `quick-tour/raw`) are skipped.
@@ -102,35 +115,75 @@ Unknown wording always lands in row 12, so it is shown rather than silently drop
 - **Weekly check:** last one more than 7 days ago → **You:** run `/check-weekly`.
 - **Day branch:** the newest local branch named `YYYYMMDD`, unless `--day-branch` is given. If the current branch differs, say so in the header, because plans are read from the current checkout.
 
-## 4. Report (one screen, at most 60 lines)
+### 3.6 Progress
+- **Shipped** means the item's `DESIGN.md` was added under a `shipped/` folder, dated by that commit. Count each ID once.
+- **Last day:** since 00:00 yesterday, so late-night work is not lost. One line per item, micros included.
+- **This week:** since Monday 00:00. One line per feature, episode and fix; micros are one line with a count. Items already under "Last day" are not repeated, only counted.
+- An archived micro card is recognised by its `Suitability:` line.
+
+### 3.7 Failure patterns
+The script gathers findings from the last 14 days; the model groups them.
+- **Sources:** review rows that are `FAIL`, `PASS AFTER FIXES` or `BLOCKED`, or that list Must-Fix or Should-Fix items; cards and specs with a `Source:` line naming a check; `Attempt` notes on micro cards; failed cards in batch records; Must-Fix and Should-Fix sections of `/check-weekly` and `/check-feature` reports; `FAIL` rows in `plans/merge_gates.md`.
+- Shipped specs count too, since fixed bugs still show a pattern.
+- **Count each bug once.** When a finding has a card, the card stands for it. Findings that name the same spec, check and item number are one finding.
+- **Each finding carries:** ID, check that found it, date, one-line text, open or fixed.
+- **The model names at most 3 patterns**, one or two lines each: what keeps happening, the IDs (at least 2, all from the script's list), which checks found them, and a suggested next step. With no real pattern it writes "No clear pattern".
+- A bug found by `/check-weekly` or `/check-feature` in shipped work got past `/check-code` and `/check-ui`. Several of these is itself a pattern.
+
+### 3.8 Weekly goals
+- File: `plans/goals/<YYYYMMDD>.md`, named for that week's Monday, with 3–5 lines: `- [ ] <goal> — <spec ids, optional>`.
+- **Status:** with IDs, "n of m shipped", and done when all are shipped. Without IDs, the checkbox decides.
+- **Setting them:** Vijay asks to set goals. The agent suggests some from the current report, they talk it through, and it writes the file only once Vijay agrees. The report never writes or changes goals.
+- No file for this week prints "No goals set".
+
+### 3.9 Micro plan
+- **Tonight:** if a batch is active, its headline. Otherwise the oldest 5 cards in the Qwen bucket (§3.4 row 6), or fewer if fewer qualify.
+- **Next nights:** the remaining Qwen cards in groups of 5.
+- **Needs something first:** counts and IDs of cards waiting for a bigger model, a decision, approval, or a rewrite to pass `micro-size`.
+- It is only a proposal. `/build-batch` and `/run-batch` keep their approvals.
+
+## 4. Report (two pages: at most 120 lines, with one line per item)
 ```
 # Morning summary — <date> · on <branch> · day branch <name>
 
-## 1. Waiting on you (<n>)
-- [stuck]   <id> — <item>, <age>d → <what to say or do>
-- [decide]  <id> — <age>d → …
-- [archive] <id> — reviews passed <date> → "Verified, archive it"
-- [triage]  <n> Exploring (<n> specs, <n> cards; <n> older than 7 days). Oldest: <id>, <id>, <id>
+## 1. Blockers and decisions (<n>)
+- [stuck | blocked | decide | archive | merge | weekly] <id> — <age>d → <what to say or do>
+- [triage] <n> Exploring (<n> specs, <n> cards; <n> older than 7 days)
 
-## 2. Ready for agents (<n>)
-- [fix] / [review] / [build] <id> — <age>d → <command>
-- [big model] <n> cards → /build --all-micro-issues
-- [Qwen] <n> cards: <up to 5 ids> → /build-batch
+## 2. Goals this week
+- <goal> — <n of m shipped | done | open>
 
-## 3. Batch and gate
-- Batch: <headline>
+## 3. Micro plan
+- Tonight: <ids> → /build-batch
+- Next: <ids>
+- Needs something first: <n> bigger model · <n> decision · <n> approval · <n> over budget
+
+## 4. Open features and episodes (<n>)
+- <id> — <state>, <age>d
+## 5. Open fixes (<n>)
+- <id> — <state>, <age>d
+## 6. Open micros (<n>)
+- <id> — <state>, <age>d          (Exploring cards share one line)
+
+## 7. Failure patterns, last 14 days (model-written, max 3)
+- <pattern> — <ids> · found by <checks> → <suggestion>
+
+## 8. Last day (<n>)
+- <id> — <title>
+## 9. This week (<n> shipped)
+- <id> — <title>
+- Micros: <n>
+
+## 10. Branches and tidying
 - Gate: <state> · Weekly check: <age>d ago
-
-## 4. Branches and tidying
-- Unpushed / not merged into day branch / merged and safe to delete / worktrees / dirty tree
+- Unpushed / not merged into day branch / safe to delete / worktrees / dirty tree
 - Tidy: <file> — <reason>
 
 Suggested focus (model-written, max 3 lines)
 ```
-- Triage is one line, because `/ship-build` creates `Exploring` cards automatically and they would bury real decisions. `/check-weekly` handles the full list.
-- Order in section 1: stuck, blocked, batch, merge, decide, archive, weekly, triage. Oldest first within each.
-- Any list over 5 items shows 5 and "+<n> more". The headings always show the full count.
-- `[triage]` counts as one item in the section 1 total.
+- **States:** needs you, ready to build, needs fixes, in review, exploring, parked. They come from the buckets in §3.3 and §3.4.
+- **Order in section 1:** stuck, blocked, batch, merge, decide, archive, weekly, triage. Oldest first within each. Triage is one line, because `/ship-build` creates `Exploring` cards automatically and they would bury real decisions.
+- **Staying within two pages:** the script leaves 9 lines for the model's parts. If the report is too long, it shortens sections 9, 8, 10, 6, 5, then 4, ending each with "+<n> more". Sections 1 to 3 are never shortened. Headings always show the full count.
 - An empty section prints "Nothing".
 
 ## 5. Out of scope for v1
@@ -142,6 +195,9 @@ Suggested focus (model-written, max 3 lines)
 ## 6. Verification
 Tests build small temporary git repos, so they do not go stale when live specs ship. Cover at least:
 - every row of §3.3 and §3.4, and every line of §3.5;
+- progress across midnight and across Monday; goals with and without IDs, and no goals file; the micro plan with 0, 4 and 12 cards and with an active batch;
+- findings: the same bug in a review, its card and a gate row counts once; findings older than 14 days are left out;
+- a very long report is shortened to 120 lines in the stated order;
 - the traps: blank review rows whose notes say `PASS` or start with `N/A`; `PASS (Vijay accepted: …; blocked: …)`; both column orders; the "How to use" note; a `FAIL` row followed by a `PASS` row; a gate row made stale by a later commit;
 - a missing optional source, `--save` refusing when `.reports/` is not ignored, and pruning to 14.
 
@@ -163,15 +219,17 @@ Tests build small temporary git repos, so they do not go stale when live specs s
 | `node --test $AGENT_HOME/agents/tools/project-summary.test.mjs` | | | |
 | Trial buckets match the table above exactly | | | |
 | Runs in under 5 s; leaves `git status` unchanged, with and without `--save` | | | |
-| Report is at most 60 lines | | | |
+| Report is at most 120 lines, model parts included | | | |
+| Model-written patterns cite only IDs from the script's list, at least 2 each | | | |
+| Shipped lists for last day and this week match a hand check of `git log` | | | |
 | DeepForagers `npm test` (`.gitignore` and `plans/` changed) | | | |
 | `/check-code 20261222 plans/fixes/project-summary-skill` | | | Must also name `agents@<sha>` |
 | `/check-ui` | | | `N/A — nothing shipped changed` expected |
 
 ## 7. Rollout
-1. **Mornings 1–3:** Antigravity runs `/project-summary`. If something is wrong, the cause is then the script or these rules, not a small model.
-2. Vijay notes each morning in §8 what was useful, ignored or wrong. Wrong buckets are fixed the same day, each with a new fixture test.
-3. **After 3 mornings:** check §1's success measure, cut ignored sections, then try Qwen as the runner.
+1. **Mornings 1–3:** Vijay runs `/project-summary` and notes in §8 what was useful, ignored or wrong.
+2. **During the first week:** the goals conversation, whenever it suits Vijay.
+3. **After 3 mornings and after 2 weeks:** check the tests in §1 and adjust. If a small model is ever used to run it, check its patterns against a bigger model's first.
 
 ## 8. Morning feedback log
 | Date | Acted on | Ignored | Wrong / missing |
