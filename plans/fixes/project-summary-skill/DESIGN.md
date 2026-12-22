@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Revision 2, Vijay: "Spec approved". Revision 1 was approved 2026-12-16: "fix spec approved. just commit it in the main repo. i will let anti gravity take it over from there" |
-| 2a — Build & Polish | Built, awaiting review | 2026-12-22 | Vijay: "/build", then "can you build it in a worktree" |
-| 2b — Checkpoint & Review | Pending | | |
+| 2a — Build & Polish | Done | 2026-12-22 | Vijay: "/build", then "can you build it in a worktree"; "Ready for review" |
+| 2b — Checkpoint & Review | In review | 2026-12-22 | `fix(project-summary-skill): implemented`, plus `agents@b68a68e`. Reviewer: Antigravity |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (Track A and Track B: N/A — no app code or shipped files change)
@@ -230,7 +230,7 @@ Tests build small temporary git repos, so they do not go stale when live specs s
 | Shipped lists for last day and this week match a hand check of `git log` | PASS | 2026-12-22 | 22 of 22 against a separate `git ls-tree` comparison |
 | DeepForagers `npm test` (`.gitignore` and `plans/` changed) | PASS | 2026-12-22 | 622/622, after `npm run build` (a new worktree has no `dist/`) |
 | `/check-code 20261222 plans/fixes/project-summary-skill` | | | Must also name `agents@<sha>` |
-| `/check-ui` | | | `N/A — nothing shipped changed` expected |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-22 | Only tooling, `.gitignore` and `plans/` |
 
 ## 7. Rollout
 1. **Mornings 1–3:** Vijay runs `/project-summary` and notes in §8 what was useful, ignored or wrong.
