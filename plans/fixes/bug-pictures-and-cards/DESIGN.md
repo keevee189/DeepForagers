@@ -71,7 +71,7 @@ After the report is written, look for an existing open card for each finding (li
 
 ### 2.6 Cards that are already open
 Add a picture to `gannet-landscape-telemetry-overlap`, `manta-lens-mobile-telemetry-overlap`, `atlas-marker-badge-overlap` and `parental-gate-popover-overlap`. If a bug no longer shows, note that on the card instead. On the Gannet card, also note what the 2026-12-22 trial saw: two X-Ray labels overlap above the telemetry card, and the Settings close button was clear in Chromium.
-`whale-spotlight-ring-pill-touch` waits for Vijay's keep-or-drop: the ring crosses the label only while the label is faded out.
+`whale-spotlight-ring-pill-touch` gets no picture: Vijay dropped the card on 2026-12-22.
 
 ### 2.7 Out of scope
 - "After" pictures of a fix.
