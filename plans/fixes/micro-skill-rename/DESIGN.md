@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved: rename"*. Draft asked for with *"ok. sounds good"*, in answer to "Want me to write these two specs" |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: `/build @plans/fixes/micro-skill-rename/`, then *"Ready for review"*. Branch `20261222-micro-skill-rename` in both repos |
-| 2b — Checkpoint & Review | In review | 2026-12-22 | Commit (`fix(micro-skill-rename): implemented`): `05bbfca`, `agents@ada090f` |
+| 2b — Checkpoint & Review | PASS | 2026-12-22 | Commit (`fix(micro-skill-rename): implemented`): `05bbfca`, `agents@ada090f`; review fix `agents@835a604` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -70,11 +70,11 @@ Missing one would make a reviewed card look unreviewed, so each place gets a tes
 Track A: `N/A — no app change`. Track B: `N/A — no app change`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** §2.3. DeepForagers is the home repo (day branch). agents merges into `main`, which makes it live for every agent and needs its own OK.
-- [ ] **Who runs it:** Vijay, in Claude (`vijay`) or Antigravity (`vijay_oci`). `project-summary` and `bug-sweep` use the script.
-- [ ] **What it can change:** nothing new. Skills and scripts keep the permissions they have today.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** `git revert` of the named commits in both repos. If a card was reviewed under the new name in between, keep the changes in §2.2, or its row is no longer recognised.
+- [x] **Where it lives:** §2.3. DeepForagers is the home repo (day branch). agents merges into `main`, which makes it live for every agent and needs its own OK.
+- [x] **Who runs it:** Vijay, in Claude (`vijay`) or Antigravity (`vijay_oci`). `project-summary` and `bug-sweep` use the script.
+- [x] **What it can change:** nothing new. Skills and scripts keep the permissions they have today.
+- [x] **Trial:** §4.
+- [x] **Undo:** `git revert` of the named commits in both repos. If a card was reviewed under the new name in between, keep the changes in §2.2, or its row is no longer recognised.
 
 ## 4. Trial (expected results written before the build)
 Run from the worktree copies, against a clone of the day branch:
@@ -104,9 +104,9 @@ Run from the worktree copies, against a clone of the day branch:
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (agents) | 157/157 pass | 2026-12-22 | agents `b201349` |
-| `npm run typecheck && npm run build && npm test` | 640/640 pass | 2026-12-22 | DeepForagers `46959cb` |
-| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | agents `b201349`, DeepForagers `46959cb`, in clones of the day branch. **1:** `project-summary.mjs`, `check-micro-batch.mjs --json` and `--candidates` differ only in names and time. **2:** `bug-sweep.mjs --json`, then `--judged` with `{}`: same 18 stops and order, 0 cards to describe. **3:** open and shipped cards with each name read as reviewed by all three, `npm test` 640/640; a FAIL row under the new name is rejected. **4:** a FAIL under either column is one open "micro run" finding. **5:** `git grep` finds only the §2.2 lines, their tests and the `AGENTS.md` note. **6:** a fresh agent got "No active batch", next `/build-micro-batch`. Use a real folder as `AGENT_HOME`: through a symlink the script prints nothing, which `check-batch.mjs` on `main` also does |
-| Local checkpoint commit (`fix(micro-skill-rename): implemented`) | Done | 2026-12-22 | `05bbfca`, `agents@ada090f`; the WIP commits named in this table, squashed with the same content |
-| `/check-code <base-branch> plans/fixes/micro-skill-rename` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `node --test tools/*.test.mjs` (agents) | 161/161 pass | 2026-12-22 | `agents@835a604` |
+| `npm run typecheck && npm run build && npm test` | 640/640 pass | 2026-12-22 | `05bbfca` |
+| Trial (§4; replaces the browser check and `/check-ui`) | PASS | 2026-12-22 | Repeated by an independent reviewer at `05bbfca` (HEAD `ff76b0c`), `agents@ada090f`, with its own clones and scripts: cases 1–6 match, as in the builder's run. In case 1, `micro-skill-rename` also reads "in review", because the agents log has its commit; with `main`'s history the script output differs only in names. Still stands for `agents@835a604`, which only adds tests (not rerun). Use a real folder as `AGENT_HOME`: through a symlink the script prints nothing, as on `main` |
+| Local checkpoint commit (`fix(micro-skill-rename): implemented`) | Done | 2026-12-22 | `05bbfca`, `agents@ada090f`; the WIP commits, squashed with the same content |
+| `/check-code 20261222 plans/fixes/micro-skill-rename` | PASS | 2026-12-22 | Reviewed `05bbfca` (HEAD `ff76b0c`), `agents@ada090f`; fixes verified at `agents@835a604` (M1: `bucketSpec` tests for the old and new review names); deferred: none |
 | `/check-ui` | N/A — nothing shipped changed | | |
