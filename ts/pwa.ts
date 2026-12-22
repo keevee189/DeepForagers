@@ -4,7 +4,7 @@
  * and unit tests share a single source of truth for offline caching and build-version checks.
  */
 
-export const SHELL_CACHE = 'deepforagers-shell-v161';
+export const SHELL_CACHE = 'deepforagers-shell-v162';
 export const AUDIO_CACHE = 'deepforagers-audio-v2';
 export const STAMP_CACHE = 'deepforagers-stamps-v1';
 

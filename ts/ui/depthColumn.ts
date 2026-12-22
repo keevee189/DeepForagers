@@ -32,7 +32,7 @@ export interface DepthColumnHost<E extends DepthColumnEntry> {
 }
 
 /** Below this column width the ruler, captions and markers use their compact sizes. */
-const NARROW_WIDTH_PX = 640;
+const NARROW_WIDTH_PX = 700;
 const PREVIEW_CLOSE_DELAY_MS = 180;
 /** Same pause as the map before arrow keys open a preview card, so passing over icons does not flicker. */
 const KEYBOARD_PREVIEW_DWELL_MS = 1000;
@@ -210,7 +210,8 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       if (marker) {
         // Hover starts from real movement: `mouseenter` also fires when the view opens under a resting pointer
         const entry = this.entryMap.get(marker.dataset.entryId ?? '');
-        if (entry && !this.tappedId) {
+        if (entry) {
+          this.tappedId = null;
           wrap.classList.add('is-mouse-preview');
           this._select(entry);
         }
@@ -221,6 +222,8 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       const depth = yFractionToDepth(y / this.height, this.bands);
       this._showCursor(y, depth > 3000 ? '3,000 m+' : formatDepthM(Math.round(depth)));
     });
+    // Focus arriving (for example by Tab from outside) always shows its ring
+    wrap.addEventListener('focusin', () => wrap.classList.remove('is-mouse-preview'));
     // The next key brings the focus ring back. If it was hidden, Enter or Space only shows where focus is.
     wrap.addEventListener('keydown', (ev) => {
       if (!wrap.classList.contains('is-mouse-preview')) return;

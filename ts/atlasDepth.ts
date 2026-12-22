@@ -171,14 +171,15 @@ function layoutBand(
   yOf: (e: DepthEntry) => number,
   top: number,
   bottom: number,
+  prevRowY: number,
   opts: DepthLayoutOptions,
   maxPerRow: number
 ): Bucket[] {
   const pitch = opts.pitchY;
   // A sky strip thinner than an icon lets it dip into the water rather than clip at the top edge
   const middle = Math.max((top + bottom) / 2, pitch / 2 - 1);
-  const lo = Math.min(top + pitch / 2, middle);
   const hi = Math.max(bottom - pitch / 2, middle);
+  const lo = Math.min(Math.max(Math.min(top + pitch / 2, middle), prevRowY + pitch), hi);
   const maxRows = Math.max(1, Math.floor((hi - lo) / pitch + 1e-6) + 1);
   const buckets: Bucket[] = [...entries]
     .sort((a, b) => yOf(a) - yOf(b))
@@ -253,14 +254,16 @@ export function computeDepthLayout(
     if (members.length === 0) continue;
     const top = band.top * opts.height;
     const bottom = band.bottom * opts.height;
-    for (const bucket of layoutBand(members, yOf, top, bottom, opts, maxPerRow)) {
+    for (const bucket of layoutBand(members, yOf, top, bottom, rows.at(-1)?.y ?? Number.NEGATIVE_INFINITY, opts, maxPerRow)) {
       const sorted = [...bucket.entries].sort((a, b) => a.title.localeCompare(b.title, 'en'));
       const clustered = sorted.length > maxPerRow;
       const rowW = clustered ? opts.pitchX : sorted.length * opts.pitchX;
       const drift = ROW_DRIFT[rows.length % ROW_DRIFT.length]! * (freeW - rowW);
       const rowCenter = centerX + drift;
       if (clustered) {
-        const anchors = sorted.map((e) => anchorDepthM(e.depthRangeM));
+        // Entries with a `cursorLabel` have only a placeholder depth, which must not be shown
+        const exact = sorted.filter((e) => !e.depthRangeM.cursorLabel);
+        const anchors = (exact.length > 0 ? exact : sorted).map((e) => anchorDepthM(e.depthRangeM));
         const id = `depth:${sorted[0]!.id}`;
         rows.push({
           y: bucket.y,

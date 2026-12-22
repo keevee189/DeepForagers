@@ -118,8 +118,16 @@ export async function assertDepthColumnContract(
     assert.equal(await page.locator('#welcome-overlay.hidden').count(), 0, 'Enter must not launch an icon that looks unselected');
     await page.waitForTimeout(250);
     assert.equal(await ring(), withRing);
+
+    // Tabbing in after the mouse has left still shows the ring
+    await page.locator('[data-entry-id="episode:barreleye_thief"]').hover();
     await page.mouse.move(2, 2);
     await page.waitForTimeout(260);
+    await page.locator('#btn-landing-explorer').focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await focusedId(), 'episode:gannet_plunge_dive');
+    assert.equal(await page.locator('#atlas-depth-wrap.is-mouse-preview').count(), 0, 'Tabbing in must show the focus ring');
+    await page.keyboard.press('Escape');
 
     // Search dims misses in place
     const before = await page.locator(WHALE).boundingBox();
@@ -143,6 +151,24 @@ export async function assertDepthColumnContract(
     await page.waitForFunction(() => document.getElementById('welcome-overlay')!.classList.contains('hidden'));
     assert.match(page.url(), /diver=whale/);
     desktop.assertClean('[interaction] depth-column desktop');
+
+    // Touchscreen laptop: after a tap, the mouse still previews other icons
+    const hybrid = await desktop.context.browser()!.newContext({
+      viewport: { width: 1280, height: 720 },
+      hasTouch: true,
+      serviceWorkers: 'block',
+    });
+    try {
+      const laptop = await hybrid.newPage();
+      await openDepthView(laptop, baseUrl);
+      await laptop.locator(WHALE).tap();
+      await laptop.locator('#atlas-preview-card').waitFor({ state: 'visible' });
+      await laptop.locator('[data-entry-id="episode:gannet_plunge_dive"]').hover();
+      await laptop.waitForTimeout(100);
+      assert.equal(await laptop.locator('#atlas-depth-cursor').textContent(), '+30 m', 'Hover must work after a tap');
+    } finally {
+      await hybrid.close();
+    }
 
     const phone = await desktop.context.browser()!.newContext({
       viewport: { width: 390, height: 844 },

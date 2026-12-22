@@ -134,6 +134,26 @@ describe('Atlas Depth view layout', () => {
     });
   }
 
+  it('keeps icons apart and hides placeholder depths at every size the page can have', () => {
+    const problems: string[] = [];
+    for (let width = 278; width <= 1162; width += 4) {
+      for (const height of width < 700 ? [620] : [300, 358, 376, 412, 473, 575]) {
+        const base = width < 700 ? PHONE : DESKTOP;
+        const rows = computeDepthLayout(CATALOG, BANDS, { ...base, width, height });
+        const placed = rows.flatMap((r) => (r.cluster ? [r.cluster] : r.markers));
+        placed.forEach((a, i) => {
+          for (const b of placed.slice(i + 1)) {
+            if (Math.hypot(a.x - b.x, a.y - b.y) < 36) problems.push(`${width}x${height}: ${a.id} touches ${b.id}`);
+          }
+        });
+        for (const { cluster } of rows) {
+          if (cluster && /1,001/.test(formatDepthRange(cluster.range))) problems.push(`${width}x${height}: placeholder depth`);
+        }
+      }
+    }
+    assert.deepEqual(problems, []);
+  });
+
   it('keeps the 1,800 m and 2,992 m heroes on separate rows on a small laptop', () => {
     const rowOf = (id: string): number =>
       computeDepthLayout(CATALOG, BANDS, DESKTOP).findIndex((r) => r.markers.some((m) => m.id === id));
