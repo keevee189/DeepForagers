@@ -111,7 +111,7 @@ One run each unless noted. Safari, Firefox and real phones were not tested. The 
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 625 of 625 |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-22 | Claude `:8124`, built-in browser: `Back` at both sizes and `Esc` at 1280 work with no page errors. That browser cannot install any Service Worker (the old build's fails the same way), so worker behavior was checked in standalone Chromium: real v162 build → this build, 3 of 3 runs, no page errors |
 | Local checkpoint commit (`fix(back-nav-stale-dom-cache): implemented`) | | | Clean git tree before review |
-| `npm run test:ui` (includes the new update test) | PASS | 2026-12-22 | Smoke 51 of 51; update test 4 of 4, in 4 of 4 runs (all 4 fail on the unfixed code). The two files were run separately on one build |
+| `npm run test:ui` (includes the new update test) | PASS | 2026-12-22 | Smoke 51 of 51; update test 4 of 4, in 4 of 4 runs (all 4 fail on the unfixed code); 5 of 5 in 3 of 3 runs after `/check-code` added the failed-install test. The two files were run separately on one build |
 | Real-phone update check (old build → new build) | | | Vijay |
-| `/check-code <base-branch> plans/fixes/back-nav-stale-dom-cache` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-code 20261222` | PASS | 2026-12-22 | Reviewed b1e1525, fixes verified at 082e4f1 (added a test for a failed install); deferred: S1, the recovery script only recognises `Required DOM element` errors, not a `SyntaxError` from mixed modules (not reproduced in 82 timed tries) |
 | `/check-ui plans/fixes/back-nav-stale-dom-cache <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
