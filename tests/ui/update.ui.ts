@@ -21,6 +21,8 @@ const OLD_ID = 'quick-tour-icon';
 const NEW_ID = 'quick-tour-glyph';
 const EPISODE = '/?episode=brinicle&test=true';
 const ATLAS = '/?atlas=california_current';
+/** A module that only the `moved` build has, so no older cache can answer for it. */
+const MOVED_MODULE = '/dist/app/domCacheMoved.js';
 
 /** Behaves like the workers released before this fix: HTML from the network, JS from its cache. */
 const LEGACY_WORKER = `
@@ -51,6 +53,8 @@ let browser: Browser | null = null;
 let front: http.Server | null = null;
 let current: http.Server | null = null;
 let baseUrl = '';
+/** Answers 404 to the page's next request for `MOVED_MODULE`, then clears itself. */
+let failMovedModuleOnce = false;
 let nextMtimeS = Math.floor(Date.now() / 1000);
 
 /** Copies the built app and applies `edit` to `index.html` and every file in `dist/`. */
@@ -122,6 +126,8 @@ describe('App updates never mix two builds', { timeout: 240_000 }, () => {
   let legacyBuild = '';
   let brokenBuild = '';
   let partialBuild = '';
+  let exportBuild = '';
+  let movedBuild = '';
 
   before(async () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'df-update-'));
@@ -133,8 +139,18 @@ describe('App updates never mix two builds', { timeout: 240_000 }, () => {
     newBuild = makeBuild('new', rename);
     brokenBuild = makeBuild('broken', (text, rel) => (rel === 'index.html' ? rename(text) : text));
 
+    // A new `?v=` makes `app.js` skip an old worker's cache while its imports still come from it.
+    const bump = (text: string): string => text.replaceAll(/app\.js\?v=\d+/g, 'app.js?v=99999');
+    exportBuild = makeBuild('export', (text) => bump(text).replaceAll(/\bcacheDOM\b/g, 'cacheDomRefs'));
+    movedBuild = makeBuild('moved', (text) => bump(text).replaceAll('app/domCache.js', 'app/domCacheMoved.js'));
+    fs.renameSync(path.join(movedBuild, 'dist', 'app', 'domCache.js'), path.join(movedBuild, MOVED_MODULE));
+
     front = http.createServer((req, res) => {
-      if (current) current.emit('request', req, res);
+      // A worker's install asks with `cache: 'reload'`, which sends `no-cache`; the page does not.
+      if (failMovedModuleOnce && req.url === MOVED_MODULE && req.headers['cache-control'] !== 'no-cache') {
+        failMovedModuleOnce = false;
+        res.writeHead(404, { 'Cache-Control': 'no-store' }).end();
+      } else if (current) current.emit('request', req, res);
       else req.destroy();
     });
     await new Promise<void>((resolve) => front!.listen(0, '127.0.0.1', resolve));
@@ -241,6 +257,69 @@ describe('App updates never mix two builds', { timeout: 240_000 }, () => {
       assert.equal(errors.length, 1, `only the first load may fail, got ${JSON.stringify(errors)}`);
       assert.equal(await page.evaluate(() => sessionStorage.length), 0, 'a good start clears the loop guard');
       assert.ok(!(await shellCaches(page)).includes(SHELL_CACHE), 'the old shell cache is deleted');
+    } finally {
+      await context.close();
+    }
+  });
+
+  /** Updates from the legacy worker to `build` and expects one failed load, one reload, and a good start. */
+  async function assertRecoversOnce(build: string, checkFirstLoad: (errors: string[]) => void): Promise<void> {
+    serve(legacyBuild);
+    const { context, page, errors, takeLoads } = await openSession('allow');
+    try {
+      await installWorker(page);
+      await waitForApp(page, OLD_ID);
+      takeLoads();
+      serve(build);
+      await page.goto(`${baseUrl}${ATLAS}`);
+      await waitForApp(page, OLD_ID);
+      await page.waitForTimeout(1500);
+      checkFirstLoad(errors);
+      assert.equal(takeLoads(), 2, 'the first load plus one recovery reload');
+      assert.equal(await page.evaluate(() => sessionStorage.length), 0, 'a good start clears the loop guard');
+    } finally {
+      await context.close();
+    }
+  }
+
+  it('recovers with one reload when the new app.js imports a name the cached module lacks', async () => {
+    await assertRecoversOnce(exportBuild, (errors) => {
+      assert.equal(errors.length, 1, `only the first load may fail, got ${JSON.stringify(errors)}`);
+      assert.match(errors[0]!, /cacheDomRefs/);
+    });
+  });
+
+  it('recovers with one reload when a module fails to load', async () => {
+    failMovedModuleOnce = true;
+    try {
+      await assertRecoversOnce(movedBuild, (errors) => {
+        assert.equal(failMovedModuleOnce, false, 'the first load must have hit the 404');
+        assert.deepEqual(errors, [], 'a failed load is not a script error');
+      });
+    } finally {
+      failMovedModuleOnce = false;
+    }
+  });
+
+  it('leaves an open chat alone when an error after a good start is followed by an update', async () => {
+    serve(oldBuild);
+    const { context, page, takeLoads } = await openSession('allow');
+    try {
+      await installWorker(page);
+      await waitForApp(page, OLD_ID);
+      takeLoads();
+      serve(newBuild);
+      await page.evaluate(async () => {
+        document.getElementById('gemini-drawer')!.classList.remove('hidden');
+        window.dispatchEvent(new ErrorEvent('error', { message: 'late error' }));
+        const swapped = new Promise((resolve) =>
+          navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true })
+        );
+        await (await navigator.serviceWorker.ready).update();
+        await swapped;
+      });
+      await page.waitForTimeout(1500);
+      assert.equal(takeLoads(), 0, 'no reload while the chat is open');
     } finally {
       await context.close();
     }
