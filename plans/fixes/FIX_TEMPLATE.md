@@ -10,7 +10,7 @@
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(<id>): implemented`): |
 | Archived | Pending | | |
 
-- **Track:** `Track A — UI / Routing / State` · `Track B — Visual / Simulation / Retrofit` · `Both` *(keep applicable)*
+- **Track:** `Track A — UI / Routing / State` · `Track B — Visual / Simulation / Retrofit` · `Both` · `Process / Tooling` *(keep applicable; a tooling spec keeps only `Process / Tooling`)*
 - **Governing standards (if Track B):** e.g., [`dimensional-rendering-spec.md`](../../rules/standards/dimensional-rendering-spec.md), [`x-ray-spec.md`](../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../rules/standards/canvas-callouts-spec.md)
 
 ## 1. Problem & Root Cause
