@@ -93,6 +93,38 @@ export function computeStoryGhostKeyframes(
   };
 }
 
+export type StoryDockBodyMode = 'kame' | 'caption' | 'summary';
+
+export interface StoryDockBodyInput {
+  kameTalkActive: boolean;
+  kameTranscript?: string;
+  liveCaptionsEnabled: boolean;
+  storyPanelVisible: boolean;
+  activeNarrationCaption: string | null;
+  chapterSummary: string;
+}
+
+export interface ResolvedStoryDockBody {
+  mode: StoryDockBodyMode;
+  text: string;
+}
+
+/**
+ * Pure either/or precedence for the Story Dock body slot:
+ * 1. Kame Talk Live transcript (highest priority)
+ * 2. When CC is ON and Story Panel is visible: voice commentary caption only (held until replaced; never falls back to summary)
+ * 3. When CC is OFF (or Story Panel is hidden): static chapter summary
+ */
+export function resolveStoryDockBodyText(input: StoryDockBodyInput): ResolvedStoryDockBody {
+  if (input.kameTalkActive) {
+    return { mode: 'kame', text: input.kameTranscript ?? '' };
+  }
+  if (input.liveCaptionsEnabled && input.storyPanelVisible) {
+    return { mode: 'caption', text: input.activeNarrationCaption?.trim() ?? '' };
+  }
+  return { mode: 'summary', text: input.chapterSummary };
+}
+
 export class HudController {
   private readonly hudCache = new Map<string, string>();
   private cachedTraceRef: readonly number[] | null = null;
@@ -105,6 +137,11 @@ export class HudController {
   private tripMaxProgressPct = 0;
   private storyArchive: StoryLogEntry[] = [];
   private currentStoryBeat: StoryLogEntry | null = null;
+  private chapterSummaryText = '';
+  private liveCaptionsEnabled = true;
+  private activeNarrationCaption: string | null = null;
+  private lastRenderedBodyMode: StoryDockBodyMode = 'summary';
+  private lastRenderedBodyText = '';
   private storyPulseTimer: number | null = null;
   private kameStage: KameLifeStage = 'hatchling';
   private kameFlipTimers: number[] = [];
@@ -132,6 +169,7 @@ export class HudController {
   public resetStoryArchive(): void {
     this.storyArchive = [];
     this.currentStoryBeat = null;
+    this.activeNarrationCaption = null;
     this.lastToastChapterKey = null;
     this.hideChapterToast();
     this._clearKameFlipTimers();
@@ -140,6 +178,34 @@ export class HudController {
       this.dom.storyArchiveIcon.innerHTML = kameIconSvg('kame-icon-svg', { stage: 'hatchling' });
     }
     this._syncStoryArchiveBadge();
+    this._syncStoryBodyText();
+  }
+
+  /** Updates the saved Live Captions (CC) preference for the Story Dock body slot. */
+  public setLiveCaptionsEnabled(enabled: boolean): void {
+    this.liveCaptionsEnabled = enabled;
+    this._syncStoryBodyText();
+    this._syncStoryArchiveBadge();
+  }
+
+  /**
+   * Updates the held Documentary Narration caption without touching icon, phase, or chapter title.
+   * Passing `null` (cue finished) preserves the latest caption so readers can finish it until the next cue arrives.
+   */
+  public setNarrationCaption(caption: { id: string; text: string } | null): void {
+    if (caption === null) return;
+    this.activeNarrationCaption = caption.text;
+    this._syncStoryBodyText();
+  }
+
+  /** Clears the held caption immediately (new trip, reset, or 2× fast-forward). */
+  public clearNarrationCaption(): void {
+    this.activeNarrationCaption = null;
+    this._syncStoryBodyText();
+  }
+
+  private _isLiveCaptionsActive(): boolean {
+    return this.liveCaptionsEnabled && !this._isStoryPanelHidden();
   }
 
   /** Returns the full chronological story log (archived beats plus the currently displayed beat). */
@@ -231,7 +297,75 @@ export class HudController {
     this.dom.storyIcon.textContent = icon;
     this.dom.storyPhase.textContent = phase;
     this.dom.storyTitle.textContent = title;
-    this.dom.storyText.textContent = text;
+    this.chapterSummaryText = text;
+    this._syncStoryBodyText();
+  }
+
+  private _syncStoryBodyText(): void {
+    const storyTextEl = this.dom.storyText;
+    const storyBodyEl = this.dom.storyBody;
+    const ccActive = this._isLiveCaptionsActive();
+    if (this.dom.btnStoryArchive?.classList) {
+      this.dom.btnStoryArchive.classList.toggle('is-cc-active', ccActive);
+    }
+    if (this.dom.captionIndicator?.classList) {
+      this.dom.captionIndicator.classList.toggle('hidden', !ccActive);
+    }
+    if (!storyTextEl || !storyBodyEl || !this.dom.storyCard) return;
+    const resolved = resolveStoryDockBodyText({
+      kameTalkActive: this.dom.storyCard.classList.contains('is-voice-active'),
+      liveCaptionsEnabled: this.liveCaptionsEnabled,
+      storyPanelVisible: !this._isStoryPanelHidden(),
+      activeNarrationCaption: this.activeNarrationCaption,
+      chapterSummary: this.chapterSummaryText,
+    });
+
+    if (resolved.mode === 'kame') {
+      this.lastRenderedBodyMode = 'kame';
+      return;
+    }
+
+    const isCaption = resolved.mode === 'caption';
+    const changed =
+      this.lastRenderedBodyMode !== resolved.mode || this.lastRenderedBodyText !== resolved.text;
+    this.lastRenderedBodyMode = resolved.mode;
+    this.lastRenderedBodyText = resolved.text;
+
+    storyTextEl.classList.toggle('is-live-caption', isCaption);
+    storyBodyEl.classList.toggle('has-live-caption', isCaption);
+    if (storyTextEl.dataset) {
+      storyTextEl.dataset.bodyMode = resolved.mode;
+    }
+
+    if (storyTextEl.textContent !== resolved.text) {
+      storyTextEl.textContent = resolved.text;
+    }
+
+    if (changed && typeof window !== 'undefined') {
+      const reduceMotion =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduceMotion) {
+        storyTextEl.classList.remove('is-caption-swap');
+        void storyTextEl.offsetWidth;
+        storyTextEl.classList.add('is-caption-swap');
+      } else {
+        storyTextEl.classList.remove('is-caption-swap');
+      }
+    }
+
+    if (isCaption) {
+      storyTextEl.scrollTop = storyTextEl.scrollHeight;
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => {
+          if (storyTextEl.classList.contains('is-live-caption')) {
+            storyTextEl.scrollTop = storyTextEl.scrollHeight;
+          }
+        });
+      }
+    } else if (storyTextEl.scrollTop !== 0) {
+      storyTextEl.scrollTop = 0;
+    }
   }
 
   /** Appends a completed voice Q&A turn into the Dive Story Archive without altering the active beat. */
@@ -258,6 +392,7 @@ export class HudController {
   }
 
   private _syncStoryArchiveBadge(): void {
+    if (!this.dom.storyArchiveCount || !this.dom.btnStoryArchive) return;
     const count = this.storyArchive.length;
     this.dom.storyArchiveCount.textContent = String(count);
     const total = this.getFullStoryLog().length;
@@ -280,6 +415,7 @@ export class HudController {
   /** Spawns a GPU-composited ghost pill that glides from the story title into the bottom-right archive box. */
   private _animateStoryToArchive(titleText: string, icon?: string): void {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (this._isLiveCaptionsActive()) return;
     const reduceMotion =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1016,12 +1152,14 @@ export class HudController {
     }
   }
 
-  /** Applies a Story Panel switch change at once (also while paused): step focusability and chapter title. */
+  /** Applies a Story Panel switch change at once (also while paused): step focusability, chapter title, and captions. */
   public syncStoryPanel(): void {
     this.dom.phaseSteps.forEach((stepEl, i) => {
       this._setAttrIfChanged(`phaseStep:${i}:tabindex`, stepEl, 'tabindex', this._stepTabIndex());
     });
     if (!this.dom.appRoot.classList.contains('story-panel-off')) this.hideChapterToast();
+    this._syncStoryBodyText();
+    this._syncStoryArchiveBadge();
   }
 
   /** True when the Story Panel switch hides the panel (landscape phones keep their own layout). */

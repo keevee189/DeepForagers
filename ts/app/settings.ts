@@ -23,10 +23,13 @@ export interface SettingsHost {
   readonly selectedMode: DiveMode;
   cinemaMode: boolean;
   storyPanel: boolean;
+  liveCaptions: boolean;
   speedIdx: number;
   speedMultiplier: number;
   syncLiveRouteUrl?(): void;
   onStoryPanelChange?(): void;
+  onLiveCaptionsChange?(): void;
+  onFastForward?(): void;
   markDirty(hud?: boolean): void;
 }
 
@@ -157,13 +160,14 @@ export function initSavedSettings(host: SettingsHost): void {
   }
   const saved = parseUserSettings(raw);
   applyStoryPanel(host, saved.storyPanel, false);
+  applyLiveCaptionsEnabled(host, saved.liveCaptions, false);
   setSpeed(host, saved.speed, false);
   applySoundEnabled(host, saved.sound, false);
   applyNarratorEnabled(host, saved.narrator, false);
   host.state.xrayMode = saved.xray;
 }
 
-/** Persists current playback speed, audio, narrator, X-Ray, and Story Panel preferences to `localStorage`. */
+/** Persists current playback speed, audio, narrator, live captions, X-Ray, and Story Panel preferences to `localStorage`. */
 export function persistUserSettings(host: SettingsHost): void {
   try {
     window.localStorage.setItem(
@@ -172,6 +176,7 @@ export function persistUserSettings(host: SettingsHost): void {
         speed: host.speedMultiplier,
         sound: host.audio.enabled,
         narrator: host.narrator.enabled,
+        liveCaptions: host.liveCaptions !== false,
         xray: host.state.xrayMode,
         storyPanel: host.storyPanel,
       })
@@ -209,6 +214,33 @@ export function applyNarratorEnabled(host: SettingsHost, enabled: boolean, persi
   host.syncLiveRouteUrl?.();
 }
 
+/** Syncs effective Live Captions (`liveCaptions && storyPanel`), row disabled state, and note. */
+export function syncLiveCaptionsState(host: SettingsHost): void {
+  const savedCc = host.liveCaptions !== false;
+  const effective = savedCc && host.storyPanel;
+  host.narrator?.setLiveCaptionsEnabled?.(effective);
+  if (host.dom.btnLiveCaptions) {
+    host.dom.btnLiveCaptions.disabled = !host.storyPanel;
+    host.dom.btnLiveCaptions.classList.toggle('is-on', effective);
+    host.dom.btnLiveCaptions.classList.toggle('muted-toggle', !effective);
+    host.dom.btnLiveCaptions.setAttribute('aria-checked', String(effective));
+  }
+  if (host.dom.liveCaptionsNote) {
+    host.dom.liveCaptionsNote.classList.toggle('hidden', host.storyPanel);
+  }
+  host.onLiveCaptionsChange?.();
+}
+
+/** Updates the saved Live Captions (CC) preference, effective state, badge, and optional `localStorage` persistence. */
+export function applyLiveCaptionsEnabled(host: SettingsHost, enabled: boolean, persist: boolean): void {
+  host.liveCaptions = enabled;
+  syncLiveCaptionsState(host);
+  syncSettingsBadge(host);
+  if (persist) {
+    persistUserSettings(host);
+  }
+}
+
 /** Shows or hides the bottom Story Panel (off leaves only Kame at the bottom right) and syncs its switch. */
 export function applyStoryPanel(host: SettingsHost, enabled: boolean, persist: boolean): void {
   host.storyPanel = enabled;
@@ -217,6 +249,7 @@ export function applyStoryPanel(host: SettingsHost, enabled: boolean, persist: b
   host.dom.btnStoryPanel.classList.toggle('muted-toggle', !enabled);
   host.dom.btnStoryPanel.setAttribute('aria-checked', String(enabled));
   host.dom.storyPanelNote.classList.toggle('hidden', !enabled);
+  syncLiveCaptionsState(host);
   host.onStoryPanelChange?.();
   syncSettingsBadge(host);
   if (persist) {
@@ -225,10 +258,14 @@ export function applyStoryPanel(host: SettingsHost, enabled: boolean, persist: b
   host.markDirty(true);
 }
 
-/** Lights up the status dot on the Settings gear when speed, audio, narrator, or Story Panel differs from defaults. */
+/** Lights up the status dot on the Settings gear when speed, audio, narrator, live captions, or Story Panel differs from defaults. */
 export function syncSettingsBadge(host: SettingsHost): void {
   const isCustom =
-    host.speedMultiplier !== 1 || !host.audio.enabled || !host.narrator.enabled || !host.storyPanel;
+    host.speedMultiplier !== 1 ||
+    !host.audio.enabled ||
+    !host.narrator.enabled ||
+    host.liveCaptions === false ||
+    !host.storyPanel;
   host.dom.btnSettings.classList.toggle('has-custom-state', isCustom);
 }
 
@@ -246,6 +283,7 @@ export function setSpeed(host: SettingsHost, speed: number, persist = true): voi
   // Narration is muted at 2×: remember the interrupted line and replay it once the user slows down again
   if (host.speedMultiplier >= 2 && prevSpeed < 2) {
     host.narrator.suspend('fast_forward');
+    host.onFastForward?.();
   } else if (host.speedMultiplier < 2 && prevSpeed >= 2) {
     host.narrator.resumeInterrupted(host.paused, host.speedMultiplier);
   }

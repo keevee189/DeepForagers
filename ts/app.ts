@@ -121,7 +121,7 @@ import {
   type RoutingHost,
 } from './app/routing.js';
 import {
-  applyDiverUI,
+  applyDiverUI, applyLiveCaptionsEnabled,
   applyNarratorEnabled,
   applyStoryPanel,
   applySoundEnabled,
@@ -300,10 +300,9 @@ export class DeepForagersApp {
       getAudioContext: () => this.audio.getContext(),
       onSpeakingChange: (speaking) => {
         this.audio.setDucking(speaking);
-        if (this.dom?.narratorWave) {
-          this.dom.narratorWave.classList.toggle('hidden', !speaking);
-        }
+        if (this.dom?.narratorWave) this.dom.narratorWave.classList.toggle('hidden', !speaking);
       },
+      onCaptionChange: (caption) => { this.hud?.setNarrationCaption(caption); },
     });
 
     this.state = {
@@ -980,8 +979,10 @@ export class DeepForagersApp {
       setSpeed: (speed, persist) => this._setSpeed(speed, persist),
       syncXrayButton: () => this._syncXrayButton(),
       persistUserSettings: () => persistUserSettings(st),
+      get liveCaptions() { return st.liveCaptions; },
       applySoundEnabled: (en, p) => applySoundEnabled(st, en, p),
       applyNarratorEnabled: (en, p) => applyNarratorEnabled(st, en, p),
+      applyLiveCaptionsEnabled: (en, p) => applyLiveCaptionsEnabled(st, en, p),
       toggleStoryPanel: () => applyStoryPanel(st, !st.storyPanel, true),
       setCinemaMode: (en) => this._setCinemaMode(en),
       syncShortcutsContext: () => syncShortcutsContext(st),
@@ -1125,8 +1126,10 @@ export class DeepForagersApp {
       renderer: this.renderer,
       get state() { return self.state; },
       speeds: this.speeds,
-      storyPanel: true,
+      storyPanel: true, liveCaptions: true,
       onStoryPanelChange: () => { this.hud.syncStoryPanel(); this.voiceDock.syncStoryPanel(); },
+      onLiveCaptionsChange: () => { this.hud?.setLiveCaptionsEnabled(this._settingsHost().liveCaptions); },
+      onFastForward: () => { this.hud?.clearNarrationCaption(); },
       get paused() { return self.paused; },
       get selectedDiver() { return self.selectedDiver; },
       get selectedMode() { return self.selectedMode; },

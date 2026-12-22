@@ -143,7 +143,7 @@ test('parseAppRoute treats ?reel as landing and parseUserSettings ignores legacy
   const legacy = parseUserSettings(
     JSON.stringify({ speed: 1.5, sound: false, narrator: true, xray: false, idleReel: false })
   );
-  assert.deepEqual(legacy, { speed: 1.5, sound: false, narrator: true, xray: false, storyPanel: true });
+  assert.deepEqual(legacy, { speed: 1.5, sound: false, narrator: true, liveCaptions: true, xray: false, storyPanel: true });
   assert.equal('idleReel' in legacy, false);
 });
 

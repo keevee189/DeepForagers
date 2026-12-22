@@ -1726,6 +1726,7 @@ export interface UserSettings {
   speed: PlaybackSpeed;
   sound: boolean;
   narrator: boolean;
+  liveCaptions: boolean;
   xray: boolean;
   storyPanel: boolean;
 }
@@ -1734,6 +1735,7 @@ export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = {
   speed: 1,
   sound: true,
   narrator: true,
+  liveCaptions: true,
   xray: true,
   storyPanel: true,
 };
@@ -1768,6 +1770,7 @@ export function parseUserSettings(raw: string | null | undefined): UserSettings 
     speed,
     sound: typeof obj.sound === 'boolean' ? obj.sound : defaults.sound,
     narrator: typeof obj.narrator === 'boolean' ? obj.narrator : defaults.narrator,
+    liveCaptions: typeof obj.liveCaptions === 'boolean' ? obj.liveCaptions : defaults.liveCaptions,
     xray: typeof obj.xray === 'boolean' ? obj.xray : defaults.xray,
     storyPanel: typeof obj.storyPanel === 'boolean' ? obj.storyPanel : defaults.storyPanel,
   };
