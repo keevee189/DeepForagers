@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-22 | Revision 2, Vijay: "Spec approved". Revision 1 was approved 2026-12-16: "fix spec approved. just commit it in the main repo. i will let anti gravity take it over from there" |
+| Fix Spec | Implemented | 2026-12-22 | Revision 2, Vijay: "Spec approved". Revision 1 was approved 2026-12-16: "fix spec approved. just commit it in the main repo. i will let anti gravity take it over from there" |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: "/build", then "can you build it in a worktree"; "Ready for review" |
-| 2b — Checkpoint & Review | Merged, review postponed | 2026-12-22 | `fix(project-summary-skill): implemented`, plus `agents@b68a68e` and `agents@1452348` (shorter progress). Reviewer: Antigravity |
-| Archived | Pending | | |
+| 2b — Checkpoint & Review | PASS | 2026-12-22 | `fix(project-summary-skill): implemented`, plus `agents@b68a68e` and `agents@1452348` (shorter progress). Reviewer: Antigravity |
+| Archived | Archived | 2026-12-22 | Vijay: "Verified, archive it". The trial mornings continue; notes go in §8 |
 
 - **Track:** `Process / Tooling` (Track A and Track B: N/A — no app code or shipped files change)
 - **Builder:** Claude. **Reviewer:** Antigravity (`/check-code`). **Runner:** Vijay starts it by hand each morning, in whichever agent is open.
@@ -252,7 +252,7 @@ Tests build small temporary git repos, so they do not go stale when live specs s
 | Model-written patterns cite only IDs from the script's list, at least 2 each | PASS | 2026-12-22 | 3 patterns; 6, 4 and 4 ids, all in the list of 82 findings |
 | Shipped lists for last day and this week match a hand check of `git log` | PASS | 2026-12-22 | 22 of 22 against a separate `git ls-tree` comparison |
 | DeepForagers `npm test` (`.gitignore` and `plans/` changed) | PASS | 2026-12-22 | 622/622, after `npm run build` (a new worktree has no `dist/`) |
-| `/check-code 20261222 plans/fixes/project-summary-skill` | (pending) | | Postponed by Vijay; replaced by the `/check-feature` below |
+| `/check-code 20261222 plans/fixes/project-summary-skill` | PASS (Vijay accepted: `/check-feature` in place of `/check-code`) | 2026-12-22 | `/check-code` itself was not run: Vijay merged before review and chose `/check-feature` (below). Vijay, 2026-12-22: "Yes, I accept it" |
 | `/check-feature plans/fixes/project-summary-skill` | PASS | 2026-12-22 | Antigravity. Reviewed `570b5e9` on `20261222` and `agents@e2eb0d7` on `main`; Must-Fix: 0; report: `plans/code_reviews/20261222_project-summary-skill_feature_check/report.md`. S1, S2, S3 and N1 confirmed by Claude and fixed in `agents@a484f7d` and this spec. Correction: the report also names `lifecycle-polish` for S2, but that spec has no `Suitability:` line |
 | `/check-feature` re-check of the S1, S2, S3 and N1 fixes | PASS | 2026-12-22 | Antigravity, asked to review `8c5245c` and `agents@a484f7d`. Vijay relayed the verdict only: "Re-check Verdict: PASS" |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-22 | Only tooling, `.gitignore` and `plans/` |
