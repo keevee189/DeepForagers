@@ -1,0 +1,25 @@
+# Bug sweep
+
+Your ratings and answers, saved by `/bug-sweep`. The script rewrites this file; change it through a sweep.
+
+| Card | Player impact | Your rating | Where | What the player sees | Answer | Card version |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `atlas-marker-badge-overlap` |  |  | Atlas map, desktop and landscape phone | a count badge or the Electric Ray circle covers part of the Leatherback label |  | 5dfed2a371 |
+| `autoplay-unlock-skip-mute-click` |  |  | opening a link with sound on, then muting | sound was thought to start briefly before the mute, but the last check found this cannot happen as described |  | 5c97d342a2 |
+| `barreleye-dome-label-clearance` |  |  | Barreleye story, chapter 3 | the Gimbal Lock badge can cover the Fluid Shield Dome label |  | e35629b535 |
+| `barreleye-lens-compact` |  |  | Barreleye story, chapter 3, upright phone | the round Emerald Lens picture covers the end of the Fluid Shield Dome label |  | 5ccff6ed4b |
+| `bubble-net-ch1-announce` |  |  | Humpback Bubble-Net story, chapter 1 | the first chapter's text and narration never play, and the welcome message stays instead |  | 33cec91921 |
+| `chapter-toast-instant-hide-on-voice` |  |  | upright phone, Story Panel off, starting a voice question | the gold chapter message shows behind the voice bubble for a quarter of a second |  | cafe0a73c9 |
+| `depth-preview-card-coverage` |  |  | Atlas, Depth view, worst on an upright tablet | the preview card hides many of the other animal icons while it is open |  | 98799639ea |
+| `depth25d-all-chapters-test` |  |  | Antarctic Orca story, jumping from chapter 3 to 4 | the seal and bubble burst spotlights land slightly to one side, too little to notice |  | 5722827a4d |
+| `gannet-landscape-telemetry-overlap` |  |  | Cape Gannet story, landscape phone | two X-Ray labels overlap, and the voice panel covers the lower part of the telemetry card |  | 0bf02ba443 |
+| `live-captions-voice-exit-sync` |  |  | story panel, turning captions off during a voice question | the old caption can show briefly when the voice question ends |  | beb1ab3216 |
+| `manta-lens-mobile-telemetry-overlap` |  |  | Manta story, chapter 3, upright phone, X-Ray off | the telemetry card covers the ends of the close-up picture's title, label and caption |  | 34f3839bd4 |
+| `orca-scale-bar-dock` |  |  | Antarctic Orca story, desktop and tablet | the story panel covers the end of the 10 m scale bar label |  | 59299e5470 |
+| `parental-gate-popover-overlap` |  |  | Settings, with the adult voice setup open, desktop | the Settings panel grows down over the story panel and the Kame button |  | cb16bc37d8 |
+| `popover-stacking-esc-order` |  |  | Settings, Shortcuts and Explorer Menu, desktop | one panel stays open under another with its text showing through, and one Esc closes both Settings and Shortcuts |  | 96bf8c5225 |
+| `quick-tour-a11y-focus-trap` |  |  | Quick Tour, using the keyboard | pressing Tab past the last button moves to controls hidden behind the tour |  | 6e98d349da |
+| `quick-tour-overlay-guards` |  |  | first visit, opening another panel within half a second | the Quick Tour opens on top of the panel the player just opened |  | be1a7ae9ad |
+| `settings-popover-locator-visibility` |  |  | Settings, speed buttons | nothing noticeable: a testing tool reported the visible buttons as hidden |  | f33ee456f3 |
+| `story-panel-off-landscape-guard` |  |  | landscape phone, Story Panel off, during a voice answer | nothing noticeable: the app uses the wrong layout rule behind the scenes |  | c8538b6ad1 |
+| `voice-off-card-clear-on-cancel` |  |  | leaving a screen just after trying voice while it is locked | the voice reminder stays on the next screen for up to 3 seconds |  | 32dcf1a4bf |
