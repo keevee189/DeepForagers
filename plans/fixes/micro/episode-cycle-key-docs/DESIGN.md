@@ -5,7 +5,7 @@
 - **Source:** `plans/features/shipped/story-panel-toggle/DESIGN.md` review, 2026-12-21. Vijay: "lets add it as a spec. seems like a good micro spec for me"
 
 ## Goal
-Make the episode standard and the episode template stop requiring the `E` key, which the app no longer has.
+Remove the retired `E` key from the required episode controls in the docs.
 
 ## Budget
 | Item | Value |
