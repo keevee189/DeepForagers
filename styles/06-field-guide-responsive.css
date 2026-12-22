@@ -718,6 +718,11 @@
       padding: 10px 12px;
     }
 
+    /* It would sit under the panel; Kame's red count still shows the limit, and the icon returns after the talk. */
+    #app.story-panel-off .story-card.is-voice-active .story-voice-limit-msg {
+      display: none;
+    }
+
     /* The panel is right above Kame here, so the stop bubble sits beside Kame. */
     #app.story-panel-off .story-card.is-voice-active .kame-hold-hint {
       right: calc(100% + 12px);

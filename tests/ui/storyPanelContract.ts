@@ -83,6 +83,16 @@ export async function assertStoryPanelContract(
     await page.locator('#voice-qa-panel').waitFor({ state: 'hidden' });
     assert.deepEqual(await kameBox(), home, 'Kame must not move when a conversation ends');
 
+    // Phones: the conversation panel sits where the voice-limit icon is, so the icon hides until the talk ends.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => document.getElementById('story-voice-limit-msg')!.classList.remove('hidden'));
+    const limitIcon = page.locator('#story-voice-limit-msg');
+    assert.equal(await limitIcon.isVisible(), true, 'Limit icon shows before a talk');
+    await page.evaluate(() => document.getElementById('story-card')!.classList.add('is-voice-active'));
+    assert.equal(await limitIcon.isVisible(), false, 'Limit icon must not sit under the conversation panel');
+    await page.evaluate(() => document.getElementById('story-card')!.classList.remove('is-voice-active'));
+    await page.setViewportSize({ width: 1280, height: 800 });
+
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
     assert.equal(await isOff(), true, 'The choice must survive a reload');

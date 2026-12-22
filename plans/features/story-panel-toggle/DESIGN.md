@@ -39,6 +39,7 @@
 
 **Build changes (proposed by Claude during 2a; accepted `2026-12-21` with *"2a approved"*, which was stated to cover this and the unchanged switch note `Hides story text`)**
 - `2026-12-21` · 2a · **Chapter-name cut-off differs for Hero Divers and episodes (§2.5).** Measured: the longest episode set plus its own phase tag needs `1266 px` (Cape Gannet), but `.story-body` is never wider than `1068 px`, so one cut-off from the longest set would hide the four names everywhere. Hero Divers (longest need `826 px`) show all four from `840 px`; episodes always show dots plus the active name. A phase tag that still does not fit is cut off with `…`.
+- `2026-12-21` · 2b · **Up to `640 px` wide, the voice-limit icon hides during a conversation (§2.3).** `/check-ui` Must-Fix: the conversation panel covered it, leaving a blurred red spot. Offered to Vijay before *"2a approved"*; built by Claude as the review fix.
 
 **Defaults P1–P4** (proposed by Claude; confirmed `2026-12-21` by *"Spec approved"*)
 - **P1 · Slimmer full panel:** the phase tag and chapter names share one line (§2.5).
@@ -84,7 +85,7 @@ Applies at every size except landscape phones, which keep their current rules.
 3. **Conversation panel:** left of Kame with a `12 px` gap, `16 px` from the bottom and vertically centered on Kame, `80%` of the width between the left screen margin (`16 px`) and that gap. The answer is `17 px` text on two lines; when they are full it scrolls up one line, so the newest words always show. While Kame listens, a thin dashed white border marks the child's turn and the prompt reads `Ask me! What do you want to know? 🙂`; the border fades when Kame starts to answer. The badge and question share one row above it; at the start of each conversation a bubble on Kame says `Tap Kame or press Esc to stop` for `3 s`; while listening, the question being spoken uses the two lines. Up to `640 px` wide the panel sits directly above Kame instead, `100vw − 32px` wide, with the same two-line answer. Its background is only a 10% dark tint with a `3 px` blur, no border or shadow, and white text with a soft dark outline. Kame does not move.
 4. **End** (tapped off, `5 s` of silence or an error): the panel closes as soon as voice returns to idle and any notice has finished. The story resumes as today.
 5. A conversation never changes the saved switch. If the switch is changed during a conversation, the conversation continues in the new layout.
-6. The voice-limit icon sits above Kame. Its current desktop position, below Kame, would be off screen.
+6. The voice-limit icon sits above Kame. Its current desktop position, below Kame, would be off screen. Up to `640 px` wide it hides during a conversation, because the panel is there; Kame's red count still shows the limit.
 7. `lockStoryCardHeight()` does nothing while the panel is off, so no invisible minimum height is left behind.
 
 ### 2.4 Chapter title
