@@ -18,6 +18,7 @@
 - **2026-12-22, proposed by Claude, settled by Vijay's "Spec approved":** everything in §2, and the wording-only exception.
 - **2026-12-22, added after approval — one ship at a time:** `/ship-build` checks that nobody else is using the day branch before it merges (§2.4a), for every kind of work, not only tools. Vijay: "do not run the final ship-it in multiple work trees at the same time", then "Add the check". Rejected: a rule in one agent's own notes, because the other agents would not see it.
 - **2026-12-22, changed during the build, from the trial:** `/ship-build` checks **every** target branch before asking or merging. In the first trial of case 8 the tool went live in the tool repo before the busy day branch was noticed, leaving the ship half done. Also from the trial: the spec's Trial line gives the exact command; the builder records `Builder: matched` and only the reviewer writes `PASS`; work-in-progress commits are squashed into the checkpoint; worktrees are removed before their branches.
+- **2026-12-22** — After the review, `/ship-build` checks for a busy target and a running batch, and asks, **before** it writes cards; cards are then committed on their own. Antigravity S1: a "not yet" left uncommitted files. Vijay: *"Fix all six"*.
 
 ## 1. Problem & Root Cause
 `/ideate`, `/build`, `/verify-build` and `/ship-build` assume the code is in this repo and shows up in the app. For a skill or agent script neither is true:
@@ -57,8 +58,8 @@ A tooling spec fills in **Track C — Process / Tooling** instead of Tracks A an
 3. `/check-ui` is `N/A — nothing shipped changed`. The **Trial** row must read `PASS` instead. The reviewer repeats the trial, so it does not rest on the builder's word.
 
 ### 2.4 `/ship-build`: a separate yes for going live
-1. *"Verified, archive it"* covers the home repo only. First check that every target branch is free (§2.4a), and stop if one is not. Then, before anything is moved, ask one more question that names the repo: *"Merge `<branch>` into the **agents** repo's `main`? It goes live for every agent and project at once."*
-2. **On yes:** check that no micro batch is running (`check-batch`), because the runner reads its instructions from the live folder. Fast-forward only; if `main` has moved, merge it into the tool branch, re-run the tool's tests, and then fast-forward. Run the tool's tests once more from the live copy.
+1. *"Verified, archive it"* covers the home repo only. First check that every target branch is free (§2.4a) and that no micro batch is running, and stop if not. Then, before anything is written or moved (cards for open findings included), ask one more question that names the repo: *"Merge `<branch>` into the **agents** repo's `main`? It goes live for every agent and project at once."*
+2. **On yes:** card the open Should-Fixes and commit them on the home build branch. Check again that no micro batch is running (`check-batch`), because the runner reads its instructions from the live folder. Fast-forward only; if `main` has moved, merge it into the tool branch, re-run the tool's tests, and then fast-forward. Run the tool's tests once more from the live copy.
 3. **On no, or not yet:** stop. The spec stays open, so `/project-summary` keeps showing it.
 4. Then archive and merge the home repo as today. **A tool is archived only when every repo is merged.**
 5. Clean up both repos: remove the worktrees this build made and delete the branches with `git branch -d`. Never `-D`.
@@ -125,9 +126,9 @@ Track A and Track B: `N/A — process only`.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 635/635; agents repo tool tests 110/110 |
-| Trial: cases 1–10 | Builder: matched | 2026-12-22 | `agents@c8cf9a3`. Three fresh agents, seven sandboxes; results checked in the sandboxes' git history. Case 8 failed in the first round and passed after the fix; cases 1–5 and 8–10 were repeated on the fixed text, 6 and 7 ran once. Small wording fixes followed the last run, so the reviewer's repeat is the final word. To repeat: `bash $AGENT_HOME/scratch/claude/20261222-tools-build-track/trial/scenarios.sh <empty folder>` |
+| Trial: cases 1–10 | PASS (re-check pending) | 2026-12-22 | Antigravity repeated all ten on `agents@c8cf9a3` in fresh sandboxes (`$AGENT_HOME/scratch/antigravity/20261222-tools-build-track-trial`): all matched. After the review fixes (`agents@2fe0d6b`), Claude reran 2, 3, 4, 5 and 8 with fresh agents and an **open Should-Fix** in the spec, which the first kit lacked: all matched, and nothing was written before the busy check and the answer. One line moved within `/ship-build` step 1 after that run. To repeat: `$AGENT_HOME/scratch/claude/20261222-tools-build-track/trial/PROMPT.md` |
 | Local checkpoint commit (`fix(tools-build-track): implemented`), both repos | PASS | 2026-12-22 | `c0aafb0`, `agents@c8cf9a3` |
-| `/check-code <base-branch> plans/fixes/tools-build-track` | | | Both diffs |
+| `/check-code 20261222` | PASS (re-check pending) | 2026-12-22 | Antigravity reviewed `fc174b6`, `agents@c8cf9a3`; Must-Fix: 0. Fixed in `agents@2fe0d6b` and this commit: S1 (cards written before the busy check and the question), S2 (who records the trial `PASS`), N1 (template: exact command), N2 (`/build` pointer to worktrees), N3 (`/check-feature` browser check), N4 (guardrail 3 and tool repos); deferred: none |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
 
 ## 5. Overlap with `micro-issues`

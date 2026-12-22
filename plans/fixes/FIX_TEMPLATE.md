@@ -36,7 +36,7 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 - [ ] **Where it lives:** each repo and file, and the branch it merges into there.
 - [ ] **Who runs it:** which agents and system users, and how it is started.
 - [ ] **What it can change:** files, branches, processes, settings, or "read-only"; anything it can delete or overwrite.
-- [ ] **Trial:** the real data it runs on, and the expected result, written before the build (or `N/A — wording only`).
+- [ ] **Trial:** the exact command, the real data it runs on, and the expected result, written before the build (or `N/A — wording only`).
 - [ ] **Undo:** how to go back once it is live.
 
 ## 4. Verification & Review Record
