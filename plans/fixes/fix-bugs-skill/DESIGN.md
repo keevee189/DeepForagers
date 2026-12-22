@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-22 | Draft asked for with *"ok. sounds good"*, in answer to "Want me to write these two specs" |
+| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved: fix-bugs"*. Build only after `micro-skill-rename` has shipped. Draft asked for with *"ok. sounds good"*, in answer to "Want me to write these two specs" |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(fix-bugs-skill): implemented`): |
 | Archived | Pending | | |
@@ -183,6 +183,7 @@ If a card in case 6 hits one of its own stop-and-ask triggers, it is skipped wit
 | 2026-12-22 | Filtered lists keep the full list's numbers | Proposed by Claude: a bug has the same number in both lists. It is also how the "only Low" list was shown (12–18) |
 | 2026-12-22 | The ready mark in the list | Proposed by Claude: most bugs aren't ready, so it saves trying numbers |
 | 2026-12-22 | One branch at a time | Proposed by Claude: Vijay looks at each one, and two unmerged fixes to the same file could clash |
+| 2026-12-22 | The choices above marked "Proposed by Claude", including the change from what was agreed in chat | Settled by Vijay's *"Spec approved: fix-bugs"*, after both were pointed out to him |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
