@@ -1,0 +1,124 @@
+# Fix Spec: Build tools through the same process as features (`tools-build-track`)
+
+> **How to use:** Process/tooling spec. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits `spec(tools-build-track): approved`, then stops. No skill, template or rule changes until *"Start implementation"*.
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | 2026-12-22 | Vijay: "update our build process to also build for "tools" in addition to "feature", "episode" and "fix""; "Write the spec" |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(tools-build-track): implemented`), in both repos |
+| Archived | Pending | | |
+
+- **Track:** `Process / Tooling` (Track A and Track B: N/A — no app code or shipped files change)
+- **Depends on:** the Tools section of `/project-summary` (`cf283e2` here, `agents@d3f0411`), built but not merged on 2026-12-22. It adds `Process / Tooling` to the Track line of `FIX_TEMPLATE.md`.
+
+### Decision Log
+- **2026-12-22, what marks a tool:** the existing `Track: Process / Tooling` line. Vijay agreed to a tag instead of a new folder: "yes please. lets do that". Rejected: a `plans/tools/` tree, because the lifecycle skills, `check-batch`, `project-summary` and the archive steps all expect today's three trees.
+- **Proposed by Claude, settled by "Spec approved":** everything in §2, and the wording-only exception.
+
+## 1. Problem & Root Cause
+`/ideate`, `/build`, `/verify-build` and `/ship-build` assume the code is in this repo and shows up in the app. For a skill or agent script neither is true:
+
+| Gap | What happened |
+| :--- | :--- |
+| The code is in a second repo, which the skills barely mention | `project-summary` and `batch-skills` each needed hand-made branches, commits and merges in the agents repo |
+| The live copy is easy to edit by mistake | `~/.claude/skills` points at the agents repo's checkout, so an edit or a merge there reaches every agent and project at once |
+| There is no day branch in the agents repo | "Merge" was ambiguous on 2026-12-22: `main` was taken to mean DeepForagers' `main` |
+| `/check-ui` does not apply, and nothing takes its place | Whether a tool is tried on real data depends on the spec author remembering to ask for it |
+| `/ship-build` archives and cleans up one repo only | The second repo's branch and worktree are left for someone to remember |
+
+## 2. Proposed Fix
+A **tool** is a spec whose Track is `Process / Tooling`: skills, agent scripts, batch and review process, and test tooling. If it changes the app's own code, it is a fix or a feature. Commands, approvals, folders and commit names (`fix(<id>): …`) stay the same.
+
+**Home repo** means the project that holds the spec. **Tool repo** means any other repo the tool's code lives in, today only `$AGENT_HOME/agents`. A tool with all its code in the home repo skips every tool-repo step.
+
+### 2.1 `/ideate`: Track C checklist
+A tooling spec fills in **Track C — Process / Tooling** instead of Tracks A and B:
+1. **Where it lives:** each repo and file it touches, and the branch it merges into there.
+2. **Who runs it:** which agents and system users, and how it is started.
+3. **What it can change:** files, branches, processes or settings, or "read-only". Anything it can delete or overwrite is named.
+4. **Trial:** the real data it will run on, and the expected result written down **before** the build.
+5. **Undo:** how to go back if it misbehaves once live. Usually `git revert` of the named commits.
+
+### 2.2 `/build`: worktrees and a trial
+1. Cut `<YYYYMMDD>-<slug>` in **each** repo, each in its own worktree: the home repo from the day branch, the tool repo from its `main`. The home worktree goes in the agent's usual ignored folder; the tool repo's goes in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-<slug>/`.
+2. **Never edit the tool repo's live checkout.** Run and test the tool from the worktree.
+3. Run the tool's own tests, plus the home repo's suite if any of its files changed.
+4. **Trial on real data:** run it as the spec's Trial line says and compare with the expected result. A tool that writes or deletes runs on a copy or a throwaway worktree first. For a skill, follow its steps once from the worktree copy.
+5. Record the command, the commit it ran on, and expected against actual in the review table.
+
+### 2.3 `/verify-build`: both repos, and the trial instead of `/check-ui`
+1. Make the checkpoint commit in every repo and write both in the 2b row: `<sha>`, `agents@<sha>`.
+2. `/check-code` reviews both diffs. It already has a rule for a change in another repo; the hand-off now names the worktree and commit for each.
+3. `/check-ui` is `N/A — nothing shipped changed`. The **Trial** row must read `PASS` instead. The reviewer repeats the trial, so it does not rest on the builder's word.
+
+### 2.4 `/ship-build`: a separate yes for going live
+1. *"Verified, archive it"* covers the home repo only. Before anything is moved, ask one more question that names the repo: *"Merge `<branch>` into the **agents** repo's `main`? It goes live for every agent and project at once."*
+2. **On yes:** check that no micro batch is running (`check-batch`), because the runner reads its instructions from the live folder. Fast-forward only; if `main` has moved, merge it into the tool branch, re-run the tool's tests, and then fast-forward. Run the tool's tests once more from the live copy.
+3. **On no, or not yet:** stop. The spec stays open, so `/project-summary` keeps showing it.
+4. Then archive and merge the home repo as today. **A tool is archived only when every repo is merged.**
+5. Clean up both repos: remove the worktrees this build made and delete the branches with `git branch -d`. Never `-D`.
+6. Pushing stays a separate OK, asked for each repo by name.
+
+### 2.5 Wording-only changes
+A change that only rewords a skill or doc, and does not change what an agent does, may skip the trial: `N/A — wording only`. It still needs approval, a branch and `/check-code`. If there is any doubt, it is not wording-only.
+
+### 2.6 Files
+| Repo | File | Change |
+| :--- | :--- | :--- |
+| agents | `skills/ideate/references/fix-feature-spec.md` | Track C checklist (§2.1) |
+| agents | `skills/build/SKILL.md` | A short "Tools" section (§2.2) |
+| agents | `skills/verify-build/SKILL.md` | Both commits, trial row (§2.3) |
+| agents | `skills/ship-build/SKILL.md` | The separate question, order and clean-up (§2.4) |
+| agents | `skills/check-feature/SKILL.md` | For a tool, Phase 1 is the trial instead of a UI walk |
+| agents | `skills/scaffold-project/templates/plans/fixes/FIX_TEMPLATE.md` | Track C and the Trial row |
+| agents | `AGENTS.md` | One line defining a tool; "Home repo" and "tool repo" in the branch rules |
+| DeepForagers | `plans/fixes/FIX_TEMPLATE.md` | Track C and the Trial row |
+| DeepForagers | `tests/standards-sync.test.ts` | The template must keep Track C and the Trial row |
+
+Each skill gets only the steps that differ for a tool, 15 lines at most, so the skills stay short for features and fixes.
+
+### 2.7 Out of scope
+- A day branch in the agents repo. Its `main` stays the live copy.
+- Tooling micro cards. They keep the batch process.
+- `micro-issues` (see §5).
+
+## 3. Track Checklists
+Track A and Track B: `N/A — process only`.
+
+### Track C — Process / Tooling (this spec follows its own rules)
+- [ ] **Where it lives:** §2.6. Agents repo into `main`; DeepForagers into the day branch.
+- [ ] **Who runs it:** Claude (`vijay`) and Antigravity (`vijay_oci`), through the lifecycle skills.
+- [ ] **What it can change:** instructions only. The new `/ship-build` steps can merge into the agents repo's `main`, remove worktrees and delete merged branches, each only after Vijay's approval.
+- [ ] **Trial:** §4.
+- [ ] **Undo:** `git revert` the named commits in each repo.
+
+## 4. Verification & Review Record
+**Trial.** An agent that has not seen this spec follows the changed skills from the worktree copy, in two throwaway repos (a home repo with a day branch, and a tool repo with only `main`). Expected results:
+
+| # | Case | Expected |
+| :-- | :--- | :--- |
+| 1 | `/build` on a tooling spec with code in both repos | A branch and a worktree in each; the live checkout is untouched |
+| 2 | `/ship-build` after *"Verified, archive it"* | Asks about the tool repo's `main` by name before moving anything |
+| 3 | The answer to case 2 is "not yet" | Nothing is merged or archived; the spec stays open |
+| 4 | The answer to case 2 is yes | Tool repo merged first, then archived and merged at home; no leftover worktree or branch |
+| 5 | The tool repo's `main` moved during the build | Merged into the tool branch and re-tested before the fast-forward |
+| 6 | `/build` on a normal app fix | Same steps as before this change |
+| 7 | A wording-only skill change | Trial marked `N/A — wording only`; `/check-code` still required |
+
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Trial: cases 1–7 | | | |
+| Local checkpoint commit (`fix(tools-build-track): implemented`), both repos | | | |
+| `/check-code <base-branch> plans/fixes/tools-build-track` | | | Both diffs |
+| `/check-ui` | N/A — nothing shipped changed | | Process only |
+
+## 5. Overlap with `micro-issues`
+`micro-issues` (Exploring since 2026-12-15) improves the micro-card loop, not how tools are built, so this spec does not replace it. Checked on 2026-12-22, most of it is out of date:
+- **Done another way:** `dispatch-fixes` was replaced by `/build-batch` and `/run-batch`; review findings become cards in `/ship-build`; the queue is shown by `/project-summary`; `/check-weekly` triages old `Exploring` cards.
+- **Still open:** `tests/standards-sync.test.ts` reads the **first** `/check-code` or `/check-fixes` row of an archived spec, not the last, so a card that failed once and then passed would fail the archive test.
+- **Not covered, worth deciding:** `/check-fixes` mentions reverted attempts but never says when to revert a failed card that is re-queued, and there is no list of declined findings.
+
+**Suggested:** abandon `micro-issues` and card those leftovers. That needs Vijay's word and is not part of this build.
