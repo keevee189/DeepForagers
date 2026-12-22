@@ -5,13 +5,13 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"Write the card"* |
+| Fix Spec | Implemented | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"Write the card"* |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: *"Start implementation"*, then *"Ready for review"*. Branch `20261222-tools-symlink-entry` in both repos |
 | 2b — Checkpoint & Review | PASS | 2026-12-22 | Commit (`fix(tools-symlink-entry): implemented`): `2352bdb`, `agents@909a108`; `picks.mjs` added at `agents@9898630` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-22 | Vijay: *"Yes, archive and merge"*, in answer to "Archive this fix and merge it into 20261222 and agents main?" agents `main` is at `9898630` |
 
 - **Track:** `Process / Tooling`
-- **Source:** found in the trial of [`micro-skill-rename`](../shipped/micro-skill-rename/DESIGN.md), 2026-12-22 (case 6). Older than that change.
+- **Source:** found in the trial of [`micro-skill-rename`](../micro-skill-rename/DESIGN.md), 2026-12-22 (case 6). Older than that change.
 
 ## 1. Problem & Root Cause
 `/home/agent-home` is a link to `/data/agent-home`. Run through the link, three scripts in the agents repo print nothing and exit 0:
