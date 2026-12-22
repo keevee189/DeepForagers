@@ -1,4 +1,4 @@
-# Fix Spec: Browser `Back` Crash — `#quick-tour-icon not found` (`back-nav-stale-dom-cache`)
+# Fix Spec: Start-up crash when HTML and JS come from different builds (`back-nav-stale-dom-cache`)
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` (or `plans/features/<id>/DESIGN.md`) with `Status: Exploring`. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(<id>): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/<id>/` or `plans/features/shipped/<id>/`).
 
@@ -6,75 +6,100 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Exploring | 2026-12-21 | Carded from `/check-ui` T10 on `split-hotties-followup` (Vijay: *"Ok. lets raise them as 'fix' issues for investigation"*) |
+| Fix Spec (draft) | Exploring | 2026-12-22 | Both causes reproduced and the fix prototyped; Vijay: *"Write the spec"*. Awaiting *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(back-nav-stale-dom-cache): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
-- **Discovered during:** `/check-ui plans/fixes/split-hotties-followup 20261221 http://localhost:8129` (Test `T10`, outside `split-hotties-followup` diff)
+- **Discovered during:** `/check-ui` T10 on `split-hotties-followup` (`Back`, 2026-12-21) and `/check-ui --merge main` T16 on `20261221` (first load after an update; Vijay: *"it is pre-existing. Lets file it as a "fix" or a "micro""*).
+
+## Decision Log
+| Date | Decision | Rejected | Why |
+| :--- | :--- | :--- | :--- |
+| 2026-12-22 | Service worker serves HTML and JS from its own saved build (cache-first) | Network-first for everything | Network-first passed the same update, `Back` and offline scenarios and is simpler, but every start would wait on about 4 MB of uncompressed JS |
+| 2026-12-22 | Server stamps a build ID into `/sw.js` | Relying on the manual `SHELL_CACHE` bump | With cache-first, a forgotten bump would leave people on the old build |
+| 2026-12-22 | One-time recovery script in `index.html` | Hidden `#btn-voice-type-instead` placeholder for one release | Covers any removed element, not just one. The build that removed that button is already on `main` |
 
 ## 1. Problem & Root Cause
-During `/check-ui` on `1280×800`, pressing browser `Back` from an Atlas deep link to a previously visited episode URL rendered a blank white page and threw an uncaught boot error:
+The app stops at start-up with `Uncaught Error: Required DOM element #… not found.` (`requireElement`, `ts/app/domCache.ts`) whenever the browser pairs HTML from one build with JS from another. This happens in two independent ways. Both were reproduced on 2026-12-22 in headless Chromium.
 
-- **Error:** `Uncaught Error: Required DOM element #quick-tour-icon not found.` (thrown from `/dist/app/domCache.js:5`, called by `ts/app/domCache.ts:154`).
-- **Observed repro steps:**
-  1. Load `http://localhost:8129/?episode=brinicle&test=true`.
-  2. Navigate to `http://localhost:8129/?atlas=california_current`.
-  3. Press browser `Back` to return to `http://localhost:8129/?episode=brinicle&test=true`.
-  - **Expected:** Brinicle episode restores and renders cleanly with zero console errors.
-  - **Actual:** Blank white page + uncaught error above.
+### Cause 1 — `Back` after an update (browser HTTP cache)
+- **Steps:** open `/?episode=brinicle&test=true` on the old build → serve the new build at the same address → open `/?atlas=california_current` → press `Back`.
+- **Actual:** old HTML with new JS; `#depth-ruler-card not found`. A reload fixes it.
+- **Why:** `ts/server.ts` sends HTML with `Cache-Control: no-cache`, which still lets the browser store it and reuse it on `Back`. The JS comes from the new build.
+- **Evidence:** fails with the service worker on and with it blocked. Does not fail when both visits use the same build.
+- The original T10 report (`#quick-tour-icon not found`) fits this pairing: HTML from before quick-tour, JS from after it.
 
-### Root-Cause Hypothesis (to verify during investigation)
-- `#quick-tour-icon` IS present in `index.html:328` (`<span class="btn-icon" id="quick-tour-icon"></span>`), and nothing in `ts/` ever removes it (`ts/app.ts:756` only sets `innerHTML`).
-- `split-hotties-followup` did not modify `index.html` body, `ts/app/domCache.ts`, or `ts/app/routing.ts`.
-- Leading hypothesis: the browser served a **stale cached `index.html`** (from before `quick-tour` landed on `2026-12-20`, via either HTTP cache on `Back` or Service Worker `handleNavigate` cache in `ts/sw.ts`) while loading the newer `dist/app/domCache.js`.
-- Verify during investigation:
-  1. Reproduce with and without Service Worker cache / DevTools "Disable cache".
-  2. Inspect `Cache-Control` headers emitted by `ts/server.ts` for HTML navigations (`/` and `/?episode=...`).
-  3. Inspect `handleNavigate` in `ts/sw.ts:57-72` (keying by full URL with query string vs `/index.html`, and fallback behavior when `fetch` fails or browser restores history).
+### Cause 2 — first load after an update (service worker)
+- **Steps:** load the old build and reload once → serve the new build at the same address → load any page.
+- **Actual:** new HTML with old JS; the Atlas has no markers.
+- **Why:** `handleNavigate` (`ts/sw.ts`) takes HTML from the network, while `handleShell` answers from the cache.
+- **When it hits:** any release that removes or renames an element the previous JS requires.
+- **Without a `SHELL_CACHE` bump:** the page does not recover by itself, and an offline reload also crashed. `handleShell` writes new files into the old cache in the background, so one cache ends up holding two builds.
 
-### Reliable repro: first load after an update (added 2026-12-22)
-- **Source:** `/check-ui --merge main` on `20261221` (`5ed31ac`), test T16. Vijay: *"it is pre-existing. Lets file it as a "fix" or a "micro""*. Filed here because this card covers the same error; not a micro card because the fix is still an open choice.
-- **Steps:** load the old build with the service worker active, reload once, serve the new build at the same address, then load again (reload or a new tab).
-- **Expected:** the app starts. **Actual:** uncaught `Required DOM element #… not found`; the Atlas has no markers and the app does not start. One more reload fixes it.
-
-| Update | Runs failed | Missing element |
-| :--- | :--- | :--- |
-| `adb5480` → `main` (shell v154 → v155) | 2 of 2 | `#screensaver-pill` |
-| `main` → `5ed31ac` (shell v155 → v162) | 2 of 2 | `#btn-voice-type-instead` |
-
-- **Cause (this repro):** the old service worker fetches the new HTML from the network (`handleNavigate`, `ts/sw.ts`) but serves the old JS from its cache (`handleShell`). The old JS then requires an element the new HTML has removed. This is the reverse of the pairing suspected above (old HTML with new JS); whether the original `Back` report has this cause too is not confirmed.
-- **When it hits:** any release that removes an element the previous release's JS requires.
-- **Limit on any fix:** the old service worker is still in control during the update, so a change to `ts/sw.ts` only protects later updates. The update to `5ed31ac` itself needs the placeholder in option 1.
+| Update tested | Missing element |
+| :--- | :--- |
+| `adb5480` → `main` of 2026-12-21 (shell v154 → v155), 2 of 2 runs | `#screensaver-pill` |
+| `main` of 2026-12-21 → `5ed31ac` (v155 → v162), 2 of 2 runs | `#btn-voice-type-instead` |
+| `5ed31ac` → same code with one element renamed, no bump, 1 run | the renamed element |
 
 ## 2. Proposed Fix & Files Touched
 
-**Options after the 2026-12-22 repro (to be decided):**
-1. **Placeholder for this update:** keep a hidden `#btn-voice-type-instead` in `index.html` for one release. Tested on a scratch copy: the first load after `main` → `5ed31ac` then starts normally (1 of 1 run).
-2. **Lasting fix:** always serve HTML and JS from the same build (untested), e.g. versioned asset URLs or serving the cached HTML until the new worker takes over.
-3. **Safety net:** if start-up fails on a missing element, reload once, guarded against reload loops (untested).
-- **Regression test:** old build → new build at one address with the service worker active; the app must start on the first load.
+### 2.1 One build at a time — `ts/sw.ts`, `ts/pwa.ts`
+- **Cache name:** the shell cache is named `<SHELL_CACHE>-<build ID>`. `activate` deletes every other shell cache, including today's unsuffixed one, and keeps the audio and stamp caches.
+- **HTML (`handleNavigate`):** answer with this worker's saved `/index.html` for every app URL, whatever its query. If it is missing, fetch with `cache: 'no-store'`.
+- **JS, CSS, fonts and icons (`handleShell`):** answer from this worker's cache; use the network only for files not in it. Remove the background refresh, so a cache never changes after install.
+- **Install:** all or nothing. If any file on the list fails, the install fails and the old worker keeps serving its complete build.
+- Keep the `canIgnoreShellSearch` rule for `?v=` URLs.
 
-**Earlier proposal (2026-12-21):**
+### 2.2 Automatic build ID and HTML header — `ts/server.ts`
+- When serving `/sw.js`, replace a placeholder in the file with `computeBuildVersion(resolvedRoot)`, worked out per request so that a rebuild without a server restart is noticed.
+- Send `index.html` with `Cache-Control: no-store`. This fixes Cause 1 for browsers without an active service worker. `manifest.webmanifest`, `/sw.js` and `/pwa.js` keep `no-cache`.
 
-To be confirmed after reproducing with clean vs. pre-existing SW cache:
-- Ensure `index.html` is never paired with newer JS bundles across reloads or browser `Back`/`Forward` (e.g., `Cache-Control: no-cache` on HTML navigations in `ts/server.ts`, and/or normalizing `handleNavigate` cache keys in `ts/sw.ts`).
-- Add a focused unit/server test covering the reproduced failure mode (`tests/pwa.test.ts` and/or `tests/chat.test.ts` for HTML `Cache-Control` headers and SW `handleNavigate` caching).
-- **Update UI tests (`tests/ui/smoke.ui.ts`):** Add a `/?episode=…` → `/?atlas=…` → browser `Back` regression case if live-navigation hydration is implicated. *(Note: `tests/ui/smoke.ui.ts` is currently at its `1,741`-line override cap in `tests/fixtures/file-size-budget.json`, so split or trim it before adding if needed.)*
+### 2.3 One-time recovery — `index.html`
+- A small inline script before `dist/app.js`. If start-up throws `Required DOM element` **and** a new service worker takes over, in either order, reload once.
+- **Loop guard:** a `sessionStorage` flag allows one recovery reload. `ts/app.ts` clears it after a successful start, so a later update in the same tab is covered too.
+- **Why it is needed:** during the first update from today's version the old worker is still in charge, so 2.1 cannot help yet. The old worker does fetch the new HTML, so this script runs. The user sees a brief broken page, then the app.
 
-**Candidate files:**
-- `ts/server.ts`
-- `ts/sw.ts`
-- `ts/pwa.ts`
-- `tests/pwa.test.ts` / `tests/chat.test.ts` / `tests/ui/smoke.ui.ts`
+### 2.4 Tests
+- **`tests/ui/update.ui.ts` (new; `smoke.ui.ts` is at its 1,743-line cap).** Serves two builds in turn at one address, the second with one required element renamed in both HTML and JS:
+  1. First load after the update starts with zero page errors and settles on the new build.
+  2. `Back` after the update, with the service worker on and with it blocked.
+  3. Offline reload after the update.
+  4. Recovery: a start-up failure followed by a new worker reloads exactly once; a failure that persists does not loop.
+- **`package.json`:** `test:ui` also runs the new file, so the day-branch merge gate covers it.
+- **`tests/pwa.test.ts`:** every `SHELL_PRECACHE_URLS` entry is served with `200` (today's parity test covers only `dist/`); the `?v=` values in `index.html` match the list; the build ID is stamped into `/sw.js` and changes after a rebuild; HTML is `no-store`; cache-name rules.
+- **`tests/ui/smoke.ui.ts`:** the cache check matches the `SHELL_CACHE` prefix, with no added lines.
+
+### 2.5 Docs
+- `REQUIREMENTS.md`: correct the PWA section (lines 218–221), which still names old cache versions, and add the same-build rule.
+
+### Risks & limits
+- **A missing file blocks updates.** With all-or-nothing install, one bad entry on the list keeps people on the old build. The `200` test above guards against this.
+- **An update shows on the second paint.** The first load after a release starts the old build, then reloads into the new one through the existing `controllerchange` handler. That reload still waits for an open chat to close.
+- **Possible extra reload.** If `/api/health` reports the new build before the new worker is ready, the page may reload into the old build once more before moving to the new one.
+- **Not covered:** old HTML that a browser already stored under `no-cache`, when no service worker is active. It can still fail once on `Back`.
+
+### Prototype results (2026-12-22, scratch copies, headless Chromium)
+| Scenario | Today | With fix |
+| :--- | :--- | :--- |
+| First load after an update | Crashes | Starts, then moves to the new build |
+| `Back` after an update, service worker on / blocked | Crashes / crashes | Works / works |
+| Offline reload after an update without a version bump | Crashes | Works |
+| First update from today's version (needs 2.3) | Crashes | Recovers by itself (2 of 2 runs) |
+
+One run each unless noted. Safari, Firefox and real phones were not tested. The prototype did not include clearing the recovery flag (2.3).
+
+**Files:** `ts/sw.ts`, `ts/pwa.ts`, `ts/server.ts`, `ts/app.ts` (2,516 of 2,520 lines used, so keep the change to a line or two), `index.html`, `package.json`, `tests/ui/update.ui.ts`, `tests/ui/smoke.ui.ts`, `tests/pwa.test.ts`, `REQUIREMENTS.md`.
 
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** N/A or verify during Phase 1c.
-- [ ] **Idempotency & Re-Entry:** Browser `Back`/`Forward` across `/?episode=...`, `/?atlas=...`, and `/` restores cleanly with zero uncaught errors.
-- [ ] **History & Focus Hygiene:** `pushState` / `replaceState` / `popstate` transitions do not trigger stale HTML/JS mismatches or broken full-page reloads.
-- [ ] **Panel-Swap Consistency:** N/A.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** The saved `/index.html` is the same file for every query, and the page reads its own URL, so `?episode=`, `?atlas=` and `?test=` behave as before. No stored settings change.
+- [x] **Idempotency & Re-Entry:** Recovery reloads at most once per failed start and keeps the current URL.
+- [x] **History & Focus Hygiene:** No new `pushState` or `replaceState`; `location.reload()` adds no history entry. `Back` always gets HTML and JS from one build.
+- [x] **Panel-Swap Consistency:** N/A — no panels change.
 
 ### Track B — Visual, Simulation & Standards Retrofit
 `N/A — no simulation, canvas, X-Ray, narration, or soundscape changes.`
@@ -85,5 +110,7 @@ To be confirmed after reproducing with clean vs. pre-existing SW cache:
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
 | Local checkpoint commit (`fix(back-nav-stale-dom-cache): implemented`) | | | Clean git tree before review |
+| `npm run test:ui` (includes the new update test) | | | |
+| Real-phone update check (old build → new build) | | | Vijay |
 | `/check-code <base-branch> plans/fixes/back-nav-stale-dom-cache` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/back-nav-stale-dom-cache <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
