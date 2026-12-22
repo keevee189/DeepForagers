@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"Draft the spec"* |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: *"bug-sweep-ordering"*, after `/build` |
-| 2b — Checkpoint & Review | In progress | 2026-12-22 | Vijay: *"Ready for review"*. Commit (`fix(bug-sweep-ordering): implemented`): `37ee338`, `agents@2f894c0` |
+| 2b — Checkpoint & Review | PASS | 2026-12-22 | Vijay: *"Ready for review"*. Commit (`fix(bug-sweep-ordering): implemented`): `37ee338`, `agents@2f894c0` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -195,12 +195,15 @@ In a throwaway clone of the build branch, renamed to the day branch, following t
 
 | 2026-12-22 | The final list, and one line written to each of the 24 cards | Vijay: *"Yes, write them"*, shown the 18 stops in order. Three answers settled by Claude and shown to him, none changing a bucket: `atlas-marker-badge-overlap` `some players` (the name is only covered on landscape phones), `manta-lens-mobile-telemetry-overlap` `on opening` (the code draws the lens with X-Ray on or off), `voice-off-card-clear-on-cancel` `everyone` |
 
+| 2026-12-22 | Review by Antigravity | Vijay: *"Antigravity"* |
+| 2026-12-22 | After the review: the repo test accepts the same lines and tools as the script (S1); the list says when a card that stopped being a bug had an answer or a rating (S2); tests added for paths that had none (S3); a self-link in `SWEEP.md` is refused (N1) | All reproduced first. No bucket or order changed |
+
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `node --test tools/*.test.mjs` (agents) | PASS | 2026-12-22 | 154/154 at `agents@2f894c0`, 35 of them for `bug-sweep` |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 639/639 at `37ee338` |
-| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | At `37ee338`, `agents@2f894c0` (the build commits, squashed with no file changed). **Part A:** passed in round 3 (§5). **Part B**, in clones on a branch named `20261222`: (1) two clean `claude -p` agents ran `/bug-sweep`: the same 19 cards in the same order, equal to the list Vijay approved, and neither rated a card; both were Claude. (2) line removed: listed, 1 card without a line. (3) `bloked`: treated as no line, card and word named. (4) High rated Low: in Low, `rated by you`, kept after the card changed. (5) Fix soon first, Later hidden and counted, Drop last. (6) `npm test` check fails and names `orca-scale-bar-dock`. Command: `bug-sweep.mjs --json`, then `--judged … --cards …` |
+| Trial (§4; replaces the browser check and `/check-ui`) | PASS | 2026-12-22 | **Repeated by Antigravity** at `2242239`, `agents@2f894c0`: its own sweep, run before reading the spec, gave the same 18 stops, and all 6 part B cases matched. **Builder:** at `37ee338`, `agents@2f894c0` (the build commits, squashed with no file changed). **Part A:** passed in round 3 (§5). **Part B**, in clones on a branch named `20261222`: (1) two clean `claude -p` agents ran `/bug-sweep`: the same 19 cards in the same order, equal to the list Vijay approved, and neither rated a card; both were Claude. (2) line removed: listed, 1 card without a line. (3) `bloked`: treated as no line, card and word named. (4) High rated Low: in Low, `rated by you`, kept after the card changed. (5) Fix soon first, Later hidden and counted, Drop last. (6) `npm test` check fails and names `orca-scale-bar-dock`. Command: `bug-sweep.mjs --json`, then `--judged … --cards …` |
 | Local checkpoint commit (`fix(bug-sweep-ordering): implemented`) | Done | 2026-12-22 | `37ee338`, `agents@2f894c0`; clean tree |
-| `/check-code <day-branch> plans/fixes/bug-sweep-ordering` | | | Reviewed sha in both repos |
-| `/check-ui` | | | `N/A — nothing shipped changed` |
+| `/check-code 20261222` | PASS | 2026-12-22 | Antigravity, adversarial. Reviewed `2242239`, `agents@2f894c0`; Must-Fix: 0; S1–S3 and N1 fixed at `80fb9d7`, `agents@edfc80d`, checked by the builder only: 155/155 and 639/639, trial lists unchanged; deferred: none |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-22 | |
