@@ -121,8 +121,8 @@
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 621/621; `npm run test:ui` cases also pass, with a new Depth view case |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 622/622; `npm run test:ui` cases also pass, with a new Depth view case |
 | Live browser check (`1280×800`, `834×1194`, & `390×844`; Depth view, clusters, search filter, `Esc`, `pointerType`) | PASS (simulated touch) | 2026-12-22 | Claude, `:8124`, headless Chromium, also `1280×720`, `1440×900`, `1024×768`, `844×390`. Real phone not checked |
-| Local checkpoint commit (`fix(depth-column-explorer): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/depth-column-explorer` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| Local checkpoint commit (`feat(depth-column-explorer): implemented`) | Done | 2026-12-22 | `4f1df7d`; clean git tree before review |
+| `/check-code 20261221` | PASS | 2026-12-22 | Reviewed 4f1df7d, fixes verified at 0af88d5 (4 Must-Fix, 2 Should-Fix, all fixed); deferred: none |
 | `/check-ui plans/features/depth-column-explorer <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
