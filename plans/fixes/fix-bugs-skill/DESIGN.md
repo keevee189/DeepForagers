@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved: fix-bugs"*. Build only after `micro-skill-rename` has shipped. Draft asked for with *"ok. sounds good"*, in answer to "Want me to write these two specs" |
-| 2a — Build & Polish | Built, waiting for review | 2026-12-22 | Vijay: *"lets first finish all the builds"* |
-| 2b — Checkpoint & Review | In review | 2026-12-22 | Vijay: *"Ready for review"*. Commit (`fix(fix-bugs-skill): implemented`): `3a4a533`, `agents@6c73e50` |
+| 2a — Build & Polish | Done | 2026-12-22 | Vijay: *"lets first finish all the builds"*, then *"Ready for review"* |
+| 2b — Checkpoint & Review | PASS | 2026-12-22 | Commit (`fix(fix-bugs-skill): implemented`): `3a4a533`, `agents@6c73e50`; review fixes `agents@27c9d92` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -122,11 +122,11 @@ DeepForagers changes nothing except this spec.
 Track A: `N/A — no app change`. Track B: `N/A — no app change`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** §2.6. DeepForagers is the home repo (day branch, spec only). agents merges into `main`, which makes it live for every agent and needs its own OK.
-- [ ] **Who runs it:** Vijay, by hand, in Claude (`vijay`) or Antigravity (`vijay_oci`). The agent he asks does the building.
-- [ ] **What it can change:** the scripts write only the saved list in scratch, replacing the last one, plus `SWEEP.md` as today. The skill cuts build branches and commits on them through `/build`. It deletes nothing.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** `git revert` of the named commits in agents. Saved lists in scratch do no harm if they stay.
+- [x] **Where it lives:** §2.6. DeepForagers is the home repo (day branch, spec only). agents merges into `main`, which makes it live for every agent and needs its own OK.
+- [x] **Who runs it:** Vijay, by hand, in Claude (`vijay`) or Antigravity (`vijay_oci`). The agent he asks does the building.
+- [x] **What it can change:** the scripts write only the saved list in scratch, replacing the last one, plus `SWEEP.md` as today. The skill cuts build branches and commits on them through `/build`. It deletes nothing.
+- [x] **Trial:** §4.
+- [x] **Undo:** `git revert` of the named commits in agents. Saved lists in scratch do no harm if they stay.
 
 ## 4. Trial (expected results written before the build)
 In a throwaway clone whose branch is named like the day branch, with cards and `SWEEP.md` as of `fd83f1e`.
@@ -191,14 +191,14 @@ If a card in case 6 hits one of its own stop-and-ask triggers, it is skipped wit
 | 2026-12-22 | A stop where only some cards are ready is marked ` · ready (1 of 2)` | Found while building: §2.2 did not cover it |
 | 2026-12-22 | "Depends on" is read in any heading or line form, and ids are matched whole, dots included | Review M1 and S1: a missed dependency made a waiting card look ready |
 | 2026-12-22 | When a card is skipped during `/build --cards`, later cards that depend on it are skipped too. A card with `## Builder notes` is asked about before it is built again | Review S2 and S5 |
-| 2026-12-22 | Not changed: a micro card with a failed `/check-code` row on the day branch still counts as ready (review N1), and the ready mark also shows without a day branch (N2) | That row normally sits on an unmerged branch, which is caught. Without a day branch, `fix-bugs` refuses anyway |
+| 2026-12-22 | Not changed: a micro card with a failed `/check-code` row on the day branch still counts as ready (review N1), and the ready mark also shows without a day branch (N2) | That row normally sits on an unmerged branch, which is caught, and cards that failed twice locally carry failed rows but must stay ready. Without a day branch, `fix-bugs` refuses anyway |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (agents) | 203 of 203 pass | 2026-12-22 | `agents@6c73e50`, with `skills/check-weekly/picks.test.mjs`. The new tests failed before the code was written |
+| `node --test tools/*.test.mjs` (agents) | 205 of 205 pass | 2026-12-22 | `agents@27c9d92`, with `skills/check-weekly/picks.test.mjs`; also run by the reviewer |
 | `npm test` | 640 pass | 2026-12-22 | Only this spec changes in DeepForagers |
-| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | `agents@6c73e50`, in a clone at `fd83f1e` (`$AGENT_HOME/scratch/claude/20261222-fix-bugs-skill/DeepForagers`), with `bug-sweep.mjs --list` and `fix-bugs.mjs --list`. **Part A:** 12 big stops in the expected order, only 3 ready, 6 small (2 High); *only Low* saved 9–12; the 6 small ids as listed; all 13 card results as expected. **Part B:** 1–5 as expected, with no branch made. 6: both cards named as changed and one yes asked for; the yes was assumed for the trial; `/build --cards` gave one branch with two `fix(<id>): implemented` commits (`bbbdaf7`, `ab2d8cd`), each with a failing test first and all 642 tests passing. 7: both already started, branch named. 8: in the unit tests. **Not tried:** a real agent asking about the three Cape Gannet approaches (Part A, 3): the skill's step 3 tells it to |
+| Trial (§4; replaces the browser check and `/check-ui`) | PASS | 2026-12-22 | Reviewer's repeat at `agents@27c9d92`, fresh clone at `fd83f1e`. Part A: all 3 lists and 13 card results as expected. Part B 1–7 as expected (6: yes assumed, build commits simulated; the builder's two real commits `bbbdaf7`, `ab2d8cd` inspected, and their tests fail without the fixes). 8: all four items have a unit test. **Not tried:** a live agent running the skill from start to finish. Builder: matched at `agents@6c73e50`, and the same output at `agents@27c9d92` |
 | Local checkpoint commit (`fix(fix-bugs-skill): implemented`) | `3a4a533`, `agents@6c73e50` | 2026-12-22 | Clean git tree before review |
-| `/check-code 20261222 plans/fixes/fix-bugs-skill` | PASS AFTER FIXES | 2026-12-22 | Independent reviewer, `edc73b5`, `agents@6c73e50`. Must-Fix M1 (dotted ids in "Depends on") and Should-Fix S1–S5 fixed in `agents@27c9d92`; re-check pending |
+| `/check-code 20261222 plans/fixes/fix-bugs-skill` | PASS | 2026-12-22 | Independent reviewer. First round on `edc73b5`, `agents@6c73e50`: PASS AFTER FIXES (Must-Fix M1, Should-Fix S1–S5). All fixed and verified at `036d4b0`, `agents@27c9d92`. Deferred: none. Left on purpose: N1, N2 (Decision Log), and N3: four rare ways of writing "Depends on" are still missed, and no real card uses them |
 | `/check-ui` | N/A — nothing shipped changed | | |
