@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="styles/07-atlas.css?v=63" />
   <link rel="stylesheet" href="styles/08-voice-landscape.css?v=63" />
   <link rel="stylesheet" href="styles/09-passport-quiz.css?v=63" />
+  <link rel="stylesheet" href="styles/10-depth-column.css?v=63" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -387,7 +388,7 @@
       </div>
       <div class="shortcuts-grid hidden" id="shortcuts-grid-atlas">
         <div class="shortcut-row"><kbd>/</kbd><span>Search species, alias, or habitat</span></div>
-        <div class="shortcut-row"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd><span>Move between map pins &amp; clusters</span></div>
+        <div class="shortcut-row"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd><span>Move between map or Depth icons</span></div>
         <div class="shortcut-row"><kbd>Enter</kbd><span>Zoom cluster or launch expedition (or 1 search match)</span></div>
         <div class="shortcut-row"><kbd>V</kbd><span>Start Episode Highlights</span></div>
         <div class="shortcut-row"><kbd>Q</kbd><span>Open Quick Tour</span></div>
@@ -794,16 +795,27 @@
               </div>
 
               <div class="atlas-toolbar-right">
-                <button type="button" class="atlas-screensaver-btn" id="btn-screensaver" title="Start Episode Highlights (V)">✦ Episode Highlights</button>
-                <div class="atlas-view-toggle" role="group" aria-label="Atlas view mode">
-                  <button type="button" class="atlas-toggle-btn active" id="btn-view-atlas" data-view="atlas" aria-pressed="true">
-                    <span aria-hidden="true">🗺️</span>
-                    <span>Atlas</span>
-                  </button>
-                  <button type="button" class="atlas-toggle-btn" id="btn-view-list" data-view="list" aria-pressed="false">
-                    <span aria-hidden="true">☰</span>
-                    <span id="atlas-list-count">All</span>
-                  </button>
+                <div class="atlas-view-group" role="group" aria-label="Episodes">
+                  <span class="atlas-episodes-label" aria-hidden="true">
+                    <span>Episodes:</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>
+                  </span>
+                  <button type="button" class="atlas-screensaver-btn" id="btn-screensaver" title="Start Episode Highlights (V)" aria-label="Episode Highlights">✦ Highlights</button>
+                  <div class="atlas-view-toggle" role="group" aria-label="Episodes view mode">
+                    <span class="atlas-view-thumb" aria-hidden="true"></span>
+                    <button type="button" class="atlas-toggle-btn active" id="btn-view-atlas" data-view="atlas" aria-pressed="true">
+                      <span aria-hidden="true">🗺️</span>
+                      <span>Atlas</span>
+                    </button>
+                    <button type="button" class="atlas-toggle-btn" id="btn-view-depth" data-view="depth" aria-pressed="false">
+                      <span aria-hidden="true">🌊</span>
+                      <span>Depth</span>
+                    </button>
+                    <button type="button" class="atlas-toggle-btn" id="btn-view-list" data-view="list" aria-pressed="false">
+                      <span aria-hidden="true">☰</span>
+                      <span>Index</span>
+                    </button>
+                  </div>
                 </div>
                 <div class="explorer-menu-wrap">
                   <button type="button" class="atlas-passport-btn" id="btn-landing-explorer" title="Explorer Menu (Passport, Quick Tour &amp; Shortcuts)" aria-label="Explorer Menu (Ocean Passport, Quick Tour &amp; Keyboard Shortcuts)" aria-haspopup="menu" aria-expanded="false">
@@ -863,6 +875,18 @@
             <canvas id="atlas-canvas" class="atlas-canvas" aria-hidden="true"></canvas>
             <div class="atlas-marker-layer" id="atlas-marker-layer" aria-label="Expedition locations"></div>
             <div class="atlas-preview-card hidden" id="atlas-preview-card" role="dialog" aria-modal="false" aria-label="Expedition preview"></div>
+          </div>
+
+          <!-- Ocean Cross-Section: every expedition placed by depth -->
+          <div class="atlas-depth-wrap hidden" id="atlas-depth-wrap" role="group" aria-label="Expeditions by depth">
+            <svg class="atlas-depth-waterline" viewBox="0 0 1200 16" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 8 Q75 0 150 8 T300 8 T450 8 T600 8 T750 8 T900 8 T1050 8 T1200 8 V16 H0Z" fill="#1d9fbd"/>
+              <path d="M0 8 Q75 0 150 8 T300 8 T450 8 T600 8 T750 8 T900 8 T1050 8 T1200 8" fill="none" stroke="#f4fdff" stroke-width="2" vector-effect="non-scaling-stroke"/>
+            </svg>
+            <div class="atlas-depth-scale" id="atlas-depth-scale" aria-hidden="true"></div>
+            <div class="atlas-depth-markers" id="atlas-depth-markers"></div>
+            <div class="atlas-depth-cursor hidden" id="atlas-depth-cursor" aria-hidden="true"></div>
+            <div class="atlas-depth-panel hidden" id="atlas-depth-panel" role="dialog" aria-modal="false" aria-label="Expeditions at this depth"></div>
           </div>
 
           <!-- Unified Accessible All-Expeditions Index Fallback (Zero Tabs) -->

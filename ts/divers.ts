@@ -4,7 +4,7 @@
  * targets share compile-time-exhaustive diver definitions without circular dependencies.
  */
 
-import type { DescentMilestone, DiverSpecies, GeoLocation, NarrationCueId, PreyItem } from './types.js';
+import type { DepthRangeM, DescentMilestone, DiverSpecies, GeoLocation, NarrationCueId, PreyItem } from './types.js';
 
 export const DIVER_ORDER: readonly DiverSpecies[] = ['whale', 'seal', 'weddell', 'narwhal', 'penguin', 'leatherback', 'beaked_whale', 'bluefin_tuna'];
 
@@ -27,6 +27,8 @@ export interface DiverSpec {
   id: DiverSpecies;
   region: 'antarctic' | 'arctic' | 'north_atlantic' | 'north_pacific';
   location: GeoLocation;
+  /** Surface to deepest foraging depth (matches `modeLabels.deep`; sleep dives excluded). */
+  depthRangeM: DepthRangeM;
   hasFastIceCeiling: boolean;
   hasAuroraSky: boolean;
   shortLabel: string;
@@ -195,6 +197,7 @@ export function narwhalTuskTapsPrey(preyId: string): boolean {
 export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
   whale: {
     id: 'whale',
+    depthRangeM: { minDepthM: 0, maxDepthM: 2150 },
     region: 'antarctic',
     location: {
       name: 'Drake Passage / Antarctic Peninsula',
@@ -478,6 +481,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
 
   seal: {
     id: 'seal',
+    depthRangeM: { minDepthM: 0, maxDepthM: 2388 },
     region: 'antarctic',
     location: {
       name: 'South Georgia, Southern Ocean',
@@ -742,6 +746,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
 
   weddell: {
     id: 'weddell',
+    depthRangeM: { minDepthM: 0, maxDepthM: 723 },
     region: 'antarctic',
     location: {
       name: 'McMurdo Sound, Ross Sea',
@@ -983,6 +988,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
 
   narwhal: {
     id: 'narwhal',
+    depthRangeM: { minDepthM: 0, maxDepthM: 1800 },
     region: 'arctic',
     location: {
       name: 'Baffin Bay / Lancaster Sound, Nunavut',
@@ -1226,6 +1232,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
 
   penguin: {
     id: 'penguin',
+    depthRangeM: { minDepthM: 0, maxDepthM: 565 },
     region: 'antarctic',
     location: {
       name: 'Cape Washington, Ross Sea',
@@ -1480,6 +1487,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
 
   leatherback: {
     id: 'leatherback',
+    depthRangeM: { minDepthM: 0, maxDepthM: 1200 },
     region: 'north_atlantic',
     location: {
       name: 'Off Nova Scotia',
@@ -1749,6 +1757,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
 
   beaked_whale: {
     id: 'beaked_whale',
+    depthRangeM: { minDepthM: 0, maxDepthM: 2992 },
     region: 'north_atlantic',
     location: {
       name: 'Cape Hatteras Slope',
@@ -2013,6 +2022,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
   },
   bluefin_tuna: {
     id: 'bluefin_tuna',
+    depthRangeM: { minDepthM: 0, maxDepthM: 800 },
     region: 'north_pacific',
     location: {
       name: 'Kuroshio Current, Off Japan',

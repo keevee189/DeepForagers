@@ -1,0 +1,416 @@
+/* Atlas Depth view: an ocean cross-section in the same box as the map (07-atlas.css). Zone edges (`--depth-*-top`) are set by depthColumn.ts. */
+
+.atlas-view-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.atlas-episodes-label {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.atlas-episodes-label svg {
+  display: none;
+  width: 18px;
+  height: 18px;
+}
+
+.atlas-depth-wrap {
+  isolation: isolate;
+  background: linear-gradient(
+    to bottom,
+    #dff1fa 0%,
+    #a9d9ee var(--depth-sunlight-top),
+    #1d9fbd var(--depth-sunlight-top),
+    #0f6f9c calc((var(--depth-sunlight-top) + var(--depth-twilight-top)) / 2),
+    #0b4a7c var(--depth-twilight-top),
+    #131f55 var(--depth-midnight-top),
+    #050a22 var(--depth-trench-top),
+    #010208 100%
+  );
+  /* Otherwise the gradient repeats under the border and the pale sky shows as a line at the bottom */
+  background-clip: padding-box;
+}
+
+.atlas-depth-wrap.hidden,
+.atlas-depth-panel.hidden,
+.atlas-depth-cursor.hidden {
+  display: none;
+}
+
+/* Phones: the map's 300 px would fold nearly every icon into a group, so the column grows downward */
+.atlas-depth-wrap.is-narrow {
+  min-height: 620px;
+}
+
+/* Sun shafts fading out through the Sunlight Zone */
+.atlas-depth-wrap::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  top: var(--depth-sunlight-top);
+  height: 52%;
+  background: repeating-conic-gradient(
+    from 150deg at 52% -30%,
+    transparent 0deg 5deg,
+    rgba(214, 250, 255, 0.13) 7deg 9deg,
+    transparent 12deg 16deg
+  );
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+  mask-image: linear-gradient(to bottom, #000, transparent);
+}
+
+.atlas-depth-waterline {
+  position: absolute;
+  left: 0;
+  top: var(--depth-sunlight-top);
+  width: 100%;
+  height: 16px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* Ruler */
+.atlas-depth-scale {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --ruler-w: 88px;
+}
+
+.atlas-depth-wrap.is-narrow .atlas-depth-scale {
+  --ruler-w: 52px;
+}
+
+.atlas-depth-scale::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--ruler-w);
+  background: rgba(3, 14, 32, 0.66);
+  border-right: 1px solid rgba(190, 236, 255, 0.4);
+}
+
+.depth-tick-label {
+  position: absolute;
+  left: 0;
+  width: calc(var(--ruler-w) - 14px);
+  transform: translateY(-50%);
+  text-align: right;
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #e6f6ff;
+}
+
+.depth-tick-label.is-first {
+  transform: translateY(5px);
+}
+
+.depth-tick-label::after,
+.depth-tick-minor {
+  content: '';
+  position: absolute;
+  height: 1px;
+  background: rgba(190, 236, 255, 0.7);
+}
+
+.depth-tick-label::after {
+  right: -14px;
+  top: 50%;
+  width: 10px;
+}
+
+.depth-tick-minor {
+  left: calc(var(--ruler-w) - 6px);
+  width: 6px;
+  opacity: 0.6;
+}
+
+.depth-divider {
+  position: absolute;
+  left: var(--ruler-w);
+  right: 0;
+  border-top: 1px dashed rgba(190, 236, 255, 0.28);
+}
+
+.depth-divider.is-break {
+  font-size: 1rem;
+  line-height: 0;
+  text-align: center;
+  color: rgba(214, 240, 255, 0.75);
+}
+
+.depth-zone-caption {
+  position: absolute;
+  right: 18px;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(232, 247, 255, 0.92);
+  pointer-events: auto;
+}
+
+.depth-zone-caption.is-sky {
+  color: #14445f;
+}
+
+.depth-zone-range {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(206, 234, 250, 0.82);
+}
+
+/* Phones: captions run up the ruler, clear of the icons */
+.atlas-depth-wrap.is-narrow .depth-tick-label {
+  width: calc(var(--ruler-w) - 8px);
+  font-size: 0.66rem;
+}
+
+.atlas-depth-wrap.is-narrow .depth-tick-label::after {
+  right: -8px;
+  width: 5px;
+}
+
+.atlas-depth-wrap.is-narrow .depth-zone-caption {
+  left: 5px;
+  right: auto;
+  writing-mode: vertical-rl;
+  transform: translateY(-50%) rotate(180deg);
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+.atlas-depth-wrap.is-narrow .depth-zone-caption.is-sky,
+.atlas-depth-wrap.is-narrow .depth-zone-caption.is-trench,
+.atlas-depth-wrap.is-narrow .depth-zone-range {
+  display: none;
+}
+
+/* Depth of the selected marker, or of the mouse pointer */
+.atlas-depth-cursor {
+  position: absolute;
+  left: 8px;
+  z-index: 6;
+  transform: translateY(-50%);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #38e8ff;
+  color: #031124;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 0 16px rgba(56, 232, 255, 0.7);
+  pointer-events: none;
+}
+
+.atlas-depth-wrap.is-narrow .atlas-depth-cursor {
+  left: 3px;
+  padding: 2px 6px;
+  font-size: 0.7rem;
+}
+
+/* Markers: icon only. Heroes are larger with a thick ring, stories smaller with a thin one */
+.atlas-depth-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.depth-marker {
+  appearance: none;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.atlas-depth-markers .depth-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.depth-marker:focus {
+  outline: none;
+}
+
+.depth-marker-disc {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: #e6fcff;
+  background: rgba(5, 20, 42, 0.9);
+  border: 1.5px solid rgba(245, 185, 66, 0.84);
+  box-shadow: 0 4px 12px rgba(0, 10, 26, 0.5);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.depth-marker.is-diver .depth-marker-disc {
+  width: 42px;
+  height: 42px;
+  border: 2.5px solid #38e8ff;
+  box-shadow: 0 4px 12px rgba(0, 10, 26, 0.5), 0 0 14px rgba(56, 232, 255, 0.45);
+}
+
+.depth-marker-disc svg {
+  width: 27px;
+  height: auto;
+  display: block;
+}
+
+.depth-marker.is-cluster .depth-marker-disc {
+  border: 2px solid #e6fcff;
+  box-shadow: 4px -3px 0 -1px rgba(5, 20, 42, 0.95), 4px -3px 0 0.5px rgba(230, 252, 255, 0.6), 0 4px 12px rgba(0, 10, 26, 0.5);
+}
+
+.depth-cluster-count {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #38e8ff;
+  border: 2px solid #041328;
+  color: #031124;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.depth-marker:hover,
+.depth-marker:focus-visible,
+.depth-marker.is-selected {
+  z-index: 5;
+}
+
+.depth-marker:hover .depth-marker-disc,
+.depth-marker.is-selected .depth-marker-disc {
+  transform: scale(1.14);
+  box-shadow: 0 0 22px rgba(56, 232, 255, 0.8);
+}
+
+/* While the mouse previews an icon, an older keyboard focus ring would look like a second selection */
+.atlas-depth-wrap:not(.is-mouse-preview) .depth-marker:focus-visible .depth-marker-disc {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 2px #041328, 0 0 0 5px #ffffff;
+}
+
+.depth-marker.is-search-match .depth-marker-disc {
+  box-shadow: 0 0 0 3px rgba(125, 243, 255, 0.45), 0 0 20px rgba(125, 243, 255, 0.85);
+}
+
+.depth-marker.is-search-dimmed {
+  opacity: 0.18;
+  pointer-events: none;
+}
+
+/* Cluster contents */
+.atlas-depth-panel {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+  padding: 12px 14px 14px;
+  border-radius: 16px;
+  background: rgba(6, 20, 42, 0.96);
+  border: 1px solid rgba(110, 231, 255, 0.4);
+  box-shadow: 0 16px 38px rgba(0, 6, 18, 0.72);
+}
+
+.atlas-depth-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  color: #f0f9ff;
+}
+
+.atlas-depth-panel-head .atlas-search-clear {
+  width: 28px;
+  height: 28px;
+}
+
+.atlas-depth-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 10px 6px;
+  justify-items: center;
+}
+
+@media (max-width: 640px) {
+  .atlas-episodes-label span {
+    display: none;
+  }
+  .atlas-episodes-label svg {
+    display: block;
+  }
+  .atlas-toolbar-right,
+  .atlas-view-group {
+    gap: 6px;
+  }
+  .atlas-screensaver-btn {
+    padding: 7px 10px;
+    white-space: nowrap;
+  }
+  .atlas-toggle-btn {
+    padding: 5px 7px;
+  }
+  .atlas-toggle-btn > [aria-hidden] {
+    display: none;
+  }
+}
+
+/* Smallest phones: drop the icon so the row still fits on one line */
+@media (max-width: 380px) {
+  .atlas-episodes-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-view-thumb,
+  .depth-marker-disc {
+    transition: none;
+  }
+}

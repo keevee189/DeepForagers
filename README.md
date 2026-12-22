@@ -134,7 +134,7 @@ Once the server is running, open your web browser and go to:
 - **Health Endpoint:** `http://localhost:8123/api/health` (see [plans/API.md](plans/API.md) for full endpoint documentation)
 - *(If you chose another port, e.g., `8124`, open `http://localhost:8124/`.)*
 
-Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the **All 17** list view): click a marker or habitat cluster to open its preview card, then click **Launch Dive →** for a **Foraging Hero** or **Watch Story →** for a **Deep-Sea Story**!
+Pick an expedition on the landing page's **World Ocean Atlas** (or switch to **Depth**, an ocean cross-section that places every expedition by how deep it goes, or **Index**, the full list): click a marker or habitat cluster to open its preview card, then click **Launch Dive →** for a **Foraging Hero** or **Watch Story →** for a **Deep-Sea Story**!
 
 ---
 
@@ -161,7 +161,7 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the
 | **`[`** / **`]`** | Step backward / forward one chapter or dive phase |
 | **`,`** | Open / Close **Settings & Controls** (use **`↑`** / **`↓`** to move between settings, **`Tab`** within a row) |
 | **`?`** | Open / Close the **Keyboard Shortcuts** popover |
-| **`←`** **`→`** **`↑`** **`↓`** / **`Enter`** | Move the focus halo between **Expedition Atlas** markers (wrapping horizontally) / open the focused cluster or launch the focused expedition |
+| **`←`** **`→`** **`↑`** **`↓`** / **`Enter`** | Move the focus halo between **Expedition Atlas** markers (wrapping horizontally) or **Depth** icons (`←` `→` along a row, `↑` `↓` shallower or deeper) / open the focused cluster or launch the focused expedition |
 | **`V`** | Start **Episode Highlights** (Atlas landing page) |
 | **`Q`** | Open **Quick Tour** (Atlas & live expeditions; does nothing while the Passport is open). Inside it, `Tab` to the video, then `Space` or `Enter` pauses and resumes |
 | **`Esc`** | Step back one layer: stop an active voice Q&A answer, close any open modal/drawer/fact card/Atlas preview card, exit Cinema Mode, return from a live dive/episode to the **Global Expedition Atlas**, or zoom out from a regional Atlas cluster to **World View** |
@@ -178,7 +178,7 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the
 - **Cinema Mode (`H`)**: Hides all HUD panels for an unobstructed ocean view, leaving only a compact icon-only eye button in the top-right corner (`Show HUD · H` on hover) to restore the HUD.
 - **Share Episode & Expressive URL Flags**: Open the **Explorer Menu** (`#btn-explorer-menu`) and click **Share Episode** to copy (or natively share on mobile) an exact snapshot link containing `chapter=1..4`, `xray=0|1`, `hud=0|1`, `commentary=0|1`, `audio=0|1`, and `speed=0.5|1|1.5|2`. Live toggles and chapter changes automatically mirror to the address bar via `history.replaceState`. Explicit `xray`, `commentary`, `audio`, and `speed` flags persist as last-viewed preferences; `hud=0` stays session-only (`Esc` restores the HUD). When a shared link explicitly requests `audio=1` or `commentary=1` (below `2×` speed) while browser audio is locked, a small bottom pill prompts a single tap to unlock playback.
 - **Quick Tour (`Q` / Atlas Explorer Menu / Settings)**: A 6-slide onboarding carousel highlights the Atlas, X-Ray & Chapters, clickable sea life, Quizzes & Passport Stamps, Ask Kame voice Q&A, and Settings/Shortcuts. Auto-opens once on the first Atlas visit (suppressed under `?test=true`); replay anytime with **`Q`**, from the Atlas Explorer menu, or from **Settings → Quick Tour**.
-- **Episode Highlights (`V` / `✦ Episode Highlights`)**: On the Atlas landing page, press `V` or click **`✦ Episode Highlights`** for an endless full-screen highlight reel of every episode and Hero Forager (no auto-idle start). A top-left editorial title identifies each clip (`HERO FORAGER` / `DEEP-SEA STORY`) and fades with transitions; a top-right **×** button, `Esc`, or Back returns you to the Atlas exactly as you left it. **On phones and tablets**, tap anywhere to pause the reel and choose **▶ Dive in**, **Keep watching** or **Exit reel** (it resumes by itself after 10 s).
+- **Episode Highlights (`V` / `✦ Highlights`)**: On the Atlas landing page, press `V` or click **`✦ Highlights`** for an endless full-screen highlight reel of every episode and Hero Forager (no auto-idle start). A top-left editorial title identifies each clip (`HERO FORAGER` / `DEEP-SEA STORY`) and fades with transitions; a top-right **×** button, `Esc`, or Back returns you to the Atlas exactly as you left it. **On phones and tablets**, tap anywhere to pause the reel and choose **▶ Dive in**, **Keep watching** or **Exit reel** (it resumes by itself after 10 s).
 
 ---
 
@@ -221,6 +221,7 @@ DeepForagers/
 │   ├── steering.ts       # Marine collision avoidance, orthogonal escape & hazard evasion
 │   ├── hitHistory.ts     # Smart click-trail forgiveness buffer for fast-moving sea life
 │   ├── episodes.ts       # Physics & 4-chapter state machines for Rare Ocean Episodes
+│   ├── atlasDepth.ts     # Depth view zones, depth-to-height scale, rows & grouping (pure)
 │   ├── atlasMap.ts       # Equal-Earth landing-page Expedition Atlas projection, clustering & painter
 │   ├── geoMap.ts         # 3D orthographic mini-globe math, offline continents & fly-to renderer
 │   ├── simEngine.ts      # Pure headless stepSimulation dive & episode simulation engine

@@ -26,6 +26,7 @@ import type {
 } from '../types.js';
 import type {
   DomRefs,
+  AtlasViewMode,
   ExpeditionAtlasController,
   OverlaysController,
 } from '../ui/controllers.js';
@@ -53,7 +54,7 @@ export interface ScreensaverHost {
   screensaverClipDurationSec: number;
   screensaverFadePhase: 'none' | 'out' | 'in';
   screensaverFadeSec: number;
-  screensaverSavedAtlasView: 'atlas' | 'list';
+  screensaverSavedAtlasView: AtlasViewMode;
   screensaverSavedSpeed: 0.5 | 1 | 1.5 | 2;
   screensaverSavedXray: boolean;
   screensaverStartToken: number;
@@ -362,8 +363,8 @@ export function stopScreensaver(host: ScreensaverHost, reason: 'popstate' | 'ope
   // Not `_returnToLandingHome()`: that zooms the Atlas to World View and pushes a history entry (D8, D15).
   host.resetToLandingState();
   host.setSpeed(host.screensaverSavedSpeed, false);
-  if (reason === 'exit' && host.screensaverSavedAtlasView === 'list') {
-    host.atlas.setViewMode('list');
+  if (reason === 'exit' && host.screensaverSavedAtlasView !== 'atlas') {
+    host.atlas.setViewMode(host.screensaverSavedAtlasView);
   }
   if ((reason === 'exit' || reason === 'popstate') && document.contains(host.dom.btnScreensaver)) {
     host.dom.btnScreensaver.focus({ preventScroll: true });

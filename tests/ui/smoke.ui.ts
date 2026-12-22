@@ -19,6 +19,7 @@ import { EPISODE_CATALOG } from '../../ts/episodes.js';
 import { SHELL_CACHE } from '../../ts/pwa.js';
 import { getEpisodeQuiz } from '../../ts/quizData.js';
 import { createAppServer, type InteractionStreamFn } from '../../ts/server.js';
+import { assertDepthColumnContract } from './depthColumnContract.js';
 import { assertHudPanelsContract } from './hudPanelsContract.js';
 import { assertStoryPanelContract } from './storyPanelContract.js';
 
@@ -1616,6 +1617,8 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
 
   it('[interaction] Story Panel switch: off, hold Kame, reload, on', () =>
     runSmokeCheck('interaction', 'story-panel-toggle', () => assertStoryPanelContract(createTrackedSession, baseUrl)));
+  it('[interaction] Depth view: fit, hover, keyboard, search, touch and groups', () =>
+    runSmokeCheck('interaction', 'depth-column', () => assertDepthColumnContract(createTrackedSession, baseUrl)));
   it('[interaction] Quick Tour onboarding, ?test=true suppression, Settings replay & Episode Highlights title', async () => {
     await runSmokeCheck('interaction', 'quick-tour-and-highlights-contract', async () => {
       const session = await createTrackedSession(DESKTOP_VIEWPORT, { allowQuickTourAutoOpen: true });
@@ -1646,8 +1649,8 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         );
         assert.equal(
           (await page.locator('#btn-screensaver').textContent())?.trim(),
-          '✦ Episode Highlights',
-          '#btn-screensaver label must be renamed to ✦ Episode Highlights'
+          '✦ Highlights',
+          '#btn-screensaver label must read ✦ Highlights'
         );
         assert.equal(await page.locator('#btn-screensaver-idle').count(), 0);
         assert.equal(await page.locator('#btn-reel-prompt-idle').count(), 0);

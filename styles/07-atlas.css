@@ -212,6 +212,8 @@
 
 .atlas-back-btn {
   appearance: none;
+  /* Taller than the title: without this the row grows and everything below moves on zoom */
+  margin-block: -5px;
   border: 1px solid rgba(56, 232, 255, 0.45);
   background: rgba(56, 232, 255, 0.16);
   color: #e6fcff;
@@ -407,8 +409,11 @@
   outline: none;
 }
 
+/* Equal columns, so the highlight can slide by whole steps without measuring the buttons */
 .atlas-view-toggle {
-  display: inline-flex;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   padding: 4px;
   border-radius: 999px;
@@ -416,7 +421,28 @@
   border: 1px solid rgba(176, 224, 255, 0.16);
 }
 
+.atlas-view-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 16px) / 3);
+  border-radius: 999px;
+  background: rgba(56, 232, 255, 0.2);
+  border: 1px solid rgba(56, 232, 255, 0.45);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.atlas-view-toggle:has(#btn-view-depth.active) .atlas-view-thumb {
+  transform: translateX(calc(100% + 4px));
+}
+
+.atlas-view-toggle:has(#btn-view-list.active) .atlas-view-thumb {
+  transform: translateX(calc(200% + 8px));
+}
+
 .atlas-toggle-btn {
+  position: relative;
   appearance: none;
   border: 1px solid transparent;
   background: transparent;
@@ -429,8 +455,9 @@
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  transition: all 160ms ease;
+  transition: color 160ms ease;
 }
 
 .atlas-toggle-btn:hover {
@@ -438,13 +465,12 @@
 }
 
 .atlas-toggle-btn.active {
-  background: rgba(56, 232, 255, 0.2);
-  border-color: rgba(56, 232, 255, 0.45);
   color: #ffffff;
 }
 
-/* Equal-Earth Map Stage */
-.atlas-map-wrap {
+/* Equal-Earth Map Stage (the Depth view uses the same box) */
+.atlas-map-wrap,
+.atlas-depth-wrap {
   position: relative;
   width: 100%;
   aspect-ratio: 2.02 / 1;
@@ -1291,7 +1317,8 @@
 }
 
 @media (max-width: 768px) {
-  .atlas-map-wrap {
+  .atlas-map-wrap,
+  .atlas-depth-wrap {
     aspect-ratio: 1.55 / 1;
     min-height: 300px;
   }

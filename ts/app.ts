@@ -93,6 +93,7 @@ import {
 import { ClickTrailBuffer, type ClickTrailEntry } from './hitHistory.js';
 import {
   ExpeditionAtlasController,
+  type AtlasViewMode,
   HudController,
   HudLayoutObserver,
   OverlaysController,
@@ -216,7 +217,7 @@ export class DeepForagersApp {
   private screensaverClipDurationSec = 8;
   private screensaverFadePhase: 'none' | 'out' | 'in' = 'none';
   private screensaverFadeSec = 0;
-  private screensaverSavedAtlasView: 'atlas' | 'list' = 'atlas';
+  private screensaverSavedAtlasView: AtlasViewMode = 'atlas';
   private screensaverSavedSpeed: 0.5 | 1 | 1.5 | 2 = 1;
   private screensaverSavedXray = true;
   private screensaverStartToken = 0;

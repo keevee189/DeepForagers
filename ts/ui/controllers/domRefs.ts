@@ -221,6 +221,11 @@ export interface DomRefs {
   atlasCanvas: HTMLCanvasElement;
   atlasMarkerLayer: HTMLElement;
   atlasPreviewCard: HTMLElement;
+  atlasDepthWrap: HTMLElement;
+  atlasDepthScale: HTMLElement;
+  atlasDepthMarkers: HTMLElement;
+  atlasDepthCursor: HTMLElement;
+  atlasDepthPanel: HTMLElement;
   atlasListView: HTMLElement;
   btnAtlasBack: HTMLButtonElement;
   atlasSectorLabel: HTMLElement;
@@ -242,6 +247,7 @@ export interface DomRefs {
   btnCarouselPrev: HTMLButtonElement;
   btnCarouselNext: HTMLButtonElement;
   btnViewAtlas: HTMLButtonElement;
+  btnViewDepth: HTMLButtonElement;
   btnViewList: HTMLButtonElement;
   btnScreensaver: HTMLButtonElement;
   screensaverCrossfade: HTMLElement;

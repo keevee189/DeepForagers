@@ -20,7 +20,7 @@
     "ts/audio.ts": 2350,
     "ts/data.ts": 2000,
     "ts/chatContext.ts": 1900,
-    "tests/ui/smoke.ui.ts": 1741,
+    "tests/ui/smoke.ui.ts": 1743,
     "tests/sim-core-physics.test.ts": 1647
   }
 }
