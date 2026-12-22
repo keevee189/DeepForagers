@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-22 | Draft asked for with *"ok. sounds good"*, in answer to "Want me to write these two specs" |
+| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved: rename"*. Draft asked for with *"ok. sounds good"*, in answer to "Want me to write these two specs" |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(micro-skill-rename): implemented`): |
 | Archived | Pending | | |
@@ -98,6 +98,7 @@ Run from the worktree copies, against a clone of the day branch:
 | 2026-12-22 | Its own change, before `fix-bugs` | Vijay: *"ok. sounds good"* |
 | 2026-12-22 | Rename the script `check-batch.mjs` too | Proposed by Claude: its command is shown to Vijay during a run |
 | 2026-12-22 | Leave open cards as they are | Proposed by Claude: see §2.4 |
+| 2026-12-22 | The choices above marked "Proposed by Claude" | Settled by Vijay's *"Spec approved: rename"*. It covers this spec only, not `fix-bugs-skill` |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
