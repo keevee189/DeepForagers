@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-22 | Revision 2, Vijay: "Spec approved". Revision 1 was approved 2026-12-16: "fix spec approved. just commit it in the main repo. i will let anti gravity take it over from there" |
+| Fix Spec | Implemented | 2026-12-22 | Revision 2, Vijay: "Spec approved". Revision 1 was approved 2026-12-16: "fix spec approved. just commit it in the main repo. i will let anti gravity take it over from there" |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: "/build", then "can you build it in a worktree"; "Ready for review" |
-| 2b — Checkpoint & Review | Merged, review postponed | 2026-12-22 | `fix(project-summary-skill): implemented`, plus `agents@b68a68e` and `agents@1452348` (shorter progress). Reviewer: Antigravity |
-| Archived | Pending | | |
+| 2b — Checkpoint & Review | PASS | 2026-12-22 | `fix(project-summary-skill): implemented`, plus `agents@b68a68e` and `agents@1452348` (shorter progress). Reviewer: Antigravity |
+| Archived | Archived | 2026-12-22 | Vijay: "Verified, archive it". The trial mornings continue; notes go in §8 |
 
 - **Track:** `Process / Tooling` (Track A and Track B: N/A — no app code or shipped files change)
 - **Builder:** Claude. **Reviewer:** Antigravity (`/check-code`). **Runner:** Vijay starts it by hand each morning, in whichever agent is open.
@@ -37,6 +37,7 @@
 - **2026-12-22, shorter micros:** the micro plan (section 3) and the open micros list (section 6) become one block: how many are open, one line per kind with its count, and one closing line where the model gives its read of the pipeline. Only the next batch is named, 5 cards at most; the night-by-night schedule is dropped. Vijay: "we might have to shorten the whole micro block. it can quickly get unwieldy"; "1. number of issues 2. issues ready for batching 3. issues with other categorization"; "we want one bullet for each and may be a bullet of your assessment at the end of the pipeline in general". Supersedes the 10-section order.
 - **2026-12-22, tools section:** tooling and process specs get their own section and their own line under the progress sections, so app work and tool work are separate. They are recognised by the existing `Track: Process / Tooling` line; a new `Type:` tag was offered but is not needed. Vijay: "wondering if we should have a tools section in the summary", then "yes please. lets do that". Rejected: a `plans/tools/` folder, because the skills and tools expect today's three trees.
 - **2026-12-22, which branch:** the report always reads the day branch, whatever branch the folder is on. Vijay: "lets for now, just use our current daily branch for the reports". Rejected for now: also reading each active branch, because there can be many, on different computers, so it could not be accurate. Work on a build branch shows as "started on <branch>" until it is merged.
+- **2026-12-22, fixes after the `/check-feature` review:** (1) a `/check-feature` result now counts: it stands in when no code review was done, and one that is not a pass always shows (§3.3). (2) A shipped tooling spec with a `Suitability:` line counts under Tools (§3.6). (3) Outdated wording corrected. (4) A test runs the report from a linked worktree. Vijay: "Fix all four".
 
 ## 1. Objective
 **Each morning, in two pages at most, give Vijay a good lay of the land:** what is open, what is blocked or needs a decision, what keeps going wrong, what runs next, and what got done.
@@ -56,15 +57,16 @@
 | :--- | :--- | :--- |
 | agents | `tools/project-summary.mjs` | New. Node, no packages, read-only except the saved report |
 | agents | `tools/project-summary.test.mjs` | New. Fixture tests (§6) |
-| agents | `skills/project-summary/SKILL.md` | New. Run, print, add patterns and focus, stop. Also holds the weekly goals conversation (§3.8) |
+| agents | `skills/project-summary/SKILL.md` | New. Run, print, add the micro assessment, patterns and focus, stop. Also holds the weekly goals conversation (§3.8) |
 | agents | `AGENTS.md` | Add `/project-summary` to "Other global skills" |
 | DeepForagers | `.gitignore` | Add `.reports/` |
+| DeepForagers | `plans/fixes/FIX_TEMPLATE.md` | Add `Process / Tooling` to the `Track:` line |
 
 Usage: `node $AGENT_HOME/agents/tools/project-summary.mjs [--repo <path>] [--day-branch <name>] [--json | --markdown] [--save]`
-- `--save` writes `<repo>/.reports/project-summary/<YYYYMMDD>.md` and keeps the newest 14; the model then adds its two parts to that file. It refuses if `.reports/` is not gitignored, so it can never dirty the tree.
+- `--save` writes `<repo>/.reports/project-summary/<YYYYMMDD>.md` and keeps the newest 14; the model then adds its three parts to that file. It refuses if `.reports/` is not gitignored, so it can never dirty the tree.
 - Without `--save` it writes nothing. It never commits, switches branches, fetches, or stops processes.
 - If `AGENT_HOME` is unset, stop and ask.
-- New files under `$AGENT_HOME` get `chmod ug+rwx`.
+- New files under `$AGENT_HOME` follow the global shared-permissions rule.
 
 ## 3. Reading the data
 ### 3.1 Sources
@@ -86,7 +88,7 @@ Import the two `check-batch.mjs` functions; do not copy their parsing. A missing
 
 ### 3.2 Reading a spec
 - **Status:** the `Fix Spec` / `Feature Spec` / latest `1a`–`1c` table row. If there is none, a line that itself starts with `Status:` after any `>`, `-` or `*`. Text that only mentions `Status: Exploring`, like the template's "How to use" note, does not count.
-- **Review rows:** only rows whose first cell starts with `/check-code`, `/check-ui` or `/check-fixes`, inside a review or verification section. Take the last row of each kind that has a verdict.
+- **Review rows:** only rows whose first cell starts with `/check-code`, `/check-ui`, `/check-fixes` or `/check-feature`, inside a review or verification section. Take the last row of each kind that has a verdict.
 - **Verdict:** the cell under the table's `Result` or `Verdict` heading, found by name because its position varies. Remove backticks and `**`, then match the start of the cell. A blank cell is no verdict, even when the row's notes say `PASS` or `N/A`.
 - **Accepted passes:** `PASS (…)` is a pass, including `PASS (Vijay accepted: …; blocked: …)`. `PASS AFTER FIXES` is not.
 - **Built:** the `2a` row is filled (not blank or `Pending`), or a verification row has a result, or either repo has a commit starting `fix(<id>)` or `feat(<id>)`.
@@ -109,6 +111,8 @@ Import the two `check-batch.mjs` functions; do not copy their parsing. A missing
 | 11 | Status `Exploring` | **You:** triage |
 | 12 | Anything else | Tidy: status not understood (show the text) |
 
+**Code review** means the latest `/check-code` or `/check-fixes` verdict, or `/check-feature` when neither has one. A `/check-feature` verdict that is not a pass counts in rows 4–6 even when the code review passed.
+
 Unknown wording always lands in row 12, so it is shown rather than silently dropped.
 
 ### 3.4 Buckets for micro cards (first match wins)
@@ -128,14 +132,14 @@ Unknown wording always lands in row 12, so it is shown rather than silently drop
 - **Batch:** `Draft` → **You:** approve. `Ready` → **You:** run. `needs-merge` → **You:** merge. `needs-review` → **Agents:** `/check-fixes`. `failed`, `died`, `stuck?`, `start-failed`, `conflict` → **You**. Otherwise show the headline only.
 - **Gate:** it counts as valid only if the last gate row for the day branch is `PASS` and every later commit touches only `plans/merge_gates.md` (same rule as `/ship-build merge-main`). Valid and not in `main` → **You:** merge to main. Last row `FAIL` → **Agents:** fix and re-run. Otherwise show "gate needed before merge" when the day branch is ahead of `main`.
 - **Weekly check:** last one more than 7 days ago → **You:** run `/check-weekly`.
-- **Day branch:** the newest local branch named `YYYYMMDD`, unless `--day-branch` is given. If the current branch differs, say so in the header, because plans are read from the current checkout.
+- **Day branch:** the newest local branch named `YYYYMMDD`, unless `--day-branch` is given. If the current branch differs, say so in the header, and that the report reads the day branch.
 
 ### 3.6 Progress
 - **Shipped** means the item's `DESIGN.md` was added under a `shipped/` folder, dated by that commit. Count each ID once.
 - **Last day:** since 00:00 yesterday, so late-night work is not lost.
 - **This week:** since Monday 00:00. Items already under "Last day" are not repeated, only counted.
 - **Both sections:** one line per feature and episode, then one comma-separated line of fix IDs, one of tool IDs, then a count of micros.
-- An archived micro card is recognised by its `Suitability:` line.
+- An archived micro card is recognised by its `Suitability:` line. A tooling spec with that line is a tool, unless its title starts with `# Micro-Spec`.
 
 ### 3.7 Failure patterns
 The script gathers findings from the last 14 days; the model groups them.
@@ -241,15 +245,16 @@ Tests build small temporary git repos, so they do not go stale when live specs s
 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test $AGENT_HOME/agents/tools/project-summary.test.mjs` | PASS | 2026-12-22 | 83/83 |
+| `node --test $AGENT_HOME/agents/tools/project-summary.test.mjs` | PASS | 2026-12-22 | 92/92, after the review fixes |
 | Trial buckets match the table above exactly | PASS | 2026-12-22 | Detached worktree at `f2b491c`; all 30 open items accounted for |
 | Runs in under 5 s; leaves `git status` unchanged, with and without `--save` | PASS | 2026-12-22 | 0.8 s; `git status` identical with and without `--save` |
 | Report is at most 120 lines, model parts included | PASS | 2026-12-22 | 91 lines with both model parts (Claude) |
 | Model-written patterns cite only IDs from the script's list, at least 2 each | PASS | 2026-12-22 | 3 patterns; 6, 4 and 4 ids, all in the list of 82 findings |
 | Shipped lists for last day and this week match a hand check of `git log` | PASS | 2026-12-22 | 22 of 22 against a separate `git ls-tree` comparison |
 | DeepForagers `npm test` (`.gitignore` and `plans/` changed) | PASS | 2026-12-22 | 622/622, after `npm run build` (a new worktree has no `dist/`) |
-| `/check-code 20261222 plans/fixes/project-summary-skill` | (pending) | | Postponed by Vijay; replaced by the `/check-feature` below |
-| `/check-feature plans/fixes/project-summary-skill` | (pending) | | Antigravity, after its current feature. Must also name `agents@<sha>` |
+| `/check-code 20261222 plans/fixes/project-summary-skill` | PASS (Vijay accepted: `/check-feature` in place of `/check-code`) | 2026-12-22 | `/check-code` itself was not run: Vijay merged before review and chose `/check-feature` (below). Vijay, 2026-12-22: "Yes, I accept it" |
+| `/check-feature plans/fixes/project-summary-skill` | PASS | 2026-12-22 | Antigravity. Reviewed `570b5e9` on `20261222` and `agents@e2eb0d7` on `main`; Must-Fix: 0; report: `plans/code_reviews/20261222_project-summary-skill_feature_check/report.md`. S1, S2, S3 and N1 confirmed by Claude and fixed in `agents@a484f7d` and this spec. Correction: the report also names `lifecycle-polish` for S2, but that spec has no `Suitability:` line |
+| `/check-feature` re-check of the S1, S2, S3 and N1 fixes | PASS | 2026-12-22 | Antigravity, asked to review `8c5245c` and `agents@a484f7d`. Vijay relayed the verdict only: "Re-check Verdict: PASS" |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-22 | Only tooling, `.gitignore` and `plans/` |
 
 ## 7. Rollout

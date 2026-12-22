@@ -1,5 +1,5 @@
 # Micro-Spec: Sperm Whale Step 3 spotlight ring clears `Spermaceti • Cooled` pill (`whale-spotlight-ring-pill-touch`)
-- **Status:** Exploring
+- **Status:** Abandoned — 2026-12-22, Vijay: *"Drop it"*. The ring crosses the `Spermaceti • Cooled` label only while the spotlight has faded that label out, so nothing readable is covered (checked at `1280×800` on `cf87242`).
 - **Suitability:** needs bigger model — visual X-Ray/spotlight overlap check on desktop `1280×800`.
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2, `x-ray-spec.md`
 - **Source:** `cinematic-radiographic-fidelity` `/check-ui` 2026-12-19 (`T1` Should-Fix).
