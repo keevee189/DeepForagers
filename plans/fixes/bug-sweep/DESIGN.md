@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"Draft the spec"* |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: *"shall we get started"*. Branch `20261222-bug-sweep`, a worktree in both repos; *"Ready for review"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-sweep): implemented`): |
+| 2b — Checkpoint & Review | In review | 2026-12-22 | `89e4608`, `agents@a4181b8` (`fix(bug-sweep): implemented`) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -154,7 +154,7 @@ Run in a throwaway clone of DeepForagers at `52b044d`, on a branch named `202612
 | :--- | :--- | :--- | :--- |
 | `node --test tools/bug-sweep.test.mjs` (agents) | 16/16 | 2026-12-22 | `agents@d5bcb73`. All agents tool tests: 135/135 at `agents@66cb777`; only bug-sweep files changed since |
 | `npm run typecheck && npm run build && npm test` | 637/637 | 2026-12-22 | Build worktree; only this file changes in DeepForagers |
-| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched, except one rating in case 2 | 2026-12-22 | `/bug-sweep` in a clone at `52b044d`, by a fresh Sonnet agent, Claude answering as the user. Case 1: 28 items, 19 bugs, 18 stops, the 5 expected cards not bugs. Case 2: Barreleye, Gannet and Manta High, autoplay Low; **`parental-gate-popover-overlap` came out Medium, expected High**. Cases 3–9 as expected. Run at `agents@66cb777` (first list) and `agents@a0f179e` (the rest); after the last wording changes, cases 3, 7, 9 and the save in 5 were repeated by script at `agents@d5bcb73`. Still to be repeated by the reviewer |
-| Local checkpoint commit (`fix(bug-sweep): implemented`) | | | Clean tree in both repos before review |
+| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched, except one rating in case 2 | 2026-12-22 | `/bug-sweep` in a clone at `52b044d`, by a fresh Sonnet agent, Claude answering as the user. Case 1: 28 items, 19 bugs, 18 stops, the 5 expected cards not bugs. Case 2: Barreleye, Gannet and Manta High, autoplay Low; **`parental-gate-popover-overlap` came out Medium, expected High**. Cases 3–9 as expected. Run at `agents@66cb777` (first list) and `agents@a0f179e` (the rest); after the last wording changes, cases 3, 7, 9 and the save in 5 were repeated by script at `agents@d5bcb73`. The WIP commits were then squashed into `agents@a4181b8`, whose code is identical to `d5bcb73`. Still to be repeated by the reviewer |
+| Local checkpoint commit (`fix(bug-sweep): implemented`) | Done | 2026-12-22 | `89e4608`, `agents@a4181b8`; clean tree in both repos |
 | `/check-code <base-branch> plans/fixes/bug-sweep` | | | Both repos' commits; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui` | | | `N/A — nothing shipped changed` |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-22 | |
