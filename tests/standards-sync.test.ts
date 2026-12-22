@@ -226,6 +226,9 @@ describe('Process & technical standards stay in sync', () => {
     const fixTemplateMd = fs.readFileSync(fixTemplatePath, 'utf8');
     assert.ok(fixTemplateMd.includes('Track A'), 'FIX_TEMPLATE.md should define Track A (UI / Routing / State)');
     assert.ok(fixTemplateMd.includes('Track B'), 'FIX_TEMPLATE.md should define Track B (Visual / Simulation / Retrofit)');
+    assert.ok(fixTemplateMd.includes('### Track C — Process / Tooling'), 'FIX_TEMPLATE.md should define Track C (Process / Tooling)');
+    assert.match(fixTemplateMd, /^- \*\*Track:\*\* .*`Process \/ Tooling`/m, 'FIX_TEMPLATE.md should offer the Process / Tooling track');
+    assert.match(fixTemplateMd, /^\| Trial \(/m, 'FIX_TEMPLATE.md should have a Trial row for tools');
     for (const skillName of ['check-code', 'check-ui']) {
       assert.ok(fixTemplateMd.includes(`/${skillName}`), `FIX_TEMPLATE.md should include /${skillName} in verification`);
     }

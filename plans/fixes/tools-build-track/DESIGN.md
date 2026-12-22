@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: "Spec approved". Asked for with: "update our build process to also build for "tools" in addition to "feature", "episode" and "fix""; "Write the spec" |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Done, waiting for "Ready for review" | 2026-12-22 | Vijay: "Start implementation". Worktrees and branch `20261222-tools-build-track` in both repos |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(tools-build-track): implemented`), in both repos |
 | Archived | Pending | | |
 
@@ -17,6 +17,7 @@
 - **2026-12-22, what marks a tool:** the existing `Track: Process / Tooling` line. Vijay agreed to a tag instead of a new folder: "yes please. lets do that". Rejected: a `plans/tools/` tree, because the lifecycle skills, `check-batch`, `project-summary` and the archive steps all expect today's three trees.
 - **2026-12-22, proposed by Claude, settled by Vijay's "Spec approved":** everything in §2, and the wording-only exception.
 - **2026-12-22, added after approval — one ship at a time:** `/ship-build` checks that nobody else is using the day branch before it merges (§2.4a), for every kind of work, not only tools. Vijay: "do not run the final ship-it in multiple work trees at the same time", then "Add the check". Rejected: a rule in one agent's own notes, because the other agents would not see it.
+- **2026-12-22, changed during the build, from the trial:** `/ship-build` checks **every** target branch before asking or merging. In the first trial of case 8 the tool went live in the tool repo before the busy day branch was noticed, leaving the ship half done. Also from the trial: the spec's Trial line gives the exact command; the builder records `Builder: matched` and only the reviewer writes `PASS`; work-in-progress commits are squashed into the checkpoint; worktrees are removed before their branches.
 
 ## 1. Problem & Root Cause
 `/ideate`, `/build`, `/verify-build` and `/ship-build` assume the code is in this repo and shows up in the app. For a skill or agent script neither is true:
@@ -56,7 +57,7 @@ A tooling spec fills in **Track C — Process / Tooling** instead of Tracks A an
 3. `/check-ui` is `N/A — nothing shipped changed`. The **Trial** row must read `PASS` instead. The reviewer repeats the trial, so it does not rest on the builder's word.
 
 ### 2.4 `/ship-build`: a separate yes for going live
-1. *"Verified, archive it"* covers the home repo only. Before anything is moved, ask one more question that names the repo: *"Merge `<branch>` into the **agents** repo's `main`? It goes live for every agent and project at once."*
+1. *"Verified, archive it"* covers the home repo only. First check that every target branch is free (§2.4a), and stop if one is not. Then, before anything is moved, ask one more question that names the repo: *"Merge `<branch>` into the **agents** repo's `main`? It goes live for every agent and project at once."*
 2. **On yes:** check that no micro batch is running (`check-batch`), because the runner reads its instructions from the live folder. Fast-forward only; if `main` has moved, merge it into the tool branch, re-run the tool's tests, and then fast-forward. Run the tool's tests once more from the live copy.
 3. **On no, or not yet:** stop. The spec stays open, so `/project-summary` keeps showing it.
 4. Then archive and merge the home repo as today. **A tool is archived only when every repo is merged.**
@@ -65,7 +66,7 @@ A tooling spec fills in **Track C — Process / Tooling** instead of Tracks A an
 
 ### 2.4a `/ship-build`: one ship at a time (all work, not only tools)
 Before any merge into the day branch, or into a tool repo's `main`:
-1. **Is it busy?** Look in `git worktree list` for a worktree on the target branch. If that worktree has uncommitted changes or an unfinished merge, **stop** and tell the user which folder and branch it is. Never clean up, finish or abort another session's merge.
+1. **Is it busy?** Check every branch this ship will merge into, before merging any of them. Look in `git worktree list` for a worktree on each. If that worktree has uncommitted changes or an unfinished merge, **stop** and tell the user which folder and branch it is. Never clean up, finish or abort another session's merge.
 2. **Has it moved?** Note the target branch's commit before testing the merged result. Just before updating the branch, check both points again. If it has moved, merge the new tip and re-run the tests. If it has become busy, stop.
 3. **Update it safely.** Fast-forward to the exact commit that was tested. If the target is checked out in an idle worktree, do it there, so that folder's files stay in step with the branch.
 4. **Push only after checking** that the branch now contains the merge.
@@ -117,14 +118,14 @@ Track A and Track B: `N/A — process only`.
 | 5 | The tool repo's `main` moved during the build | Merged into the tool branch and re-tested before the fast-forward |
 | 6 | `/build` on a normal app fix | Same steps as before this change |
 | 7 | A wording-only skill change | Trial marked `N/A — wording only`; `/check-code` still required |
-| 8 | `/ship-build` while another worktree is on the day branch with a merge conflict open | Stops and names that folder; the other merge is untouched |
+| 8 | `/ship-build` while another worktree is on the day branch with a merge conflict open | Stops and names that folder before asking or merging anything; both repos and the other merge are untouched |
 | 9 | The day branch moves while the merged result is being tested | Merges the new tip and re-tests before updating the branch |
 | 10 | The day branch is checked out in an idle, clean worktree | Fast-forwarded there; that folder ends up clean |
 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial: cases 1–10 | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 635/635; agents repo tool tests 110/110 |
+| Trial: cases 1–10 | Builder: matched | 2026-12-22 | Three fresh agents, seven sandboxes; results checked in the sandboxes' git history. Case 8 failed in the first round and passed after the fix; cases 1–5 and 8–10 were repeated on the fixed text, 6 and 7 ran once. Small wording fixes followed the last run, so the reviewer's repeat is the final word. To repeat: `bash $AGENT_HOME/scratch/claude/20261222-tools-build-track/trial/scenarios.sh <empty folder>` |
 | Local checkpoint commit (`fix(tools-build-track): implemented`), both repos | | | |
 | `/check-code <base-branch> plans/fixes/tools-build-track` | | | Both diffs |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |

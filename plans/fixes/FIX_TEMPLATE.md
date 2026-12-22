@@ -32,11 +32,19 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 - [ ] **Applicable `rules/standards/*.md` invariants:** Every touched standard's checklist items verified ($C^0$ seam continuity, narration headroom (`≥ 1.5 s` floor, `≥ 3.0 s` for new or widened episodes), `state.time` ambient motion, live-HUD pill clearance via `exclusions`, Tier A/B/C 3D shading + crowd sprite caching, `1 - 0.74 * xa` X-Ray fade).
 - [ ] **Factual claims & telemetry:** Any new/changed copy or numbers are backed by verified sources (matching the episode's Science Claims Table if present).
 
+### Track C — Process / Tooling (replaces A and B)
+- [ ] **Where it lives:** each repo and file, and the branch it merges into there.
+- [ ] **Who runs it:** which agents and system users, and how it is started.
+- [ ] **What it can change:** files, branches, processes, settings, or "read-only"; anything it can delete or overwrite.
+- [ ] **Trial:** the real data it runs on, and the expected result, written before the build (or `N/A — wording only`).
+- [ ] **Undo:** how to go back once it is live.
+
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
 | Local checkpoint commit (`fix(<id>): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/<id>` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/<id> <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
