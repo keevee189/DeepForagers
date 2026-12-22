@@ -15,3 +15,4 @@ dist-server/
 .claude/worktrees/
 .gemini/worktrees/
 plans/features/quick-tour/raw/
+.reports/
