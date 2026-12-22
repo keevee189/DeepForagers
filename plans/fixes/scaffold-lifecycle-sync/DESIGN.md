@@ -5,17 +5,17 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-22 | Draft asked for with *"can you please draft the spec in a worktree"* |
+| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"can you please draft the spec in a worktree"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(scaffold-lifecycle-sync): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-22: *"can you see if the scaffold-project skill has not lagged behind"*. Checked at `agents@29f5be1`, then again at `agents@48295c4` after that day's tool changes.
-- **To decide at sign-off:** which ports agents use in a new project (§2.2). *"Spec approved"* on its own means the recommended option.
+- **Decided at sign-off:** each agent keeps the same port in every project (§2.2).
 
 ## Decision Log
-All proposed by Claude. *"Spec approved"* settles them.
+All proposed by Claude, and settled by Vijay's *"Spec approved"* on 2026-12-22.
 
 | Date | Decision | Rejected alternatives | Why |
 | :--- | :--- | :--- | :--- |
@@ -52,11 +52,11 @@ No project has been created with this skill yet, so there is nothing to migrate.
 - **If a check fails:** fix the new project, tell the user, and suggest a `Process / Tooling` fix for the template. Never edit the shared skill's live folder.
 
 ### 2.2 Ports and servers
-**Your decision:**
-- **Recommended: each agent keeps the same port in every project** (Claude `8124`, Antigravity `8129`, opencode `8125`), and each project has its own port for the user. No other skill has to change. The catch: one agent can't serve two projects at the same time.
-- **Alternative: separate agent ports for each project.** One agent could then serve two projects at once, but `run-batch`, `check-weekly`, two opencode config files and five opencode commands would have to change too.
+**Decided at sign-off:**
+- **Each agent keeps the same port in every project** (Claude `8124`, Antigravity `8129`, opencode `8125`), and each project has its own port for the user. No other skill has to change. The catch: one agent can't serve two projects at the same time.
+- **Rejected: separate agent ports for each project.** One agent could then serve two projects at once, but `run-batch`, `check-weekly`, two opencode config files and five opencode commands would have to change too.
 
-With the recommended option:
+What changes:
 1. `templates/AGENTS.md` gets this section in place of its port line:
 
    ```markdown
@@ -150,6 +150,7 @@ Ported from DeepForagers, and passing on a project that has no specs yet:
 Track A: `N/A — no app change`. Track B: `N/A — no app change`.
 
 ### Track C — Process / Tooling
+*Settled 2026-12-22 by Vijay's "Spec approved". Ticked when built.*
 - [ ] **Where it lives:** §2.8. DeepForagers is the home repo (day branch). agents merges into `main`, which makes the change live for every agent and project at once, and needs its own OK.
 - [ ] **Who runs it:** Vijay starts `/scaffold-project` by hand, in Claude or Antigravity.
 - [ ] **What it can change:** it creates one new folder and refuses one that isn't empty. After a yes, it makes the first commit and two branches there. It deletes and overwrites nothing, and never pushes.
