@@ -36,6 +36,7 @@
 - **2026-12-22, unfinished goals:** the goals conversation starts with last week's unfinished ones and Vijay chooses which to keep. Rejected: copying them over automatically, because stale goals would pile up. Skill text only, no script change. Vijay, to the offer to add it: "awesome."
 - **2026-12-22, shorter micros:** the micro plan (section 3) and the open micros list (section 6) become one block: how many are open, one line per kind with its count, and one closing line where the model gives its read of the pipeline. Only the next batch is named, 5 cards at most; the night-by-night schedule is dropped. Vijay: "we might have to shorten the whole micro block. it can quickly get unwieldy"; "1. number of issues 2. issues ready for batching 3. issues with other categorization"; "we want one bullet for each and may be a bullet of your assessment at the end of the pipeline in general". Supersedes the 10-section order.
 - **2026-12-22, tools section:** tooling and process specs get their own section and their own line under the progress sections, so app work and tool work are separate. They are recognised by the existing `Track: Process / Tooling` line; a new `Type:` tag was offered but is not needed. Vijay: "wondering if we should have a tools section in the summary", then "yes please. lets do that". Rejected: a `plans/tools/` folder, because the skills and tools expect today's three trees.
+- **2026-12-22, which branch:** the report always reads the day branch, whatever branch the folder is on. Vijay: "lets for now, just use our current daily branch for the reports". Rejected for now: also reading each active branch, because there can be many, on different computers, so it could not be accurate. Work on a build branch shows as "started on <branch>" until it is merged.
 
 ## 1. Objective
 **Each morning, in two pages at most, give Vijay a good lay of the land:** what is open, what is blocked or needs a decision, what keeps going wrong, what runs next, and what got done.
@@ -80,6 +81,8 @@ Usage: `node $AGENT_HOME/agents/tools/project-summary.mjs [--repo <path>] [--day
 | git (local refs only) | Build commits, branches, worktrees, dirty tree |
 
 Import the two `check-batch.mjs` functions; do not copy their parsing. A missing optional source prints `n/a`, never an error. Folders with no `DESIGN.md` or `EXPLORATION.md` (such as `quick-tour/raw`) are skipped.
+
+**Which branch:** always the day branch: the newest local `YYYYMMDD`, or `--day-branch`. If the folder is on it, the folder is read, so plan edits not committed yet count. Otherwise the script reads a temporary copy of the day branch and deletes it afterwards. The branch, worktree and dirty-tree lines still describe the real folder. The script never fetches, so work pushed from another computer shows only after a pull.
 
 ### 3.2 Reading a spec
 - **Status:** the `Fix Spec` / `Feature Spec` / latest `1a`–`1c` table row. If there is none, a line that itself starts with `Status:` after any `>`, `-` or `*`. Text that only mentions `Status: Exploring`, like the template's "How to use" note, does not count.
@@ -159,7 +162,7 @@ One line per kind that has cards, so the block stays the same size however many 
 
 ## 4. Report (two pages: at most 120 lines, with one line per item)
 ```
-# Morning summary — <date> · on <branch> · day branch <name>
+# Morning summary — <date> · day branch <name>
 
 ## 1. Blockers and decisions (<n>)
 - [stuck | blocked | decide | archive | merge | weekly] <id> — <age>d → <what to say or do>
@@ -238,7 +241,7 @@ Tests build small temporary git repos, so they do not go stale when live specs s
 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test $AGENT_HOME/agents/tools/project-summary.test.mjs` | PASS | 2026-12-22 | 81/81 |
+| `node --test $AGENT_HOME/agents/tools/project-summary.test.mjs` | PASS | 2026-12-22 | 83/83 |
 | Trial buckets match the table above exactly | PASS | 2026-12-22 | Detached worktree at `f2b491c`; all 30 open items accounted for |
 | Runs in under 5 s; leaves `git status` unchanged, with and without `--save` | PASS | 2026-12-22 | 0.8 s; `git status` identical with and without `--save` |
 | Report is at most 120 lines, model parts included | PASS | 2026-12-22 | 91 lines with both model parts (Claude) |
@@ -259,3 +262,4 @@ Tests build small temporary git repos, so they do not go stale when live specs s
 | :--- | :--- | :--- | :--- |
 | 2026-12-22 (first run) | | | Progress too long: 22 lines for last day, only 3 of them features. Shortened the same day |
 | 2026-12-22 (second look) | Branch cleanup info is useful | | Micro block too long, and it will grow. Now a fixed-size summary |
+| 2026-12-22 (branches) | | | It read whichever branch the folder was on, so it missed a spec just approved on the day branch. Now it always reads the day branch |
