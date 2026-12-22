@@ -2511,7 +2511,6 @@ export class DeepForagersApp {
   }
 
   private _stepScreensaver(rawDt: number): void { stepScreensaver(this._screensaverHost(), rawDt); }
-
 }
 
 window.addEventListener('DOMContentLoaded', () => {
