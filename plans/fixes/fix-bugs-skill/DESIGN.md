@@ -12,7 +12,7 @@
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-22: *"i want an easy way to say fix-bugs [list], that should fix the list of bugs ided in the list from the recent bug-sweep list"*. Builds on [`bug-sweep`](../shipped/bug-sweep/DESIGN.md).
-- **Needs first:** [`micro-skill-rename`](../micro-skill-rename/DESIGN.md) shipped. This spec uses the new names.
+- **Needs first:** [`micro-skill-rename`](../shipped/micro-skill-rename/DESIGN.md) shipped. This spec uses the new names.
 
 ## 1. Problem & Root Cause
 1. **No step from the list to the fix.** `/bug-sweep` shows numbered bugs, but fixing one means finding its card name and picking the right command.

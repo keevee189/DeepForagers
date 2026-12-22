@@ -5,13 +5,13 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved: rename"*. Draft asked for with *"ok. sounds good"*, in answer to "Want me to write these two specs" |
+| Fix Spec | Implemented | 2026-12-22 | Vijay: *"Spec approved: rename"*. Draft asked for with *"ok. sounds good"*, in answer to "Want me to write these two specs" |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: `/build @plans/fixes/micro-skill-rename/`, then *"Ready for review"*. Branch `20261222-micro-skill-rename` in both repos |
 | 2b — Checkpoint & Review | PASS | 2026-12-22 | Commit (`fix(micro-skill-rename): implemented`): `05bbfca`, `agents@ada090f`; review fix `agents@835a604` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-22 | Vijay: *"Yes, archive and merge"*, in answer to "Archive the rename and merge it into 20261222 and agents main?" agents `main` is at `835a604` |
 
 - **Track:** `Process / Tooling`
-- **Source:** Vijay, 2026-12-22: *"if we want to be clear, we can even rename"*. Ships before [`fix-bugs-skill`](../fix-bugs-skill/DESIGN.md), which uses the new names.
+- **Source:** Vijay, 2026-12-22: *"if we want to be clear, we can even rename"*. Ships before [`fix-bugs-skill`](../../fix-bugs-skill/DESIGN.md), which uses the new names.
 
 ## 1. Problem & Root Cause
 Four skills run the local model's small fix cards, but none of their names says so. `fix-bugs`, planned next, is for big bugs. Beside it, `check-fixes` would sound like its review, when that is really `/verify-build`.
