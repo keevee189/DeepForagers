@@ -8,3 +8,4 @@ One row per `/ship-build merge-gate` run (Mode B) and per `/ship-build merge-mai
 | 2026-12-20 00:16 EST | main ← 20261219 | adb5480 | | | | merged (ff) |
 | 2026-12-20 22:37 EST | 20261220 | 925a37e | 576/576 | 47/47 | PASS | PASS |
 | 2026-12-20 22:50 EST | main ← 20261220 | be102db | | | | merged (ff) |
+| 2026-12-22 02:01 EST | 20261221 | 5ed31ac | 622/622 | 51/51 | PASS AFTER FIXES (1 Must-Fix: app does not start on a returning visitor's first load after the update) | FAIL |
