@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: "Spec approved". Asked for with: "update our build process to also build for "tools" in addition to "feature", "episode" and "fix""; "Write the spec" |
-| 2a — Build & Polish | Done, waiting for "Ready for review" | 2026-12-22 | Vijay: "Start implementation". Worktrees and branch `20261222-tools-build-track` in both repos |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(tools-build-track): implemented`), in both repos |
+| 2a — Build & Polish | Done | 2026-12-22 | Vijay: "Start implementation"; "Ready for review". Worktrees and branch `20261222-tools-build-track` in both repos |
+| 2b — Checkpoint & Review | In review | 2026-12-22 | `c0aafb0`, `agents@c8cf9a3` (`fix(tools-build-track): implemented`). Reviewer: Antigravity |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (Track A and Track B: N/A — no app code or shipped files change)
@@ -125,8 +125,8 @@ Track A and Track B: `N/A — process only`.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 635/635; agents repo tool tests 110/110 |
-| Trial: cases 1–10 | Builder: matched | 2026-12-22 | Three fresh agents, seven sandboxes; results checked in the sandboxes' git history. Case 8 failed in the first round and passed after the fix; cases 1–5 and 8–10 were repeated on the fixed text, 6 and 7 ran once. Small wording fixes followed the last run, so the reviewer's repeat is the final word. To repeat: `bash $AGENT_HOME/scratch/claude/20261222-tools-build-track/trial/scenarios.sh <empty folder>` |
-| Local checkpoint commit (`fix(tools-build-track): implemented`), both repos | | | |
+| Trial: cases 1–10 | Builder: matched | 2026-12-22 | `agents@c8cf9a3`. Three fresh agents, seven sandboxes; results checked in the sandboxes' git history. Case 8 failed in the first round and passed after the fix; cases 1–5 and 8–10 were repeated on the fixed text, 6 and 7 ran once. Small wording fixes followed the last run, so the reviewer's repeat is the final word. To repeat: `bash $AGENT_HOME/scratch/claude/20261222-tools-build-track/trial/scenarios.sh <empty folder>` |
+| Local checkpoint commit (`fix(tools-build-track): implemented`), both repos | PASS | 2026-12-22 | `c0aafb0`, `agents@c8cf9a3` |
 | `/check-code <base-branch> plans/fixes/tools-build-track` | | | Both diffs |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
 
