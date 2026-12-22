@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Revision 2, Vijay: "Spec approved". Revision 1 was approved 2026-12-16: "fix spec approved. just commit it in the main repo. i will let anti gravity take it over from there" |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: "/build", then "can you build it in a worktree"; "Ready for review" |
-| 2b — Checkpoint & Review | Merged, review postponed | 2026-12-22 | `fix(project-summary-skill): implemented`, plus `agents@b68a68e`. Reviewer: Antigravity |
+| 2b — Checkpoint & Review | Merged, review postponed | 2026-12-22 | `fix(project-summary-skill): implemented`, plus `agents@b68a68e` and `agents@1452348` (shorter progress). Reviewer: Antigravity |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (Track A and Track B: N/A — no app code or shipped files change)
@@ -32,6 +32,7 @@
   - A card without a `Source:` line can take its source from a "Carded from …" sign-off note (`back-nav-stale-dom-cache`, `popover-stacking-esc-order`).
   - "This week" says how many items are already listed under "Last day", so the numbers add up.
 - **2026-12-22, review order:** merge into the day branch before review; Antigravity runs `/check-feature` once its current feature is done, and findings are fixed here afterwards. Not archived until then. Vijay: "we can merge it on daily. i am breaking process here as AG is busy with a feature. I will ask it to d a check-feature as soon as it is done. and we can come back and fix anything if needed based on its findings."
+- **2026-12-22, shorter progress (first morning's feedback):** sections 8 and 9 give features and episodes a line each, fixes share one comma-separated line, and micros are only a count. Vijay: "the work for yesterday and month seems to be quite long. wondering if we should just restrict ourselves to features and a one liner at the bottom that lists all the "fixes" in a comma separated format", then "Sure. that looks much better."
 
 ## 1. Objective
 **Each morning, in two pages at most, give Vijay a good lay of the land:** what is open, what is blocked or needs a decision, what keeps going wrong, what runs next, and what got done.
@@ -124,8 +125,9 @@ Unknown wording always lands in row 12, so it is shown rather than silently drop
 
 ### 3.6 Progress
 - **Shipped** means the item's `DESIGN.md` was added under a `shipped/` folder, dated by that commit. Count each ID once.
-- **Last day:** since 00:00 yesterday, so late-night work is not lost. One line per item, micros included.
-- **This week:** since Monday 00:00. One line per feature, episode and fix; micros are one line with a count. Items already under "Last day" are not repeated, only counted.
+- **Last day:** since 00:00 yesterday, so late-night work is not lost.
+- **This week:** since Monday 00:00. Items already under "Last day" are not repeated, only counted.
+- **Both sections:** one line per feature and episode, then one comma-separated line of fix IDs, then a count of micros.
 - An archived micro card is recognised by its `Suitability:` line.
 
 ### 3.7 Failure patterns
@@ -176,10 +178,13 @@ The script gathers findings from the last 14 days; the model groups them.
 - <pattern> — <ids> · found by <checks> → <suggestion>
 
 ## 8. Last day (<n>)
-- <id> — <title>
-## 9. This week (<n> shipped)
-- <id> — <title>
+- <id> — <title>          (features and episodes)
+- Fixes (<n>): <ids>
 - Micros: <n>
+## 9. This week (<n> shipped)
+- <id> — <title>          (features and episodes)
+- Fixes (<n>): <ids>
+- Already listed under Last day: <n> · Micros: <n>
 
 ## 10. Branches and tidying
 - Gate: <state> · Weekly check: <age>d ago
@@ -223,7 +228,7 @@ Tests build small temporary git repos, so they do not go stale when live specs s
 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test $AGENT_HOME/agents/tools/project-summary.test.mjs` | PASS | 2026-12-22 | 77/77 |
+| `node --test $AGENT_HOME/agents/tools/project-summary.test.mjs` | PASS | 2026-12-22 | 78/78 |
 | Trial buckets match the table above exactly | PASS | 2026-12-22 | Detached worktree at `f2b491c`; all 30 open items accounted for |
 | Runs in under 5 s; leaves `git status` unchanged, with and without `--save` | PASS | 2026-12-22 | 0.8 s; `git status` identical with and without `--save` |
 | Report is at most 120 lines, model parts included | PASS | 2026-12-22 | 91 lines with both model parts (Claude) |
@@ -242,3 +247,4 @@ Tests build small temporary git repos, so they do not go stale when live specs s
 ## 8. Morning feedback log
 | Date | Acted on | Ignored | Wrong / missing |
 | :--- | :--- | :--- | :--- |
+| 2026-12-22 (first run) | | | Progress too long: 22 lines for last day, only 3 of them features. Shortened the same day |
