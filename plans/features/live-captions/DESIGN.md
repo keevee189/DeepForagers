@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-19 | *"spec approved"* — ready for Phase 2a |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(live-captions): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-22 | *"looks excellent."* — strict either/or CC mode, quiet Kame badge, inline pulsing-red `CC` badge |
+| 2b — Checkpoint & Review | PASS | 2026-12-22 | Commits `abc95b7` / `f47f7bc`; `/check-code` `PASS`; `/check-ui` `PASS` (blocked: `T6` rig-throttled rAF) |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Audio Sync / Accessibility / State` *(Track B: `N/A — no simulation physics, creature rendering, or narration audio file changes`)*
@@ -88,8 +88,8 @@
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; 3-tier precedence, 2-line rolling captions, pause freeze, `2×` skip, `#settings-popover` toggle, Story Panel off and on again) | | | |
-| Local checkpoint commit (`fix(live-captions): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/live-captions` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/features/live-captions <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | `632 / 632` unit tests passed (`0` failures); `npm run test:ui` `52 / 52` passed before polish checkpoint |
+| Live browser check (`1280×800` & `390×844`; strict either/or, 2-line rolling captions, pause freeze, `2×` skip, `#settings-popover` toggle, Story Panel off and on again) | PASS | 2026-12-22 | Verified live on Antigravity `:8129` (`f47f7bc`) — `T1`–`T5` & `T7` passed |
+| Local checkpoint commit (`feat(live-captions): implemented`) | PASS | 2026-12-22 | `abc95b7` (+ fix commit `f47f7bc`) |
+| `/check-code 20261222` | PASS | 2026-12-22 | Reviewed `abc95b7`, fixes verified at `f47f7bc`; Must-Fix: 0 (fixed `SHELL_CACHE` v162→v163 & `?v=` bumps + step-jump caption clear); deferred: `hud.ts:323-326` mid-Kame-voice CC toggle, 3 minor test branches |
+| `/check-ui plans/features/live-captions 20261222 http://localhost:8129` | PASS | 2026-12-22 | Fresh build `f47f7bc` on Antigravity `:8129`; `T1`–`T5` & `T7` `PASS`, `0` console/page/network errors; Must-Fix: 0; deferred: none; blocked: `T6` (rig-throttled rAF: Atlas `87.1%`, `82.6 ms`, `564` samples) |
