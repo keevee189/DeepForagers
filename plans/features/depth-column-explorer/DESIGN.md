@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-19 | *"spec approved"* — ready for Phase 2a |
-| 2a — Build & Polish | In progress | 2026-12-22 | Vijay: *"/build depth-column-explorer in a new worktree"* — branch `20261221-depth-column-explorer` |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(depth-column-explorer): implemented`): |
+| 2a — Build & Polish | Approved | 2026-12-22 | *"love it. 2a approved"* — branch `20261221-depth-column-explorer` |
+| 2b — Checkpoint & Review | In progress | 2026-12-22 | Commit `feat(depth-column-explorer): implemented` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Layout / Data / Input Parity` *(Track B: `N/A — no simulation, physics, canvas creature rendering, or narration changes`)*
@@ -93,16 +93,16 @@
 ### D. Input-Aware Interactions & Filter Parity (`ts/ui/controllers/expeditionAtlas.ts`)
 - **Vertical Dive-Range Tether** *(removed 2026-12-22, see Decision Log)*: On hover, tap-select, or keyboard focus of any marker, render a glowing cyan vertical line from its anchored `maxDepthM` straight up to its `minDepthM` (e.g., `2,200 m → 0 m` for Sperm Whale, crossing the wavy waterline to `+30 m` sky for Cape Gannet).
 - **Per-Input Behavior (`pointerType`):**
-  - **Mouse / trackpad (`pointerType !== 'touch'`):** Hover/mouseenter displays `#atlas-preview-card` + dive-range tether + ruler depth pill; **click launches the episode immediately**.
-  - **Touch (`pointerType === 'touch'`):** First tap selects the marker, illuminates the dive-range tether + ruler depth pill, and opens `#atlas-preview-card` with its **`Launch →`** button; tapping **`Launch →`** (or tapping the same selected marker a second time) launches the episode.
+  - **Mouse / trackpad (`pointerType !== 'touch'`):** Hover/mouseenter displays `#atlas-preview-card` + ruler depth pill; **click launches the episode immediately**.
+  - **Touch (`pointerType === 'touch'`):** First tap selects the marker, shows the ruler depth pill, and opens `#atlas-preview-card` with its **`Launch →`** button; tapping **`Launch →`** (or tapping the same selected marker a second time) launches the episode.
   - **Hybrid laptops:** Driven per interaction via `pointerdown` / `pointerType`, so trackpad clicks act like desktop and finger taps act like touch.
-  - **Keyboard:** `Tab` moves shallowest → deepest (alphabetically within same-depth rows); focus shows preview + tether + ruler pill; `Enter` / `Space` launches; `Esc` dismisses the preview card.
+  - **Keyboard:** `Tab` moves shallowest → deepest (alphabetically within same-depth rows); focus shows preview + ruler pill; `Enter` / `Space` launches; `Esc` dismisses the preview card.
 - **Search & Filter Chips:** Reuse the existing Atlas search/filter state. Non-matching individual icons stay **in place** at reduced opacity (`~0.18`) with `pointer-events` suppressed so depth context is never lost while filtering. **Depth Clusters** match Atlas cluster behavior: they dim when `0` entries match, highlight when `≥ 1` entry matches (showing match count), and display **only matching entries** when opened into the multi-row overlay.
 
 ### Exact Files Likely Touched
 - `ts/atlasDepth.ts` *(new pure helper)* — zone bands (initial height weights), piecewise-linear `depthToYFraction`, alphabetical row clustering, dynamic overflow clustering, validation helpers.
 - `ts/episodeData.ts` & `ts/divers.ts` — add structured `depthRangeM` (`minDepthM` / `maxDepthM`) for all 32 entries.
-- `ts/ui/controllers/expeditionAtlas.ts` — wire `setViewMode('atlas' | 'depth' | 'list')`, depth rendering, ruler cursor pill, dive-range tether, Depth Cluster badge & multi-row overlay, per-input (`pointerType`) hover/tap/launch behavior, search/filter dimming (including cluster match-only filtering), and `#atlas-preview-card` anchoring.
+- `ts/ui/controllers/expeditionAtlas.ts` — wire `setViewMode('atlas' | 'depth' | 'list')`, depth rendering, ruler cursor pill, Depth Cluster badge & multi-row overlay, per-input (`pointerType`) hover/tap/launch behavior, search/filter dimming (including cluster match-only filtering), and `#atlas-preview-card` anchoring.
 - `index.html` & `styles.css` — update `.atlas-view-toggle` (`Episodes:` / mobile icon, `Atlas | Depth | Index`), add `#atlas-depth-wrap`, ruler, gradient bands, wavy waterline, `≈` break line, icon rings, Depth Cluster badge & multi-row overlay styles, and responsive rules (`1440×900`, `834×1194`, `390×844`).
 - `tests/atlasDepth.test.ts` *(new unit test)* — verify every one of the 32 entries has valid `depthRangeM`, monotonic band mapping, alphabetical same-depth row ordering, dynamic overflow clustering & match-only cluster filtering, negative sky height (`Cape Gannet`), and automatic `>3,000 m` band expansion readiness.
 - `REQUIREMENTS.md` & `README.md` — document the `Depth` view and `Atlas | Depth | Index` toggle.
@@ -110,9 +110,9 @@
 ## 3. Track Checklists
 
 ### Track A — UI, Layout, Data & Input Parity
-- [x] **No Brittle String Parsing:** Structured `depthRangeM` (`minDepthM` / `maxDepthM`) drives placement, ruler readout, and dive-range tether directly.
+- [x] **No Brittle String Parsing:** Structured `depthRangeM` (`minDepthM` / `maxDepthM`) drives placement and the ruler readout directly.
 - [x] **Future-Proof Trench Band:** Empty `3,000 m+` sliver renders cleanly below `≈` break line today and expands automatically once any episode has `maxDepthM > 3,000`.
-- [x] **Viewport & Responsive Parity:** Single-screen non-scrolling layout on desktop (`1280×720` / `1440×900`); portrait tablet (`834×1194`) fills cleanly with generous touch targets; narrow mobile (`390×844`) swaps `"Episodes:"` text for an icon and enables scroll fallback rather than squashing icons.
+- [x] **Viewport & Responsive Parity:** Depth shares the Atlas map's exact box on laptop and tablet (`1280×720` / `1440×900`; updated 2026-12-22); portrait tablet (`834×1194`) fills cleanly with generous touch targets; narrow mobile (`390×844`) swaps `"Episodes:"` text for an icon and enables scroll fallback rather than squashing icons.
 - [x] **Input-Aware & Accessible:** Mouse hover-previews + 1-click launches; touch tap-previews + `Launch →` button; hybrid laptops detected per `pointerType`; keyboard `Tab` order shallowest → deepest with descriptive `aria-label` (title + depth range + zone) on every icon button.
 - [x] **Filter Context Preserved:** Search and filter chips dim non-matching icons in place instead of hiding/re-packing them.
 - [x] **Mockup Note Captured:** Real UI preserves DeepForagers' existing top header (no extra bell/`v1.4`) and renders neat horizontal alphabetical rows on both laptop and tablet.
