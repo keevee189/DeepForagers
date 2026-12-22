@@ -1,0 +1,59 @@
+# Micro-Spec: Clear `#voice-off-card` on cancel or trip reset (`voice-off-card-clear-on-cancel`)
+- **Status:** Approved (2026-12-22, Vijay: "spec approved")
+- **Suitability:** local-ok — small cleanup helper in `VoiceDockController` plus one harness test
+- **Track:** A (UI / Routing / State)
+- **Source:** `/check-feature plans/features/shipped/story-panel-toggle` (2026-12-21, Should-Fix #3)
+
+## Goal
+Clear the 3 s `#voice-off-card` reminder and its timer in `VoiceDockController` whenever `cancelActiveTurn()` or `resetTrip()` runs.
+
+## Budget
+| Item | Value |
+| :--- | :--- |
+| Goals | 1 |
+| Files | `ts/voiceDock.ts`, `tests/story-panel-toggle.test.ts` |
+| Read | `ts/voiceDock.ts:387-409, 624-634`; `tests/story-panel-toggle.test.ts:250-269` |
+| Write | ~25 lines |
+| New test doubles | 0 |
+| Open decisions | 0 |
+
+## Background & evidence
+`showVoiceOffCard()` (`ts/voiceDock.ts:625-632`) adds `is-visible` to `this.dom.voiceOffCard` and sets `this.voiceOffTimer` for `3000 ms`, but neither `cancelActiveTurn()` (`ts/voiceDock.ts:396-408`) nor `resetTrip()` (`ts/voiceDock.ts:388-393`) cancels it. Returning to the Atlas or switching experiences right after pressing `Shift+K` with voice locked leaves the reminder card floating for up to `3 s`.
+
+Add a private helper in `VoiceDockController`:
+```ts
+private hideVoiceOffCard(): void {
+  if (this.voiceOffTimer !== null) {
+    window.clearTimeout(this.voiceOffTimer);
+    this.voiceOffTimer = null;
+  }
+  this.dom.voiceOffCard.classList.remove('is-visible');
+}
+```
+Call `this.hideVoiceOffCard()` from `cancelActiveTurn()` (which `resetTrip()` already calls).
+
+## Allowed files
+- `ts/voiceDock.ts`
+- `tests/story-panel-toggle.test.ts`
+
+## Failing test first
+In `tests/story-panel-toggle.test.ts`, inside `describe('Shift+K: talk to Kame', ...)`, add an `it(...)` using `withVoiceDockHarness({ initialStorage: [] })` that presses `Shift+K` (confirming `dom.voiceOffCard.classList.contains('is-visible') === true`), calls `ctrl.cancelActiveTurn()`, and asserts `is-visible` is `false` immediately and remains `false` after `advance(3000)`. Run it on current code and confirm it fails.
+
+## Acceptance
+- `npm run test:one -- dist-test/tests/story-panel-toggle.test.js`
+- `npm run typecheck && npm test` (`npm run build` is denied to the local agent; `/check-fixes` runs it on the batch tip)
+
+## Out of scope
+- Changing `isActive()` or `Escape` key precedence in `ts/app/keyboard.ts`.
+- Cinema Mode wiring in `ts/app/settings.ts`.
+
+## Stop-and-ask triggers
+- `resetTrip()` no longer calls `cancelActiveTurn()`.
+- The same test fails with the same error on 3 runs: stop, write `## Builder notes`, hand back.
+
+## Review record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| `/check-fixes <batch>` | | | |
+| `/check-ui` | | | `N/A — nothing shipped changed` (timer cleanup on cancel/reset) |
