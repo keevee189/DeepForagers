@@ -26,7 +26,7 @@ Nothing gives those details today:
 ### 2.1 What the user sees
 `/bug-sweep` covers every open bug, `/bug-sweep 10` the top 10. Both open with a ranked list, one line per bug:
 
-> **Top 10 of 18 stops (19 bugs) · 0 marked Later**
+> **Top 10 of 17 (19 open bugs) · 2 marked Later, hidden** *(without a number: "17 to go through"; the Later part shows only when something is hidden)*
 > 1. **High** · Cape Gannet, landscape phone: the voice panel covers the telemetry card 📷
 > 2. **High** · …
 >
@@ -34,7 +34,8 @@ Nothing gives those details today:
 
 Then one bug per message, and it waits for an answer each time:
 
-> **1 of 10 · High** — `gannet-landscape-telemetry-overlap`
+> **1 of 10 · High**
+> `gannet-landscape-telemetry-overlap` · card title
 > *[picture, with its label line]*
 > **What the player sees:** one plain sentence, no code terms
 > **Where:** episode or screen, and phone, landscape phone or desktop
@@ -46,7 +47,7 @@ Then one bug per message, and it waits for an answer each time:
 
 - **Next:** no decision, go on. **Stop:** go to the end (§2.5).
 - **Fix soon:** the bug goes to the top of later sweeps.
-- **Later:** hidden from later sweeps until its card changes. The list always says how many are hidden.
+- **Later:** hidden from later sweeps until its card changes. The list says how many are hidden.
 - **Drop:** records the wish only and puts the bug last. Abandoning the card still needs its usual approval.
 - The user can ask about the bug, or change its impact (*"that's Low"*), before answering. "Move 7 to 2" changes this walk only.
 - **No picture:** say `No picture on the card`. Never take one or start the app from here.
@@ -90,6 +91,7 @@ One row per open card: card, impact (or `not a bug`), where, what the player see
 
 - **Steady between runs:** a saved impact is reused until its card changes. Then the model looks again, and changes the impact only with a stated reason. An impact the user set changes only on the user's word.
 - Rows for cards that are no longer open are removed on the next save.
+- A damaged `SWEEP.md` (missing column, wrong number of cells, unknown impact or answer) stops the sweep with a message, so saved answers are never lost silently.
 - **Not on the day branch, or the day branch is busy** (uncommitted changes or an unfinished merge): the walk still works. Show the table, say it was not saved and why, and switch no branches.
 
 After saving, list the **Fix soon** bugs with the command for each, and stop.
@@ -148,13 +150,14 @@ Run in a throwaway clone of DeepForagers at `52b044d`, on a branch named `202612
 | 2026-12-22 | In the chat, no page | Proposed by Claude, settled by Vijay's "Spec approved": one by one needs answers, which a page can't take. Rejected: a page in `.reports/` |
 | 2026-12-22 | A script sorts and saves | Proposed by Claude, settled by Vijay's "Spec approved": the order and file stay the same whichever agent runs it |
 | 2026-12-22 | Build details Claude added: (1) a card's version is its text's blob id, not its last commit, so edits not committed yet count and a rebase does not; (2) `SWEEP.md` also keeps "where" and "what the player sees", so a repeat sweep reads only changed cards; (3) bugs marked Drop go last; (4) the script also formats each bug's message; (5) after the trial: a bug that comes back says "changed since you said Later", and the skill now defines two edge cases (things that only slightly touch are Medium; wrong behavior with no described effect is Low) | Vijay to confirm at review |
+| 2026-12-22 | Review fixes: list and message wording in §2.1 now match what the script prints; damaged `SWEEP.md` stops the sweep; each sweep starts a new judgment file | `/check-code` M1–M3, S1 |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/bug-sweep.test.mjs` (agents) | 16/16 | 2026-12-22 | `agents@d5bcb73`. All agents tool tests: 135/135 at `agents@66cb777`; only bug-sweep files changed since |
+| `node --test tools/bug-sweep.test.mjs` (agents) | 18/18 | 2026-12-22 | `agents@7c2c2d8`; all agents tool tests 137/137 |
 | `npm run typecheck && npm run build && npm test` | 637/637 | 2026-12-22 | Build worktree; only this file changes in DeepForagers |
-| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched, except one rating in case 2 | 2026-12-22 | `/bug-sweep` in a clone at `52b044d`, by a fresh Sonnet agent, Claude answering as the user. Case 1: 28 items, 19 bugs, 18 stops, the 5 expected cards not bugs. Case 2: Barreleye, Gannet and Manta High, autoplay Low; **`parental-gate-popover-overlap` came out Medium, expected High**. Cases 3–9 as expected. Run at `agents@66cb777` (first list) and `agents@a0f179e` (the rest); after the last wording changes, cases 3, 7, 9 and the save in 5 were repeated by script at `agents@d5bcb73`. The WIP commits were then squashed into `agents@a4181b8`, whose code is identical to `d5bcb73`. Still to be repeated by the reviewer |
+| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched, except one rating in case 2 | 2026-12-22 | `/bug-sweep` in a clone at `52b044d`, by a fresh Sonnet agent, Claude answering as the user. Case 1: 28 items, 19 bugs, 18 stops, the 5 expected cards not bugs. Case 2: Barreleye, Gannet and Manta High, autoplay Low; **`parental-gate-popover-overlap` came out Medium, expected High**. Cases 3–9 as expected. Run at `agents@66cb777` (first list) and `agents@a0f179e` (the rest); after the last wording changes, cases 3, 7, 9 and the save in 5 were repeated by script at `agents@d5bcb73`. The WIP commits were then squashed into `agents@a4181b8`, whose code is identical to `d5bcb73`. **Reviewer's repeat** (a second fresh Sonnet agent, own clone and ratings, `agents@a4181b8`): cases 1 and 3–9 matched; case 2 again gave Parental gate Medium. Changed parts re-checked by script at `agents@7c2c2d8`. Waiting for Vijay's word on that rating |
 | Local checkpoint commit (`fix(bug-sweep): implemented`) | Done | 2026-12-22 | `89e4608`, `agents@a4181b8`; clean tree in both repos |
-| `/check-code <base-branch> plans/fixes/bug-sweep` | | | Both repos' commits; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-code 20261222 plans/fixes/bug-sweep` | PASS | 2026-12-22 | Reviewed `b361a72`, `agents@a4181b8`, fixes verified at `agents@7c2c2d8`; Must-Fix M1–M3 and Should-Fix S1–S5 fixed; deferred: N1. Reviewed in the builder's session, so not by an independent agent |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-22 | |
