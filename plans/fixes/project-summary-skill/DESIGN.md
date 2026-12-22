@@ -254,7 +254,7 @@ Tests build small temporary git repos, so they do not go stale when live specs s
 | DeepForagers `npm test` (`.gitignore` and `plans/` changed) | PASS | 2026-12-22 | 622/622, after `npm run build` (a new worktree has no `dist/`) |
 | `/check-code 20261222 plans/fixes/project-summary-skill` | (pending) | | Postponed by Vijay; replaced by the `/check-feature` below |
 | `/check-feature plans/fixes/project-summary-skill` | PASS | 2026-12-22 | Antigravity. Reviewed `570b5e9` on `20261222` and `agents@e2eb0d7` on `main`; Must-Fix: 0; report: `plans/code_reviews/20261222_project-summary-skill_feature_check/report.md`. S1, S2, S3 and N1 confirmed by Claude and fixed in `agents@a484f7d` and this spec. Correction: the report also names `lifecycle-polish` for S2, but that spec has no `Suitability:` line |
-| `/check-feature` re-check of the S1, S2, S3 and N1 fixes | (pending) | | Must name the commits in both repos |
+| `/check-feature` re-check of the S1, S2, S3 and N1 fixes | PASS | 2026-12-22 | Antigravity, asked to review `8c5245c` and `agents@a484f7d`. Vijay relayed the verdict only: "Re-check Verdict: PASS" |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-22 | Only tooling, `.gitignore` and `plans/` |
 
 ## 7. Rollout
