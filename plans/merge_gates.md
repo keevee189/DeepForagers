@@ -10,3 +10,4 @@ One row per `/ship-build merge-gate` run (Mode B) and per `/ship-build merge-mai
 | 2026-12-20 22:50 EST | main ← 20261220 | be102db | | | | merged (ff) |
 | 2026-12-22 02:01 EST | 20261221 | 5ed31ac | 622/622 | 51/51 | PASS AFTER FIXES (1 Must-Fix: app does not start on a returning visitor's first load after the update) | FAIL |
 | 2026-12-22 02:04 EST | 20261221 | 3a74883 | 622/622 | 51/51 (run at 5ed31ac; only plans/ changed since) | PASS (Vijay accepted: first load after the update fails once, pre-existing; carded: back-nav-stale-dom-cache; blocked: smoothness (rig-throttled rAF), real mic & phone) | PASS |
+| 2026-12-22 02:04 EST | main ← 20261221 | 9891ccb | | | | merged (ff) |
