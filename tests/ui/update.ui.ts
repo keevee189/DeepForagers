@@ -121,12 +121,15 @@ describe('App updates never mix two builds', { timeout: 240_000 }, () => {
   let newBuild = '';
   let legacyBuild = '';
   let brokenBuild = '';
+  let partialBuild = '';
 
   before(async () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'df-update-'));
     const rename = (text: string): string => text.replaceAll(OLD_ID, NEW_ID);
     oldBuild = makeBuild('old', (text) => text);
     legacyBuild = makeBuild('legacy', (text, rel) => (rel === path.join('dist', 'sw.js') ? LEGACY_WORKER : text));
+    partialBuild = makeBuild('partial', rename);
+    fs.rmSync(path.join(partialBuild, 'dist', 'steering.js'));
     newBuild = makeBuild('new', rename);
     brokenBuild = makeBuild('broken', (text, rel) => (rel === 'index.html' ? rename(text) : text));
 
@@ -170,6 +173,38 @@ describe('App updates never mix two builds', { timeout: 240_000 }, () => {
       await page.reload();
       await waitForApp(page, NEW_ID);
       assert.deepEqual(errors, [], 'offline reload');
+    } finally {
+      await context.close();
+    }
+  });
+
+  it('keeps the old build when the new one is missing a file, then updates once it is complete', async () => {
+    serve(oldBuild);
+    const { context, page, errors } = await openSession('allow');
+    try {
+      await installWorker(page);
+      const oldCaches = await shellCaches(page);
+
+      serve(partialBuild);
+      await page.goto(`${baseUrl}${ATLAS}`);
+      const outcome = await page.evaluate(async () => {
+        const worker = (await (await navigator.serviceWorker.ready).update()).installing;
+        if (!worker) return 'no install';
+        return new Promise<string>((resolve) =>
+          worker.addEventListener('statechange', () => {
+            if (worker.state !== 'installed') resolve(worker.state);
+          })
+        );
+      });
+      assert.equal(outcome, 'redundant', 'an incomplete build must not take over');
+      await page.reload();
+      await waitForApp(page, OLD_ID);
+      assert.ok((await shellCaches(page)).includes(oldCaches[0]!), 'the old build stays saved');
+
+      serve(newBuild);
+      await page.reload();
+      await waitForApp(page, NEW_ID);
+      assert.deepEqual(errors, []);
     } finally {
       await context.close();
     }
