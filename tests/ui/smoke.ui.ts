@@ -21,7 +21,7 @@ import { getEpisodeQuiz } from '../../ts/quizData.js';
 import { createAppServer, type InteractionStreamFn } from '../../ts/server.js';
 import { assertDepthColumnContract } from './depthColumnContract.js';
 import { assertHudPanelsContract } from './hudPanelsContract.js';
-import { assertStoryPanelContract } from './storyPanelContract.js';
+import { assertLiveCaptionsContract } from './liveCaptionsContract.js'; import { assertStoryPanelContract } from './storyPanelContract.js';
 
 type SmokeTag = 'systemic' | 'crash' | 'interaction' | 'layout';
 
@@ -1095,7 +1095,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         const session = await createTrackedSession(vp.size);
         try {
           const { page } = session;
-          await page.goto(`${baseUrl}/?diver=penguin&mode=typical`, { waitUntil: 'domcontentloaded' });
+          await session.context.addInitScript(() => window.localStorage.setItem('deepforagers.settings', JSON.stringify({ liveCaptions: false }))); await page.goto(`${baseUrl}/?diver=penguin&mode=typical`, { waitUntil: 'domcontentloaded' });
           await page.waitForFunction(() => {
             const welcome = document.getElementById('welcome-overlay');
             const title = document.getElementById('story-title');
@@ -1615,8 +1615,8 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
     });
   });
 
-  it('[interaction] Story Panel switch: off, hold Kame, reload, on', () =>
-    runSmokeCheck('interaction', 'story-panel-toggle', () => assertStoryPanelContract(createTrackedSession, baseUrl)));
+  it('[interaction] Story Panel switch: off, hold Kame, reload, on', () => runSmokeCheck('interaction', 'story-panel-toggle', () => assertStoryPanelContract(createTrackedSession, baseUrl)));
+  it('[interaction] Live Captions (CC): default ON, Story Panel coupling, persistence & 2-line cap', () => runSmokeCheck('interaction', 'live-captions', () => assertLiveCaptionsContract(createTrackedSession, baseUrl)));
   it('[interaction] Depth view: fit, hover, keyboard, search, touch and groups', () =>
     runSmokeCheck('interaction', 'depth-column', () => assertDepthColumnContract(createTrackedSession, baseUrl)));
   it('[interaction] Quick Tour onboarding, ?test=true suppression, Settings replay & Episode Highlights title', async () => {

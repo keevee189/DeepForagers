@@ -161,6 +161,7 @@ export interface DomRefs {
   soundIcon: HTMLElement;
   narratorIcon: HTMLElement;
   narratorWave: HTMLElement;
+  captionIndicator: HTMLElement;
   cinemaIcon: HTMLElement;
   quickTourIcon: HTMLElement;
   atlasQuickTourIcon: HTMLElement;
@@ -191,6 +192,8 @@ export interface DomRefs {
   speedSegBtns: NodeListOf<HTMLButtonElement>;
   btnSound: HTMLButtonElement;
   btnNarrator: HTMLButtonElement;
+  btnLiveCaptions: HTMLButtonElement;
+  liveCaptionsNote: HTMLElement;
   btnStoryPanel: HTMLButtonElement;
   storyPanelNote: HTMLElement;
   btnCinema: HTMLButtonElement;

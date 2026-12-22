@@ -813,6 +813,17 @@
   color: var(--muted);
 }
 
+.settings-row-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.settings-row-btn:disabled:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+
 .settings-row-btn.install-row-btn {
   color: #cff8ff;
 }

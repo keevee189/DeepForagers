@@ -15,16 +15,16 @@
   <link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles/01-base-shell.css?v=63" />
-  <link rel="stylesheet" href="styles/02-top-bar-popovers.css?v=63" />
-  <link rel="stylesheet" href="styles/03-hud-globe.css?v=63" />
-  <link rel="stylesheet" href="styles/04-story-dock-modals.css?v=63" />
-  <link rel="stylesheet" href="styles/05-fact-card-chat.css?v=63" />
-  <link rel="stylesheet" href="styles/06-field-guide-responsive.css?v=63" />
-  <link rel="stylesheet" href="styles/07-atlas.css?v=63" />
-  <link rel="stylesheet" href="styles/08-voice-landscape.css?v=63" />
-  <link rel="stylesheet" href="styles/09-passport-quiz.css?v=63" />
-  <link rel="stylesheet" href="styles/10-depth-column.css?v=63" />
+  <link rel="stylesheet" href="styles/01-base-shell.css?v=64" />
+  <link rel="stylesheet" href="styles/02-top-bar-popovers.css?v=64" />
+  <link rel="stylesheet" href="styles/03-hud-globe.css?v=64" />
+  <link rel="stylesheet" href="styles/04-story-dock-modals.css?v=64" />
+  <link rel="stylesheet" href="styles/05-fact-card-chat.css?v=64" />
+  <link rel="stylesheet" href="styles/06-field-guide-responsive.css?v=64" />
+  <link rel="stylesheet" href="styles/07-atlas.css?v=64" />
+  <link rel="stylesheet" href="styles/08-voice-landscape.css?v=64" />
+  <link rel="stylesheet" href="styles/09-passport-quiz.css?v=64" />
+  <link rel="stylesheet" href="styles/10-depth-column.css?v=64" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -248,6 +248,28 @@
           </span>
           <span class="settings-row-meta">
             <kbd>N</kbd>
+            <span class="toggle-switch" aria-hidden="true"></span>
+          </span>
+        </button>
+        <button
+          type="button"
+          id="btn-live-captions"
+          class="settings-row-btn is-on"
+          role="switch"
+          aria-checked="true"
+          aria-labelledby="live-captions-label"
+          aria-describedby="live-captions-note"
+        >
+          <span class="settings-row-main">
+            <span class="btn-icon" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M10 10.5a2 2 0 1 0 0 3"/><path d="M17 10.5a2 2 0 1 0 0 3"/></svg>
+            </span>
+            <span class="settings-row-copy">
+              <span id="live-captions-label">Live Captions (CC)</span>
+              <span class="settings-row-note hidden" id="live-captions-note">Needs Story Panel</span>
+            </span>
+          </span>
+          <span class="settings-row-meta">
             <span class="toggle-switch" aria-hidden="true"></span>
           </span>
         </button>
@@ -701,9 +723,12 @@
             </div>
           </div>
           <h2 class="story-title" id="story-title">Welcome to the Deep</h2>
-          <p class="story-text" id="story-text">
-            Choose a deep-diving champion and plunge beneath the waves.
-          </p>
+          <div class="story-text-row">
+            <span class="caption-indicator hidden" id="caption-indicator" aria-label="Live Captions on" title="Live Captions (CC) active">CC</span>
+            <p class="story-text" id="story-text">
+              Choose a deep-diving champion and plunge beneath the waves.
+            </p>
+          </div>
         </div>
         <div class="kame-dock-wrap" id="kame-dock-wrap">
           <div class="kame-hold-hint hidden" id="kame-hold-hint" role="status" aria-live="polite">Tap to chat · Hold to start talking</div>

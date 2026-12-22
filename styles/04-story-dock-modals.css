@@ -78,6 +78,7 @@
 }
 
 .story-body {
+  position: relative;
   flex: 1;
   min-width: 0;
 }
@@ -148,6 +149,51 @@
   to {
     transform: scaleY(1.25);
     opacity: 1;
+  }
+}
+
+.caption-indicator {
+  flex-shrink: 0;
+  margin-top: 3px;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  padding: 3px 6px;
+  border-radius: 4px;
+  color: #ffffff;
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.55);
+  background: rgba(239, 68, 68, 0.58);
+  border: 1px solid rgba(255, 130, 140, 0.92);
+  box-shadow: 0 0 10px rgba(255, 65, 85, 0.78), 0 0 22px rgba(239, 68, 68, 0.48), inset 0 0 6px rgba(255, 175, 185, 0.35);
+  animation: captionGlow 1.5s ease-in-out infinite alternate;
+}
+
+.caption-indicator.hidden {
+  display: none;
+}
+
+@keyframes captionGlow {
+  from {
+    background: rgba(220, 38, 38, 0.28);
+    border-color: rgba(255, 118, 128, 0.52);
+    box-shadow: 0 0 2px rgba(255, 65, 85, 0.2);
+  }
+  to {
+    background: rgba(239, 68, 68, 0.88);
+    border-color: rgba(255, 200, 205, 1);
+    box-shadow: 0 0 12px rgba(255, 65, 85, 0.95), 0 0 24px rgba(239, 68, 68, 0.65), inset 0 0 8px rgba(255, 210, 215, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caption-indicator {
+    animation: none;
   }
 }
 
@@ -286,11 +332,45 @@
   letter-spacing: -0.01em;
 }
 
+.story-text-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .story-text {
+  flex: 1;
+  min-width: 0;
   font-size: 0.88rem;
   line-height: 1.62;
   min-height: calc(1.62em * 2);
   color: var(--text-secondary);
+}
+
+/* Live Captions (CC) reuse the Story Dock body slot with a strict 2-line rolling cap. */
+.story-text.is-live-caption {
+  max-height: calc(1.62em * 2);
+  overflow: hidden;
+  color: var(--text);
+}
+
+@keyframes storyCaptionFade {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.story-text.is-caption-swap {
+  animation: storyCaptionFade 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-text.is-caption-swap {
+    animation: none;
+  }
 }
 
 /* Right-aligned Kame Gemini guide button inside .story-card (with top-right beat count & bottom-left mic badge) */
@@ -616,6 +696,10 @@
   justify-content: center;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
   pointer-events: none;
+}
+
+.story-archive-btn.is-cc-active .story-archive-count {
+  display: none;
 }
 
 /* Detached GPU-composited ghost pill gliding from story text into the archive box */

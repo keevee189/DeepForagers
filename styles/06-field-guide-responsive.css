@@ -405,6 +405,9 @@
     line-height: 1.52;
     min-height: calc(1.52em * 2);
   }
+  .story-text.is-live-caption {
+    max-height: calc(1.52em * 2);
+  }
 }
 
 @media (min-width: 769px) and (max-width: 980px) and (min-height: 601px) {
