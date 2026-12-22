@@ -1377,21 +1377,24 @@
   </div>
 
   <script>
-    // An update can briefly pair this page with another build's JS. If start-up fails that way and
-    // a new Service Worker takes over, reload once. `ts/app.ts` clears the flag after a good start.
+    // An update can briefly pair this page with another build's JS. If any script fails before the
+    // app has started and a new Service Worker takes over, reload once. After a good start,
+    // `ts/app.ts` sets `data-app-started`, which turns this off, and clears the one-reload flag.
     (() => {
       let failed = false;
       let swapped = false;
       const recover = () => {
+        if (document.documentElement.dataset.appStarted) return;
         if (!failed || !swapped || sessionStorage.getItem('deepforagers.bootReload')) return;
         sessionStorage.setItem('deepforagers.bootReload', '1');
         location.reload();
       };
       addEventListener('error', (event) => {
-        if (!/Required DOM element/.test(event.message)) return;
+        // Failed loads only reach `window` while capturing; ignore those of images and styles.
+        if (!(event instanceof ErrorEvent || event.target instanceof HTMLScriptElement)) return;
         failed = true;
         recover();
-      });
+      }, true);
       navigator.serviceWorker?.addEventListener('controllerchange', () => {
         swapped = true;
         recover();
