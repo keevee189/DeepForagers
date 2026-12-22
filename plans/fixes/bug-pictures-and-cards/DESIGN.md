@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Built, awaiting *"Ready for review"* | 2026-12-22 | Vijay: *"Start implementation"*. Branch `20261222-bug-pictures-and-cards`, a worktree in both repos. Trigger was *"Start implementation"*. Starts only after `tools-build-track` is merged in both repos (it changes five of the same files) |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-pictures-and-cards): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-22 | Vijay: *"Start implementation"*; *"Ready for review"*. Branch `20261222-bug-pictures-and-cards`, a worktree in both repos. Trigger was *"Start implementation"*. Starts only after `tools-build-track` is merged in both repos (it changes five of the same files) |
+| 2b — Checkpoint & Review | In review | 2026-12-22 | `fa6cf07`, `agents@6825ed3` (`fix(bug-pictures-and-cards): implemented`). Reviewer: Antigravity |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -123,6 +123,6 @@ Run in throwaway copies, by a fresh agent that has not seen this spec. Cases 2�
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 637 tests; agents `node --test tools/*.test.mjs`: 119 |
 | Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | All 8 cases, on `agents@2bb5335`, with fresh agents that had not seen this spec; results checked in git. **1:** 3 numbered findings, one picture each in the main checkout, 15–49 KB, with when it shows. **2:** three `Exploring` cards, 2 pictures. **3:** S1 and N1 carded first, M1 fix spec stopped at *"Spec approved"*, no app code changed. **4:** S1 carded, N1 dropped. **5:** linked, no second card; answered "no" this time, link kept and report committed. **6:** no cards, `Cards: not decided`. **7:** picture on the archived fix's card. **8:** a 60 KB picture not shown on its card failed the test on both counts, by file name. A first round on `agents@3ed2f88` also matched and led to the two wording changes in the Decision Log. To repeat: `$AGENT_HOME/scratch/claude/20261222-bug-pictures-and-cards/trial/PROMPT.md` |
-| Local checkpoint commit (`fix(bug-pictures-and-cards): implemented`) | | | Clean tree in both repos before review |
+| Local checkpoint commit (`fix(bug-pictures-and-cards): implemented`) | Done | 2026-12-22 | `fa6cf07`, `agents@6825ed3` (same content as the trial's `agents@2bb5335`).  Clean tree in both repos before review |
 | `/check-code <base-branch> plans/fixes/bug-pictures-and-cards` | | | Both repos' commits; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui` | | | `N/A — nothing shipped changed` |
+| `/check-ui` | N/A — nothing shipped changed | | Skills, templates, a test and card pictures only |
