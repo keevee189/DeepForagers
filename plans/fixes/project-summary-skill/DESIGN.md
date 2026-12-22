@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-22 | Revision 2, awaiting *"Spec approved"*. Revision 1 was approved 2026-12-16: "fix spec approved. just commit it in the main repo. i will let anti gravity take it over from there" |
+| Fix Spec | Implementation Ready | 2026-12-22 | Revision 2, Vijay: "Spec approved". Revision 1 was approved 2026-12-16: "fix spec approved. just commit it in the main repo. i will let anti gravity take it over from there" |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | |
 | Archived | Pending | | |
@@ -24,7 +24,7 @@
 - **2026-12-22, goals:** agreed in a conversation, on Friday or during the week; the report only tracks them. Vijay: "i think it needs us having a conversation".
 - **2026-12-22, success:** all three tests in §1. Vijay: "A, B , C. I am hoping we benefit in all of those".
 - **2026-12-22, runner:** Vijay starts it by hand. Vijay: "i will run it with my coffee cup in my other hand :)". So the skill must work the same in any agent.
-- **2026-12-22, proposed by Claude, settled only by "Spec approved":** no `Priority:` / `Blocked by:` template fields, `ui-issues/` dropped as a source, the section order and trimming rule (§4), and the goals file format (§3.8).
+- **2026-12-22, proposed by Claude, settled by Vijay's "Spec approved":** no `Priority:` / `Blocked by:` template fields, `ui-issues/` dropped as a source, the section order and trimming rule (§4), and the goals file format (§3.8).
 
 ## 1. Objective
 **Each morning, in two pages at most, give Vijay a good lay of the land:** what is open, what is blocked or needs a decision, what keeps going wrong, what runs next, and what got done.
