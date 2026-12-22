@@ -38,8 +38,8 @@ _None._
   - 2–3 optional, per-episode micro-prompts from Kame (e.g., *"Spot the cleaner wrasse"*, *"Toggle X-Ray during the lunge"*, *"Ask Kame one question"*).
   - Lightweight progress feedback without modifying any episode animation choreography.
 
-### 4. Documentary Subtitles / Live Captions & Classroom/Kiosk Mode · `[Approved]`
-- **Status**: Spec `Implementation Ready` in [live-captions](./live-captions/DESIGN.md) (`2026-12-19`, patched `2026-12-20`). Legacy `?kiosk=1` / auto-screensaver pairing dropped since `quick-tour` retired the auto-idle screensaver.
+### 4. Documentary Subtitles / Live Captions & Classroom/Kiosk Mode · `[Implemented]`
+- **Status**: Shipped in [live-captions](./shipped/live-captions/DESIGN.md) (`2026-12-22`). Legacy `?kiosk=1` / auto-screensaver pairing dropped since `quick-tour` retired the auto-idle screensaver.
 - **Goal**: Make narrated episodes accessible on muted devices, in noisy classrooms, and in museum/exhibit settings.
 - **What**:
   - Synced **caption strip toggle** driven by `ts/narrator.ts` audio/script timing.
