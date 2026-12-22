@@ -28,6 +28,7 @@ Local-ok cards are built overnight (about 8–10 pm to 8 am) and reviewed in Vij
 - **Suitability:** local-ok | needs bigger model — <one-line reason>
 - **Track:** A (UI / Routing / State) | B (Visual / Simulation) | Test-only
 - **Source:** where the finding came from (report path + item, e.g. `Should-Fix S1`)
+- **Player impact:** blocked | looks wrong | no visible effect · on opening | using a feature | unusual steps · stays | clears itself · everyone | some players
 
 ![<what is wrong, in words>](shots/<id>-<screen>.webp)
 *<screen size> · <link or steps> · <when it shows> · `<commit>` · <date>*
@@ -72,6 +73,8 @@ Situations the card does not cover. Stop and report instead of guessing.
 ```
 
 **Bug picture (visible bugs only; otherwise leave the two lines out):** one small crop of the bug, never of the fix, copied from the check's `.reports/shots/` folder to `plans/fixes/micro/<id>/shots/<id>-<screen>.<ext>` (`desktop`, `phone` or `landscape`; WebP or JPEG, ≤ 50 KB; a second one only if phone and desktop differ). The text must be enough on its own: the local model may not see images. `tests/standards-sync.test.ts` checks size, count, name and that the card shows it.
+
+**Player impact (every card):** pick one word of each group and keep the order; `/bug-sweep` works out the bug's place from it. For another card about the same moment on the same screen, add ` · with <card-id>`. A card that only changes tests, docs or code structure says `not a bug`. Meanings: `$AGENT_HOME/agents/skills/bug-sweep/references/player-impact.md`. `tests/standards-sync.test.ts` checks the line on every open card.
 
 **Review-born cards:** cards created from open Should-Fixes at archive time (`/ship-build` Mode A step 2) start as `Status: Exploring` and carry a `Source:` line (`<spec> /check-ui <date> (Should-Fix S1)`). `/check-weekly` and `/check-feature` ask at the end whether to create cards, the same way. `/check-weekly` lists `Exploring` cards older than 7 days for a fix-or-abandon call.
 

@@ -12,6 +12,7 @@
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `split-hotties-followup /check-ui 2026-12-21` (`T6`)
+- **Player impact:** blocked · unusual steps · stays · everyone
 
 ![Settings popover runs down over the Story Dock and the Kame button](shots/parental-gate-popover-overlap-desktop.webp)
 *`1280×800` · `/?diver=whale&test=true`, Settings, expand **Voice Questions (Adult Setup)** · while the section is open · `cf87242` · 2026-12-22*

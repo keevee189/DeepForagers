@@ -11,6 +11,7 @@
 - **Status:** Exploring
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `plans/features/shipped/depth-column-explorer/DESIGN.md` `/check-ui` 2026-12-22 (Should-Fix S1)
+- **Player impact:** looks wrong · using a feature · stays · everyone
 
 ## 1. Problem & Root Cause
 In the Atlas `Depth` view, the shared preview card hides many other icons while it is open.

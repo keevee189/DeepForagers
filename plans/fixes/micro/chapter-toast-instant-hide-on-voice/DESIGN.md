@@ -3,6 +3,7 @@
 - **Suitability:** local-ok — one-line CSS rule plus one static CSS assertion
 - **Track:** A (UI / Routing / State)
 - **Source:** `/check-feature plans/features/shipped/story-panel-toggle` (2026-12-21, Should-Fix #2)
+- **Player impact:** looks wrong · unusual steps · clears itself · some players
 
 ## Goal
 Hide `#chapter-toast` immediately (no 240 ms fade) when Kame voice activates with Story Panel off.

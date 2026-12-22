@@ -11,6 +11,7 @@
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
+- **Player impact:** looks wrong · using a feature · stays · everyone
 - **Discovered during:** `/check-ui plans/fixes/split-hotties-followup 20261221 http://localhost:8129` (Test `T4`, pre-existing behavior untouched by `split-hotties-followup`)
 
 ## 1. Problem & Root Cause

@@ -3,6 +3,7 @@
 - **Suitability:** local-ok — 1 source file + 1 test file, ~20 lines
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/live-captions/DESIGN.md` `/check-code 2026-12-22` (Should-Fix #2)
+- **Player impact:** blocked · unusual steps · clears itself · everyone
 
 ## Goal
 Keep `#story-text` and caption classes synchronized while `#story-card.is-voice-active` hides `#story-body`, so toggling `CC` or clearing captions during Kame voice mode never leaves stale text visible when voice mode exits.

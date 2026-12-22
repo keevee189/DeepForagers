@@ -3,6 +3,7 @@
 - **Suitability:** needs bigger model until the decision is made
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/expressive-routes/DESIGN.md` `/check-code 2026-12-20`
+- **Player impact:** no visible effect · using a feature · clears itself · everyone
 
 ## Goal
 Prevent the global `pointerdown` autoplay-unlock listener from briefly unlocking audio/resuming narration when the user's very first interaction is clicking `#btn-sound` or `#btn-narrator` to mute.

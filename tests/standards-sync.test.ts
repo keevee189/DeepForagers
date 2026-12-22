@@ -51,6 +51,38 @@ function pictureProblems(fixesDir: string): { problems: string[]; pictures: numb
   return { problems, pictures };
 }
 
+/** The words of a card's `Player impact:` line, in order. Meanings: the bug-sweep skill's `references/player-impact.md`. */
+const IMPACT_WORDS = [
+  ['blocked', 'looks wrong', 'no visible effect'],
+  ['on opening', 'using a feature', 'unusual steps'],
+  ['stays', 'clears itself'],
+  ['everyone', 'some players'],
+];
+
+/** Checks the `Player impact:` line of every open fix and micro card. Tools have none. Returns one line per problem, naming the card. */
+function impactProblems(fixesDir: string): { problems: string[]; cards: number } {
+  const problems: string[] = [];
+  let cards = 0;
+  for (const dir of [fixesDir, path.join(fixesDir, 'micro')]) {
+    if (!fs.existsSync(dir)) continue;
+    for (const id of fs.readdirSync(dir).sort()) {
+      const file = path.join(dir, id, 'DESIGN.md');
+      if (!fs.existsSync(file)) continue;
+      const text = fs.readFileSync(file, 'utf8');
+      if (/^\s*-\s*\*\*Track:\*\*\s*`?(Process \/ )?Tooling/m.test(text)) continue;
+      cards += 1;
+      const value = text.match(/^- \*\*Player impact:\*\*[ \t]*(.*)$/m)?.[1]?.trim();
+      if (value === 'not a bug') continue;
+      const parts = value?.split(' · ') ?? [];
+      const wrong = IMPACT_WORDS.findIndex((words, i) => !words.includes(parts[i] ?? ''));
+      if (!value) problems.push(`${id}: no "Player impact:" line`);
+      else if (wrong >= 0) problems.push(`${id}: Player impact "${parts[wrong] ?? ''}" must be one of: ${IMPACT_WORDS[wrong].join(', ')}`);
+      else if (parts.length > 5 || (parts.length === 5 && (!/^with [\w.-]+$/.test(parts[4]) || parts[4] === `with ${id}`))) problems.push(`${id}: Player impact may only end with "with <another card id>"`);
+    }
+  }
+  return { problems, cards };
+}
+
 describe('Process & technical standards stay in sync', () => {
   const standardsDir = path.join(REPO_ROOT, 'rules', 'standards');
   const standardFiles = fs
@@ -321,6 +353,42 @@ describe('Process & technical standards stay in sync', () => {
         'misnamed/shots/S1-phone.webp: name must be misnamed-<desktop|phone|landscape>.<webp|jpg>',
         'png/shots/png-phone.png: name must be png-<desktop|phone|landscape>.<webp|jpg>',
       ]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('has a valid Player impact line on every open bug card, and in both templates', () => {
+    assert.deepEqual(impactProblems(path.join(REPO_ROOT, 'plans', 'fixes')).problems, []);
+    for (const file of ['FIX_TEMPLATE.md', 'micro/README.md']) {
+      const line = fs.readFileSync(path.join(REPO_ROOT, 'plans', 'fixes', file), 'utf8').match(/^- \*\*Player impact:\*\*.*$/m)?.[0] ?? '';
+      for (const words of IMPACT_WORDS) assert.ok(line.includes(words.join(' | ')), `${file} should offer "${words.join(' | ')}"`);
+    }
+  });
+
+  it('names the card and the word of a wrong Player impact line', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'impact-'));
+    try {
+      const card = (rel: string, line: string, track = 'A (UI / Routing / State)') => {
+        fs.mkdirSync(path.join(dir, rel), { recursive: true });
+        fs.writeFileSync(path.join(dir, rel, 'DESIGN.md'), `# x\n- **Track:** ${track}\n${line}\n`);
+      };
+      const good = '- **Player impact:** blocked · on opening · stays · everyone';
+      card('good', good);
+      card('micro/linked', `${good} · with good`);
+      card('micro/tests', '- **Player impact:** not a bug');
+      card('tool', '', '`Process / Tooling`');
+      card('missing', '');
+      card('micro/typo', good.replace('blocked', 'bloked'));
+      card('micro/short', '- **Player impact:** blocked · on opening');
+      card('micro/self', `${good} · with self`);
+      card('shipped/old', '');
+      assert.deepEqual(impactProblems(dir), { cards: 7, problems: [
+        'missing: no "Player impact:" line',
+        'self: Player impact may only end with "with <another card id>"',
+        'short: Player impact "" must be one of: stays, clears itself',
+        'typo: Player impact "bloked" must be one of: blocked, looks wrong, no visible effect',
+      ] });
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

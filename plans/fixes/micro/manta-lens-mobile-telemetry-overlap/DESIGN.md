@@ -3,6 +3,7 @@
 - **Suitability:** needs bigger model — visual placement judgment on `390×844` mobile canvas
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2
 - **Source:** `font-floor-manta-lens-caption` `/check-ui` 2026-12-21
+- **Player impact:** blocked · on opening · stays · some players
 
 ![Telemetry card covers the right end of the ricochet lens title, the "Plankton → Throat" label and the caption](shots/manta-lens-mobile-telemetry-overlap-phone.webp)
 *`390×844` · `/?episode=manta_ricochet&chapter=3&xray=0&test=true` · for part of chapter 3, while the lens is shown · `cf87242` · 2026-12-22*

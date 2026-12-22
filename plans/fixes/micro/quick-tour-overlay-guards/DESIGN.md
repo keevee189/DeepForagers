@@ -3,6 +3,7 @@
 - **Suitability:** needs bigger model — a controller timer test needs a DOM mock with no shared helper in `tests/helpers/` yet
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/quick-tour/DESIGN.md` `/check-code` 2026-12-20 (Should-Fix #2). The `Q` half (#1) moved to `quick-tour-q-over-passport` on 2026-12-21; an open Quiz already swallows `Q`
+- **Player impact:** looks wrong · unusual steps · stays · everyone
 
 ## Goal
 Prevent Quick Tour from auto-opening over a landing overlay that was opened during the 450 ms first-load delay.

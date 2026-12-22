@@ -13,6 +13,7 @@
 - **Track:** `Both` — Track A (Settings popover / `#voice-qa-panel` stacking & layout on landscape phones) and Track B (Cape Gannet Tier 4 Ballistic Telemetry card rect & label spacing).
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
 - **Source:** Observed during `/check-feature plans/features/shipped/story-panel-toggle` (2026-12-21, pre-existing outside `story-panel-toggle` footprint).
+- **Player impact:** blocked · on opening · stays · some players
 
 ![Voice panel covers the lower half of the Ballistic Telemetry card; two X-Ray labels overlap above it](shots/gannet-landscape-telemetry-overlap-landscape.webp)
 *`844×390` · `/?episode=gannet_plunge_dive&test=true&mockVoice=1`, hold `K` · while Kame is listening · `cf87242` · 2026-12-22*

@@ -3,6 +3,7 @@
 - **Suitability:** local-ok — one-line removal in `ts/app.ts`
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/hud-shrink-panels/DESIGN.md` `/check-code 2026-12-21`
+- **Player impact:** not a bug
 
 ## Goal
 Remove the redundant `Boolean(document.querySelector('dialog[open]'))` DOM query from the 60 Hz frame loop in `ts/app.ts`.

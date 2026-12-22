@@ -3,6 +3,7 @@
 - **Suitability:** needs bigger model until the decision below is made (visual placement judgment). Pulled from the local-agent benchmark.
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2 (Tier 4 content may shrink on compact viewports)
 - **Source:** [`plans/weekly_checks/20261207/report.md`](../../../weekly_checks/20261207/report.md) Must-Fix 3 (second half). Still open on `19cb474`.
+- **Player impact:** blocked · on opening · stays · some players
 
 ## Re-check 2026-12-19 (at `8374bfb`)
 - **Still reproduces.** Screenshot at 390×844, `?test=true&episode=barreleye_thief&chapter=3&xray=1`: the Emerald Lens disc sits on `FLUID SHIELD DOME` (the label reads "FLUID SHIELD DO"). Desktop 1280×800 is clean.

@@ -3,6 +3,7 @@
 - **Suitability:** needs bigger model — the label is drawn in hero-local, inspect-zoomed coordinates, so turning it into a screen rect for exclusions needs judgment, and the badge placement is shared code.
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2 (Tier 3 badges never overlap Tier 1/2 labels)
 - **Source:** [`plans/weekly_checks/20261207/report.md`](../../../weekly_checks/20261207/report.md) Must-Fix 3 (first half). Still open on `19cb474`.
+- **Player impact:** blocked · on opening · clears itself · everyone · with barreleye-lens-compact
 
 ## Re-check 2026-12-19 (at `8374bfb`)
 Paths moved: the labels are drawn in `ts/render/episodes/sensoryReef/barreleyeThief.ts:440-466` (`domeLabelY` / `pitchLabelY` at `:449-450`); `getEpisodeCanvasExclusions` is now `ts/episodes/canvasExclusions.ts:17` (still no `barreleye_thief` branch; `ts/episodes.ts` is a 39-line barrel); `placeSpotlightBadge` is still in `ts/render/hudLayout.ts`. At 390×844 the visible clash today is the Emerald Lens inset over the dome label (see `barreleye-lens-compact`, now Needs decision); the badge was not on screen in the 6 s sample. Allowed files below now mean `canvasExclusions.ts` and `barreleyeThief.ts`.

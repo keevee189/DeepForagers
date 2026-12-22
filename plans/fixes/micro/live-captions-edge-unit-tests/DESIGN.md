@@ -3,6 +3,7 @@
 - **Suitability:** local-ok — test-only, 1 file, ~45 lines
 - **Track:** Test-only
 - **Source:** `plans/features/shipped/live-captions/DESIGN.md` `/check-code 2026-12-22` (Should-Fix #3)
+- **Player impact:** not a bug
 
 ## Goal
 Cover the 3 remaining untested edge-case branches in `tests/liveCaptions.test.ts`.

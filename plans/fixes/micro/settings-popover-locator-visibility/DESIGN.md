@@ -3,6 +3,7 @@
 - **Suitability:** needs bigger model — requires inspecting native popover top-layer/ARIA visibility behavior across browsers
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/expressive-routes/DESIGN.md` `/check-ui 2026-12-20`
+- **Player impact:** no visible effect · using a feature · stays · everyone
 
 ## Goal
 Investigate and fix why `.speed-seg-btn` and controls inside the visually open `#settings-popover` reported `isVisible() === false` / `boundingBox() === null` to Playwright/accessibility locators in the built-in browser.

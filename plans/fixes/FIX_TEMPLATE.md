@@ -13,6 +13,7 @@
 - **Track:** `Track A — UI / Routing / State` · `Track B — Visual / Simulation / Retrofit` · `Both` · `Process / Tooling` *(keep applicable; a tooling spec keeps only `Process / Tooling`)*
 - **Governing standards (if Track B):** e.g., [`dimensional-rendering-spec.md`](../../rules/standards/dimensional-rendering-spec.md), [`x-ray-spec.md`](../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../rules/standards/canvas-callouts-spec.md)
 - **Source:** where it came from: `<spec> /check-ui <date> (Should-Fix S1)`, or who asked for it
+- **Player impact:** `blocked | looks wrong | no visible effect` · `on opening | using a feature | unusual steps` · `stays | clears itself` · `everyone | some players` *(pick one of each and keep the order; same screen and moment as another card: add ` · with <card-id>`; only tests, docs or code structure: `not a bug`; features and tools: delete this line. Meanings: `$AGENT_HOME/agents/skills/bug-sweep/references/player-impact.md`)*
 
 *(Visible bug only; otherwise delete these three lines. Bug only, cropped, WebP or JPEG, ≤ 50 KB; a second one only if phone and desktop differ. `<screen>`: `desktop`, `phone` or `landscape`.)*
 ![<what is wrong, in words>](shots/<id>-<screen>.webp)

@@ -3,6 +3,7 @@
 - **Suitability:** local-ok — doc/template notes only
 - **Track:** Test-only
 - **Source:** `plans/features/shipped/hud-shrink-panels/DESIGN.md` `/check-code 2026-12-21`
+- **Player impact:** not a bug
 
 ## Goal
 Add brief big/shrunk HUD panel notes to `plans/episodes/preview-base.html`, `plans/episodes/DESIGN_TEMPLATE.md`, and `AGENTS.md` (keeping `AGENTS.md ≤ 12,000 B`).

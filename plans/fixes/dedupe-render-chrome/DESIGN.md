@@ -1,6 +1,7 @@
 # Fix Spec: Dedupe copy-pasted render chrome (`dedupe-render-chrome`)
 - **Status:** Approved (step 1) — Vijay, 2026-12-14: "fix spec approved for specs-2"
 - **Track:** B — Visual / Standards Retrofit (zero visual change intended)
+- **Player impact:** not a bug
 - **Builder:** Claude or Gemini Neon only. Not a micro card: it spans 4 episode chunks and must stay pixel-identical.
 - **Created:** 2026-12-14, from the replay-pill-top-clamp run analysis (9 of 43 local-agent turns went on re-checking 8 copies of the same block).
 - **Related:** lands before the file split ([`split-giant-files`](../shipped/split-giant-files/DESIGN.md), on branch `20261214-split-giant-files`); after the [`font-floor-*`](../micro/README.md) batch (see Order).

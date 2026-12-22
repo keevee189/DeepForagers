@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"Draft the spec"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Built, ready for review | 2026-12-22 | Vijay: *"bug-sweep-ordering"*, after `/build` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-sweep-ordering): implemented`): |
 | Archived | Pending | | |
 
@@ -33,7 +33,7 @@ The answers are fixed words, worst first:
 | 3 | How long does it last? | `stays` · `clears itself` |
 | 4 | Who sees it? | `everyone` · `some players` |
 
-**What the words mean**
+**What the words mean** *(as first drafted; reworded after part A round 1, see §5. `player-impact.md` holds the current wording)*
 - **`blocked`:** the player can't read, reach or use something, or gets missing or wrong content. A partly covered label counts if a word can't be made out.
 - **`looks wrong`:** untidy or in the way, but everything can still be read and reached. Things that only touch belong here.
 - **`no visible effect`:** the app does something wrong, but the card describes nothing a player would notice, or it can't be reproduced.
@@ -116,11 +116,11 @@ Track A: `N/A — no app change`. Track B: `N/A — no app change`.
 
 ### Track C — Process / Tooling
 *Settled 2026-12-22 by Vijay's "Spec approved". Ticked when built.*
-- [ ] **Where it lives:** §2.6. DeepForagers is the home repo (day branch). agents merges into `main`, which makes it live for every agent and needs its own OK.
-- [ ] **Who runs it:** Vijay starts `/bug-sweep` by hand, in Claude or Antigravity. Any agent that writes a bug card fills in the line.
-- [ ] **What it can change:** a sweep still writes only `plans/fixes/SWEEP.md`, after a yes. The build itself adds one line to 24 cards.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** `git revert` of the named commits in both repos. The extra line on a card does no harm if it stays. Delete a `SWEEP.md` saved in the new format: the old script stops on it.
+- [x] **Where it lives:** §2.6. DeepForagers is the home repo (day branch). agents merges into `main`, which makes it live for every agent and needs its own OK.
+- [x] **Who runs it:** Vijay starts `/bug-sweep` by hand, in Claude or Antigravity. Any agent that writes a bug card fills in the line.
+- [x] **What it can change:** a sweep still writes only `plans/fixes/SWEEP.md`, after a yes. The build itself adds one line to 24 cards.
+- [x] **Trial:** §4.
+- [x] **Undo:** `git revert` of the named commits in both repos. The extra line on a card does no harm if it stays. Delete a `SWEEP.md` saved in the new format: the old script stops on it.
 
 ## 4. Trial (expected results written before the build)
 
@@ -183,12 +183,24 @@ In a throwaway clone of the build branch, renamed to the day branch, following t
 | 2026-12-22 | `npm test` requires the line on open bug cards | Proposed by Claude: without a check, new cards will forget it |
 | 2026-12-22 | The choices above marked "Proposed by Claude", the part A pass bar, and Vijay checking the final list once | Settled by Vijay's *"Spec approved"* |
 
+| 2026-12-22 | Vijay picked this spec: *"bug-sweep-ordering"*, after `/build` | Starts phase 2a |
+| 2026-12-22 | A rating can be undone (*"undo that rating"*) | Added while building: without it, a rating could be changed but never removed |
+| 2026-12-22 | Part A, round 1 (guide at `agents@800a56c`): not passed. Same 5 `not a bug`; 2 bugs in different buckets (`quick-tour-a11y-focus-trap`, `quick-tour-overlay-guards`); 4 differ on question 3 or 4 (allowed: 2) | Fresh Claude agent against Antigravity, each with only the cards, the app's source and the guide |
+| 2026-12-22 | Rewording 1 of 2: panels that can be closed, covered letters and hidden focus (question 1); default settings and what makes steps unusual (2); compare with the affected thing (3); only the screen and controls count (4); which card gets `with`; `not a bug` against `no visible effect` | Both raters named these sentences as unclear. Written as general rules, with no card named in the guide |
+
+| 2026-12-22 | Part A, round 2 (guide at `agents@a51d1bf`): not passed. Same 5 `not a bug`; 2 bugs in different buckets (`live-captions-voice-exit-sync`, `parental-gate-popover-overlap`); 3 differ on question 4 (allowed: 2) | The first Claude set was thrown out: that agent had seen part of Antigravity's round 1 answers. It was redone by a separate `claude -p` process that got only the pack; its answers were copied by script from the table in its report, because it was not allowed to write the file |
+| 2026-12-22 | Rewording 2 of 2: X-Ray is on by default; switching something during a voice question is unusual (question 2); an unfinished setup counts as `blocked` (1); question 4 goes by what the card says, not by searching the code | The setup rule keeps `parental-gate-popover-overlap` at Medium, as Vijay accepted for `bug-sweep`. No card is named in the guide |
+
+| 2026-12-22 | Part A, round 3 (guide at `agents@6a697ca`): **passed**. Same 5 `not a bug`; all 19 bugs in the same bucket; 1 differs on question 4 (`voice-off-card-clear-on-cancel`) | A clean `claude -p` process against a new Antigravity chat; both reported seeing no earlier answers. The guide was reworded around these 24 cards, so this shows agreement on them, not on every future card |
+
+| 2026-12-22 | The final list, and one line written to each of the 24 cards | Vijay: *"Yes, write them"*, shown the 18 stops in order. Three answers settled by Claude and shown to him, none changing a bucket: `atlas-marker-badge-overlap` `some players` (the name is only covered on landscape phones), `manta-lens-mobile-telemetry-overlap` `on opening` (the code draws the lens with X-Ray on or off), `voice-off-card-clear-on-cancel` `everyone` |
+
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/bug-sweep.test.mjs` (agents) | | | |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial (§4; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| `node --test tools/*.test.mjs` (agents) | PASS | 2026-12-22 | 154/154 at `agents@6a697ca`, 35 of them for `bug-sweep` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 639/639 at `f33a4f1` |
+| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | At `f33a4f1`, `agents@6a697ca`. **Part A:** passed in round 3 (§5). **Part B**, in clones on a branch named `20261222`: (1) two clean `claude -p` agents ran `/bug-sweep`: the same 19 cards in the same order, equal to the list Vijay approved, and neither rated a card; both were Claude. (2) line removed: listed, 1 card without a line. (3) `bloked`: treated as no line, card and word named. (4) High rated Low: in Low, `rated by you`, kept after the card changed. (5) Fix soon first, Later hidden and counted, Drop last. (6) `npm test` check fails and names `orca-scale-bar-dock`. Command: `bug-sweep.mjs --json`, then `--judged … --cards …` |
 | Local checkpoint commit (`fix(bug-sweep-ordering): implemented`) | | | Clean git tree before review |
 | `/check-code <day-branch> plans/fixes/bug-sweep-ordering` | | | Reviewed sha in both repos |
 | `/check-ui` | | | `N/A — nothing shipped changed` |
