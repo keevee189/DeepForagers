@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: "Spec approved". Asked for with: "update our build process to also build for "tools" in addition to "feature", "episode" and "fix""; "Write the spec" |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: "Start implementation"; "Ready for review". Worktrees and branch `20261222-tools-build-track` in both repos |
-| 2b — Checkpoint & Review | In review | 2026-12-22 | `c0aafb0`, `agents@c8cf9a3` (`fix(tools-build-track): implemented`). Reviewer: Antigravity |
+| 2b — Checkpoint & Review | PASS | 2026-12-22 | `c0aafb0`, `agents@c8cf9a3` (`fix(tools-build-track): implemented`). Reviewer: Antigravity |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (Track A and Track B: N/A — no app code or shipped files change)
@@ -101,11 +101,11 @@ Each skill gets only the steps that differ for a tool, 15 lines at most, so the 
 Track A and Track B: `N/A — process only`.
 
 ### Track C — Process / Tooling (this spec follows its own rules)
-- [ ] **Where it lives:** §2.6. Agents repo into `main`; DeepForagers into the day branch.
-- [ ] **Who runs it:** Claude (`vijay`) and Antigravity (`vijay_oci`), through the lifecycle skills.
-- [ ] **What it can change:** instructions only. The new `/ship-build` steps can merge into the agents repo's `main`, remove worktrees and delete merged branches, each only after Vijay's approval.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** `git revert` the named commits in each repo.
+- [x] **Where it lives:** §2.6. Agents repo into `main`; DeepForagers into the day branch.
+- [x] **Who runs it:** Claude (`vijay`) and Antigravity (`vijay_oci`), through the lifecycle skills.
+- [x] **What it can change:** instructions only. The new `/ship-build` steps can merge into the agents repo's `main`, remove worktrees and delete merged branches, each only after Vijay's approval.
+- [x] **Trial:** §4.
+- [x] **Undo:** `git revert` the named commits in each repo.
 
 ## 4. Verification & Review Record
 **Trial.** An agent that has not seen this spec follows the changed skills from the worktree copy, in two throwaway repos (a home repo with a day branch, and a tool repo with only `main`). Expected results:
@@ -126,9 +126,9 @@ Track A and Track B: `N/A — process only`.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 635/635; agents repo tool tests 110/110 |
-| Trial: cases 1–10 | PASS (re-check pending) | 2026-12-22 | Antigravity repeated all ten on `agents@c8cf9a3` in fresh sandboxes (`$AGENT_HOME/scratch/antigravity/20261222-tools-build-track-trial`): all matched. After the review fixes (`agents@2fe0d6b`), Claude reran 2, 3, 4, 5 and 8 with fresh agents and an **open Should-Fix** in the spec, which the first kit lacked: all matched, and nothing was written before the busy check and the answer. One line moved within `/ship-build` step 1 after that run. To repeat: `$AGENT_HOME/scratch/claude/20261222-tools-build-track/trial/PROMPT.md` |
+| Trial: cases 1–10 | PASS | 2026-12-22 | Antigravity repeated all ten on `agents@c8cf9a3` in fresh sandboxes (`$AGENT_HOME/scratch/antigravity/20261222-tools-build-track-trial`): all matched. After the review fixes (`agents@2fe0d6b`), Claude reran 2, 3, 4, 5 and 8 with fresh agents and an **open Should-Fix** in the spec, which the first kit lacked: all matched, and nothing was written before the busy check and the answer. One line moved within `/ship-build` step 1 after that run; Antigravity then repeated 2, 3 and 8 on `agents@2fe0d6b` with the open Should-Fix (`$AGENT_HOME/scratch/antigravity/20261222-tools-build-track-recheck`): all matched. To repeat: `$AGENT_HOME/scratch/claude/20261222-tools-build-track/trial/PROMPT.md` |
 | Local checkpoint commit (`fix(tools-build-track): implemented`), both repos | PASS | 2026-12-22 | `c0aafb0`, `agents@c8cf9a3` |
-| `/check-code 20261222` | PASS (re-check pending) | 2026-12-22 | Antigravity reviewed `fc174b6`, `agents@c8cf9a3`; Must-Fix: 0. Fixed in `agents@2fe0d6b` and this commit: S1 (cards written before the busy check and the question), S2 (who records the trial `PASS`), N1 (template: exact command), N2 (`/build` pointer to worktrees), N3 (`/check-feature` browser check), N4 (guardrail 3 and tool repos); deferred: none |
+| `/check-code 20261222` | PASS | 2026-12-22 | Antigravity reviewed `fc174b6`, `agents@c8cf9a3`; Must-Fix: 0. Fixed in `agents@2fe0d6b` and this commit: S1 (cards written before the busy check and the question), S2 (who records the trial `PASS`), N1 (template: exact command), N2 (`/build` pointer to worktrees), N3 (`/check-feature` browser check), N4 (guardrail 3 and tool repos). Re-check by Antigravity 2026-12-22: PASS, all six verified at `c27a2e6`, `agents@2fe0d6b`; deferred: none |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
 
 ## 5. Overlap with `micro-issues`
