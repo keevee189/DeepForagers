@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved: fix-bugs"*. Build only after `micro-skill-rename` has shipped. Draft asked for with *"ok. sounds good"*, in answer to "Want me to write these two specs" |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Built, waiting for review | 2026-12-22 | Vijay: *"lets first finish all the builds"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(fix-bugs-skill): implemented`): |
 | Archived | Pending | | |
 
@@ -70,6 +70,8 @@ Each time a list is printed, the script writes `$AGENT_HOME/scratch/<agent>/bug-
 | Closed since the list | Says so |
 | Small | Points to `/build-micro-batch` |
 | Already started: a build branch, or an unmerged `fix(<id>): implemented` commit on any local branch | Names the branch |
+| Skipped by an earlier run: an unmerged `docs(<id>): builder notes (skipped)` commit | Names the branch with the notes |
+| In review, needs fixes, or waiting to be archived | Says so, with its next step |
 | Not finalized: exploring, needs a decision, parked, needs tidying | **Warns that it needs finalizing**, with the exact next step |
 | Names another open card under `Depends on` | Warns and names it, unless that card is ready and in the same run on the shared branch. Then the other card is built first |
 | Otherwise | Ready |
@@ -184,13 +186,16 @@ If a card in case 6 hits one of its own stop-and-ask triggers, it is skipped wit
 | 2026-12-22 | The ready mark in the list | Proposed by Claude: most bugs aren't ready, so it saves trying numbers |
 | 2026-12-22 | One branch at a time | Proposed by Claude: Vijay looks at each one, and two unmerged fixes to the same file could clash |
 | 2026-12-22 | The choices above marked "Proposed by Claude", including the change from what was agreed in chat | Settled by Vijay's *"Spec approved: fix-bugs"*, after both were pointed out to him |
+| 2026-12-22 | Two rows added to the table in §2.4: cards an earlier run skipped, and cards already in review | Found while building. As written, both would have counted as ready, so a second run would have built them again |
+| 2026-12-22 | `--list` is required when printing a list, and the script refuses without it | Found while building: if it were optional, a forgotten option would leave an old list for `fix-bugs` |
+| 2026-12-22 | A stop where only some cards are ready is marked ` · ready (1 of 2)` | Found while building: §2.2 did not cover it |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (agents) | | | |
-| `npm test` | | | Only this spec changes in DeepForagers |
-| Trial (§4; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| `node --test tools/*.test.mjs` (agents) | 203 of 203 pass | 2026-12-22 | `agents@20edde4`, with `skills/check-weekly/picks.test.mjs`. The new tests failed before the code was written |
+| `npm test` | 640 pass | 2026-12-22 | Only this spec changes in DeepForagers |
+| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | `agents@20edde4`, in a clone at `fd83f1e` (`$AGENT_HOME/scratch/claude/20261222-fix-bugs-skill/DeepForagers`), with `bug-sweep.mjs --list` and `fix-bugs.mjs --list`. **Part A:** 12 big stops in the expected order, only 3 ready, 6 small (2 High); *only Low* saved 9–12; the 6 small ids as listed; all 13 card results as expected. **Part B:** 1–5 as expected, with no branch made. 6: both cards named as changed and one yes asked for; the yes was assumed for the trial; `/build --cards` gave one branch with two `fix(<id>): implemented` commits (`bbbdaf7`, `ab2d8cd`), each with a failing test first and all 642 tests passing. 7: both already started, branch named. 8: in the unit tests. **Not tried:** a real agent asking about the three Cape Gannet approaches (Part A, 3): the skill's step 3 tells it to |
 | Local checkpoint commit (`fix(fix-bugs-skill): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/fix-bugs-skill` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui` | N/A — nothing shipped changed | | |
