@@ -5,8 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-21 | Carded from `/check-ui` T10 on `split-hotties-followup` (Vijay: *"Ok. lets raise them as 'fix' issues for investigation"*) |
-| Fix Spec (draft) | Exploring | 2026-12-22 | Both causes reproduced and the fix prototyped; Vijay: *"Write the spec"*. Awaiting *"Spec approved"* |
+| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Carded 2026-12-21 from `/check-ui` T10 on `split-hotties-followup` (Vijay: *"Ok. lets raise them as 'fix' issues for investigation"*); drafted 2026-12-22 after both causes were reproduced (Vijay: *"Write the spec"*) |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(back-nav-stale-dom-cache): implemented`): |
 | Archived | Pending | | |
