@@ -1376,6 +1376,28 @@
     </div>
   </div>
 
-  <script type="module" src="dist/app.js?v=83"></script>
+  <script>
+    // An update can briefly pair this page with another build's JS. If start-up fails that way and
+    // a new Service Worker takes over, reload once. `ts/app.ts` clears the flag after a good start.
+    (() => {
+      let failed = false;
+      let swapped = false;
+      const recover = () => {
+        if (!failed || !swapped || sessionStorage.getItem('deepforagers.bootReload')) return;
+        sessionStorage.setItem('deepforagers.bootReload', '1');
+        location.reload();
+      };
+      addEventListener('error', (event) => {
+        if (!/Required DOM element/.test(event.message)) return;
+        failed = true;
+        recover();
+      });
+      navigator.serviceWorker?.addEventListener('controllerchange', () => {
+        swapped = true;
+        recover();
+      });
+    })();
+  </script>
+  <script type="module" src="dist/app.js?v=84"></script>
 </body>
 </html>

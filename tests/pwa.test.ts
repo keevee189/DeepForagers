@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +13,7 @@ import {
   canIgnoreShellSearch,
   classifySwRequest,
   isCurrentCacheName,
+  shellCacheName,
   shouldReloadForBuildVersion,
 } from '../ts/pwa.js';
 import { createAppServer, resolveAllowedStaticRelPath } from '../ts/server.js';
@@ -66,12 +68,14 @@ describe('PWA Service Worker Routing & Cache Helpers (ts/pwa.ts)', () => {
   });
 
   it('maintains valid cache identifiers and precache list without caching narration WAVs, stamps, or API paths upfront', () => {
-    assert.equal(isCurrentCacheName(SHELL_CACHE), true);
+    assert.equal(isCurrentCacheName(shellCacheName('100'), '100'), true);
+    assert.equal(isCurrentCacheName(shellCacheName('99'), '100'), false, "another build's shell cache is stale");
+    assert.equal(isCurrentCacheName(SHELL_CACHE, '100'), false, 'the unsuffixed cache of older releases is stale');
     const verMatch = /^deepforagers-shell-v(\d+)$/.exec(SHELL_CACHE);
     assert.ok(verMatch && Number(verMatch[1]) >= 101, 'SHELL_CACHE bumped past v100 for current release');
-    assert.equal(isCurrentCacheName(AUDIO_CACHE), true);
-    assert.equal(isCurrentCacheName(STAMP_CACHE), true);
-    assert.equal(isCurrentCacheName('deepforagers-old-v0'), false);
+    assert.equal(isCurrentCacheName(AUDIO_CACHE, '100'), true);
+    assert.equal(isCurrentCacheName(STAMP_CACHE, '100'), true);
+    assert.equal(isCurrentCacheName('deepforagers-old-v0', '100'), false);
     assert.ok(SHELL_PRECACHE_URLS.includes('/manifest.webmanifest'));
     assert.ok(SHELL_PRECACHE_URLS.includes('/fonts/outfit-latin.woff2'));
     assert.ok(SHELL_PRECACHE_URLS.includes('/fonts/plus-jakarta-sans-latin.woff2'));
@@ -199,6 +203,57 @@ describe('PWA Manifest, Icons, Local Fonts & Service Worker Serving (ts/server.t
       await new Promise<void>((resolve, reject) =>
         server.close((err) => (err ? reject(err) : resolve()))
       );
+    }
+  });
+
+  it('serves every precached file, because one missing file blocks the whole update', async () => {
+    const server = createAppServer({ rootDir: REPO_ROOT, apiKey: '' });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const failures: string[] = [];
+      for (const url of SHELL_PRECACHE_URLS) {
+        const res = await fetch(`${base}${url}`, { method: 'HEAD' });
+        if (res.status !== 200) failures.push(`${url} -> ${res.status}`);
+      }
+      assert.deepEqual(failures, []);
+      assert.equal(new Set(SHELL_PRECACHE_URLS).size, SHELL_PRECACHE_URLS.length, 'cache.addAll rejects duplicates');
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it('precaches the exact ?v= URLs that index.html loads', () => {
+    const html = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
+    const loaded = [...html.matchAll(/(?:href|src)="([^"]+\?v=\d+)"/g)].map((m) => `/${m[1]!}`).sort();
+    const listed = SHELL_PRECACHE_URLS.filter((url) => url.includes('?v=')).sort();
+    assert.ok(loaded.length > 0);
+    assert.deepEqual(listed, loaded);
+  });
+
+  it('stamps the build into /sw.js, notices a rebuild without a restart, and never lets HTML be stored', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'df-pwa-'));
+    fs.mkdirSync(path.join(root, 'dist'));
+    fs.copyFileSync(path.join(REPO_ROOT, 'dist', 'sw.js'), path.join(root, 'dist', 'sw.js'));
+    fs.writeFileSync(path.join(root, 'index.html'), '<!doctype html>');
+    const server = createAppServer({ rootDir: root, apiKey: '' });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const first = await (await fetch(`${base}/sw.js`)).text();
+      assert.ok(!first.includes('__BUILD_ID__'), 'the placeholder is replaced');
+      assert.equal(await (await fetch(`${base}/sw.js`)).text(), first, 'the same build gives the same worker');
+
+      const later = Date.now() / 1000 + 10;
+      fs.utimesSync(path.join(root, 'index.html'), later, later);
+      assert.notEqual(await (await fetch(`${base}/sw.js`)).text(), first, 'a rebuild gives a new worker');
+
+      for (const url of ['/', '/index.html', '/?episode=brinicle']) {
+        assert.equal((await fetch(`${base}${url}`)).headers.get('cache-control'), 'no-store');
+      }
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      fs.rmSync(root, { recursive: true, force: true });
     }
   });
 

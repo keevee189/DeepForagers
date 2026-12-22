@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Carded 2026-12-21 from `/check-ui` T10 on `split-hotties-followup` (Vijay: *"Ok. lets raise them as 'fix' issues for investigation"*); drafted 2026-12-22 after both causes were reproduced (Vijay: *"Write the spec"*) |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(back-nav-stale-dom-cache): implemented`): |
+| 2a — Build & Polish | Approved | 2026-12-22 | Vijay: *"Ready for review"*. Trigger: Vijay ran `/build` right after approving the spec; *"lets build in a worktree"* |
+| 2b — Checkpoint & Review | In progress | 2026-12-22 | Commit (`fix(back-nav-stale-dom-cache): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -19,6 +19,8 @@
 | 2026-12-22 | Service worker serves HTML and JS from its own saved build (cache-first) | Network-first for everything | Network-first passed the same update, `Back` and offline scenarios and is simpler, but every start would wait on about 4 MB of uncompressed JS |
 | 2026-12-22 | Server stamps a build ID into `/sw.js` | Relying on the manual `SHELL_CACHE` bump | With cache-first, a forgotten bump would leave people on the old build |
 | 2026-12-22 | One-time recovery script in `index.html` | Hidden `#btn-voice-type-instead` placeholder for one release | Covers any removed element, not just one. The build that removed that button is already on `main` |
+| 2026-12-22 | Build detail: only `/` and `/index.html` get the saved HTML; any other address opened directly (an icon, an audio file) goes to the network | Saved HTML for every navigation | Those addresses are files, not app pages |
+| 2026-12-22 | Build detail: `test:ui` runs its two files one after the other; `SHELL_CACHE` moves to v163 and `app.js` to `?v=84` | Both at once | Keeps the smoke suite's timing checks steady |
 
 ## 1. Problem & Root Cause
 The app stops at start-up with `Uncaught Error: Required DOM element #… not found.` (`requireElement`, `ts/app/domCache.ts`) whenever the browser pairs HTML from one build with JS from another. This happens in two independent ways. Both were reproduced on 2026-12-22 in headless Chromium.
@@ -106,10 +108,10 @@ One run each unless noted. Safari, Firefox and real phones were not tested. The 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 625 of 625 |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-22 | Claude `:8124`, built-in browser: `Back` at both sizes and `Esc` at 1280 work with no page errors. That browser cannot install any Service Worker (the old build's fails the same way), so worker behavior was checked in standalone Chromium: real v162 build → this build, 3 of 3 runs, no page errors |
 | Local checkpoint commit (`fix(back-nav-stale-dom-cache): implemented`) | | | Clean git tree before review |
-| `npm run test:ui` (includes the new update test) | | | |
+| `npm run test:ui` (includes the new update test) | PASS | 2026-12-22 | Smoke 51 of 51; update test 4 of 4, in 4 of 4 runs (all 4 fail on the unfixed code). The two files were run separately on one build |
 | Real-phone update check (old build → new build) | | | Vijay |
 | `/check-code <base-branch> plans/fixes/back-nav-stale-dom-cache` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/back-nav-stale-dom-cache <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |

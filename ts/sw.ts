@@ -1,35 +1,33 @@
 /**
  * @fileoverview Service Worker for the Living Ocean Atlas installable Desktop PWA.
  * Compiled via `tsconfig.sw.json` -> `dist/sw.js` and served at root `/sw.js` scope.
- * Uses pure routing rules from `pwa.ts`: network-first for HTML navigations, cache-first
- * for narration audio clips, stale-while-revalidate for app-shell assets, and bypass for `/api/*`.
+ * Uses pure routing rules from `pwa.ts`: HTML and app-shell assets come only from this worker's
+ * own saved build, audio and stamps are cached on first use, and `/api/*` is bypassed.
  */
 
 /// <reference lib="webworker" />
 
 import {
   AUDIO_CACHE,
-  SHELL_CACHE,
   SHELL_PRECACHE_URLS,
   STAMP_CACHE,
   canIgnoreShellSearch,
   classifySwRequest,
   isCurrentCacheName,
+  shellCacheName,
 } from './pwa.js';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 
+/** `ts/server.ts` replaces this placeholder with the build version when it serves `/sw.js`. */
+const BUILD_ID = '__BUILD_ID__';
+const SHELL = shellCacheName(BUILD_ID);
+
+/** All or nothing: if any file fails, this install fails and the previous worker keeps its complete build. */
 sw.addEventListener('install', (event: ExtendableEvent) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then(async (cache) => {
-      await Promise.allSettled(
-        SHELL_PRECACHE_URLS.map(async (url) => {
-          const response = await fetch(url, { cache: 'reload' });
-          if (response.ok && response.status === 200) {
-            await cache.put(url, response);
-          }
-        })
-      );
+    caches.open(SHELL).then(async (cache) => {
+      await cache.addAll(SHELL_PRECACHE_URLS.map((url) => new Request(url, { cache: 'reload' })));
       await sw.skipWaiting();
     })
   );
@@ -42,7 +40,7 @@ sw.addEventListener('activate', (event: ExtendableEvent) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => !isCurrentCacheName(key))
+            .filter((key) => !isCurrentCacheName(key, BUILD_ID))
             .map((staleKey) => caches.delete(staleKey))
         )
       )
@@ -51,23 +49,18 @@ sw.addEventListener('activate', (event: ExtendableEvent) => {
 });
 
 /**
- * Network-first handler for top-level HTML navigations (`/` and `/index.html`).
- * Falls back to the precached shell when the user is offline.
+ * Answers `/` and `/index.html` (any query) with this build's saved HTML, so it always matches the
+ * JS from `handleShell`. Other addresses opened directly go to the network.
  */
 async function handleNavigate(request: Request): Promise<Response> {
-  const cache = await caches.open(SHELL_CACHE);
+  const cache = await caches.open(SHELL);
+  const savedIndex = await cache.match('/index.html');
+  const { pathname } = new URL(request.url);
+  if (savedIndex && (pathname === '/' || pathname === '/index.html')) return savedIndex;
   try {
-    const networkResponse = await fetch(request);
-    if (networkResponse.ok && networkResponse.status === 200) {
-      await cache.put(request, networkResponse.clone());
-    }
-    return networkResponse;
+    return await fetch(request, { cache: 'no-store' });
   } catch {
-    const cachedExact = await cache.match(request);
-    if (cachedExact) return cachedExact;
-    const cachedIndex = (await cache.match('/index.html')) ?? (await cache.match('/'));
-    if (cachedIndex) return cachedIndex;
-    return Response.error();
+    return savedIndex ?? Response.error();
   }
 }
 
@@ -104,34 +97,18 @@ async function handleStamp(request: Request): Promise<Response> {
 }
 
 /**
- * Stale-while-revalidate handler for static app-shell assets (`/dist/*`, `/styles/*.css`, `/fonts/*`).
- * Returns any cached copy immediately for instant startup while refreshing the cache in the background.
+ * Cache-first handler for static app-shell assets (`/dist/*`, `/styles/*.css`, `/fonts/*`).
+ * Never writes to the cache: refreshing files one by one would mix two builds.
  */
 async function handleShell(request: Request): Promise<Response> {
-  const cache = await caches.open(SHELL_CACHE);
-  const allowIgnoreSearch = canIgnoreShellSearch(request.url);
-  const cached =
-    (await cache.match(request)) ??
-    (allowIgnoreSearch ? await cache.match(request, { ignoreSearch: true }) : undefined);
-
-  const refreshPromise = fetch(request)
-    .then(async (networkResponse) => {
-      if (networkResponse.ok && networkResponse.status === 200) {
-        await cache.put(request, networkResponse.clone());
-      }
-      return networkResponse;
-    })
-    .catch(() => null);
-
-  if (cached) {
-    void refreshPromise;
-    return cached;
+  const cache = await caches.open(SHELL);
+  const cached = await cache.match(request, { ignoreSearch: canIgnoreShellSearch(request.url) });
+  if (cached) return cached;
+  try {
+    return await fetch(request);
+  } catch {
+    return (await cache.match(request, { ignoreSearch: true })) ?? Response.error();
   }
-
-  const fresh = await refreshPromise;
-  if (fresh) return fresh;
-  const offlineFallback = await cache.match(request, { ignoreSearch: true });
-  return offlineFallback ?? Response.error();
 }
 
 sw.addEventListener('fetch', (event: FetchEvent) => {

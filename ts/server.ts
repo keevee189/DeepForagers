@@ -342,10 +342,22 @@ async function handleStaticRequest(
   if (relPath === 'dist/sw.js' || relPath === 'dist/pwa.js') {
     extraHeaders['Cache-Control'] = 'no-cache';
     extraHeaders['Service-Worker-Allowed'] = '/';
-  } else if (relPath === 'index.html' || relPath === 'manifest.webmanifest') {
+  } else if (relPath === 'index.html') {
+    // `no-cache` still lets the browser store the page and pair it with a newer build's JS on Back.
+    extraHeaders['Cache-Control'] = 'no-store';
+  } else if (relPath === 'manifest.webmanifest') {
     extraHeaders['Cache-Control'] = 'no-cache';
   } else if (relPath.startsWith('fonts/') || relPath.startsWith('icons/') || relPath.startsWith('media/')) {
     extraHeaders['Cache-Control'] = 'public, max-age=86400';
+  }
+
+  if (relPath === 'dist/sw.js') {
+    // Worked out per request, so a rebuild without a server restart still reaches browsers.
+    const source = await fs.readFile(fullPath, 'utf8');
+    const body = Buffer.from(source.replace('__BUILD_ID__', computeBuildVersion(resolvedRoot)));
+    res.writeHead(200, { 'Content-Type': contentType, 'Content-Length': String(body.length), ...extraHeaders });
+    res.end(method === 'HEAD' ? undefined : body);
+    return;
   }
 
   if (typeof rangeHeader === 'string' && rangeHeader.startsWith('bytes=') && totalSize > 0) {

@@ -1076,7 +1076,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         });
         const cacheKeys = await page.evaluate(async () => caches.keys());
         assert.ok(
-          cacheKeys.includes(SHELL_CACHE),
+          cacheKeys.some((key) => key.startsWith(SHELL_CACHE)),
           `Expected CacheStorage to include "${SHELL_CACHE}", found [${cacheKeys.join(', ')}]`
         );
         session.assertClean('[layout] service worker');

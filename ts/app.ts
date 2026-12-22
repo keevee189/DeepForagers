@@ -2513,4 +2513,5 @@ export class DeepForagersApp {
 
 window.addEventListener('DOMContentLoaded', () => {
   new DeepForagersApp();
+  try { sessionStorage.removeItem('deepforagers.bootReload'); } catch { /* storage blocked */ }
 });

@@ -4,7 +4,7 @@
  * and unit tests share a single source of truth for offline caching and build-version checks.
  */
 
-export const SHELL_CACHE = 'deepforagers-shell-v162';
+export const SHELL_CACHE = 'deepforagers-shell-v163';
 export const AUDIO_CACHE = 'deepforagers-audio-v2';
 export const STAMP_CACHE = 'deepforagers-stamps-v1';
 
@@ -41,7 +41,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/icons/stamps/certified-by-kame.png',
   '/icons/stamps/kame-medallion.png',
   '/dist/app.js',
-  '/dist/app.js?v=83',
+  '/dist/app.js?v=84',
   '/dist/app/bindings.js',
   '/dist/app/completeModal.js',
   '/dist/app/domCache.js',
@@ -215,7 +215,7 @@ const SHELL_PATH_PREFIXES: readonly string[] = ['/dist/', '/icons/', '/fonts/'];
 
 /**
  * Classifies an incoming Service Worker fetch into network-bypass, navigation,
- * lazy audio caching, or stale-while-revalidate app shell caching.
+ * lazy audio caching, or cache-first app shell caching.
  */
 export function classifySwRequest(input: SwClassifyInput): SwRouteStrategy {
   const { pathname, method, mode = '', hasRangeHeader = false, sameOrigin = true } = input;
@@ -255,9 +255,14 @@ export function classifySwRequest(input: SwClassifyInput): SwRouteStrategy {
   return 'bypass';
 }
 
-/** Returns true if a CacheStorage key matches the active shell, audio, or stamp cache version. */
-export function isCurrentCacheName(name: string): boolean {
-  return name === SHELL_CACHE || name === AUDIO_CACHE || name === STAMP_CACHE;
+/** Names the shell cache of one build, so two builds never share a cache. */
+export function shellCacheName(buildId: string): string {
+  return `${SHELL_CACHE}-${buildId}`;
+}
+
+/** Returns true if a CacheStorage key is this build's shell cache or the active audio or stamp cache. */
+export function isCurrentCacheName(name: string, buildId: string): boolean {
+  return name === shellCacheName(buildId) || name === AUDIO_CACHE || name === STAMP_CACHE;
 }
 
 /**

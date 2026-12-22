@@ -16,7 +16,7 @@
     "build:tests": "tsc -p tsconfig.test.json",
     "test": "npm run build:tests && node --test dist-test/tests/*.test.js",
     "test:one": "npm run build:tests && node --test",
-    "test:ui": "npm run build && npm run build:tests && node --test dist-test/tests/ui/smoke.ui.js",
+    "test:ui": "npm run build && npm run build:tests && node --test --test-concurrency=1 dist-test/tests/ui/smoke.ui.js dist-test/tests/ui/update.ui.js",
     "update:text-catalog": "npm run build:tests && UPDATE_TEXT_CATALOG=1 node --test dist-test/tests/runtime-text.test.js",
     "text-review": "npm run build:tests && node dist-test/tests/tools/text-review.js",
     "generate:narration": "npm run build && node --env-file-if-exists=.env scripts/generate-narration.mjs",
