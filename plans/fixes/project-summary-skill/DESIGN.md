@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Revision 2, Vijay: "Spec approved". Revision 1 was approved 2026-12-16: "fix spec approved. just commit it in the main repo. i will let anti gravity take it over from there" |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: "/build", then "can you build it in a worktree"; "Ready for review" |
-| 2b — Checkpoint & Review | In review | 2026-12-22 | `fix(project-summary-skill): implemented`, plus `agents@b68a68e`. Reviewer: Antigravity |
+| 2b — Checkpoint & Review | Merged, review postponed | 2026-12-22 | `fix(project-summary-skill): implemented`, plus `agents@b68a68e`. Reviewer: Antigravity |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling` (Track A and Track B: N/A — no app code or shipped files change)
@@ -31,6 +31,7 @@
   - An episode with only 1a or 1b approved counts as `Exploring`; only 1c makes it ready to build.
   - A card without a `Source:` line can take its source from a "Carded from …" sign-off note (`back-nav-stale-dom-cache`, `popover-stacking-esc-order`).
   - "This week" says how many items are already listed under "Last day", so the numbers add up.
+- **2026-12-22, review order:** merge into the day branch before review; Antigravity runs `/check-feature` once its current feature is done, and findings are fixed here afterwards. Not archived until then. Vijay: "we can merge it on daily. i am breaking process here as AG is busy with a feature. I will ask it to d a check-feature as soon as it is done. and we can come back and fix anything if needed based on its findings."
 
 ## 1. Objective
 **Each morning, in two pages at most, give Vijay a good lay of the land:** what is open, what is blocked or needs a decision, what keeps going wrong, what runs next, and what got done.
@@ -229,7 +230,8 @@ Tests build small temporary git repos, so they do not go stale when live specs s
 | Model-written patterns cite only IDs from the script's list, at least 2 each | PASS | 2026-12-22 | 3 patterns; 6, 4 and 4 ids, all in the list of 82 findings |
 | Shipped lists for last day and this week match a hand check of `git log` | PASS | 2026-12-22 | 22 of 22 against a separate `git ls-tree` comparison |
 | DeepForagers `npm test` (`.gitignore` and `plans/` changed) | PASS | 2026-12-22 | 622/622, after `npm run build` (a new worktree has no `dist/`) |
-| `/check-code 20261222 plans/fixes/project-summary-skill` | | | Must also name `agents@<sha>` |
+| `/check-code 20261222 plans/fixes/project-summary-skill` | (pending) | | Postponed by Vijay; replaced by the `/check-feature` below |
+| `/check-feature plans/fixes/project-summary-skill` | (pending) | | Antigravity, after its current feature. Must also name `agents@<sha>` |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-22 | Only tooling, `.gitignore` and `plans/` |
 
 ## 7. Rollout
