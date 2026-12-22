@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Carded 2026-12-21 from `/check-ui` T10 on `split-hotties-followup` (Vijay: *"Ok. lets raise them as 'fix' issues for investigation"*); drafted 2026-12-22 after both causes were reproduced (Vijay: *"Write the spec"*) |
 | 2a — Build & Polish | Approved | 2026-12-22 | Vijay: *"Ready for review"*. Trigger: Vijay ran `/build` right after approving the spec; *"lets build in a worktree"* |
-| 2b — Checkpoint & Review | In progress | 2026-12-22 | Commit (`fix(back-nav-stale-dom-cache): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-22 | Commit (`fix(back-nav-stale-dom-cache): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -114,4 +114,4 @@ One run each unless noted. Safari, Firefox and real phones were not tested. The 
 | `npm run test:ui` (includes the new update test) | PASS | 2026-12-22 | Smoke 51 of 51; update test 4 of 4, in 4 of 4 runs (all 4 fail on the unfixed code); 5 of 5 in 3 of 3 runs after `/check-code` added the failed-install test. The two files were run separately on one build |
 | Real-phone update check (old build → new build) | | | Vijay |
 | `/check-code 20261222` | PASS | 2026-12-22 | Reviewed b1e1525, fixes verified at 082e4f1 (added a test for a failed install); deferred: S1, the recovery script only recognises `Required DOM element` errors, not a `SyntaxError` from mixed modules (not reproduced in 82 timed tries) |
-| `/check-ui plans/fixes/back-nav-stale-dom-cache <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `/check-ui plans/fixes/back-nav-stale-dom-cache 20261222 http://localhost:8124` | PASS | 2026-12-22 | Reviewed f9165f5 (built from f9165f5) on Claude `:8124`, by the builder (not a blind review); Must-Fix: 0; deferred: none; blocked: T8 (rig-throttled rAF: comparison samples 6.5 % and 0 % smooth), T12 (real-phone update check, Vijay) |
