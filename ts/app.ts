@@ -1056,6 +1056,7 @@ export class DeepForagersApp {
     this.voiceDock.cancelActiveTurn();
     this.narrator.stop();
     this.narrator.resetTrip();
+    this.hud.clearNarrationCaption();
     this.episodeBoundaryHoldSec = 0;
     this.storyRevertTimer = 0;
     this._clearBrandCompleteGlow();
