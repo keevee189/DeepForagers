@@ -212,6 +212,8 @@
 
 .atlas-back-btn {
   appearance: none;
+  /* Taller than the title: without this the row grows and everything below moves on zoom */
+  margin-block: -5px;
   border: 1px solid rgba(56, 232, 255, 0.45);
   background: rgba(56, 232, 255, 0.16);
   color: #e6fcff;
@@ -466,8 +468,9 @@
   color: #ffffff;
 }
 
-/* Equal-Earth Map Stage */
-.atlas-map-wrap {
+/* Equal-Earth Map Stage (the Depth view uses the same box) */
+.atlas-map-wrap,
+.atlas-depth-wrap {
   position: relative;
   width: 100%;
   aspect-ratio: 2.02 / 1;
@@ -1314,7 +1317,8 @@
 }
 
 @media (max-width: 768px) {
-  .atlas-map-wrap {
+  .atlas-map-wrap,
+  .atlas-depth-wrap {
     aspect-ratio: 1.55 / 1;
     min-height: 300px;
   }

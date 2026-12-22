@@ -37,7 +37,7 @@ const PREVIEW_CLOSE_DELAY_MS = 180;
 const MINOR_TICKS_PER_BAND = 5;
 
 /**
- * The Atlas `Depth` view: a one-screen ocean cross-section with a depth ruler, icon markers placed by depth,
+ * The Atlas `Depth` view: an ocean cross-section in the map's box, with a depth ruler, icon markers placed by depth,
  * cluster badges for crowded depths, and a tether showing how far the selected expedition dives.
  */
 export class DepthColumnController<E extends DepthColumnEntry> {

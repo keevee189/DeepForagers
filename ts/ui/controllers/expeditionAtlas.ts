@@ -438,7 +438,6 @@ export class ExpeditionAtlasController {
       btn.setAttribute('aria-pressed', String(id === mode));
       panel.classList.toggle('hidden', id !== mode);
     }
-    this.dom.atlasStage.parentElement?.classList.toggle('is-depth-view', mode === 'depth');
     // The map and the depth column share one preview card, positioned inside whichever is showing
     (mode === 'depth' ? this.dom.atlasDepthWrap : this.dom.atlasMapWrap).appendChild(this.dom.atlasPreviewCard);
     this._syncToolbarState();
@@ -452,19 +451,14 @@ export class ExpeditionAtlasController {
   private _switchView(mode: AtlasViewMode): void {
     const order: readonly AtlasViewMode[] = ['atlas', 'depth', 'list'];
     const direction = Math.sign(order.indexOf(mode) - order.indexOf(this.viewMode));
-    const toolbar = this.dom.btnViewAtlas.closest<HTMLElement>('.atlas-controls-row');
-    const oldTop = toolbar?.getBoundingClientRect().top ?? 0;
     this.setViewMode(mode);
     if (direction === 0 || this.callbacks.isReducedMotion()) return;
 
-    const timing: KeyframeAnimationOptions = { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
     const panel = { atlas: this.dom.atlasMapWrap, depth: this.dom.atlasDepthWrap, list: this.dom.atlasListView }[mode];
-    panel.animate([{ opacity: 0, transform: `translateX(${direction * 20}px)` }, { opacity: 1, transform: 'none' }], timing);
-    // The Depth view hides the intro, which moves the toolbar: glide it there instead of jumping
-    const shift = oldTop - (toolbar?.getBoundingClientRect().top ?? 0);
-    if (toolbar && Math.abs(shift) > 1) {
-      toolbar.animate([{ transform: `translateY(${shift}px)`, zIndex: 2 }, { transform: 'none', zIndex: 2 }], timing);
-    }
+    panel.animate([{ opacity: 0, transform: `translateX(${direction * 20}px)` }, { opacity: 1, transform: 'none' }], {
+      duration: 280,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    });
   }
 
   /** Returns true when the Atlas is currently zoomed into a regional habitat cluster. */
@@ -596,9 +590,10 @@ export class ExpeditionAtlasController {
   }
 
   private _syncToolbarState(): void {
-    const zoomed = this.activeClusterId !== null;
+    // Depth always shows the whole ocean, even when the map behind it is zoomed in
+    const zoomed = this.activeClusterId !== null && this.viewMode !== 'depth';
     this.dom.btnAtlasBack.classList.toggle('hidden', !zoomed);
-    if (this.activeClusterId) {
+    if (this.activeClusterId && zoomed) {
       const def = ATLAS_CLUSTERS[this.activeClusterId];
       this.dom.atlasSectorLabel.textContent = `${def.title} • ${def.subtitle}`;
       const isNarrow = this._mapCssWidth() < NARROW_ATLAS_WIDTH_PX;

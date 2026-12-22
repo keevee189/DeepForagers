@@ -175,8 +175,10 @@ function layoutBand(
   maxPerRow: number
 ): Bucket[] {
   const pitch = opts.pitchY;
-  const lo = Math.min(top + pitch / 2, (top + bottom) / 2);
-  const hi = Math.max(bottom - pitch / 2, (top + bottom) / 2);
+  // A sky strip thinner than an icon lets it dip into the water rather than clip at the top edge
+  const middle = Math.max((top + bottom) / 2, pitch / 2 - 1);
+  const lo = Math.min(top + pitch / 2, middle);
+  const hi = Math.max(bottom - pitch / 2, middle);
   const maxRows = Math.max(1, Math.floor((hi - lo) / pitch + 1e-6) + 1);
   const buckets: Bucket[] = [...entries]
     .sort((a, b) => yOf(a) - yOf(b))
@@ -204,6 +206,17 @@ function layoutBand(
     });
     buckets.splice(i, 1, ...split);
     i += parts - 1;
+  }
+
+  // Still too wide, but the band as a whole has room: share its entries evenly, shallowest row first
+  if (opts.splitWideRows && entries.length <= maxRows * maxPerRow && buckets.some((b) => b.entries.length > maxPerRow)) {
+    const all = buckets.flatMap((b) => b.entries).sort((a, b) => yOf(a) - yOf(b));
+    const size = Math.ceil(all.length / maxRows);
+    buckets.length = 0;
+    for (let i = 0; i < all.length; i += size) {
+      const part = all.slice(i, i + size);
+      buckets.push({ entries: part, y: part.reduce((sum, e) => sum + yOf(e), 0) / part.length });
+    }
   }
 
   // Spread the rows to a full pitch: push down from the top, then back up from the bottom

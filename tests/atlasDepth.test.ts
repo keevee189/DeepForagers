@@ -31,10 +31,10 @@ const CATALOG: readonly DepthEntry[] = [
   })),
 ];
 const BANDS = computeDepthBands(CATALOG);
-const DESKTOP: DepthLayoutOptions = { width: 1100, height: 488, leftInset: 104, rightInset: 200, pitchX: 54, pitchY: 44, splitWideRows: true };
+const DESKTOP: DepthLayoutOptions = { width: 1160, height: 473, leftInset: 104, rightInset: 200, pitchX: 54, pitchY: 44, splitWideRows: true };
 const PHONE: DepthLayoutOptions = { width: 340, height: 620, leftInset: 58, rightInset: 8, pitchX: 46, pitchY: 44, splitWideRows: false };
 
-const TABLET: DepthLayoutOptions = { ...DESKTOP, width: 764, height: 934 };
+const TABLET: DepthLayoutOptions = { ...DESKTOP, width: 762, height: 376 };
 
 const numbersIn = (text: string): number[] =>
   [...text.replace(/,/g, '').matchAll(/\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
@@ -115,7 +115,7 @@ describe('Atlas Depth view layout', () => {
       assert.deepEqual([...ids].sort(), CATALOG.map((e) => e.id).sort());
 
       rows.forEach((row, i) => {
-        if (i > 0) assert.ok(row.y - rows[i - 1]!.y >= opts.pitchY - 6, `rows ${i - 1} and ${i} overlap`);
+        assert.ok(row.y >= 20, `row ${i} is clipped at the top`);
         const members = row.cluster?.memberIds ?? row.markers.map((m) => m.id);
         for (const id of members) {
           const band = depthBandAt(anchorDepthM(byId.get(id)!.depthRangeM), BANDS);
@@ -125,6 +125,10 @@ describe('Atlas Depth view layout', () => {
           assert.ok(m.x - opts.pitchX / 2 >= opts.leftInset - 0.5, `${m.id} covers the ruler`);
           assert.ok(m.x + opts.pitchX / 2 <= opts.width - opts.rightInset + 0.5, `${m.id} is clipped`);
         }
+      });
+      const placed = rows.flatMap((r) => (r.cluster ? [r.cluster] : r.markers));
+      placed.forEach((a, i) => {
+        for (const b of placed.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 38, `${a.id} overlaps ${b.id}`);
       });
     });
   }
@@ -146,7 +150,7 @@ describe('Atlas Depth view layout', () => {
     const wide = computeDepthLayout(CATALOG, BANDS, DESKTOP);
     assert.equal(wide.filter((r) => r.cluster).length, 0, 'desktop shows every icon');
     const tall = computeDepthLayout(CATALOG, BANDS, TABLET);
-    assert.equal(tall.filter((r) => r.cluster).length, 0, 'a tall tablet uses a second row instead');
+    assert.equal(tall.filter((r) => r.cluster).length, 0, 'a tablet uses a second row instead');
     const narrow = computeDepthLayout(CATALOG, BANDS, PHONE).filter((r) => r.cluster);
     assert.ok(narrow.length >= 1, 'the crowded shallows collapse on a phone');
     for (const row of narrow) assert.ok(row.cluster!.memberIds.length > 5);

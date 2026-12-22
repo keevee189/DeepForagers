@@ -1,4 +1,4 @@
-/* Atlas Depth view: a one-screen ocean cross-section. Zone edges (`--depth-*-top`) are set by depthColumn.ts. */
+/* Atlas Depth view: an ocean cross-section in the same box as the map (07-atlas.css). Zone edges (`--depth-*-top`) are set by depthColumn.ts. */
 
 .atlas-view-group {
   display: inline-flex;
@@ -21,30 +21,8 @@
   height: 18px;
 }
 
-/* Fill the window: only the title, toolbar, column and hint line stay */
-.atlas-shell.is-depth-view {
-  min-height: 100%;
-  padding-bottom: 14px;
-}
-
-.atlas-shell.is-depth-view .hero-copy,
-.atlas-shell.is-depth-view .atlas-header-row,
-.atlas-shell.is-depth-view .atlas-carousel-section {
-  display: none;
-}
-
-.atlas-shell.is-depth-view .atlas-stage {
-  flex: 1 1 auto;
-}
-
 .atlas-depth-wrap {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 460px;
-  border-radius: 16px;
-  overflow: hidden;
   isolation: isolate;
-  border: 1px solid rgba(130, 215, 255, 0.2);
   background: linear-gradient(
     to bottom,
     #dff1fa 0%,
@@ -56,10 +34,8 @@
     #050a22 var(--depth-trench-top),
     #010208 100%
   );
-}
-
-.atlas-depth-wrap.is-narrow {
-  min-height: 620px;
+  /* Otherwise the gradient repeats under the border and the pale sky shows as a line at the bottom */
+  background-clip: padding-box;
 }
 
 .atlas-depth-wrap.hidden,
@@ -67,6 +43,11 @@
 .atlas-depth-tether.hidden,
 .atlas-depth-cursor.hidden {
   display: none;
+}
+
+/* Phones: the map's 300 px would fold nearly every icon into a group, so the column grows downward */
+.atlas-depth-wrap.is-narrow {
+  min-height: 620px;
 }
 
 /* Sun shafts fading out through the Sunlight Zone */

@@ -27,11 +27,20 @@ export async function assertDepthColumnContract(
     const { page } = desktop;
     await openDepthView(page, baseUrl);
     assert.equal(await page.locator('#btn-view-depth').getAttribute('aria-pressed'), 'true');
-    const overflow = await page.evaluate(() => {
-      const o = document.getElementById('welcome-overlay')!;
-      return o.scrollHeight - o.clientHeight;
-    });
-    assert.ok(overflow <= 0, `The column must fit a 720 px window, overflows by ${overflow}`);
+    // Same box as the map, and nothing around it moves when the view changes
+    const boxes = async (view: string, panelId: string): Promise<unknown[]> => {
+      await page.locator(`#btn-view-${view}`).click();
+      await page.waitForTimeout(350);
+      return page.evaluate(
+        (ids) => ids.map((id) => {
+          const r = document.getElementById(id)!.getBoundingClientRect();
+          return [r.left, r.top, r.width, r.height].map(Math.round);
+        }),
+        [panelId, 'atlas-stage', 'btn-view-depth', 'atlas-search-wrap', 'atlas-carousel']
+      );
+    };
+    assert.deepEqual(await boxes('depth', 'atlas-depth-wrap'), await boxes('atlas', 'atlas-map-wrap'));
+    await page.locator('#btn-view-depth').click();
     assert.equal(await page.locator('#atlas-depth-markers [data-entry-id]').count(), 32);
 
     // A pointer resting where an icon appears must not open its card
