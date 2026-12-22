@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"Draft the spec"* |
+| Fix Spec | Implemented | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"Draft the spec"* |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: *"shall we get started"*. Branch `20261222-bug-sweep`, a worktree in both repos; *"Ready for review"* |
 | 2b — Checkpoint & Review | PASS | 2026-12-22 | `89e4608`, `agents@a4181b8` (`fix(bug-sweep): implemented`). Review findings fixed in `agents@7c2c2d8`; Antigravity's in `agents@6b6b4bb`; re-check PASS |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-22 | Vijay: *"Verified, archive"*; for the agents repo's `main`: *"Yes, merge it"* (merged as `agents@6b6b4bb`). No open Should-Fixes |
 
 - **Track:** `Process / Tooling`
 - **Source:** Chat with Vijay, 2026-12-22.
