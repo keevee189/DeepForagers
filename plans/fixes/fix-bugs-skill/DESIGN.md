@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved: fix-bugs"*. Build only after `micro-skill-rename` has shipped. Draft asked for with *"ok. sounds good"*, in answer to "Want me to write these two specs" |
 | 2a — Build & Polish | Built, waiting for review | 2026-12-22 | Vijay: *"lets first finish all the builds"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(fix-bugs-skill): implemented`): |
+| 2b — Checkpoint & Review | In review | 2026-12-22 | Vijay: *"Ready for review"*. Commit (`fix(fix-bugs-skill): implemented`): `3a4a533`, `agents@6c73e50` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -193,9 +193,9 @@ If a card in case 6 hits one of its own stop-and-ask triggers, it is skipped wit
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (agents) | 203 of 203 pass | 2026-12-22 | `agents@20edde4`, with `skills/check-weekly/picks.test.mjs`. The new tests failed before the code was written |
+| `node --test tools/*.test.mjs` (agents) | 203 of 203 pass | 2026-12-22 | `agents@6c73e50`, with `skills/check-weekly/picks.test.mjs`. The new tests failed before the code was written |
 | `npm test` | 640 pass | 2026-12-22 | Only this spec changes in DeepForagers |
-| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | `agents@20edde4`, in a clone at `fd83f1e` (`$AGENT_HOME/scratch/claude/20261222-fix-bugs-skill/DeepForagers`), with `bug-sweep.mjs --list` and `fix-bugs.mjs --list`. **Part A:** 12 big stops in the expected order, only 3 ready, 6 small (2 High); *only Low* saved 9–12; the 6 small ids as listed; all 13 card results as expected. **Part B:** 1–5 as expected, with no branch made. 6: both cards named as changed and one yes asked for; the yes was assumed for the trial; `/build --cards` gave one branch with two `fix(<id>): implemented` commits (`bbbdaf7`, `ab2d8cd`), each with a failing test first and all 642 tests passing. 7: both already started, branch named. 8: in the unit tests. **Not tried:** a real agent asking about the three Cape Gannet approaches (Part A, 3): the skill's step 3 tells it to |
-| Local checkpoint commit (`fix(fix-bugs-skill): implemented`) | | | Clean git tree before review |
+| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | `agents@6c73e50`, in a clone at `fd83f1e` (`$AGENT_HOME/scratch/claude/20261222-fix-bugs-skill/DeepForagers`), with `bug-sweep.mjs --list` and `fix-bugs.mjs --list`. **Part A:** 12 big stops in the expected order, only 3 ready, 6 small (2 High); *only Low* saved 9–12; the 6 small ids as listed; all 13 card results as expected. **Part B:** 1–5 as expected, with no branch made. 6: both cards named as changed and one yes asked for; the yes was assumed for the trial; `/build --cards` gave one branch with two `fix(<id>): implemented` commits (`bbbdaf7`, `ab2d8cd`), each with a failing test first and all 642 tests passing. 7: both already started, branch named. 8: in the unit tests. **Not tried:** a real agent asking about the three Cape Gannet approaches (Part A, 3): the skill's step 3 tells it to |
+| Local checkpoint commit (`fix(fix-bugs-skill): implemented`) | `3a4a533`, `agents@6c73e50` | 2026-12-22 | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/fix-bugs-skill` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui` | N/A — nothing shipped changed | | |
