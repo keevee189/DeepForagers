@@ -126,3 +126,5 @@
 | Local checkpoint commit (`feat(depth-column-explorer): implemented`) | Done | 2026-12-22 | `4f1df7d`; clean git tree before review |
 | `/check-code 20261221` | PASS | 2026-12-22 | Reviewed 4f1df7d, fixes verified at 0af88d5 (4 Must-Fix, 2 Should-Fix, all fixed); deferred: none |
 | `/check-ui plans/features/depth-column-explorer 20261221 http://localhost:8124` | PASS | 2026-12-22 | Claude, `:8124`. Reviewed 69a18e4 (built from 69a18e4); Must-Fix: 0; simulated touch; deferred: the preview card covers neighboring icons (up to 26 of 32 at `834×1194`; every neighbor stays reachable), `3,000 m+` label tight on phones (Nice-to-have, not carded); Should-Fix → `depth-preview-card-coverage`; blocked: T11 (rig-throttled rAF), T14 (real phone touch, manual check) |
+
+**Manual check (2026-12-22, Vijay on a Pixel 10):** *"very smooth and sensitive to touch"*. T14 (real phone touch) passed; T11 (smoothness) accepted by eye, not measured.
