@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-22 | Draft asked for with *"yes please , your process looks thorough. lets write the spec here"* |
+| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"yes please , your process looks thorough. lets write the spec here"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(fix-bugs-prepare): implemented`): |
 | Archived | Pending | | |
@@ -187,6 +187,7 @@ The trial stops where the first `/build` would start: building was tried in `fix
 | 2026-12-22 | Bugs that can't be worked on don't use up one of the five places | Proposed by Claude: otherwise a run could be five warnings |
 | 2026-12-22 | "Drop" closes the card as abandoned | Proposed by Claude. In `/bug-sweep`, Drop only records the wish. Here the evidence has just been shown, so asking twice adds nothing |
 | 2026-12-22 | `Could go wrong` is required for every bug in the summary | Proposed by Claude, against the main risk: waving through a weak spec from a summary |
+| 2026-12-22 | The choices above marked "Proposed by Claude" | Settled by Vijay's *"Spec approved"*, after they were listed for him |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
