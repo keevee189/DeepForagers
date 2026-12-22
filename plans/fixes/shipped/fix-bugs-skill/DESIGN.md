@@ -5,14 +5,14 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved: fix-bugs"*. Build only after `micro-skill-rename` has shipped. Draft asked for with *"ok. sounds good"*, in answer to "Want me to write these two specs" |
+| Fix Spec | Implemented | 2026-12-22 | Vijay: *"Spec approved: fix-bugs"*. Build only after `micro-skill-rename` has shipped. Draft asked for with *"ok. sounds good"*, in answer to "Want me to write these two specs" |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: *"lets first finish all the builds"*, then *"Ready for review"* |
 | 2b — Checkpoint & Review | PASS | 2026-12-22 | Commit (`fix(fix-bugs-skill): implemented`): `3a4a533`, `agents@6c73e50`; review fixes `agents@27c9d92` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-22 | Vijay: *"Yes, archive and merge"*, for `20261222` and agents `main` (`27c9d92`) |
 
 - **Track:** `Process / Tooling`
-- **Source:** Vijay, 2026-12-22: *"i want an easy way to say fix-bugs [list], that should fix the list of bugs ided in the list from the recent bug-sweep list"*. Builds on [`bug-sweep`](../shipped/bug-sweep/DESIGN.md).
-- **Needs first:** [`micro-skill-rename`](../shipped/micro-skill-rename/DESIGN.md) shipped. This spec uses the new names.
+- **Source:** Vijay, 2026-12-22: *"i want an easy way to say fix-bugs [list], that should fix the list of bugs ided in the list from the recent bug-sweep list"*. Builds on [`bug-sweep`](../bug-sweep/DESIGN.md).
+- **Needs first:** [`micro-skill-rename`](../micro-skill-rename/DESIGN.md) shipped. This spec uses the new names.
 
 ## 1. Problem & Root Cause
 1. **No step from the list to the fix.** `/bug-sweep` shows numbered bugs, but fixing one means finding its card name and picking the right command.
