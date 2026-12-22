@@ -38,6 +38,7 @@
   - `2026-12-22` · Phase 2a polish (Vijay) · **Depth uses exactly the map's box, and the intro, title row and carousel stay visible** · Replaces the earlier Phase 2a entry that hid them, and Section 2's non-scrolling full-window column · Why: *"it is not the same height as the atlas"*, *"the buttons have all moved around"*. The page scrolls as much as it does in Atlas. Phones keep a taller `620px` column that grows downward, because at the map's `300px` 30 of 32 icons would fold into groups.
   - `2026-12-22` · Phase 2a polish (Claude) · When one row is too wide but its zone has room overall, the zone's icons are shared evenly across its rows · Why: at the map's height an iPad would otherwise fold 13 stories into one group.
   - `2026-12-22` · Phase 2a polish (Vijay) · Removed the white line under the column · Why: the ocean gradient repeated under the bottom border, showing its pale sky color.
+  - `2026-12-22` · Phase 2a polish (Vijay: *"yes please"*) · **Arrow keys move between icons**, as on the map: `←` `→` along a row (no wrapping), `↑` `↓` to the nearest icon in the next row, `Enter` launches or opens a group · Why: Depth shares the map's box, so dead arrow keys would feel broken, and `Tab` alone takes about 30 presses to reach the deepest heroes. Row-based `nextDepthTarget` instead of the map's `findNextAtlasTarget`, whose cone search can jump diagonally. As on the map, `↑` `↓` no longer scroll the page there.
 
 ## 1. Problem & Goal
 - The Living Ocean Atlas (`index.html`, `ts/ui/controllers/expeditionAtlas.ts`) currently offers only **two** ways to browse the 32 experiences (`8` Foraging Heroes + `24` Deep-Sea Stories): **Atlas** (geographic map) and **All** (flat list).
@@ -116,7 +117,7 @@
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 619/619; `npm run test:ui` cases also pass, with a new Depth view case |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 621/621; `npm run test:ui` cases also pass, with a new Depth view case |
 | Live browser check (`1280×800`, `834×1194`, & `390×844`; Depth view, clusters, search filter, `Esc`, `pointerType`) | PASS (simulated touch) | 2026-12-22 | Claude, `:8124`, headless Chromium, also `1280×720`, `1440×900`, `1024×768`, `844×390`. Real phone not checked |
 | Local checkpoint commit (`fix(depth-column-explorer): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/features/depth-column-explorer` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |

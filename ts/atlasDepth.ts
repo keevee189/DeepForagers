@@ -288,3 +288,31 @@ export function computeDepthLayout(
   }
   return rows;
 }
+
+/** Icons whose centers are this close vertically count as one row. */
+const SAME_ROW_PX = 8;
+
+/**
+ * Arrow-key movement by rows: left/right step along the current row and stop at its ends; up/down go to the
+ * horizontally nearest icon of the adjacent row. Returns `currentId` when there is nowhere to go.
+ */
+export function nextDepthTarget(
+  targets: readonly { readonly id: string; readonly x: number; readonly y: number }[],
+  currentId: string,
+  direction: 'left' | 'right' | 'up' | 'down'
+): string {
+  const current = targets.find((t) => t.id === currentId);
+  if (!current) return currentId;
+  const horizontal = direction === 'left' || direction === 'right';
+  const sign = direction === 'right' || direction === 'down' ? 1 : -1;
+  const ahead = targets.filter((t) =>
+    horizontal
+      ? Math.abs(t.y - current.y) <= SAME_ROW_PX && (t.x - current.x) * sign > 1
+      : (t.y - current.y) * sign > SAME_ROW_PX
+  );
+  if (ahead.length === 0) return currentId;
+  const rowDistance = Math.min(...ahead.map((t) => Math.abs(t.y - current.y)));
+  return ahead
+    .filter((t) => horizontal || Math.abs(t.y - current.y) <= rowDistance + SAME_ROW_PX)
+    .reduce((best, t) => (Math.abs(t.x - current.x) < Math.abs(best.x - current.x) ? t : best)).id;
+}

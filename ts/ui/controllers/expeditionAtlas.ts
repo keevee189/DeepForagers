@@ -519,8 +519,11 @@ export class ExpeditionAtlasController {
     }
   }
 
-  /** Handles spatial arrow-key navigation and Enter activation on the active Atlas map. */
+  /** Handles spatial arrow-key navigation (map and Depth view) and Enter activation on the active Atlas map. */
   public handleAtlasKey(key: 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown' | 'Enter'): boolean {
+    if (this.viewMode === 'depth' && key !== 'Enter') {
+      return this.depth.moveFocus(key.slice('Arrow'.length).toLowerCase() as AtlasNavDirection);
+    }
     if (this.viewMode !== 'atlas' || !this.currentLayout) return false;
     const width = this._mapCssWidth();
     const height = this._mapCssHeight();

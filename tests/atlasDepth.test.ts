@@ -9,6 +9,7 @@ import {
   depthToYFraction,
   formatDepthM,
   formatDepthRange,
+  nextDepthTarget,
   validateDepthRange,
   visibleClusterMembers,
   yFractionToDepth,
@@ -154,6 +155,35 @@ describe('Atlas Depth view layout', () => {
     const narrow = computeDepthLayout(CATALOG, BANDS, PHONE).filter((r) => r.cluster);
     assert.ok(narrow.length >= 1, 'the crowded shallows collapse on a phone');
     for (const row of narrow) assert.ok(row.cluster!.memberIds.length > 5);
+  });
+
+  it('moves by rows with the arrow keys', () => {
+    const grid = [
+      { id: 'a', x: 100, y: 20 }, { id: 'b', x: 150, y: 22 }, { id: 'c', x: 300, y: 20 },
+      { id: 'd', x: 160, y: 64 }, { id: 'e', x: 290, y: 64 },
+      { id: 'f', x: 600, y: 110 },
+    ];
+    const go = (id: string, dir: 'left' | 'right' | 'up' | 'down'): string => nextDepthTarget(grid, id, dir);
+    assert.equal(go('a', 'right'), 'b');
+    assert.equal(go('c', 'left'), 'b');
+    assert.equal(go('c', 'right'), 'c', 'stops at the end of the row');
+    assert.equal(go('f', 'left'), 'f', 'never leaves the row sideways');
+    assert.equal(go('c', 'down'), 'e');
+    assert.equal(go('a', 'down'), 'd', 'takes the next row even when it is far to the side');
+    assert.equal(go('e', 'down'), 'f');
+    assert.equal(go('d', 'up'), 'b');
+    assert.equal(go('a', 'up'), 'a');
+  });
+
+  it('reaches every expedition with the arrow keys', () => {
+    for (const opts of [DESKTOP, TABLET, PHONE]) {
+      const targets = computeDepthLayout(CATALOG, BANDS, opts).flatMap((r) => (r.cluster ? [r.cluster] : r.markers));
+      const seen = new Set([targets[0]!.id]);
+      for (const id of seen) {
+        for (const dir of ['left', 'right', 'up', 'down'] as const) seen.add(nextDepthTarget(targets, id, dir));
+      }
+      assert.equal(seen.size, targets.length);
+    }
   });
 
   it('shows only matching members of a cluster during a search', () => {

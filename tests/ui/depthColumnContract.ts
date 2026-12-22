@@ -88,12 +88,36 @@ export async function assertDepthColumnContract(
     assert.equal(await isOpen(page, 'atlas-preview-card'), false);
     assert.equal(await focusedId(), 'episode:gannet_plunge_dive');
 
+    // Arrows: left/right stay on the row, down goes deeper; ruler at once, card after a pause
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await focusedId(), 'episode:gannet_plunge_dive', 'The first press lands on the shallowest icon');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await focusedId(), 'episode:gannet_plunge_dive', 'A row has real ends');
+    const depths: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('ArrowDown');
+      depths.push(await page.evaluate(() => document.activeElement!.getBoundingClientRect().top));
+    }
+    assert.deepEqual(depths, [...depths].sort((a, b) => a - b), 'Down must always go deeper');
+    assert.equal(await focusedId(), 'diver:beaked_whale');
+    assert.equal(await page.locator('#atlas-depth-cursor').textContent(), '2,992 m');
+    assert.equal(await isOpen(page, 'atlas-preview-card'), false, 'The card waits while keys are being pressed');
+    await page.locator('#atlas-preview-card').waitFor({ state: 'visible', timeout: 2_000 });
+    await page.keyboard.press('Escape');
+    assert.equal(await focusedId(), 'diver:beaked_whale', 'Esc keeps your place');
+
     // Search dims misses in place
     const before = await page.locator(WHALE).boundingBox();
     await page.locator('#atlas-search-input').fill('narwhal');
     assert.deepEqual(await page.locator(WHALE).boundingBox(), before, 'Searching must not move icons');
     assert.ok(await page.locator(`${WHALE}.is-search-dimmed`).count());
     assert.equal(await page.locator('#atlas-depth-markers .is-search-match').count(), 1);
+    await page.locator('#atlas-search-input').blur();
+    for (const key of ['ArrowDown', 'ArrowDown', 'ArrowUp']) {
+      await page.keyboard.press(key);
+      assert.equal(await focusedId(), 'diver:narwhal', 'Arrows skip dimmed icons');
+    }
     await page.locator('#btn-atlas-search-clear').click();
 
     // The map gets its preview card back
@@ -139,6 +163,17 @@ export async function assertDepthColumnContract(
       await touch.keyboard.press('Escape');
       assert.equal(await isOpen(touch, 'atlas-depth-panel'), false);
       assert.ok(await badge.evaluate((el) => el === document.activeElement), 'Focus returns to the group badge');
+
+      // Arrow keys move around inside an open group
+      await badge.focus();
+      await touch.keyboard.press('Enter');
+      const focusedIndex = (): Promise<number> =>
+        members.evaluateAll((els) => els.indexOf(document.activeElement as HTMLElement));
+      assert.equal(await focusedIndex(), 0);
+      await touch.keyboard.press('ArrowRight');
+      assert.equal(await focusedIndex(), 1);
+      await touch.waitForTimeout(420);
+      await touch.keyboard.press('Escape');
 
       // A search shows only matching members
       await touch.locator('#atlas-search-input').fill('dolphin');

@@ -1,4 +1,4 @@
-import { computeAtlasPreviewCardPosition, type AtlasPreviewObstacle } from '../atlasMap.js';
+import { computeAtlasPreviewCardPosition, type AtlasNavDirection, type AtlasPreviewObstacle } from '../atlasMap.js';
 import {
   computeDepthBands,
   computeDepthLayout,
@@ -7,6 +7,7 @@ import {
   depthToYFraction,
   formatDepthM,
   formatDepthRange,
+  nextDepthTarget,
   visibleClusterMembers,
   yFractionToDepth,
   type DepthBand,
@@ -34,6 +35,8 @@ export interface DepthColumnHost<E extends DepthColumnEntry> {
 /** Below this column width the ruler, captions and markers use their compact sizes. */
 const NARROW_WIDTH_PX = 640;
 const PREVIEW_CLOSE_DELAY_MS = 180;
+/** Same pause as the map before arrow keys open a preview card, so passing over icons does not flicker. */
+const KEYBOARD_PREVIEW_DWELL_MS = 1000;
 const MINOR_TICKS_PER_BAND = 5;
 
 /**
@@ -55,6 +58,7 @@ export class DepthColumnController<E extends DepthColumnEntry> {
   private openCluster: PlacedDepthCluster | null = null;
   private lastPointerType = '';
   private closeTimer: number | null = null;
+  private keyboardPreviewTimer: number | null = null;
   private quietFocus = false;
 
   constructor(
@@ -116,6 +120,39 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     this.dom.atlasDepthMarkers.querySelector<HTMLElement>('.is-search-match')?.focus({ preventScroll: true });
   }
 
+  /** Arrow keys: moves focus between icons (inside the open group, if any). The first press lands on the shallowest one. */
+  public moveFocus(direction: AtlasNavDirection): boolean {
+    const layer = this.openCluster ? this.dom.atlasDepthPanel : this.dom.atlasDepthMarkers;
+    const icons = [...layer.querySelectorAll<HTMLElement>('.depth-marker:not(.is-search-dimmed)')];
+    if (icons.length === 0) return false;
+    const idOf = (el: HTMLElement): string => el.dataset.entryId ?? el.dataset.clusterId!;
+    const focused = icons.find((el) => el === document.activeElement) ?? icons.find((el) => idOf(el) === this.selectedId);
+    const targets = icons.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { id: idOf(el), x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    const nextId = focused ? nextDepthTarget(targets, idOf(focused), direction) : targets[0]!.id;
+    const next = icons.find((el) => idOf(el) === nextId)!;
+    if (next === document.activeElement) return true;
+
+    this.clearSelection();
+    this._focusQuietly(next);
+    next.scrollIntoView({ block: 'nearest' });
+    const entry = this.entryMap.get(nextId);
+    if (entry) {
+      this._showDepth(entry);
+      this.keyboardPreviewTimer = window.setTimeout(() => {
+        if (document.activeElement !== next) {
+          this.clearSelection();
+          return;
+        }
+        this._select(entry);
+        this.dom.atlasPreviewCard.scrollIntoView({ block: 'nearest' });
+      }, KEYBOARD_PREVIEW_DWELL_MS);
+    }
+    return true;
+  }
+
   public hasOpenLayer(): boolean {
     return this.selectedId !== null || this.openCluster !== null;
   }
@@ -139,6 +176,8 @@ export class DepthColumnController<E extends DepthColumnEntry> {
   /** Hides the preview card, tether and ruler depth. */
   public clearSelection(): void {
     this._cancelClose();
+    if (this.keyboardPreviewTimer !== null) window.clearTimeout(this.keyboardPreviewTimer);
+    this.keyboardPreviewTimer = null;
     this.selectedId = null;
     this.tappedId = null;
     if (!this.active) return;
@@ -370,7 +409,13 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     this.clearSelection();
     this.selectedId = entry.id;
     el.classList.add('is-selected');
+    this._showDepth(entry);
+    this.host.fillPreviewCard(entry, this._depthText(entry));
+    this._positionCard(el);
+  }
 
+  /** Shows the entry's depth on the ruler and its dive-range tether. */
+  private _showDepth(entry: E): void {
     const range = entry.depthRangeM;
     const spot: PlacedDepthMarker | PlacedDepthCluster | undefined =
       this.openCluster ?? this.rows.flatMap((r) => r.markers).find((m) => m.id === entry.id);
@@ -378,8 +423,6 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       this._showCursor(spot.y, range.cursorLabel ?? formatDepthM(anchorDepthM(range)));
       this._showTether(spot, entry);
     }
-    this.host.fillPreviewCard(entry, this._depthText(entry));
-    this._positionCard(el);
   }
 
   private _depthText(entry: E): string {
