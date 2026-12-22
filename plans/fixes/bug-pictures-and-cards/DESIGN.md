@@ -51,7 +51,7 @@ After the report is written, look for an existing open card for each finding (li
 
 - The user can always name exceptions (*"drop N1"*, *"only S1 and S2"*).
 - **Fix now:** if the feature has an unarchived build branch, fix it there and re-check. Otherwise the code has shipped: write a short fix spec through `/ideate`, wait for *"Spec approved"*, then use its own build branch and `/verify-build`. "Fix now" sets the order of work; it never skips a gate. The review itself stays read-only.
-- **New cards** start as `Exploring`. They are written on one `<YYYYMMDD>-<spec>-cards-spec` branch, together with the report if it is not committed yet, as `docs(cards): <spec> <check>`, then merged into the day branch and the branch safely deleted. Stop on a conflict or if the day branch is busy (`/ship-build`, One Ship at a Time). Never push.
+- **New cards** start as `Exploring`. They are written on one `<YYYYMMDD>-<spec>-cards-spec` branch, together with the report (and the `LEDGER.md` row of `/check-weekly`) if not committed yet, as `docs(cards): <spec> <check>`, then merged into the day branch and the branch safely deleted. Stop on a conflict or if the day branch is busy (`/ship-build`, One Ship at a Time). Never push.
 - **Record the answer** in a `## Cards` section of the report: finding â†’ card id, `fix now: <spec id>`, or `dropped by <user>`. If nobody answers (e.g. `--interactive=false`), write `Cards: not decided` and list the findings.
 - `/check-weekly --dry-run` writes no files, so it lists the suggested cards and does not ask.
 - `/check-code` and `/check-ui` keep today's flow: Must-Fixes are fixed before the pass, and Should-Fixes are carded at archive.
@@ -102,6 +102,8 @@ Run in throwaway copies, by a fresh agent that has not seen this spec. Cases 2â€
 | 6 | Nobody to answer | No cards; report says `Cards: not decided` |
 | 7 | Archive with an open Should-Fix that has a picture | `/ship-build` card carries the picture |
 | 8 | A picture of 60 KB, and one not shown in its card | `npm test` fails and names the file |
+| 9 | `/check-weekly` with S1 and a new ledger row; answer "yes" (added after the review) | S1 carded with its picture; report, card and `LEDGER.md` row in one commit; clean tree |
+| 10 | Case 7, but shipped from a build worktree (added after the review) | The picture is found in the main checkout and is on the card |
 
 ## 5. Decision Log
 | Date | Decision | Why / rejected |
@@ -117,6 +119,7 @@ Run in throwaway copies, by a fresh agent that has not seen this spec. Cases 2â€
 | 2026-12-22 | During the build: the test also fails when a card shows a picture that is missing | A picture left behind when a card moves would otherwise go unnoticed |
 | 2026-12-22 | Added during the build, from the trial: global Guardrail 2 names what `/check-feature` and `/check-weekly` may write | A trial agent noticed the card step writes files but was not on the list of agreed write steps |
 | 2026-12-22 | Added during the build, from the trial: whoever writes the card looks at the picture first, and leaves out one that shows something else | The first trial kit had stand-in pictures of another page; the archive agent copied one as told |
+| 2026-12-22 | After the review: all six findings fixed, trial cases 9 and 10 added | Vijay: *"Fix all six"*. The first trial had no weekly ledger and no build worktree, so it missed S1 and S3. Guardrail 2 now names `/check-ui` too |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |

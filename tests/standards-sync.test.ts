@@ -11,6 +11,13 @@ const MAX_PICTURE_BYTES = 50 * 1024;
 // Walk evidence archived before bug pictures existed (2026-12-11); kept as it was.
 const PRE_RULE_SHOTS = new Set(['ask-out-loud-ui-polish']);
 
+/** The `shots/…` pictures a card really shows: code blocks and inline code are examples, not pictures. */
+function shownPictures(designPath: string): Set<string> {
+  if (!fs.existsSync(designPath)) return new Set();
+  const text = fs.readFileSync(designPath, 'utf8').replace(/^[ \t]*```[\s\S]*?^[ \t]*```/gm, '').replace(/`[^`\n]*`/g, '');
+  return new Set([...text.matchAll(/!\[[^\]]*\]\((shots\/[^)]+)\)/g)].map((m) => m[1]));
+}
+
 /** Checks every bug picture (`<card>/shots/`) under a fixes folder. Returns one line per problem, naming the file. */
 function pictureProblems(fixesDir: string): { problems: string[]; pictures: number } {
   const problems: string[] = [];
@@ -18,8 +25,7 @@ function pictureProblems(fixesDir: string): { problems: string[]; pictures: numb
   const entries = fs.readdirSync(fixesDir, { recursive: true, withFileTypes: true });
   for (const entry of entries) {
     if (entry.isFile() && entry.name === 'DESIGN.md') {
-      const text = fs.readFileSync(path.join(entry.parentPath, entry.name), 'utf8').replace(/^```[\s\S]*?^```/gm, ''); // examples in code blocks
-      for (const [, shown] of text.matchAll(/^!\[[^\]]*\]\((shots\/[^)]+)\)/gm)) {
+      for (const shown of shownPictures(path.join(entry.parentPath, entry.name))) {
         const file = path.join(entry.parentPath, shown);
         if (!fs.existsSync(file)) problems.push(`${path.relative(fixesDir, file)}: shown in its card but missing`);
       }
@@ -27,8 +33,7 @@ function pictureProblems(fixesDir: string): { problems: string[]; pictures: numb
     if (!entry.isDirectory() || entry.name !== 'shots') continue;
     const card = path.basename(entry.parentPath);
     if (PRE_RULE_SHOTS.has(card)) continue;
-    const designPath = path.join(entry.parentPath, 'DESIGN.md');
-    const design = fs.existsSync(designPath) ? fs.readFileSync(designPath, 'utf8') : '';
+    const shown = shownPictures(path.join(entry.parentPath, 'DESIGN.md'));
     const shotsDir = path.join(entry.parentPath, entry.name);
     const names = fs.readdirSync(shotsDir).sort();
     if (names.length > 2) problems.push(`${path.relative(fixesDir, shotsDir)}: ${names.length} pictures (at most 2 per card)`);
@@ -40,7 +45,7 @@ function pictureProblems(fixesDir: string): { problems: string[]; pictures: numb
       const suffix = name.startsWith(`${card}-`) ? name.slice(card.length + 1) : '';
       if (bytes > MAX_PICTURE_BYTES) problems.push(`${label}: ${Math.ceil(bytes / 1024)} KB (at most 50 KB)`);
       if (!/^(desktop|phone|landscape)\.(webp|jpe?g)$/.test(suffix)) problems.push(`${label}: name must be ${card}-<desktop|phone|landscape>.<webp|jpg>`);
-      if (!design.includes(`](shots/${name})`)) problems.push(`${label}: not shown in its card's DESIGN.md`);
+      if (!shown.has(`shots/${name}`)) problems.push(`${label}: not shown in its card's DESIGN.md`);
     }
   }
   return { problems, pictures };
@@ -297,13 +302,21 @@ describe('Process & technical standards stay in sync', () => {
       card('misnamed', '![a](shots/S1-phone.webp)', { 'S1-phone.webp': 10 });
       card('png', '![a](shots/png-phone.png)', { 'png-phone.png': 10 });
       card('gone', '![a](shots/gone-phone.webp)', {});
+      card('indented', '- Seen:\n  ![a](shots/indented-phone.webp)', {});
+      card('inline', 'Seen here: ![a](shots/inline-phone.webp)', {});
+      card('example', 'See `![a](shots/example-phone.webp)`.\n\n  ```markdown\n  ![a](shots/example-phone.webp)\n  ```', { 'example-phone.webp': 10 });
+      card('linked', '[a](shots/linked-phone.webp)', { 'linked-phone.webp': 10 });
       card('many', '![a](shots/many-phone.webp) ![b](shots/many-desktop.webp) ![c](shots/many-landscape.webp)', {
         'many-phone.webp': 1, 'many-desktop.webp': 1, 'many-landscape.webp': 1,
       });
       assert.deepEqual(pictureProblems(dir).problems.sort(), [
         'big/shots/big-phone.webp: 60 KB (at most 50 KB)',
+        "example/shots/example-phone.webp: not shown in its card's DESIGN.md",
         'gone/shots/gone-phone.webp: shown in its card but missing',
         "hidden/shots/hidden-phone.webp: not shown in its card's DESIGN.md",
+        'indented/shots/indented-phone.webp: shown in its card but missing',
+        'inline/shots/inline-phone.webp: shown in its card but missing',
+        "linked/shots/linked-phone.webp: not shown in its card's DESIGN.md",
         'many/shots: 3 pictures (at most 2 per card)',
         'misnamed/shots/S1-phone.webp: name must be misnamed-<desktop|phone|landscape>.<webp|jpg>',
         'png/shots/png-phone.png: name must be png-<desktop|phone|landscape>.<webp|jpg>',

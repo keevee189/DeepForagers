@@ -14,7 +14,7 @@
 - **Governing standards (if Track B):** e.g., [`dimensional-rendering-spec.md`](../../rules/standards/dimensional-rendering-spec.md), [`x-ray-spec.md`](../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../rules/standards/canvas-callouts-spec.md)
 - **Source:** where it came from: `<spec> /check-ui <date> (Should-Fix S1)`, or who asked for it
 
-*(Visible bug only; otherwise delete these two lines. Bug only, cropped, WebP or JPEG, ≤ 50 KB; a second one only if phone and desktop differ. `<screen>`: `desktop`, `phone` or `landscape`.)*
+*(Visible bug only; otherwise delete these three lines. Bug only, cropped, WebP or JPEG, ≤ 50 KB; a second one only if phone and desktop differ. `<screen>`: `desktop`, `phone` or `landscape`.)*
 ![<what is wrong, in words>](shots/<id>-<screen>.webp)
 *<screen size> · <link or steps> · <when it shows> · `<commit>` · <date>*
 
