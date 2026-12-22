@@ -1649,8 +1649,8 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         );
         assert.equal(
           (await page.locator('#btn-screensaver').textContent())?.trim(),
-          '✦ Episode Highlights',
-          '#btn-screensaver label must be renamed to ✦ Episode Highlights'
+          '✦ Highlights',
+          '#btn-screensaver label must read ✦ Highlights'
         );
         assert.equal(await page.locator('#btn-screensaver-idle').count(), 0);
         assert.equal(await page.locator('#btn-reel-prompt-idle').count(), 0);

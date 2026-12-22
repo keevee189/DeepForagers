@@ -431,18 +431,31 @@
   .atlas-episodes-label svg {
     display: block;
   }
-  .atlas-toolbar-right {
+  .atlas-toolbar-right,
+  .atlas-view-group {
     gap: 6px;
   }
+  .atlas-screensaver-btn {
+    padding: 7px 10px;
+    white-space: nowrap;
+  }
   .atlas-toggle-btn {
-    padding: 5px 10px;
+    padding: 5px 7px;
   }
   .atlas-toggle-btn > [aria-hidden] {
     display: none;
   }
 }
 
+/* Smallest phones: drop the icon so the row still fits on one line */
+@media (max-width: 380px) {
+  .atlas-episodes-label {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .atlas-view-thumb,
   .depth-marker-disc {
     transition: none;
   }

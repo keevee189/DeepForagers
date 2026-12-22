@@ -795,13 +795,14 @@
               </div>
 
               <div class="atlas-toolbar-right">
-                <button type="button" class="atlas-screensaver-btn" id="btn-screensaver" title="Start Episode Highlights (V)">✦ Episode Highlights</button>
-                <div class="atlas-view-group">
-                  <span class="atlas-episodes-label" role="img" aria-label="Episodes view mode">
+                <div class="atlas-view-group" role="group" aria-label="Episodes">
+                  <span class="atlas-episodes-label" aria-hidden="true">
                     <span>Episodes:</span>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>
                   </span>
+                  <button type="button" class="atlas-screensaver-btn" id="btn-screensaver" title="Start Episode Highlights (V)" aria-label="Episode Highlights">✦ Highlights</button>
                   <div class="atlas-view-toggle" role="group" aria-label="Episodes view mode">
+                    <span class="atlas-view-thumb" aria-hidden="true"></span>
                     <button type="button" class="atlas-toggle-btn active" id="btn-view-atlas" data-view="atlas" aria-pressed="true">
                       <span aria-hidden="true">🗺️</span>
                       <span>Atlas</span>

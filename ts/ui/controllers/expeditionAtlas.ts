@@ -206,9 +206,9 @@ export class ExpeditionAtlasController {
   }
 
   private _bindEvents(): void {
-    this.dom.btnViewAtlas.addEventListener('click', () => this.setViewMode('atlas'));
-    this.dom.btnViewDepth.addEventListener('click', () => this.setViewMode('depth'));
-    this.dom.btnViewList.addEventListener('click', () => this.setViewMode('list'));
+    this.dom.btnViewAtlas.addEventListener('click', () => this._switchView('atlas'));
+    this.dom.btnViewDepth.addEventListener('click', () => this._switchView('depth'));
+    this.dom.btnViewList.addEventListener('click', () => this._switchView('list'));
     this.dom.btnAtlasBack.addEventListener('click', () => this.stepOutCluster());
     this.dom.atlasSearchInput.addEventListener('input', () => {
       this.setSearchQuery(this.dom.atlasSearchInput.value);
@@ -445,6 +445,25 @@ export class ExpeditionAtlasController {
     this.depth.setActive(mode === 'depth');
     if (mode === 'atlas') {
       this.syncLayout(true);
+    }
+  }
+
+  /** Toggle click: the new view slides in from the side the highlight moves toward. */
+  private _switchView(mode: AtlasViewMode): void {
+    const order: readonly AtlasViewMode[] = ['atlas', 'depth', 'list'];
+    const direction = Math.sign(order.indexOf(mode) - order.indexOf(this.viewMode));
+    const toolbar = this.dom.btnViewAtlas.closest<HTMLElement>('.atlas-controls-row');
+    const oldTop = toolbar?.getBoundingClientRect().top ?? 0;
+    this.setViewMode(mode);
+    if (direction === 0 || this.callbacks.isReducedMotion()) return;
+
+    const timing: KeyframeAnimationOptions = { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
+    const panel = { atlas: this.dom.atlasMapWrap, depth: this.dom.atlasDepthWrap, list: this.dom.atlasListView }[mode];
+    panel.animate([{ opacity: 0, transform: `translateX(${direction * 20}px)` }, { opacity: 1, transform: 'none' }], timing);
+    // The Depth view hides the intro, which moves the toolbar: glide it there instead of jumping
+    const shift = oldTop - (toolbar?.getBoundingClientRect().top ?? 0);
+    if (toolbar && Math.abs(shift) > 1) {
+      toolbar.animate([{ transform: `translateY(${shift}px)`, zIndex: 2 }, { transform: 'none', zIndex: 2 }], timing);
     }
   }
 

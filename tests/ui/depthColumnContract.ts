@@ -45,6 +45,18 @@ export async function assertDepthColumnContract(
     await page.waitForTimeout(250);
     assert.equal(await isOpen(page, 'atlas-preview-card'), false, 'Opening the view must not select an icon');
 
+    // The sliding highlight settles exactly on the chosen button
+    for (const view of ['atlas', 'list', 'depth']) {
+      await page.locator(`#btn-view-${view}`).click();
+      await page.waitForTimeout(350);
+      const gap = await page.evaluate((id) => {
+        const thumb = document.querySelector('.atlas-view-thumb')!.getBoundingClientRect();
+        const button = document.getElementById(id)!.getBoundingClientRect();
+        return Math.max(Math.abs(thumb.left - button.left), Math.abs(thumb.right - button.right));
+      }, `btn-view-${view}`);
+      assert.ok(gap < 1, `The highlight must sit on ${view}, off by ${gap}px`);
+    }
+
     // Mouse: hover shows the card, tether and depth; the card can be reached with the pointer
     await page.locator(WHALE).hover();
     await page.locator('#atlas-preview-card').waitFor({ state: 'visible' });
