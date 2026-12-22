@@ -86,6 +86,9 @@ function impactProblems(fixesDir: string): { problems: string[]; cards: number }
   return { problems, cards };
 }
 
+// Micro cards reviewed before 2026-12-22 say /check-fixes.
+const REVIEW_ROW = /^\|\s*`\/check-(code|(?:micro-)?fixes)\b/;
+
 describe('Process & technical standards stay in sync', () => {
   const standardsDir = path.join(REPO_ROOT, 'rules', 'standards');
   const standardFiles = fs
@@ -237,8 +240,8 @@ describe('Process & technical standards stay in sync', () => {
         const designPath = path.join(dir, slug, 'DESIGN.md');
         if (!fs.existsSync(designPath) || legacy.has(`${area}/${slug}`)) continue;
         const lines = fs.readFileSync(designPath, 'utf8').split('\n');
-        // Micro cards are reviewed in batches: a final-PASS /check-fixes row stands in for /check-code.
-        const codeRow = lines.find((line) => /^\|\s*`\/check-(code|fixes)\b/.test(line));
+        // Micro cards are reviewed in batches: a final-PASS /check-micro-fixes row stands in for /check-code.
+        const codeRow = lines.find((line) => REVIEW_ROW.test(line));
         const key = `${area}/${slug}`;
         if (!codeRow && preSwitch.has(key)) {
           // Archived under the retired gate: its /grill-this row only needs a recorded result.
@@ -256,6 +259,12 @@ describe('Process & technical standards stay in sync', () => {
       }
     }
     assert.ok(checked >= 2, `expected at least 2 reviewed archives, found ${checked}`);
+  });
+
+  it('accepts a micro review row under its old and its new name', () => {
+    assert.match('| `/check-fixes b1` | PASS |', REVIEW_ROW);
+    assert.match('| `/check-micro-fixes b1` | PASS |', REVIEW_ROW);
+    assert.doesNotMatch('| `/check-ui b1` | PASS |', REVIEW_ROW);
   });
 
   it('verifies pinned Stage 1 exemplar DESIGN.md folders exist in plans/ and are listed in rules/skills/ideate.md', () => {

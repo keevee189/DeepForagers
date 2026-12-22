@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved: rename"*. Draft asked for with *"ok. sounds good"*, in answer to "Want me to write these two specs" |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Built, waiting for *"Ready for review"* | 2026-12-22 | Vijay: `/build @plans/fixes/micro-skill-rename/`. Branch `20261222-micro-skill-rename` in both repos |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(micro-skill-rename): implemented`): |
 | Archived | Pending | | |
 
@@ -99,13 +99,14 @@ Run from the worktree copies, against a clone of the day branch:
 | 2026-12-22 | Rename the script `check-batch.mjs` too | Proposed by Claude: its command is shown to Vijay during a run |
 | 2026-12-22 | Leave open cards as they are | Proposed by Claude: see §2.4 |
 | 2026-12-22 | The choices above marked "Proposed by Claude" | Settled by Vijay's *"Spec approved: rename"*. It covers this spec only, not `fix-bugs-skill` |
+| 2026-12-22 | `project-summary` reads the old and new review names as one check, shown as `check-micro-fixes` | Found while building: as two checks, a FAIL under the old name would stay open after a PASS under the new one |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (agents) | | | |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial (§4; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| `node --test tools/*.test.mjs` (agents) | 157/157 pass | 2026-12-22 | agents `b201349` |
+| `npm run typecheck && npm run build && npm test` | 640/640 pass | 2026-12-22 | DeepForagers `46959cb` |
+| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | agents `b201349`, DeepForagers `46959cb`, in clones of the day branch. **1:** `project-summary.mjs`, `check-micro-batch.mjs --json` and `--candidates` differ only in names and time. **2:** `bug-sweep.mjs --json`, then `--judged` with `{}`: same 18 stops and order, 0 cards to describe. **3:** open and shipped cards with each name read as reviewed by all three, `npm test` 640/640; a FAIL row under the new name is rejected. **4:** a FAIL under either column is one open "micro run" finding. **5:** `git grep` finds only the §2.2 lines, their tests and the `AGENTS.md` note. **6:** a fresh agent got "No active batch", next `/build-micro-batch`. Use a real folder as `AGENT_HOME`: through a symlink the script prints nothing, which `check-batch.mjs` on `main` also does |
 | Local checkpoint commit (`fix(micro-skill-rename): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/micro-skill-rename` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui` | N/A — nothing shipped changed | | |

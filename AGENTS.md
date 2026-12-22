@@ -9,7 +9,7 @@ Every global lifecycle skill automatically loads its matching DeepForagers adden
 - **`/verify-build`** → [`rules/skills/verify-build.md`](rules/skills/verify-build.md) (orchestrates `/check-code` & `/check-ui`; Beat 2 smoke-test habit)
 - **`/ship-build`** → [`rules/skills/ship-build.md`](rules/skills/ship-build.md) (`npm run test:ui` at day-branch merge gate)
 
-**Micro-card gate:** Specs in `plans/fixes/micro/<id>/` (`plans/fixes/micro/README.md`) run in batches via `/build-batch` → Gate 1 (*"Spec approved"*) → Gate 2 (*"Run the batch"* / `/run-batch`) → `/check-fixes` (status via `/check-batch`; batch records in `plans/fixes/micro/batches/`); a final-`PASS` `` `/check-fixes <batch>` `` row replaces per-card `/check-code`.
+**Micro-card gate:** Specs in `plans/fixes/micro/<id>/` (`plans/fixes/micro/README.md`) run in batches via `/build-micro-batch` → Gate 1 (*"Spec approved"*) → Gate 2 (*"Run the batch"* / `/run-micro-batch`) → `/check-micro-fixes` (status via `/check-micro-batch`; batch records in `plans/fixes/micro/batches/`); a final-`PASS` `` `/check-micro-fixes <batch>` `` row replaces per-card `/check-code`.
 
 ## Technical Standards (`rules/standards/`)
 Before designing, implementing, or modifying any **Hero Diver**, **Rare Ocean Episode**, **Radiographic X-Ray**, **on-canvas callout/telemetry**, or **narration/animation timeline**, read and follow every standard below:
@@ -32,7 +32,7 @@ Each agent runs its own port so parallel sessions never disturb each other:
 > **Overrides global §1/§3 stop command:** Agents never run `npm run stop` in DeepForagers because it kills every `dist-server` on the machine (including Vijay's `:8123` and sibling agents). Use only your own port and stop only your own server with `fuser -k <port>/tcp`.
 
 ## Browser Testing Rules (All `/check-ui` Runs)
-Applies whenever `/check-ui` runs (via `/verify-build`, `/ship-build merge-gate`, `/check-fixes`, `/check-weekly`, `/check-feature`, or standalone):
+Applies whenever `/check-ui` runs (via `/verify-build`, `/ship-build merge-gate`, `/check-micro-fixes`, `/check-weekly`, `/check-feature`, or standalone):
 - Regular browser checks use the built-in browser.
 - Never record from a real microphone in a headless or webview browser.
 - For voice questions, choose by what you are checking. The on-screen states of a turn and the `0` / `1` voice-limit options: `?test=true` and `?test=true&mockVoice=1` (no microphone, Playwright, or live Gemini connection needed). The microphone path itself, and touch long-press: `check-ui/SKILL.md`'s Playwright + Chrome fake-media recipe. Both count as `PASS (simulated input)`; one real-phone row always stays with Vijay.
