@@ -8,10 +8,10 @@
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"Draft the spec"* |
 | 2a — Build & Polish | Done | 2026-12-22 | Vijay: *"bug-sweep-ordering"*, after `/build` |
 | 2b — Checkpoint & Review | PASS | 2026-12-22 | Vijay: *"Ready for review"*. Commit (`fix(bug-sweep-ordering): implemented`): `37ee338`, `agents@2f894c0` |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-22 | Vijay: *"Verified, archive"*; agents merged first at `edfc80d` on his *"Yes, merge it"* |
 
 - **Track:** `Process / Tooling`
-- **Source:** Vijay, 2026-12-22, after the first real `/bug-sweep`: *"how come the ordering is different between the agents"*. Follows [`bug-sweep`](../shipped/bug-sweep/DESIGN.md).
+- **Source:** Vijay, 2026-12-22, after the first real `/bug-sweep`: *"how come the ordering is different between the agents"*. Follows [`bug-sweep`](../bug-sweep/DESIGN.md).
 
 ## 1. Problem & Root Cause
 Claude and a second agent ran `/bug-sweep` on the same cards on the same day. Both found the same 19 bugs in 18 stops, but gave 7 of them a different rating, so the lists were in a different order.
