@@ -11,7 +11,7 @@
 | Archived | Done | 2026-12-22 | Vijay: *"Yes, archive and merge"*, in answer to "Archive the rename and merge it into 20261222 and agents main?" agents `main` is at `835a604` |
 
 - **Track:** `Process / Tooling`
-- **Source:** Vijay, 2026-12-22: *"if we want to be clear, we can even rename"*. Ships before [`fix-bugs-skill`](../../fix-bugs-skill/DESIGN.md), which uses the new names.
+- **Source:** Vijay, 2026-12-22: *"if we want to be clear, we can even rename"*. Ships before [`fix-bugs-skill`](../fix-bugs-skill/DESIGN.md), which uses the new names.
 
 ## 1. Problem & Root Cause
 Four skills run the local model's small fix cards, but none of their names says so. `fix-bugs`, planned next, is for big bugs. Beside it, `check-fixes` would sound like its review, when that is really `/verify-build`.
