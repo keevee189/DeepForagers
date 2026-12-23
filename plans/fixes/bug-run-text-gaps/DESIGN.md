@@ -103,7 +103,7 @@ Written before the build. **Part A** by the builder, repeated by the reviewer, o
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-23 | 649 pass |
 | Trial, Part A (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-23 | Cases 1-3 at `agents@24254c1`, see the record below |
 | Trial, Part B | Matched; Allow button to be confirmed by Vijay | 2026-12-23 | Cases 4 and 5, run by Vijay in Antigravity as `vijay`, see the record below |
-| Local checkpoint commit (`fix(bug-run-text-gaps): implemented`) | | | |
+| Local checkpoint commit (`fix(bug-run-text-gaps): implemented`) | PASS | 2026-12-23 | `4e97d50`, `agents@24254c1` |
 | `/check-code <base-branch> plans/fixes/bug-run-text-gaps` | | | Reviewed sha |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
 
