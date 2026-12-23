@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: "Spec approved" |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Done | 2026-12-23 | Vijay: "Start implementation". Agents repo: branch `20261223-bug-sweep-picture-links`. Asked "Do the picture links open, and is this ready for review?", Vijay: "Ready for review" |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-sweep-picture-links): implemented`): |
 | Archived | Pending | | |
 
@@ -69,9 +69,9 @@ Write `<tmp>/judged.json` first, as `/bug-sweep` step 2 says. Expected:
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/bug-sweep.test.mjs tools/fix-bugs.test.mjs` (agents repo) | | | |
-| `npm run typecheck && npm run build && npm test` (DeepForagers) | | | |
-| Trial | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| `node --test tools/bug-sweep.test.mjs tools/fix-bugs.test.mjs` (agents repo) | PASS | 2026-12-23 | 71/71 at `ba8fa51`; the new test failed before the change |
+| `npm run typecheck && npm run build && npm test` (DeepForagers) | PASS | 2026-12-23 | 649/649 |
+| Trial | Builder: matched | 2026-12-23 | The two commands under Trial, at `ba8fa51`, on 16 stops. (1) 7 stops with one picture end in `📷 picture`, and `atlas-moved-marker-dot-hidden` in `📷 1` `📷 2`. (2) All 9 linked files exist. (3) Against `main` (`a94e7fd`), the output, walk included, is identical once the links are turned back into 📷, and the saved lists differ only in their time. To be repeated by the reviewer |
 | Local checkpoint commit (`fix(bug-sweep-picture-links): implemented`) | | | Clean git tree before review |
 | `/check-code main plans/fixes/bug-sweep-picture-links` (agents repo) | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui` | N/A — nothing shipped changed | | Replaced by the trial |
