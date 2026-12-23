@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"* |
 | 2a — Build & Polish | Built, waits for review | 2026-12-23 | *"1"* (the next step offered as *"Start implementation"*) |
-| 2b — Checkpoint & Review | In review | 2026-12-23 | Commit (`fix(bug-run-merge-after-cut): implemented`): `56eabb5`, `agents@59c8403` |
+| 2b — Checkpoint & Review | PASS | 2026-12-23 | Commit (`fix(bug-run-merge-after-cut): implemented`): `56eabb5`, `agents@59c8403`; review fixes `agents@598bdfb` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -90,8 +90,8 @@ Tracks A and B: `N/A — process only`.
 - [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-bug-run-merge-after-cut`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
 - [x] **Who runs it:** Vijay, through `/bug-run` in Claude (`vijay`) or Antigravity (`vijay_oci`).
 - [x] **What it can change:** the script refuses more, and records a result that is already true. It deletes nothing new. Four links in two home folders. Antigravity's sub-agents can run commands within its sandbox; a wider policy than `auto` needs Vijay's yes.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** revert the commit in the agents repo, point Claude's two links back at `agents/`, remove Antigravity's two.
+- [x] **Trial:** §4, Part A. Part B is open.
+- [x] **Undo:** revert the commit in the agents repo, point Claude's two links back at `agents/`, remove Antigravity's two. *(Checked by reading, not tried.)*
 
 ## 4. Trial
 Written before the build.
@@ -126,17 +126,18 @@ Written before the build.
 | 2026-12-23 | Repair and prepare stay on the large model | Helium for all of `bug-builder`'s work | The repair is the last attempt. As agreed for `bug-run` |
 | 2026-12-23 | The script prints the model's exact name | Only a table in `ready.md` | The parent need not remember it through a long night |
 | 2026-12-23 | A merge noted by `do stop` keeps its mark, so `--merge` asks for the tests even if they ran since | Clearing it after a test | One test run too many does no harm (build) |
+| 2026-12-23 | A merge counts only while its archive is still on the run branch; the script names the agent that started a run; `finish.md` says how to go on with a cut-off discard | Leaving them for a card | The first was caused by this change (review, S1, S2, S3 and N2) |
 | 2026-12-23 | S9: `do stop` records the merged fix | `--merge` refusing | A refusal would leave the user with no way forward |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | Builder: 226 pass | 2026-12-23 | From the worktree copy at `agents@59c8403`. A test each for S9 (both ways), N4, N5 and the model names; and one that both agent folders hold the same two sub-agents, that each points to its shared file, and that the shared files have no settings |
-| `npm run typecheck && npm run build && npm test` | Builder: 649 pass | 2026-12-23 | |
-| Trial, Part A (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-23 | Cases 1-8 at `agents@59c8403`; record below. To be repeated by the reviewer |
+| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-23 | 228 pass, from the worktree copy at `agents@598bdfb`. A test each for S9 (both ways), N4, N5 and the model names; and one that both agent folders hold the same two sub-agents, that each points to its shared file, and that the shared files have no settings |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-23 | 649 pass |
+| Trial, Part A (§4; replaces the browser check and `/check-ui`) | PASS | 2026-12-23 | Repeated by the reviewer: cases 1-7 matched at `agents@598bdfb`, case 8 at `agents@59c8403` (the `agents/` files are unchanged since). Case 8 read the live rules files, as the pointer is a live path. Part B still open, with Vijay |
 | Trial, Part B | | | With Vijay, after the merge |
 | Local checkpoint commit (`fix(bug-run-merge-after-cut): implemented`) | PASS | 2026-12-23 | `56eabb5`, `agents@59c8403` |
-| `/check-code <base-branch> plans/fixes/bug-run-merge-after-cut` | | | Reviewed sha |
+| `/check-code 20261223 plans/fixes/bug-run-merge-after-cut` | PASS | 2026-12-23 | Reviewed `56eabb5`, `agents@59c8403`; Must-Fix: 0; S1, S2, S3, N2 fixed and verified at `agents@598bdfb`; deferred, both for one card: N1, `/run-micro-batch` names no model for Antigravity; N3, the "Cut short halfway?" paragraph in `finish.md` is thin for a discard cut off inside step 3 |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
 
 ### Trial record, Part A (builder, 2026-12-23, `agents@59c8403`)
