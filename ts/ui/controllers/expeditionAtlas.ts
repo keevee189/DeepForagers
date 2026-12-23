@@ -93,6 +93,7 @@ export class ExpeditionAtlasController {
   private keyboardPreviewTimer: number | null = null;
   private suppressNextFocusPreview = false;
   private hoverSuppressedUntilMove = false;
+  private lastPointerType = '';
   private lastPointerPos: { x: number; y: number } | null = null;
   private suppressUnlockAnchor: { x: number; y: number } | null = null;
 
@@ -267,9 +268,20 @@ export class ExpeditionAtlasController {
     });
 
     this.dom.atlasMapWrap.addEventListener('pointerdown', (ev: PointerEvent) => {
+      this.lastPointerType = ev.pointerType;
       if (ev.pointerType !== 'touch') {
         this.lastPointerPos = { x: ev.clientX, y: ev.clientY };
       }
+    });
+
+    this.dom.atlasMapWrap.addEventListener('pointerover', (ev: PointerEvent) => {
+      if (ev.pointerType !== 'touch') {
+        this.lastPointerType = ev.pointerType;
+      }
+    });
+
+    this.dom.atlasMapWrap.addEventListener('keydown', () => {
+      this.lastPointerType = '';
     });
 
     this.dom.atlasMapWrap.addEventListener('pointerleave', () => {
@@ -278,6 +290,7 @@ export class ExpeditionAtlasController {
 
     this.dom.atlasMapWrap.addEventListener('pointermove', (ev: PointerEvent) => {
       if (ev.pointerType === 'touch') return;
+      this.lastPointerType = ev.pointerType;
       this.lastPointerPos = { x: ev.clientX, y: ev.clientY };
       if (!this.hoverSuppressedUntilMove || this.animT < 1) return;
       if (
@@ -1008,6 +1021,7 @@ export class ExpeditionAtlasController {
       btn.appendChild(label);
 
       btn.addEventListener('mouseenter', () => {
+        if (this.lastPointerType === 'touch') return;
         if (this.hasActiveSearch() && !cluster.memberIds.some((id) => this.matchedIds.has(id))) return;
         if (!this.previewPinnedByTap && !this.hoverSuppressedUntilMove && this.animT >= 1) {
           this._setFocusedTarget(`cluster:${cluster.id}`);
@@ -1015,6 +1029,7 @@ export class ExpeditionAtlasController {
         }
       });
       btn.addEventListener('focus', () => {
+        if (this.lastPointerType === 'touch' && !btn.matches(':focus-visible')) return;
         if (this.hasActiveSearch() && !cluster.memberIds.some((id) => this.matchedIds.has(id))) return;
         this._setFocusedTarget(`cluster:${cluster.id}`);
         if (!this.suppressNextFocusPreview) {
