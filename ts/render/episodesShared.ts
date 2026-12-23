@@ -616,6 +616,28 @@ export function mantaTelemetryCardRect(w: number, h: number): HudRect {
 }
 
 
+/** Screen rect of the Manta Ch 3 micro cross-section lens (top left on phones, clear of the card and dive readouts). */
+export function mantaRicochetLensRect(w: number, h: number): HudRect {
+  const boxW = Math.min(340, Math.max(248, w * 0.32));
+  if (isLandscapePhone(w, h)) return { x: 18, y: 72, w: boxW, h: 168 };
+  if (isCompactCanvas(w, h)) return { x: 18, y: 112, w: boxW, h: 168 };
+  const boxH = 186;
+  return { x: 18, y: Math.max(356, Math.min(h - boxH - 144, h * 0.48)), w: boxW, h: boxH };
+}
+
+
+/** Boxes the Manta X-Ray labels keep clear of: the telemetry card and, on phones, the Ch 3 lens while it shows. */
+export function mantaXrayLabelExclusions(w: number, h: number, lensAlpha: number): HudRect[] {
+  const card = mantaTelemetryCardRect(w, h);
+  if (!isCompactCanvas(w, h) || lensAlpha <= 0.02) return [card];
+  const lens = mantaRicochetLensRect(w, h);
+  // On the smallest landscape phones no label fits between the two boxes, and all of them would pile up below
+  const widestLabelPx = 190;
+  if (isLandscapePhone(w, h) && card.x - (lens.x + lens.w) < widestLabelPx) return [card];
+  return [card, lens];
+}
+
+
 /** Screen rect of the Electric Ray Bioelectric Scope card (Tier 4). */
 export function electricRayTelemetryCardRect(w: number, h: number): HudRect {
   const boxW = 154;

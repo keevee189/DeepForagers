@@ -11,7 +11,9 @@ import {
   gannetTelemetryCardRect,
   iguanaThermometerRect,
   layoutXrayOrganPills,
+  mantaRicochetLensRect,
   mantaTelemetryCardRect,
+  mantaXrayLabelExclusions,
   mantisTelemetryCardRect,
   swordfishTempPanelRect,
 } from '../ts/render/episodes.js';
@@ -586,6 +588,35 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
           r.y + r.h > kameRect.y;
         assert.equal(overlapsKame, false, `${name} at ${w}x${h} must not overlap Kame`);
       }
+    }
+  });
+
+  it('keeps the Manta close-up on screen and clear of the telemetry card (manta-lens-mobile-telemetry-overlap)', () => {
+    for (const [w, h] of [[390, 844], [360, 640], [430, 932], [844, 390], [915, 412], [667, 375]] as const) {
+      const lens = mantaRicochetLensRect(w, h);
+      const card = mantaTelemetryCardRect(w, h);
+      const overlaps = lens.x < card.x + card.w && lens.x + lens.w > card.x && lens.y < card.y + card.h && lens.y + lens.h > card.y;
+      assert.equal(overlaps, false, `${w}x${h}: the close-up overlaps the telemetry card`);
+      assert.ok(lens.x >= 0 && lens.x + lens.w <= w, `${w}x${h}: the close-up leaves the screen sideways`);
+      if (w > h) {
+        assert.ok(lens.y >= 52, `${w}x${h}: top ${lens.y} must clear the top bar`);
+        assert.ok(lens.y + lens.h <= h - 109 - 8, `${w}x${h}: bottom ${lens.y + lens.h} must clear the dive readouts`);
+      } else {
+        assert.ok(lens.y >= 104 + 8, `${w}x${h}: top ${lens.y} must clear the dive readouts`);
+      }
+    }
+    // Wide screens keep their place
+    assert.deepEqual(mantaRicochetLensRect(1280, 800), { x: 18, y: 384, w: 340, h: 186 });
+  });
+
+  it('Manta X-Ray labels make room for the close-up only on phones with space for them (manta-lens-mobile-telemetry-overlap)', () => {
+    for (const [w, h] of [[390, 844], [360, 640], [844, 390], [667, 375], [640, 360]] as const) {
+      assert.deepEqual(mantaXrayLabelExclusions(w, h, 1), [mantaTelemetryCardRect(w, h), mantaRicochetLensRect(w, h)], `${w}x${h}`);
+      assert.deepEqual(mantaXrayLabelExclusions(w, h, 0), [mantaTelemetryCardRect(w, h)], `${w}x${h}, close-up hidden`);
+    }
+    // No label fits between the close-up and the card at 568×320 (they piled up); wide screens keep their labels as they were
+    for (const [w, h] of [[568, 320], [768, 1024], [1280, 800]] as const) {
+      assert.deepEqual(mantaXrayLabelExclusions(w, h, 1), [mantaTelemetryCardRect(w, h)], `${w}x${h}`);
     }
   });
 

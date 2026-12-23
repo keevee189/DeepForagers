@@ -19,6 +19,8 @@ export {
   cuttlefishCardLayout,
   mantisTelemetryCardRect,
   mantaTelemetryCardRect,
+  mantaRicochetLensRect,
+  mantaXrayLabelExclusions,
   electricRayTelemetryCardRect,
   hammerheadTelemetryCardRect,
   hammerheadTopDownInsetRect,

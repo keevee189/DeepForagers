@@ -4,9 +4,12 @@ import {
   heroInspectT,
   endHeroInspect,
   drawXrayOrganPills,
+  mantaRicochetLensRect,
   mantaTelemetryCardRect,
+  mantaXrayLabelExclusions,
   type XrayOrganPillInput,
 } from "../../episodesShared.js";
+import { isCompactCanvas, isLandscapePhone } from "../../hudLayout.js";
 import {
   computeMantaActorScreenCoords,
 } from "../../../episodes.js";
@@ -374,10 +377,9 @@ function drawMantaRicochetLens(
   const baseAlpha = ctx.globalAlpha; // callers fade insets during the 2× Inspect Zoom
   if (ep.ricochetLensAlpha <= 0.02) return;
   const a = ep.ricochetLensAlpha;
-  const boxW = Math.min(340, Math.max(248, w * 0.32));
-  const boxH = 186;
-  const lx = 18;
-  const ly = Math.max(356, Math.min(h - boxH - 144, h * 0.48));
+  const { x: lx, y: ly, w: boxW, h: boxH } = mantaRicochetLensRect(w, h);
+  // On upright phones the lens sits above the manta, so the leader meets its bottom edge
+  const lensAbove = isCompactCanvas(w, h) && !isLandscapePhone(w, h);
 
   ctx.save();
   ctx.globalAlpha = baseAlpha * a;
@@ -388,7 +390,8 @@ function drawMantaRicochetLens(
   ctx.setLineDash([4, 4]);
   ctx.beginPath();
   ctx.moveTo(mouthX, mouthY);
-  ctx.lineTo(lx + boxW, ly + boxH * 0.55);
+  if (lensAbove) ctx.lineTo(lx + boxW * 0.8, ly + boxH);
+  else ctx.lineTo(lx + boxW, ly + boxH * 0.55);
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = '#ffd166';
@@ -409,10 +412,13 @@ function drawMantaRicochetLens(
   ctx.font = '800 10.5px Outfit, sans-serif';
   ctx.fillStyle = '#ffd166';
   ctx.fillText('MICRO CROSS-SECTION • RICOCHET FILTER', lx + 12, ly + 19);
-  ctx.textAlign = 'right';
-  ctx.font = '700 10px Nunito, sans-serif';
-  ctx.fillStyle = '#4ade80';
-  ctx.fillText('0.0% CLOG', lx + boxW - 12, ly + 19);
+  // Narrower than this it prints over the title; the telemetry card shows the same value
+  if (boxW >= 320) {
+    ctx.textAlign = 'right';
+    ctx.font = '700 10px Nunito, sans-serif';
+    ctx.fillStyle = '#4ade80';
+    ctx.fillText('0.0% CLOG', lx + boxW - 12, ly + 19);
+  }
 
   ctx.save();
   rctx.roundRect(ctx, lx + 8, ly + 28, boxW - 16, boxH - 54, 10);
@@ -938,7 +944,8 @@ export function drawMantaRicochetEpisode(
         color: '#4ade80',
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [mantaTelemetryCardRect(w, h)], onHero: true });
+    const exclusions = mantaXrayLabelExclusions(w, h, ep.ricochetLensAlpha);
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions, onHero: true });
   }
 
   // 7. Tier 4 Right-Edge Hanifaru Telemetry Card

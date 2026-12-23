@@ -36,12 +36,14 @@ On phones, the whole Chapter 3 close-up picture can be seen and read.
 3. Draw `0.0% CLOG` only when the picture is at least 320 px wide. The telemetry card shows the same value.
 4. On phones, while `ricochetLensAlpha > 0.02`, add the rect to the `exclusions` of `drawXrayOrganPills` in `drawMantaRicochetEpisode`.
 
+**Added while building (2026-12-22):** step 4 is a pure `mantaXrayLabelExclusions(w, h, lensAlpha)`, also exported and tested. It leaves the picture out on landscape phones with less than 190 px between the picture and the telemetry card (`568×320`): no label fits there, and all five piled up below. Those labels lie partly on the picture instead.
+
 Tried in scratch: whole and readable at `390×844`, `360×640`, `844×390` and `667×375`.
 
 ## Allowed files
 - `ts/render/episodes/sensoryReef/mantaRicochet.ts`
 - `ts/render/episodesShared.ts`
-- `ts/render/episodes.ts` (only to export the new rect)
+- `ts/render/episodes.ts` (only to export the new helpers)
 - `tests/sim-hud-xray.test.ts`
 
 ## Failing test first
@@ -64,6 +66,6 @@ The picture covers the manta itself at `390×844` or `844×390`.
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 647/647 |
 | `/check-code <base-branch> plans/fixes/micro/manta-lens-mobile-telemetry-overlap` | | | |
 | `/check-ui plans/fixes/micro/manta-lens-mobile-telemetry-overlap <date> <live-url>` | | | |
