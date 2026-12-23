@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-23 | Vijay: *"Spec approved"*, in answer to "Do you approve the bug-run spec, including the two checkers and the attempt and time limits?" Draft asked for with *"yes please"* |
-| 2a — Build & Polish | Built, waits for Vijay's *"Ready for review"* | 2026-12-23 | Vijay: *"Start implementation"* |
+| 2a — Build & Polish | Done | 2026-12-23 | Vijay: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run): implemented`): |
 | Archived | Pending | | |
 
@@ -261,9 +261,9 @@ Written before the build. **Part A** runs on a clone in `$AGENT_HOME/scratch/<ag
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-23 | 649 pass |
-| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-23 | 211 pass, from the worktree copy at `afb5f50` |
-| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched (Part A) | 2026-12-23 | See *Trial record* below. Agents repo `afb5f50`. Part B waits for Vijay |
-| Local checkpoint commit (`fix(bug-run): implemented`) | | | Clean git tree before review; both repos |
+| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-23 | 211 pass, from the worktree copy at `241cd00` |
+| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched (Part A) | 2026-12-23 | See *Trial record* below. Agents repo `241cd00`. Part B waits for Vijay |
+| Local checkpoint commit (`fix(bug-run): implemented`) | PASS | 2026-12-23 | `ed9b780`, `agents@241cd00` |
 | `/check-code <base-branch> plans/fixes/bug-run` | | | Reviewed sha in both repos |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
 
