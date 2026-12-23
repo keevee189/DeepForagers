@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | "Approve all" (Vijay, in `fix-bugs`). Carded from `split-hotties-followup` `/check-ui` Should-Fix (`T6`) during `/ship-build` archival |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Built, waiting for Vijay's look | 2026-12-22 | Started by "Approve all" in `fix-bugs` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(parental-gate-popover-overlap): implemented`): |
 | Archived | Pending | | |
 
@@ -54,6 +54,8 @@ All in `styles/02-top-bar-popovers.css`:
 - On the Atlas or with the Story Panel off, Settings also stops early, although no story panel is there. Accepted: one size everywhere, and Kame stays clear.
 - Arrow keys move between rows that may be scrolled out of view: check that the focused row scrolls into view.
 
+**Checked while building (2026-12-22):** the story panel is the same height in all 128 chapters (32 dives and stories): 139 px from the bottom at `1280×800` and `1024×768`, 106 px at `768×1024`, `390×844` and `360×640`. `Tab` scrolls every control into view at ten sizes. No version number was raised: `main` still has `v=63`.
+
 **Out of scope:** landscape phones, where Settings has always opened over Kame; the Shortcuts panel; the wording of the setup.
 
 ## 3. Track Checklists
@@ -70,7 +72,7 @@ All in `styles/02-top-bar-popovers.css`:
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 649/649; `npm run test:ui` smoke 50 passed, 0 failed |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
 | Local checkpoint commit (`fix(parental-gate-popover-overlap): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/parental-gate-popover-overlap` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |

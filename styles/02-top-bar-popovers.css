@@ -677,6 +677,8 @@
   max-width: none;
   max-height: calc(100vh - 80px);
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.36) rgba(6, 17, 36, 0.2);
   width: min(304px, calc(100vw - 32px));
   background: rgba(4, 14, 32, 0.96);
   border: 1px solid rgba(176, 224, 255, 0.24);
@@ -691,9 +693,21 @@
   display: none;
 }
 
+/* End 4 px above the story panel (139 px from the bottom on desktop, 106 px on phones), so it and Kame stay clear */
+@media (min-height: 601px) {
+  .settings-popover {
+    max-height: calc(100vh - 207px);
+  }
+}
+@media (min-height: 601px) and (max-width: 768px) {
+  .settings-popover {
+    max-height: calc(100vh - 174px);
+  }
+}
+
 .settings-section + .settings-section {
-  margin-top: 11px;
-  padding-top: 10px;
+  margin-top: 7px;
+  padding-top: 6px;
   border-top: 1px solid rgba(176, 224, 255, 0.1);
 }
 
