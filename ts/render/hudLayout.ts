@@ -429,6 +429,8 @@ export interface SpotlightBadgePlaced {
   readonly badgeCy: number;
   readonly badgeEdgeX: number;
   readonly rect: HudRect;
+  /** False when no free spot exists: the badge and its leader are then left out. */
+  readonly fits: boolean;
 }
 
 /**
@@ -534,6 +536,33 @@ export function placeSpotlightBadge(input: SpotlightBadgeInput): SpotlightBadgeP
     badgeCy = clampCy(best.y);
   }
 
+  // The pushes leave one box at a time and can end on another: then take the free spot nearest the wanted one.
+  // The slightly smaller pad keeps a badge that only touches the gap from counting as a hit through rounding.
+  const isFree = (cx: number, cy: number): boolean =>
+    !obstacles.some((r) => pillHitsRect(cx, cy, badgeW, badgeH, r, pad - 0.01));
+  let fits = isFree(badgeCx, badgeCy);
+  if (!fits) {
+    const wantX = clampCx(elbowX + bestDir[0] * (badgeW * 0.5 + 4));
+    const wantY = clampCy(elbowY);
+    const reachX = badgeW * 0.5 + pad;
+    const reachY = badgeH * 0.5 + pad;
+    const xs = [wantX, minCx, maxCx, ...obstacles.flatMap((r) => [r.x - reachX, r.x + r.w + reachX])]
+      .filter((x) => x >= minCx - 0.01 && x <= maxCx + 0.01);
+    const ys = [wantY, minCy, maxCy, ...obstacles.flatMap((r) => [r.y - reachY, r.y + r.h + reachY])]
+      .filter((y) => y >= minCy - 0.01 && y <= maxCy + 0.01);
+    let bestDist = Infinity;
+    for (const x of xs) {
+      for (const y of ys) {
+        const d = Math.abs(x - wantX) + Math.abs(y - wantY);
+        if (d >= bestDist || !isFree(x, y)) continue;
+        bestDist = d;
+        badgeCx = x;
+        badgeCy = y;
+        fits = true;
+      }
+    }
+  }
+
   const badgeEdgeX = badgeCx - bestDir[0] * (badgeW * 0.5);
   return {
     startX,
@@ -543,6 +572,7 @@ export function placeSpotlightBadge(input: SpotlightBadgeInput): SpotlightBadgeP
     badgeCx,
     badgeCy,
     badgeEdgeX,
+    fits,
     rect: { x: badgeCx - badgeW * 0.5, y: badgeCy - badgeH * 0.5, w: badgeW, h: badgeH },
   };
 }

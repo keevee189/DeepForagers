@@ -12,6 +12,7 @@ import {
   iguanaThermometerRect,
   layoutXrayOrganPills,
   mantaRicochetLensRect,
+  mantaSpotlightExclusions,
   mantaTelemetryCardRect,
   mantaXrayLabelExclusions,
   mantisTelemetryCardRect,
@@ -288,6 +289,70 @@ describe('Callout Layout & Species Guards', () => {
         assert.equal(overlaps, false, `spotlight badge must not overlap obstacle/card at ${vp.w}x${vp.h}`);
       }
     }
+  });
+
+  it('manta spotlight badges clear the telemetry card and the close-up (manta-spotlight-badge-covers-cards)', () => {
+    const measuredHud = (w: number, h: number): HudLayout =>
+      h > w
+        ? { topInset: 104, bottomInset: 106, obstacles: [{ x: 10, y: h - 106, w: w - 20, h: 96 }], viewportW: w, viewportH: h }
+        : {
+            topInset: 42,
+            bottomInset: 24,
+            obstacles: [{ x: 14, y: h - 109, w: 148, h: 93 }, { x: w - 72, y: h - 72, w: 56, h: 56 }],
+            viewportW: w,
+            viewportH: h,
+          };
+    const sizes: ReadonlyArray<readonly [number, number]> = [
+      [320, 568], [360, 640], [390, 844], [430, 932], [568, 320], [667, 331], [667, 375], [844, 390], [915, 412],
+    ];
+    for (const [w, h] of sizes) {
+      const card = mantaTelemetryCardRect(w, h);
+      const lens = mantaRicochetLensRect(w, h);
+      assert.deepEqual(mantaSpotlightExclusions(w, h, 0), [card]);
+      assert.deepEqual(mantaSpotlightExclusions(w, h, 1), [card, lens]);
+      for (let i = 0; i <= 15; i++) {
+        const c = 0.3 + i * 0.02;
+        for (const badgeW of [145, 158, 196]) {
+          const placed = placeSpotlightBadge({
+            anchorX: w * c + (62 * Math.min(w, h)) / 480,
+            anchorY: 0.56 * h,
+            radius: 66,
+            badgeW,
+            viewportWidth: w,
+            viewportHeight: h,
+            hud: measuredHud(w, h),
+            exclusions: mantaSpotlightExclusions(w, h, 1),
+          });
+          const where = `${w}x${h} c=${c.toFixed(2)} badge ${badgeW}`;
+          assert.ok(placed.fits, `badge fits at ${where}`);
+          for (const box of [card, lens]) {
+            assert.ok(!pillHitsRect(placed.badgeCx, placed.badgeCy, badgeW, 24, box, 0), `badge clear of both boxes at ${where}`);
+          }
+        }
+      }
+    }
+
+    const labels = [
+      [26, 422, 160], [168, 288, 182], [13, 312, 149], [39, 288, 161], [10, 376, 147],
+    ].map(([x, y, w]) => ({ x: x!, y: y!, w: w!, h: 20 }));
+    const boxes = [...mantaSpotlightExclusions(360, 640, 1), ...labels];
+    const place = (anchorX: number, anchorY: number, radius: number, badgeW: number) =>
+      placeSpotlightBadge({
+        anchorX,
+        anchorY,
+        radius,
+        badgeW,
+        viewportWidth: 360,
+        viewportHeight: 640,
+        hud: measuredHud(360, 640),
+        exclusions: boxes,
+      });
+    const placed = place(324, 350, 57, 164);
+    assert.ok(placed.fits, 'a free spot exists among the X-Ray labels');
+    for (const box of boxes) {
+      assert.ok(!pillHitsRect(placed.badgeCx, placed.badgeCy, 164, 24, box, 0), `badge clear of ${JSON.stringify(box)}`);
+    }
+    assert.equal(place(335, 358, 52, 196).fits, false, 'no free spot for the widest badge');
   });
 
   it('placePopupCallouts avoids HUD insets, obstacles, Tier 4 cards, and sibling popups on desktop & mobile', () => {
