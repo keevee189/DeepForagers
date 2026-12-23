@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-23 | Draft asked for with *"yes please"* (to "Shall I write the spec?"). *"Spec approved"* → `Implementation Ready` + commit `spec(bug-run): approved` |
+| Fix Spec | Implementation Ready | 2026-12-23 | Vijay: *"Spec approved"*, in answer to "Do you approve the bug-run spec, including the two checkers and the attempt and time limits?" Draft asked for with *"yes please"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run): implemented`): |
 | Archived | Pending | | |
@@ -244,8 +244,8 @@ Written before the build. **Part A** runs on a clone in `$AGENT_HOME/scratch/<ag
 | 2026-12-23 | The sweep moves in as `--sweep`; one reference file per step | Keeping `/bug-sweep` as well | *"can we also bring bug-sweep inside bug-run"*; the split keeps the skill small |
 | 2026-12-23 | Sub-agents, one bug at a time; models as in §2.5 | Bugs in parallel; Haiku for fixes | Vijay chose the models and the order. A bug's card and branch are the only input |
 | 2026-12-23 | Prepare five per command, fix five per run | Ten a night | Raise it once a few mornings look good |
-| 2026-12-23 | **For Vijay to confirm:** `check-code` and `check-ui` get a new checker each | One checker for both | `/check-ui` must not have seen the code, or it is no longer an outside view |
-| 2026-12-23 | **For Vijay to confirm:** two attempts per bug, not per Must-Fix; two hours at most per sub-agent | `/verify-build`'s count; no time limit | Nobody is there to stop an endless repair |
+| 2026-12-23 | `check-code` and `check-ui` get a new checker each | One checker for both | `/check-ui` must not have seen the code, or it is no longer an outside view. Confirmed with *"Spec approved"* |
+| 2026-12-23 | Two attempts per bug, not per Must-Fix; two hours at most per sub-agent | `/verify-build`'s count; no time limit | Nobody is there to stop an endless repair. Confirmed with *"Spec approved"* |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
