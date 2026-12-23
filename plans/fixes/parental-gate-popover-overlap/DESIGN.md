@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-21 | Carded from `split-hotties-followup` `/check-ui` Should-Fix (`T6`) during `/ship-build` archival |
+| Fix Spec | Implementation Ready | 2026-12-22 | "Approve all" (Vijay, in `fix-bugs`). Carded from `split-hotties-followup` `/check-ui` Should-Fix (`T6`) during `/ship-build` archival |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(parental-gate-popover-overlap): implemented`): |
 | Archived | Pending | | |
