@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-22 | "Approve all" (Vijay, in `fix-bugs`). Carded from `split-hotties-followup` `/check-ui` Should-Fix (`T6`) during `/ship-build` archival |
+| Fix Spec | Implemented | 2026-12-22 | "Approve all" (Vijay, in `fix-bugs`). Carded from `split-hotties-followup` `/check-ui` Should-Fix (`T6`) during `/ship-build` archival |
 | 2a — Build & Polish | Done | 2026-12-22 | Started by "Approve all" in `fix-bugs`; "Ready for review" |
 | 2b — Checkpoint & Review | PASS | 2026-12-22 | Commit (`fix(parental-gate-popover-overlap): implemented`): `485b141` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-22 | "Archive and merge" (Vijay) |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `split-hotties-followup /check-ui 2026-12-21` (`T6`)
