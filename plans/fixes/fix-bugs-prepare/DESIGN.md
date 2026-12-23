@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"yes please , your process looks thorough. lets write the spec here"*. Four additions after the first real run (§2.2, §2.3, §2.5, §2.6): *"Yes, add them"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Built, waiting for review | 2026-12-22 | *"Start implementation"* (built by Claude) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(fix-bugs-prepare): implemented`): |
 | Archived | Pending | | |
 
@@ -60,7 +60,7 @@ For each bug in the run, on `<YYYYMMDD>-fix-bugs-spec`, cut from the day branch:
 2. **Refresh the card:** current files, lines and symbol names, and the real cause.
 3. **Complete it** in its own format (`FIX_TEMPLATE.md`, or the micro card format): cause, one fix, files, failing test first, what is out of scope.
 4. **Settle what can be settled** from the code, the standards and earlier decisions. What only Vijay can choose becomes one question with options and a recommendation.
-5. **Add one line:** `- **Prepared:** <date>, <agent>, at <commit>`.
+5. **Add two lines:** `- **Prepared:** <date>, <agent>, at <commit>` and `- **Suggestion:** <approve, drop, …>, <reason>`, so a fresh chat can show the summary from the card.
 
 **A bug is prepared only if** its cause was confirmed, it has exactly one fix or one question that picks it, its files and test are named, and nothing says "decide", "and/or" or "candidate". Otherwise the agent says what is missing, and that bug cannot be approved in this run. This is a normal result, not a failure: the card keeps what was found and stays open for the next sweep.
 
@@ -111,7 +111,7 @@ The summary ends by saying that **the answer also starts the fixes**.
 
 If none is left to fix, it says so and stops. **At the end of the run** the same list comes back, with what was fixed, what is still open and why, and any new cards.
 
-The rest is as today (`fix-bugs` steps 3 and 4), with the script run again on the same numbers to get the branches. The stops stay: Vijay looks at each branch, *"Ready for review"*, and archiving. Merging and pushing still need their own OK.
+The rest is as today (`fix-bugs` steps 3 and 4), with the script run again on the numbers to be fixed to get the branches. The stops stay: Vijay looks at each branch, *"Ready for review"*, and archiving. Merging and pushing still need their own OK.
 
 **In a fresh chat,** the same numbers carry on where it stopped:
 - Approved cards go straight to Phase 2.
@@ -128,7 +128,7 @@ Vijay: *"anything discovered later , if not directly related to the bug, should 
 | Caused by the fix, and serious: something is `blocked` (`player-impact.md`), an error, or a review Must-Fix | Fixed before archiving, unless Vijay decides otherwise |
 
 - **If it isn't clear which row applies,** the agent asks in one line. It never widens a fix on its own.
-- **Noted at once** on the card being fixed, so it is not lost if the chat ends. **The card is written** in Phase 1 together with the prepared cards, and in Phase 2 at the step where `/ship-build` turns review findings into cards.
+- **Noted at once** on the card being fixed, so it is not lost if the chat ends. **The card is written** in Phase 1 together with the prepared cards, and in Phase 2 at the step where `/ship-build` turns review findings into cards. For that, the finding is copied into the card's `/check-code` row as an open Should-Fix when its `PASS` is recorded, so any chat that archives the fix finds it.
 - **Each new card** is checked for duplicates first, starts as `Exploring`, has a `Player impact` line, and says in `Source` which fix it was found in and whether that fix caused it.
 - **It is not fixed in the same run.** It shows up in the next `/bug-sweep`.
 
@@ -140,7 +140,7 @@ Vijay: *"anything discovered later , if not directly related to the bug, should 
 | The list is from an earlier day | One yes | The same |
 | A ready card changed since the list | One yes | One yes, **unless it was approved since the list** |
 
-For the last row, the saved list also records which cards were ready. A card that wasn't ready then and is now was approved by Vijay in between.
+For the last row, the saved list also records which cards were ready. A card that wasn't ready then and is now was approved by Vijay in between. A card that was ready, but whose last commit is `spec(<id>): approved`, was approved as it is now: that is how a choice made in Phase 1 is recorded.
 
 ### 2.8 The rule that changes
 `/ideate` says never to combine spec approval and implementation in one turn. Here Vijay has already typed `fix-bugs`, so his approval in Phase 1 also starts the fixes.
@@ -170,11 +170,11 @@ The exception is written in `ideate/SKILL.md` and `fix-bugs/SKILL.md` as an agre
 Track A: `N/A — no app change`. Track B: `N/A — no app change`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** §2.9. DeepForagers is the home repo (day branch, spec only). agents merges into `main`, which makes it live for every agent and needs its own OK.
-- [ ] **Who runs it:** Vijay, by hand, in Claude (`vijay`) or Antigravity (`vijay_oci`).
-- [ ] **What it can change:** the scripts write only the saved list, as today. The skill writes the cards of the bugs in the run and new cards for other findings, and merges those card changes into the day branch: once after preparing, once after approval. A dropped card moves to `abandoned/`. Then `/build` works as today. It deletes only its own merged `-spec` branches (`git branch -d`).
-- [ ] **Trial:** §4.
-- [ ] **Undo:** `git revert` of the named commits in agents. Prepared cards can stay.
+- [x] **Where it lives:** §2.9. DeepForagers is the home repo (day branch, spec only). agents merges into `main`, which makes it live for every agent and needs its own OK.
+- [x] **Who runs it:** Vijay, by hand, in Claude (`vijay`) or Antigravity (`vijay_oci`).
+- [x] **What it can change:** the scripts write only the saved list, as today. The skill writes the cards of the bugs in the run and new cards for other findings, and merges those card changes into the day branch: once after preparing, once after approval. A dropped card moves to `abandoned/`. Then `/build` works as today. It deletes only its own merged `-spec` branches (`git branch -d`).
+- [x] **Trial:** §4.
+- [x] **Undo:** `git revert` of the named commits in agents. Prepared cards can stay.
 
 ## 4. Trial (expected results written before the build)
 In a throwaway clone whose branch is named like the day branch, with the cards as of `0247710`.
@@ -229,12 +229,15 @@ The trial stops where the first `/build` would start: building was tried in `fix
 | 2026-12-22 | Anything found that isn't part of the bug gets its own card (§2.6) | Vijay (quoted there). In the first run, three of the four leftover findings were side effects of the fix |
 | 2026-12-22 | A serious problem caused by the fix itself is fixed before archiving | Proposed by Claude: otherwise a fix could merge while making something else worse. Settled, with the rows above, by Vijay's *"Yes, add them"* |
 
+| 2026-12-22 | Build details, by Claude: the `Suggestion` line; a last commit `spec(<id>): approved` counts as approved since the list; Phase 2 runs the script on the numbers to be fixed | Needed so a fresh chat can show the summary and doesn't ask again about a choice just made |
+| 2026-12-22 | After the trial, by Claude: findings are copied into the review row; the run waits after each `PASS` (archive, or *"next"*); approving a bug the agent suggests dropping gets one question; ready bugs without a question are fixed unless skipped; each card is read once more before it is committed | A fresh agent following the skill had to guess at these. The last one: the builder's own script cut a card short, and the tests did not notice |
+
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (agents) | | | |
-| `npm test` | | | Only this spec changes in DeepForagers |
-| Trial (§4; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| `node --test tools/*.test.mjs` (agents) | 198/198 | 2026-12-22 | On agents `07e3161` |
+| `npm test` | 642/642 | 2026-12-22 | Only this spec changes in DeepForagers |
+| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | Clone at `0247710`, folder `scratch/claude/20261222-fix-bugs-prepare/`. **Part A** on agents `07e3161`: `node tools/fix-bugs.mjs --list <list> <numbers>`, cases 1 to 7 as expected; 8 in the unit tests. **Part B** on `d377195`: 5 still happens (focus leaves the tour on the 9th `Tab`, two sizes) and 11 cannot happen (Settings unlocks the sound first), so drop is suggested; only cards 5 and 11 changed; steps 5 and 6 gave `/build gannet…`, then `/build --cards quick-tour…`, with no extra yes. A fresh agent, read-only, did step 6 and answered steps 4, 7 and 8 as expected. Its wording findings were fixed in `07e3161`; the reviewer's repeat covers the new wording. Not tried: Antigravity |
 | Local checkpoint commit (`fix(fix-bugs-prepare): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/fix-bugs-prepare` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | |
