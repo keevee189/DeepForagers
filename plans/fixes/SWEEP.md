@@ -4,7 +4,8 @@ Your ratings and answers, saved by `/bug-sweep`. The script rewrites this file; 
 
 | Card | Player impact | Your rating | Where | What the player sees | Answer | Card version |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `atlas-marker-badge-overlap` |  |  | Atlas map, desktop and landscape phone | a count badge or the Electric Ray circle covers part of the Leatherback label |  | 5dfed2a371 |
+| `atlas-group-tap-opens-dive` |  |  | Atlas map, upright phone | tapping a region group can open a dive instead of zooming in |  | 93342a7adc |
+| `atlas-moved-marker-dot-hidden` |  |  | Atlas map, World View | markers and name tags hide the real-place dots at the ends of dotted lines |  | a1b2d9665c |
 | `autoplay-unlock-skip-mute-click` |  |  | opening a link with sound on, then muting | sound was thought to start briefly before the mute, but the last check found this cannot happen as described |  | 5c97d342a2 |
 | `barreleye-dome-label-clearance` |  |  | Barreleye story, chapter 3 | the Gimbal Lock badge can cover the Fluid Shield Dome label |  | e35629b535 |
 | `barreleye-lens-compact` |  |  | Barreleye story, chapter 3, upright phone | the round Emerald Lens picture covers the end of the Fluid Shield Dome label |  | 5ccff6ed4b |
@@ -14,10 +15,10 @@ Your ratings and answers, saved by `/bug-sweep`. The script rewrites this file; 
 | `depth25d-all-chapters-test` |  |  | Antarctic Orca story, jumping from chapter 3 to 4 | the seal and bubble burst spotlights land slightly to one side, too little to notice |  | 5722827a4d |
 | `gannet-airbags-badge-fit` |  |  | Cape Gannet, chapter 3, phones | the text "Airbags: Compressed" sticks out on both sides of its badge |  | a1d6068ea0 |
 | `live-captions-voice-exit-sync` |  |  | story panel, turning captions off during a voice question | the old caption can show briefly when the voice question ends |  | beb1ab3216 |
-| `manta-lens-mobile-telemetry-overlap` |  |  | Manta story, chapter 3, upright phone, X-Ray off | the telemetry card covers the ends of the close-up picture's title, label and caption |  | 34f3839bd4 |
+| `manta-spotlight-badge-covers-cards` |  |  | Manta story, chapter 3, phones | spotlight badges cover part of the close-up picture and the telemetry card |  | f7bc766f6d |
+| `manta-telemetry-covers-head-phone` |  |  | Manta story, chapter 3, upright phone | the telemetry card covers the front half of the manta, including its mouth and gill filter |  | 050ae6088e |
 | `orca-scale-bar-dock` |  |  | Antarctic Orca story, desktop and tablet | the story panel covers the end of the 10 m scale bar label |  | 59299e5470 |
-| `parental-gate-popover-overlap` |  |  | Settings, with the adult voice setup open, desktop | the Settings panel grows down over the story panel and the Kame button |  | cb16bc37d8 |
-| `popover-stacking-esc-order` |  |  | Settings, Shortcuts and Explorer Menu, desktop | one panel stays open under another with its text showing through, and one Esc closes both Settings and Shortcuts |  | 96bf8c5225 |
+| `popover-stacking-esc-order` |  |  | Settings, Shortcuts and Explorer Menu, desktop | one panel stays open under another with text showing through, one Esc closes both Settings and Shortcuts, and closing Settings loses keyboard focus |  | 495629b80f |
 | `quick-tour-a11y-focus-trap` |  |  | Quick Tour, using the keyboard | pressing Tab past the last button moves to controls hidden behind the tour |  | 6e98d349da |
 | `quick-tour-overlay-guards` |  |  | first visit, opening another panel within half a second | the Quick Tour opens on top of the panel the player just opened |  | be1a7ae9ad |
 | `settings-popover-locator-visibility` |  |  | Settings, speed buttons | nothing noticeable: a testing tool reported the visible buttons as hidden |  | f33ee456f3 |
