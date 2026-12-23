@@ -1,11 +1,11 @@
 # Micro-Spec: Manta Ch 3 ricochet lens overlaps telemetry card on mobile (`manta-lens-mobile-telemetry-overlap`)
-- **Status:** Exploring
+- **Status:** Approved (Vijay, 2026-12-22: "Approve all")
 - **Suitability:** needs bigger model — visual placement judgment on `390×844` mobile canvas
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2
 - **Source:** `font-floor-manta-lens-caption` `/check-ui` 2026-12-21
 - **Player impact:** blocked · on opening · stays · some players
 - **Prepared:** 2026-12-22, claude, at 1e84513
-- **Suggestion:** approve with option 1, the same placement line is wrong on both kinds of phone screen
+- **Suggestion:** approve, the same placement line is wrong on both kinds of phone screen
 
 ![Telemetry card covers the right end of the ricochet lens title, the "Plankton → Throat" label and the caption](shots/manta-lens-mobile-telemetry-overlap-phone.webp)
 *`390×844` · `/?episode=manta_ricochet&chapter=3&xray=0&test=true` · for part of chapter 3, while the lens is shown · `cf87242` · 2026-12-22*
@@ -23,15 +23,14 @@ On phones, the whole Chapter 3 close-up picture can be seen and read.
 - **Title:** up to about 1000 px wide, the picture is under 320 px wide and `0.0% CLOG` prints over the end of the title (also at `768×1024`).
 - **Cause:** `drawMantaRicochetLens` (`ts/render/episodes/sensoryReef/mantaRicochet.ts:364`) uses one position for every screen: `ly = Math.max(356, Math.min(h - boxH - 144, h * 0.48))`.
 
-## Question for Vijay
-1. **Fix upright and landscape phones together** (recommended): it is the same line of code.
-2. **Only upright phones:** landscape gets its own card.
+## Decision
+2026-12-22: fix upright and landscape phones together, since it is the same line of code (Vijay: "Approve all", which takes the recommended option). Not chosen: only upright, with a separate card for landscape.
 
 ## Fix
 1. Add a pure `mantaRicochetLensRect(w, h)` beside `mantaTelemetryCardRect` (`ts/render/episodesShared.ts:609`), and draw the picture from it:
    - wide screens: unchanged;
    - upright phones (`isCompactCanvas` and not `isLandscapePhone`): `y = 112`, `h = 168`, just under the dive readouts (they end at 104);
-   - landscape phones (option 1): `y = 72`, `h = 168`, top left.
+   - landscape phones: `y = 72`, `h = 168`, top left.
    - `x = 18` and the width formula stay the same everywhere.
 2. Dotted line to the manta's mouth: from the bottom edge (`x + 0.8 × width`) on upright phones, from the right edge elsewhere, as now.
 3. Draw `0.0% CLOG` only when the picture is at least 320 px wide. The telemetry card shows the same value.
