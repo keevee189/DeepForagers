@@ -135,7 +135,7 @@ Written before the build.
 | `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-23 | 228 pass, from the worktree copy at `agents@598bdfb`. A test each for S9 (both ways), N4, N5 and the model names; and one that both agent folders hold the same two sub-agents, that each points to its shared file, and that the shared files have no settings |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-23 | 649 pass |
 | Trial, Part A (§4; replaces the browser check and `/check-ui`) | PASS | 2026-12-23 | Repeated by the reviewer: cases 1-7 matched at `agents@598bdfb`, case 8 at `agents@59c8403` (the `agents/` files are unchanged since). Case 8 read the live rules files, as the pointer is a live path. Part B still open, with Vijay |
-| Trial, Part B | | | With Vijay, after the merge |
+| Trial, Part B | FAIL → [`bug-run-text-gaps`](../../bug-run-text-gaps/DESIGN.md) | 2026-12-23 | With Vijay, after the merge. Our own agent files got neither the named model nor a shell in Antigravity. Fixed there with the built-in `self` |
 | Local checkpoint commit (`fix(bug-run-merge-after-cut): implemented`) | PASS | 2026-12-23 | `56eabb5`, `agents@59c8403` |
 | `/check-code 20261223 plans/fixes/bug-run-merge-after-cut` | PASS | 2026-12-23 | Reviewed `56eabb5`, `agents@59c8403`; Must-Fix: 0; S1, S2, S3, N2 fixed and verified at `agents@598bdfb`; deferred, both for one card: N1, `/run-micro-batch` names no model for Antigravity; N3, the "Cut short halfway?" paragraph in `finish.md` is thin for a discard cut off inside step 3. Both → [`bug-run-text-gaps`](../../bug-run-text-gaps/DESIGN.md) |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |

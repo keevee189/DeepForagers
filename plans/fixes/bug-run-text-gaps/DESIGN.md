@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Done | 2026-12-23 | *"/build"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-text-gaps): implemented`): |
 | Archived | Pending | | |
 
@@ -93,15 +93,39 @@ Written before the build. **Part A** by the builder, repeated by the reviewer, o
 | 2026-12-23 | The built-in `self` in Antigravity | A `tools` list in our own files | `self` was tried and works. A misspelled tool can hang a sub-agent, there is no full list of names, and the model named in the call was ignored |
 | 2026-12-23 | A written rule for leaving the sandbox, one command at a time | Allow rules; the preset *Turbo* | No Allow button appeared: *"i did not click on anything at all. it did it all by itself"* |
 | 2026-12-23 | First for `vijay`, then `vijay_oci` | Both at once | *"lets get everything working for vijay first and i will do the same for vijay_oci"* |
+| 2026-12-23 | In the preflight, each sub-agent starts and stops its own server, and the throwaway branch is merged and removed after a failure too | The old text, where the parent stops its server and then asks the others to open the app | Without a server there is nothing to open, and a branch with commits cannot be deleted safely (build) |
 | 2026-12-23 | All in this open card | A new spec | One approval and one review |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | | | With tests for the printed sub-agent, model and first prompt line of each agent |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial, Part A (§4; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Trial, Part B | | | With Vijay, before the merge |
+| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-23 | 228 pass, from the worktree copy at `agents@24254c1`. With tests for the printed sub-agent, model and first prompt line of each agent |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-23 | 649 pass |
+| Trial, Part A (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-23 | Cases 1-3 at `agents@24254c1`, see the record below |
+| Trial, Part B | Matched; Allow button to be confirmed by Vijay | 2026-12-23 | Cases 4 and 5, run by Vijay in Antigravity as `vijay`, see the record below |
 | Local checkpoint commit (`fix(bug-run-text-gaps): implemented`) | | | |
 | `/check-code <base-branch> plans/fixes/bug-run-text-gaps` | | | Reviewed sha |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
+
+### Trial record, Part A (builder, 2026-12-23, `agents@24254c1`)
+In `$AGENT_HOME/scratch/claude/20261223-bug-run-text-gaps/`, each on its own new clone of DeepForagers with made-up bugs, through the real command line. Delete `clone-<name>` before a repeat. The full output is in `out-*.txt`.
+
+| Case | Command | Expected | Actual |
+| :--- | :--- | :--- | :--- |
+| 1 | `node trial.mjs next antigravity` | Always `self`; Helium builds, Neon does the rest; the right rules file first | Matched, for build, both checks, repair and re-check |
+| 2 | `node trial.mjs next claude`, and again with `/data/agent-home/agents` as the last word (the live tool, `598bdfb`) | The same text | Matched: `diff` of the two outputs is empty |
+| 3 | `node trial.mjs discard <switched \| written \| committed \| on-day \| worktree-gone \| nothing-to-write>` | Closed, or stopped with the reason; nothing lost | Matched: `written` stops and names the uncommitted card; the other five end `discarded`, with the note on the day branch (none for `nothing-to-write`), the fix not on it, and the run branch kept |
+
+Case 3 leaves out the `npm` commands of step 3, as the note only holds cards.
+
+### Trial record, Part B (Vijay, 2026-12-23, `agents@24254c1`)
+In the throwaway clone `$AGENT_HOME/scratch/claude/20261223-bug-run-part-b/clone`, parent on `Gemini Neon (Medium)`, following step 5 of `ready.md` from the worktree copy. Checked against the reports in the clone, its git log, and Antigravity's transcripts.
+
+| Case | Sub-agent | Model in the transcript | Result |
+| :--- | :--- | :--- | :--- |
+| 4 | `self` as builder | `gemini-helium-medium` | Rules read; build, commit (`ad85216`), server and browser work |
+| 4 | `self` as builder | `gemini-4-neon-medium` | The same (`97e0dec`) |
+| 4 | `self` as checker | `gemini-4-neon-medium` | Rules read; `git status`, server and browser work |
+| 5 | all three | | Opened the app with `browser`, and said so |
+
+In the sandbox, `npm run build`, `git commit`, the server and `fuser` failed. Each one worked on its one repeat with `BypassSandbox: true`. The parent merged the preflight branch, deleted it and took the merge back; the run branch ended where it began.
