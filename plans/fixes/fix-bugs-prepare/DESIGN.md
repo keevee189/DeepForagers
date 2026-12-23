@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"yes please , your process looks thorough. lets write the spec here"*. Four additions after the first real run (§2.2, §2.3, §2.5, §2.6): *"Yes, add them"* |
 | 2a — Build & Polish | Approved | 2026-12-22 | *"Start implementation"* (built by Claude) |
-| 2b — Checkpoint & Review | In review | 2026-12-22 | "Ready for review". Commits: `237a1af`, `agents@3604e8e` |
+| 2b — Checkpoint & Review | PASS | 2026-12-22 | "Ready for review". Commits: `237a1af`, `agents@3604e8e`, review fixes up to `agents@a94e7fd` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -128,7 +128,7 @@ Vijay: *"anything discovered later , if not directly related to the bug, should 
 | Caused by the fix, and serious: something is `blocked` (`player-impact.md`), an error, or a review Must-Fix | Fixed before archiving, unless Vijay decides otherwise |
 
 - **If it isn't clear which row applies,** the agent asks in one line. It never widens a fix on its own.
-- **Noted at once** on the card being fixed, so it is not lost if the chat ends. **The card is written** in Phase 1 together with the prepared cards, and in Phase 2 at the step where `/ship-build` turns review findings into cards. For that, the finding is copied into the card's `/check-code` row as an open Should-Fix when its `PASS` is recorded, so any chat that archives the fix finds it.
+- **Noted at once** on the card being fixed, so it is not lost if the chat ends. **The card is written** in Phase 1 together with the prepared cards, and in Phase 2 at the step where `/ship-build` turns review findings into cards. For that, `/ship-build` also reads the `Found` lines on the card, so any chat that archives the fix finds them. A serious one is noted as `Found, Must-Fix` and stops archiving until it is fixed or Vijay accepts it.
 - **Each new card** is checked for duplicates first, starts as `Exploring`, has a `Player impact` line, and says in `Source` which fix it was found in and whether that fix caused it.
 - **It is not fixed in the same run.** It shows up in the next `/bug-sweep`.
 
@@ -154,9 +154,10 @@ The exception is written in `ideate/SKILL.md` and `fix-bugs/SKILL.md` as an agre
 | agents | `tools/fix-bugs.mjs`, `tools/fix-bugs.test.mjs` | A `prepare` result, the limit of five, the opening lines, each bug's name and the reason it is skipped, §2.7. Still read-only |
 | agents | `tools/bug-sweep.mjs`, `tools/bug-sweep.test.mjs` | The saved list records which cards were ready. Last line of the list: `fix-bugs` also prepares |
 | agents | `skills/fix-bugs/SKILL.md` | Phase 1, the summary, the answers, the fresh chat, bold names, skips said aloud, the list before and after fixing, §2.6 |
+| agents | `skills/ship-build/SKILL.md` | Mode A, step 2 also turns `Found` lines into cards (added in review) |
 | agents | `skills/ideate/SKILL.md` | The exception in §2.8 |
 | agents | `skills/bug-sweep/SKILL.md` | Mentions of `fix-bugs` |
-| agents | `AGENTS.md` | Guardrail 2: `fix-bugs` may prepare the cards of the bugs it was given, write new `Exploring` cards for what it finds along the way, and build those approved in Phase 1 |
+| agents | `AGENTS.md` | Guardrail 2: `fix-bugs` may prepare the cards of the bugs it was given, write new `Exploring` cards for what it finds along the way, close the ones Vijay drops, and build those approved in Phase 1 |
 
 `skills/build/SKILL.md` needs no change: approved cards look the same to it as today. DeepForagers changes nothing except this spec.
 
@@ -230,14 +231,16 @@ The trial stops where the first `/build` would start: building was tried in `fix
 | 2026-12-22 | A serious problem caused by the fix itself is fixed before archiving | Proposed by Claude: otherwise a fix could merge while making something else worse. Settled, with the rows above, by Vijay's *"Yes, add them"* |
 
 | 2026-12-22 | Build details, by Claude: the `Suggestion` line; a last commit `spec(<id>): approved` counts as approved since the list; Phase 2 runs the script on the numbers to be fixed | Needed so a fresh chat can show the summary and doesn't ask again about a choice just made |
-| 2026-12-22 | After the trial, by Claude: findings are copied into the review row; the run waits after each `PASS` (archive, or *"next"*); approving a bug the agent suggests dropping gets one question; ready bugs without a question are fixed unless skipped; each card is read once more before it is committed | A fresh agent following the skill had to guess at these. The last one: the builder's own script cut a card short, and the tests did not notice |
+| 2026-12-22 | After the trial, by Claude: the run waits after each `PASS` (archive, or *"next"*); approving a bug the agent suggests dropping gets one question; ready bugs without a question are fixed unless skipped; each card is read once more before it is committed | A fresh agent following the skill had to guess at these. The last one: the builder's own script cut a card short, and the tests did not notice |
+
+| 2026-12-22 | In review, by Claude: `/ship-build` reads the `Found` lines, instead of copying them into the review row | A find made after the review passed, or in another chat, would have been lost. One phrase in a file that was not on the list in §2.9 |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (agents) | 198/198 | 2026-12-22 | On agents `3604e8e` |
+| `node --test tools/*.test.mjs` (agents) | 198/198 | 2026-12-22 | On agents `a94e7fd`; 14 deliberate breaks of the script, all caught |
 | `npm test` | 642/642 | 2026-12-22 | Only this spec changes in DeepForagers |
-| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | Clone at `0247710`, folder `scratch/claude/20261222-fix-bugs-prepare/`. **Part A** on agents `3604e8e`: `node tools/fix-bugs.mjs --list <list> <numbers>`, cases 1 to 7 as expected; 8 in the unit tests. **Part B** on an earlier build commit: 5 still happens (focus leaves the tour on the 9th `Tab`, two sizes) and 11 cannot happen (Settings unlocks the sound first), so drop is suggested; only cards 5 and 11 changed; steps 5 and 6 gave `/build gannet…`, then `/build --cards quick-tour…`, with no extra yes. A fresh agent, read-only, did step 6 and answered steps 4, 7 and 8 as expected. Its wording findings were fixed in `3604e8e`; the reviewer's repeat covers the new wording. Not tried: Antigravity |
+| Trial (§4; replaces the browser check and `/check-ui`) | PASS | 2026-12-22 | **Reviewer's repeat:** Part A cases 1 to 7 on agents `76d8531` as expected, and the script has not changed since. Part B steps 4 to 8 by a second fresh agent, read-only, on `76d8531`, as expected; its re-check of step 8 on `87430a8` matched, and two sentences were made clearer after it, in `a94e7fd`. Steps 1 to 3 (preparing in the app) were done once, by the builder. **Builder:** Clone at `0247710`, folder `scratch/claude/20261222-fix-bugs-prepare/`. **Part A** on agents `3604e8e`: `node tools/fix-bugs.mjs --list <list> <numbers>`, cases 1 to 7 as expected; 8 in the unit tests. **Part B** on an earlier build commit: 5 still happens (focus leaves the tour on the 9th `Tab`, two sizes) and 11 cannot happen (Settings unlocks the sound first), so drop is suggested; only cards 5 and 11 changed; steps 5 and 6 gave `/build gannet…`, then `/build --cards quick-tour…`, with no extra yes. A fresh agent, read-only, did step 6 and answered steps 4, 7 and 8 as expected. Its wording findings were fixed in `3604e8e`; the reviewer's repeat covers the new wording. Not tried: Antigravity |
 | Local checkpoint commit (`fix(fix-bugs-prepare): implemented`) | `237a1af`, `agents@3604e8e` | 2026-12-22 | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/fix-bugs-prepare` | | | |
+| `/check-code 20261222 plans/fixes/fix-bugs-prepare` | PASS | 2026-12-22 | Reviewed 237a1af, agents@3604e8e, fixes verified at agents@a94e7fd; Must-Fix: 1 (M1, three untested cases), fixed; S1 to S5 (wording) fixed; deferred: none. Reviewed by Claude, who also built it |
 | `/check-ui` | N/A — nothing shipped changed | | |
