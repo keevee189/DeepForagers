@@ -28,6 +28,7 @@ import {
   atlasMinClearancePx,
   atlasNarrowLabelWidth,
   atlasNarrowMarkerFootprint,
+  atlasWideMarkerFootprint,
   atlasRegionZoom,
   findAtlasNarrowOverlaps,
   atlasBasinLabels,
@@ -435,6 +436,37 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     }
   });
 
+  it('keeps every marker box clear of every other on wide World Views, near its real place (atlas-marker-badge-overlap)', () => {
+    const allPins = buildAllAtlasPins();
+    // Real map sizes, from a 768 px tablet and landscape phones (773×360, 854×360) up to a full desktop map
+    const sizes = [[703, 454], [751, 372], [773, 360], [854, 360], [938, 464], [1083, 536], [1162, 507], [1162, 528], [1162, 575]] as const;
+    for (const [width, height] of sizes) {
+      const world = computeAtlasClusterLayout(allPins, { width, height, centerLat: 0, centerLon: 0, zoom: 1 }, null, atlasMinClearancePx(width));
+      const boxes = [
+        ...world.pins.map((p) => ({ id: p.id, x: p.x, y: p.y, fp: atlasWideMarkerFootprint('pin', p.label ?? '') })),
+        ...world.clusters.map((c) => ({ id: c.id as string, x: c.x, y: c.y, fp: atlasWideMarkerFootprint('orb', c.def.shortLabel) })),
+      ];
+      const overlaps: string[] = [];
+      boxes.forEach((a, i) => {
+        assert.ok(
+          a.x + a.fp.left >= 0 && a.x + a.fp.right <= width && a.y + a.fp.top >= 0 && a.y + a.fp.bottom <= height,
+          `${width}x${height}: ${a.id} leaves the map`
+        );
+        for (const b of boxes.slice(i + 1)) {
+          const ox = Math.min(a.x + a.fp.right, b.x + b.fp.right) - Math.max(a.x + a.fp.left, b.x + b.fp.left);
+          const oy = Math.min(a.y + a.fp.bottom, b.y + b.fp.bottom) - Math.max(a.y + a.fp.top, b.y + b.fp.top);
+          if (ox > 0 && oy > 0) overlaps.push(`${a.id} ↔ ${b.id}`);
+        }
+      });
+      assert.deepEqual(overlaps, [], `${width}x${height} World View`);
+      for (const p of world.pins) {
+        const moved = Math.hypot(p.x - p.anchorX, p.y - p.anchorY);
+        assert.ok(moved <= 140, `${width}x${height}: ${p.id} sits ${moved.toFixed(0)} px from its real place`);
+        assert.equal(p.spiderfied, moved > 24, `${width}x${height}: ${p.id} moved ${moved.toFixed(0)} px, so its dotted line should ${moved > 24 ? '' : 'not '}show`);
+      }
+    }
+  });
+
   it('keeps every marker box (disc/orb, count badge, name tag) 4 px clear of every other on narrow maps, World View and all regions', () => {
     const allPins = buildAllAtlasPins();
     // Real map sizes: 320 px phone → 278 × 300, 375 px phone → 330 × 300, 700 px window → 639 × 412 (296 × 300 kept as a margin case)
@@ -594,10 +626,11 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.ok(orb.top <= -25 && orb.bottom >= 22 + 5 + 17 && orb.left <= -22 && orb.right >= 26);
   });
 
-  it('keeps the desktop (>= 700 px) Atlas layouts exactly as before the narrow-map fix', () => {
+  it('keeps the desktop (>= 700 px) Atlas layouts exactly as recorded', () => {
     // Snapshot taken from the 20261204 build (77ec0cc) before `atlas-narrow-zoom-label-clearance`, 0.1 px rounding
     const expected: Readonly<Record<string, string>> = {
-      world: 'diver:narwhal@466.6,50.1 diver:leatherback@452.4,112.2 diver:beaked_whale@483.3,172.6 diver:bluefin_tuna@876.5,137.9 episode:thresher_whip@862.7,209.4 episode:iguana_cold_dive@370.6,240.8 episode:gannet_plunge_dive@644.2,335.3 episode:cuttlefish_hypnosis@873.2,339.3 episode:mantis_shrimp_strike@959.1,273.9 episode:manta_ricochet@749,224 episode:electric_ray_battery@612.5,128.2 episode:hammerhead_breath_hold@229.9,174.5 episode:coral_spawning@981.2,339.3 peninsula_scotia@497.5,406.8 ross_sea@823.7,422 california_current@307.7,121.5 gulf_florida@394.3,159.1',
+      // World View re-snapshotted 2026-12-22: whole-box spacing (`atlas-marker-badge-overlap`); the regions are unchanged
+      world: 'diver:narwhal@530.8,40 diver:leatherback@419.2,45.7 diver:beaked_whale@446,117.7 diver:bluefin_tuna@876.5,108.1 episode:thresher_whip@862.7,180.1 episode:iguana_cold_dive@370.6,289.7 episode:gannet_plunge_dive@644.2,335.3 episode:cuttlefish_hypnosis@928.5,396.1 episode:mantis_shrimp_strike@912.6,252.1 episode:manta_ricochet@749,224 episode:electric_ray_battery@612.5,128.2 episode:hammerhead_breath_hold@214.1,174.5 episode:coral_spawning@909.7,324.1 peninsula_scotia@497.5,406.8 ross_sea@801.6,428 california_current@314,98.9 gulf_florida@373.2,205.7',
       peninsula_scotia: 'diver:whale@497.9,199.2 diver:seal@688,149 episode:hydrothermal@754.4,234.9 episode:whalefall@638.6,219.8 episode:dvm@478,333 episode:bubble_net@549.5,270.9 episode:orca_wave_wash@423.3,259.7',
       ross_sea: 'diver:weddell@644.4,268.4 diver:penguin@584,198.2 episode:brinicle@525.2,267.6',
       // Re-snapshotted for Ep 10 (5th pin; cluster zoom 4.0 → 4.8); every other layout is unchanged

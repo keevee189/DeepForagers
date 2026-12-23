@@ -421,6 +421,22 @@ export function atlasNarrowMarkerFootprint(kind: 'pin' | 'orb', label: string): 
   return { left: -Math.max(r, half), right: Math.max(r + 4, half), top: -(r + 3), bottom: r + 5 + 17 };
 }
 
+/**
+ * Whole box of one marker on a wide (≥ 700 px) World View, around its button's centre (`styles/07-atlas.css`):
+ * - pin: 44 px disc over its name tag → `-34 … +34`;
+ * - orb: 64 px orb whose count badge overhangs 4 px up and right, over its tag → `-50 … +46`.
+ * Tag widths are the narrow estimate scaled to the larger type: 3–14 px wider than all 17 live tags (2026-12-22).
+ */
+export function atlasWideMarkerFootprint(kind: 'pin' | 'orb', label: string): AtlasMarkerFootprint {
+  const glyphs = atlasNarrowLabelWidth(label) - 12;
+  if (kind === 'pin') {
+    const h = Math.max(22, (glyphs * (0.7 / 0.62) + 16) / 2);
+    return { left: -h, right: h, top: -34, bottom: 34 };
+  }
+  const half = (glyphs * (0.74 / 0.62) + 20) / 2;
+  return { left: -Math.max(32, half), right: Math.max(36, half), top: -50, bottom: 46 };
+}
+
 export interface AtlasBasinLabel {
   readonly text: string;
   readonly lat: number;
@@ -552,10 +568,10 @@ function clampBodyToMap(b: FootprintBody, width: number, height: number, margin:
 }
 
 /**
- * Deterministic pairwise box separation for narrow maps: pushes each overlapping pair apart along the axis
+ * Deterministic pairwise box separation (narrow maps, and the World View on wide ones): pushes each overlapping pair apart along the axis
  * that needs less movement (split by mobility), then keeps every box inside the map.
  */
-function separateNarrowFootprints(bodies: FootprintBody[], width: number, height: number, margin = 6): void {
+function separateMarkerFootprints(bodies: FootprintBody[], width: number, height: number, margin = 6): void {
   const obstacles = bodies.filter((b) => b.mobility <= 0);
   const hits = (p: FootprintBody, q: FootprintBody): boolean => {
     const { ox, oy } = footprintOverlap(p, q, ATLAS_MARKER_GAP_PX);
@@ -734,67 +750,36 @@ export function computeAtlasClusterLayout(
         fp: atlasNarrowMarkerFootprint('orb', p.def.narrowLabel ?? p.def.shortLabel),
         mobility: 1,
       }));
-      separateNarrowFootprints(bodies, view.width, view.height);
+      separateMarkerFootprints(bodies, view.width, view.height);
       placed.forEach((p, i) => {
         p.x = bodies[i]!.x;
         p.y = bodies[i]!.y;
       });
     }
 
-    // Desktop world view: nudge any standalone pin that overlaps a cluster orb (including label footprint)
-    // into open clearance while leaving non-colliding pins at their exact geographic coordinates.
+    // Wide maps: the same whole-box spacing. A pin moved clearly off its real place keeps a dotted line to it.
     if (!isNarrow) {
-      const ORB_R_PX = 54;
-      const LABEL_CLEAR_X = 82;
-      const LABEL_CLEAR_Y = 54;
-      const PIN_CLEAR_X = 68;
-      const PIN_CLEAR_Y = 48;
-      const ORB_PUSH_R = 90;
-      const hitsOrbDisc = (px: number, py: number, ox: number, oy: number): boolean =>
-        Math.hypot(px - ox, py - oy) < ORB_R_PX;
-      const hitsOrbLabel = (px: number, py: number, ox: number, oy: number): boolean =>
-        Math.abs(px - ox) < LABEL_CLEAR_X && Math.abs(py - oy) < LABEL_CLEAR_Y;
-      const hitsPin = (px: number, py: number, qx: number, qy: number): boolean =>
-        Math.abs(px - qx) < PIN_CLEAR_X && Math.abs(py - qy) < PIN_CLEAR_Y;
-      for (let i = 0; i < standalone.length; i++) {
-        const p = standalone[i]!;
-        const hitOrb = placed.find((o) => hitsOrbDisc(p.x, p.y, o.x, o.y));
-        if (!hitOrb) continue;
-        // Prefer east/southeast (+x, +y) so Cape Hatteras stays south of Nova Scotia and clear of Gulf & Florida
-        const offsets = [0.15, 0.35, 0.55, -0.15, 0.85, -0.45, 1.2, -0.85, Math.PI];
-        for (const ang of offsets) {
-          const cx = Math.max(padX, Math.min(view.width - padX, hitOrb.x + Math.cos(ang) * ORB_PUSH_R));
-          const cy = Math.max(padTop, Math.min(view.height - padBottom, hitOrb.y + Math.sin(ang) * ORB_PUSH_R));
-          const clearOrbs = placed.every((o) => !hitsOrbLabel(cx, cy, o.x, o.y));
-          const clearPins = standalone.every((q, j) => j === i || !hitsPin(cx, cy, q.x, q.y));
-          if (clearOrbs && clearPins) {
-            standalone[i] = { ...p, x: cx, y: cy };
-            break;
-          }
-        }
-      }
-      // Also separate any standalone pin that lands too close (< 104×58 label box) to an earlier standalone pin
-      const MIN_STANDALONE_DIST = 108;
-      const hitsPinBox = (px: number, py: number, qx: number, qy: number): boolean =>
-        Math.abs(px - qx) < 104 && Math.abs(py - qy) < 58;
-      const hitsWideOrb = (px: number, py: number, ox: number, oy: number): boolean =>
-        Math.abs(px - ox) < 110 && Math.abs(py - oy) < 64;
-      for (let i = 1; i < standalone.length; i++) {
-        const p = standalone[i]!;
-        const hitEarlier = standalone.slice(0, i).find((q) => hitsPinBox(p.x, p.y, q.x, q.y));
-        if (!hitEarlier) continue;
-        const offsets = [-0.65, 0, -1.2, 0.45, 0.95, 2.3, -2.3, Math.PI];
-        for (const ang of offsets) {
-          const cx = Math.max(padX, Math.min(view.width - padX, hitEarlier.x + Math.cos(ang) * MIN_STANDALONE_DIST));
-          const cy = Math.max(padTop, Math.min(view.height - padBottom, hitEarlier.y + Math.sin(ang) * MIN_STANDALONE_DIST));
-          const clearOrbs = placed.every((o) => !hitsWideOrb(cx, cy, o.x, o.y));
-          const clearPins = standalone.slice(0, i).every((q) => !hitsPinBox(cx, cy, q.x, q.y));
-          if (clearOrbs && clearPins) {
-            standalone[i] = { ...p, x: cx, y: cy, spiderfied: true };
-            break;
-          }
-        }
-      }
+      const pinBodies: FootprintBody[] = standalone.map((p) => ({
+        x: p.x,
+        y: p.y,
+        fp: atlasWideMarkerFootprint('pin', p.label ?? ''),
+        mobility: 1,
+      }));
+      const orbBodies: FootprintBody[] = placed.map((c) => ({
+        x: c.x,
+        y: c.y,
+        fp: atlasWideMarkerFootprint('orb', c.def.shortLabel),
+        mobility: 0.4,
+      }));
+      separateMarkerFootprints([...pinBodies, ...orbBodies], view.width, view.height);
+      standalone.forEach((p, i) => {
+        const { x, y } = pinBodies[i]!;
+        standalone[i] = { ...p, x, y, spiderfied: Math.hypot(x - p.anchorX, y - p.anchorY) > 24 };
+      });
+      placed.forEach((c, i) => {
+        c.x = orbBodies[i]!.x;
+        c.y = orbBodies[i]!.y;
+      });
     }
 
     const clusters: AtlasPlacedCluster[] = placed;
@@ -924,7 +909,7 @@ export function computeAtlasClusterLayout(
         labelBodies.push({ x: pt.x, y: pt.y, fp: atlasBasinLabelFootprint(lbl.text, view.width), mobility: 0 });
       }
     }
-    separateNarrowFootprints([...pinBodies, ...orbBodies, ...labelBodies], view.width, view.height);
+    separateMarkerFootprints([...pinBodies, ...orbBodies, ...labelBodies], view.width, view.height);
     raw.forEach((item, i) => {
       item.x = pinBodies[i]!.x;
       item.y = pinBodies[i]!.y;

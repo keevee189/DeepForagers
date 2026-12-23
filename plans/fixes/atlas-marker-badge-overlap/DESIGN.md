@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | "Approve all" (Vijay, in `fix-bugs`). Carded from `split-hotties-followup` `/check-ui` Should-Fix (`T2`, `T8`) during `/ship-build` archival |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Built, waiting for Vijay's look | 2026-12-22 | Started by "Approve all" in `fix-bugs` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(atlas-marker-badge-overlap): implemented`): |
 | Archived | Pending | | |
 
@@ -58,8 +58,10 @@ Zoomed-in regions keep their own spacing code. Marker sizes, tags and CSS do not
 
 **What could go wrong**
 - Some markers sit further from their real place, joined to it by a dotted line: up to about 85 px at `1280×800`, and up to 136 px on smaller maps (Marine Iguana, Narwhal, Beaked Whale). Orbs move up to about 42 px on desktop and 80 px on small maps.
-- Arrow keys choose the next marker by position, so their order can change. Existing tests: *"every pin reachable"* and `tests/atlasMap.test.ts`.
+- Arrow keys choose the next marker by position, so their order can change. Checked: from any marker, the arrows still reach all 17, at all ten map sizes tried.
 - Preview cards are placed around markers: the existing preview-card test covers World View at 1080×520.
+
+**Added while building (2026-12-22):** the snapshot test *"keeps the desktop Atlas layouts exactly as recorded"* holds the old World View positions, so its `world` line was re-recorded. Its seven region lines still match unchanged. `REQUIREMENTS.md` also said 10 standalone pins; there are 13.
 
 **Out of scope:** zoomed-in regions; maps under 700 px; the enlarged focused marker; grouping markers differently.
 
