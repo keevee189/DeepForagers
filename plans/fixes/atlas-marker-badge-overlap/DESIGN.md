@@ -65,7 +65,7 @@ Zoomed-in regions keep their own spacing code. Marker sizes, tags and CSS do not
 
 **Changed after the first code review (2026-12-22, Must-Fix M1):** with the spacing worked out on every frame, markers piled up at the map's edges and hopped while the map zoomed back out of a region. The spacing is now always worked out for the map at rest, and each marker keeps that offset from its real place during the zoom. Test: *"moves wide World View markers with the map while it zooms back out …"*.
 
-- **Found:** on the wide World View, the dot at a moved marker's real place can sit under a marker or name tag, so its dotted line seems to end nowhere (Leatherback at `1280×800`: under its own tag; Marine Iguana at `844×390`: under the `Gulf & Florida` tag); caused by the fix, minor. Pictures: `.reports/shots/20261222-atlas-marker-badge-overlap-check-ui/S1-desktop.webp`, `S1-landscape.webp`
+- **Found** (carded as `atlas-moved-marker-dot-hidden`): on the wide World View, the dot at a moved marker's real place can sit under a marker or name tag, so its dotted line seems to end nowhere (Leatherback at `1280×800`: under its own tag; Marine Iguana at `844×390`: under the `Gulf & Florida` tag); caused by the fix, minor. Pictures are on that card
 
 **Out of scope:** zoomed-in regions; maps under 700 px; the enlarged focused marker; grouping markers differently.
 
@@ -87,4 +87,4 @@ Zoomed-in regions keep their own spacing code. Marker sizes, tags and CSS do not
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-22 | See `/check-ui` below |
 | Local checkpoint commit (`fix(atlas-marker-badge-overlap): implemented`) | fb292de | 2026-12-22 | Clean git tree before review |
 | `/check-code 20261222` | PASS | 2026-12-22 | Reviewed fb292de, fixes verified at 532ebdd; Must-Fix: M1 (markers piled up and hopped while zooming out), fixed; S1 (size estimate had no test of its own), fixed; deferred: none. Built and reviewed by the same agent (Claude) |
-| `/check-ui plans/fixes/atlas-marker-badge-overlap 20261222 http://localhost:8124` | PASS | 2026-12-22 | Reviewed 93413b1 (built from 93413b1), Claude's server `:8124`; Must-Fix: 0; deferred: S1 (real-place dot can be hidden under a marker); blocked: T10 (rig-throttled rAF) |
+| `/check-ui plans/fixes/atlas-marker-badge-overlap 20261222 http://localhost:8124` | PASS | 2026-12-22 | Reviewed 93413b1 (built from 93413b1), Claude's server `:8124`; Must-Fix: 0; deferred: S1 (real-place dot can be hidden under a marker); Should-Fix → `atlas-moved-marker-dot-hidden`; blocked: T10 (rig-throttled rAF) |
