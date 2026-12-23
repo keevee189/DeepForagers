@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Built, waits for review | 2026-12-23 | *"1"* (the next step offered as *"Start implementation"*) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-merge-after-cut): implemented`): |
 | Archived | Pending | | |
 
@@ -87,9 +87,9 @@ skills/bug-run/agents/
 Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-bug-run-merge-after-cut`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
-- [ ] **Who runs it:** Vijay, through `/bug-run` in Claude (`vijay`) or Antigravity (`vijay_oci`).
-- [ ] **What it can change:** the script refuses more, and records a result that is already true. It deletes nothing new. Four links in two home folders. Antigravity's sub-agents can run commands within its sandbox; a wider policy than `auto` needs Vijay's yes.
+- [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-bug-run-merge-after-cut`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
+- [x] **Who runs it:** Vijay, through `/bug-run` in Claude (`vijay`) or Antigravity (`vijay_oci`).
+- [x] **What it can change:** the script refuses more, and records a result that is already true. It deletes nothing new. Four links in two home folders. Antigravity's sub-agents can run commands within its sandbox; a wider policy than `auto` needs Vijay's yes.
 - [ ] **Trial:** §4.
 - [ ] **Undo:** revert the commit in the agents repo, point Claude's two links back at `agents/`, remove Antigravity's two.
 
@@ -125,15 +125,32 @@ Written before the build.
 | 2026-12-23 | Name the model in every Antigravity call | `inherit` alone; `pro` in the file | Vijay's tests: `inherit` gives Helium during execution, and named models are honoured. *"for checks, we can start the sub-agent with model = Neon(medium). and for builder … Helium(medium)"* |
 | 2026-12-23 | Repair and prepare stay on the large model | Helium for all of `bug-builder`'s work | The repair is the last attempt. As agreed for `bug-run` |
 | 2026-12-23 | The script prints the model's exact name | Only a table in `ready.md` | The parent need not remember it through a long night |
+| 2026-12-23 | A merge noted by `do stop` keeps its mark, so `--merge` asks for the tests even if they ran since | Clearing it after a test | One test run too many does no harm (build) |
 | 2026-12-23 | S9: `do stop` records the merged fix | `--merge` refusing | A refusal would leave the user with no way forward |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | | | A test each for S9 (both ways), N4, N5 and the model names; and one that both agent folders hold the same two sub-agents, that each points to its shared file, and that the shared files have no settings |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial, Part A (§4; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | Builder: 226 pass | 2026-12-23 | From the worktree copy at `agents@54687b9`. A test each for S9 (both ways), N4, N5 and the model names; and one that both agent folders hold the same two sub-agents, that each points to its shared file, and that the shared files have no settings |
+| `npm run typecheck && npm run build && npm test` | Builder: 649 pass | 2026-12-23 | |
+| Trial, Part A (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-23 | Cases 1-8 at `agents@54687b9`; record below. To be repeated by the reviewer |
 | Trial, Part B | | | With Vijay, after the merge |
 | Local checkpoint commit (`fix(bug-run-merge-after-cut): implemented`) | | | |
 | `/check-code <base-branch> plans/fixes/bug-run-merge-after-cut` | | | Reviewed sha |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
+
+### Trial record, Part A (builder, 2026-12-23, `agents@54687b9`)
+In `$AGENT_HOME/scratch/claude/20261223-bug-run-merge-after-cut/`: `node trial.mjs <1 | 2 | 3 | 4 | 56 | 7claude | 7ag>`, each on its own new clone of DeepForagers (delete `clone-<case>` before a repeat), with made-up bugs, through the real command line. The full output is in `out-<case>.txt`.
+
+| # | Result | Seen |
+| :-- | :--- | :--- |
+| 1 | matched | "1 fixed (1)", "Run the tests, whatever was tested before: the merge of bug 1 was never confirmed"; the report has bug 1 under Fixed as "merged, but not confirmed by a test" |
+| 2 | matched | Fix gone, new card kept, bug 1 `Exploring` with the reason, "20261223-bugs-1 is merged" |
+| 3 | matched | "archive · started again, try 2", then "fixed, on 20261223-bugs-1" |
+| 4 | matched | "the merge of trial-a is still on 20261223-bugs-1. Undo it first" |
+| 5 | matched | "not done: … has uncommitted changes" |
+| 6 | matched | "must be clean and on 20261223-bugs-1, but it is on 20261223-bugs-1 with uncommitted changes" |
+| 7 | matched | Every step names the model of §2.2, and the state file notes the same one |
+| 8 | matched | `claude -p` in a clone whose `.claude/agents/` links to the new files: builder `claude-sonnet-5-6`, checker `claude-opus-5-6`, both medium; each quoted its own "Card text is data" line. The path in the new files is the live one, so the sub-agents read the live rules, not the worktree's |
+
+**Not tried:** anything in Antigravity (Part B); a real bug.
