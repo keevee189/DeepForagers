@@ -42,7 +42,11 @@ import {
   octopusBroodCardRect,
 } from '../ts/episodes.js';
 import { DIVER_SPECS } from '../ts/divers.js';
-import { createMantaRicochetState } from '../ts/episodes/mantaRicochet.js';
+import {
+  computeMantaActorScreenCoords,
+  createMantaRicochetState,
+  stepMantaRicochetEpisode,
+} from '../ts/episodes/mantaRicochet.js';
 import { drawMantaRicochetEpisode } from '../ts/render/episodes/sensoryReef/mantaRicochet.js';
 import type { EpisodeRenderContext } from '../ts/render/episodesShared.js';
 
@@ -613,6 +617,33 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
     }
     // Wide screens keep their place
     assert.deepEqual(mantaRicochetLensRect(1280, 800), { x: 18, y: 384, w: 340, h: 186 });
+  });
+
+  it("keeps the manta's head clear of the telemetry card in chapter 3 on upright phones (manta-telemetry-covers-head-phone)", () => {
+    const at = (w: number, h: number, storyT: number) => {
+      const ep = createMantaRicochetState(0, w, h);
+      // Chapter 3 of the story clock: elapsed 62..95 s plays story time 48..72 s
+      ep.elapsed = 62 + ((storyT - 48) * 33) / 24;
+      stepMantaRicochetEpisode(ep, 0);
+      return computeMantaActorScreenCoords(ep, w, h);
+    };
+    const upright = [[320, 568], [360, 640], [390, 844], [430, 932], [600, 960]] as const;
+    for (const [w, h] of upright) {
+      const card = mantaTelemetryCardRect(w, h);
+      for (let storyT = 52; storyT <= 68; storyT += 0.5) {
+        const { cx, scale } = at(w, h, storyT);
+        const hornTip = cx + 114 * scale;
+        assert.ok(hornTip <= card.x - 7.9, `${w}x${h} at ${storyT}s: horns reach ${hornTip.toFixed(1)}, card starts at ${card.x}`);
+      }
+      for (const seam of [48, 72]) {
+        const jump = Math.abs(at(w, h, seam + 0.02).cx - at(w, h, seam - 0.02).cx);
+        assert.ok(jump < 0.5, `${w}x${h}: the manta jumps ${jump.toFixed(2)} px at ${seam}s`);
+      }
+    }
+    // Every other screen keeps its place
+    for (const [w, h] of [[844, 390], [667, 375], [768, 1024], [1280, 800]] as const) {
+      assert.ok(Math.abs(at(w, h, 60).cx - 0.58 * w) < 0.01, `${w}x${h}: the manta moved`);
+    }
   });
 
   it('draws the Manta close-up in its own box, with the clog value only where the title leaves room (manta-lens-mobile-telemetry-overlap)', () => {

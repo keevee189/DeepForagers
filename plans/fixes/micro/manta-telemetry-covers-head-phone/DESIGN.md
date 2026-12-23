@@ -62,6 +62,7 @@ On upright phones, move the manta left in chapter 3, just far enough that its ho
 - At `320×568` the top wing tip goes under the close-up picture.
 
 ## Out of scope
+- **Found:** at `360×640` and `320×568` the Story card covers the bottom rows of the Hanifaru telemetry card in chapter 3 (`mantaTelemetryCardRect`, `ts/render/episodesShared.ts`); was there before
 - The same problem in chapters 1, 2 and 4: `manta-telemetry-covers-head-other-chapters`.
 - Spotlight badges: `manta-spotlight-badge-covers-cards`. It changes other source files; either can go first.
 - Upright tablets: at `768×1024` the card covers only the tips of the horns, not the mouth.

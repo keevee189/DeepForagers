@@ -1,3 +1,4 @@
+import { isCompactCanvas, isLandscapePhone } from '../render/hudLayout.js';
 import { gnClamp, gnLerp, gnSmoothstep } from './shared.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { MantaRicochetState } from '../types.js';
@@ -7,6 +8,15 @@ import type { MantaRicochetState } from '../types.js';
 // ============================================================================
 
 export const MANTA_DURATION_SEC = 96;
+
+/** Where Chapter 3 puts the manta, as a fraction of the width, to leave room for the close-up. */
+const CLOSE_UP_MANTA_X = 0.58;
+/** Telemetry card width (152) plus its right margin (14), in px. */
+const TELEMETRY_CARD_SPAN_PX = 166;
+/** Gap kept between the horn tips and the telemetry card, in px. */
+const HORN_CARD_GAP_PX = 8;
+/** Tip of the unfurled cephalic lobes in the manta's own units (`72 + lobeLen`, `drawReefMantaActor`). */
+const HORN_TIP_LOCAL_X = 114;
 
 export interface MantaRicochetKinematics {
   chapter: 0 | 1 | 2 | 3;
@@ -23,6 +33,7 @@ export interface MantaRicochetKinematics {
   stomachFill: number;
   bpm: number;
   depthM: number;
+  closeUpBlend: number;
   ricochetLensAlpha: number;
   companionAlpha: number;
   cycloneBlend: number;
@@ -57,7 +68,7 @@ export function computeMantaRicochetKinematics(storyT: number): MantaRicochetKin
   mantaY -= (1 - Math.cos(rollAngle)) * 0.145 * ch2Env;
 
   // Ch 3 shifts hero slightly right so the upper-left Micro Ricochet Lens has breathing room
-  mantaX = gnLerp(mantaX, 0.58, ch3Env);
+  mantaX = gnLerp(mantaX, CLOSE_UP_MANTA_X, ch3Env);
   mantaY = gnLerp(mantaY, 0.56, ch3Env);
 
   // Ch 4 cyclone spiral herding wall -> graceful exit glide
@@ -124,6 +135,7 @@ export function computeMantaRicochetKinematics(storyT: number): MantaRicochetKin
     stomachFill,
     bpm,
     depthM,
+    closeUpBlend: ch3Env,
     ricochetLensAlpha,
     companionAlpha,
     cycloneBlend,
@@ -163,6 +175,7 @@ export function createMantaRicochetState(
     depthM: k.depthM,
     pressureAtm: 1 + k.depthM / 10,
     localTempC: 28.0,
+    closeUpBlend: k.closeUpBlend,
     ricochetLensAlpha: k.ricochetLensAlpha,
     companionAlpha: k.companionAlpha,
     cycloneBlend: k.cycloneBlend,
@@ -208,6 +221,7 @@ export function stepMantaRicochetEpisode(
   ep.depthM = k.depthM;
   ep.pressureAtm = 1 + k.depthM / 10;
   ep.localTempC = 28.0;
+  ep.closeUpBlend = k.closeUpBlend;
   ep.ricochetLensAlpha = k.ricochetLensAlpha;
   ep.companionAlpha = k.companionAlpha;
   ep.cycloneBlend = k.cycloneBlend;
@@ -263,15 +277,20 @@ export interface MantaActorScreenCoords {
 
 /** Projects hero Reef Manta Ray anatomy into screen pixel coordinates. */
 export function computeMantaActorScreenCoords(
-  ep: Pick<MantaRicochetState, 'mantaX' | 'mantaY' | 'pitchRad'>,
+  ep: Pick<MantaRicochetState, 'mantaX' | 'mantaY' | 'pitchRad' | 'closeUpBlend'>,
   w: number,
   h: number
 ): MantaActorScreenCoords {
   const safeW = Math.max(320, w);
   const safeH = Math.max(320, h);
-  const cx = safeW * ep.mantaX;
-  const cy = safeH * ep.mantaY;
   const scale = Math.min(safeW, safeH) / 480;
+  let cx = safeW * ep.mantaX;
+  // Upright phones: the telemetry card sits on the right, so Chapter 3 keeps the head left of it
+  if (isCompactCanvas(safeW, safeH) && !isLandscapePhone(safeW, safeH)) {
+    const clearCx = safeW - TELEMETRY_CARD_SPAN_PX - HORN_CARD_GAP_PX - HORN_TIP_LOCAL_X * scale;
+    cx -= Math.max(0, safeW * CLOSE_UP_MANTA_X - clearCx) * ep.closeUpBlend;
+  }
+  const cy = safeH * ep.mantaY;
   const cos = Math.cos(ep.pitchRad);
   const sin = Math.sin(ep.pitchRad);
   const toScreen = (lx: number, ly: number) => ({

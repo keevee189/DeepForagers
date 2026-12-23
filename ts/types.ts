@@ -1604,6 +1604,8 @@ export interface MantaRicochetState {
   pressureAtm: number;
   /** Tropical Indian Ocean water temperature (°C; ~28.0°C). */
   localTempC: number;
+  /** 0..1 how far the Ch 3 move towards the close-up pose is in. */
+  closeUpBlend: number;
   /** 0..1 Ch 3 Micro-Scale Ricochet Cross-Section Lens visibility. */
   ricochetLensAlpha: number;
   /** 0..1 Ch 4 six-companion feeding cyclone visibility. */
