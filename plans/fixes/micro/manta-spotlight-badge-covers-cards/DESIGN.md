@@ -1,5 +1,5 @@
 # Micro-Spec: Manta spotlight badges cover the close-up and the telemetry card (`manta-spotlight-badge-covers-cards`)
-- **Status:** Exploring
+- **Status:** Approved (Vijay, 2026-12-23: "Approve both")
 - **Suitability:** needs bigger model — four source files, and the result needs a look on screen
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §1 (Tier 3 badges never lie on X-Ray labels) and §2 (badges stay clear of cards)
 - **Source:** `manta-lens-mobile-telemetry-overlap /check-ui 2026-12-22 (Should-Fix S1)`; the part over the telemetry card was there before, the part over the close-up is caused by that fix
