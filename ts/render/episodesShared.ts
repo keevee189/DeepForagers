@@ -641,6 +641,13 @@ export function mantaXrayLabelExclusions(w: number, h: number, lensAlpha: number
 }
 
 
+/** Boxes the Manta spotlight badges keep clear of, on every screen size: the telemetry card and the Ch 3 lens while it shows. */
+export function mantaSpotlightExclusions(w: number, h: number, lensAlpha: number): HudRect[] {
+  const card = mantaTelemetryCardRect(w, h);
+  return lensAlpha > 0.02 ? [card, mantaRicochetLensRect(w, h)] : [card];
+}
+
+
 /** Screen rect of the Electric Ray Bioelectric Scope card (Tier 4). */
 export function electricRayTelemetryCardRect(w: number, h: number): HudRect {
   const boxW = 154;

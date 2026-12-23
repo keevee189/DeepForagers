@@ -58,6 +58,7 @@ import {
 import {
   episodeDrawers,
   ensureEpisodeChunk,
+  mantaSpotlightExclusions,
   type EpisodeRenderContext,
 } from './render/episodes.js';
 import type {
@@ -1674,6 +1675,7 @@ export class OceanRenderer {
     const badgeH = 24;
     const spotlightExclusions = [
       ...getEpisodeCanvasExclusions(state.episode, width, height),
+      ...(state.episode?.kind === 'manta_ricochet' ? mantaSpotlightExclusions(width, height, state.episode.ricochetLensAlpha) : []),
       ...(!state.episode && state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
       ...this._placedXrayPillRects,
     ];
@@ -1688,6 +1690,10 @@ export class OceanRenderer {
       hud: this._hudLayout,
       exclusions: spotlightExclusions,
     });
+    if (!placed.fits) {
+      ctx.restore();
+      return;
+    }
     const { startX, startY, elbowX, badgeCx, badgeCy, badgeEdgeX } = placed;
     this._lastSpotlightRect = placed.rect;
 

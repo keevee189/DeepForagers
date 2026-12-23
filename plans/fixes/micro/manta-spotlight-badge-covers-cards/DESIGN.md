@@ -72,6 +72,8 @@ A chapter spotlight's badge covers neither the manta's telemetry card nor the ch
 - The same problem in five other episodes: `spotlight-badge-covers-cards-other-episodes`.
 - The ring in the wrong place after turning the phone: `manta-spotlight-stays-after-turning`.
 - X-Ray labels that lie on each other or on the close-up on the smallest phones.
+- **Found:** the Story card's caption runs out past the card's bottom edge at `320×568` and `360×640`, and reaches it at `390×844` (manta chapter 3); was there before
+- **Found:** at `768×1024` the Story card's chapter stepper lies on the card's heading text (manta chapter 3); was there before
 
 ## Stop-and-ask triggers
 A badge is left out on a screen where this card says it can be read.
