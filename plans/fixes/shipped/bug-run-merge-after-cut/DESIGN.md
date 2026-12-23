@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"* |
-| 2a — Build & Polish | Built, waits for review | 2026-12-23 | *"1"* (the next step offered as *"Start implementation"*) |
+| Fix Spec | Implemented | 2026-12-23 | *"Spec approved"* |
+| 2a — Build & Polish | Done | 2026-12-23 | *"1"* (the next step offered as *"Start implementation"*) |
 | 2b — Checkpoint & Review | PASS | 2026-12-23 | Commit (`fix(bug-run-merge-after-cut): implemented`): `56eabb5`, `agents@59c8403`; review fixes `agents@598bdfb` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-23 | *"Verified, archive it"*, and *"Yes, merge agents"* for the agents repo's `main` (`598bdfb`). Part B of the trial is still open |
 
 - **Track:** `Process / Tooling`
 - **Source:** `bug-run` /check-code 2026-12-23 (Should-Fix S9; Nice-to-have N4 and N5); Vijay 2026-12-23, for the Antigravity files
