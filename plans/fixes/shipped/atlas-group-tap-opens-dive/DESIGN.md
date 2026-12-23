@@ -1,5 +1,5 @@
 # Micro-Spec: Tapping an Atlas group on a phone can open a dive (`atlas-group-tap-opens-dive`)
-- **Status:** Approved
+- **Status:** Implemented
 - **Suitability:** needs bigger model — depends on the order of touch and mouse events in a real browser
 - **Track:** A (UI / Routing / State)
 - **Source:** `/check-ui --merge main` on `20261222`, 2026-12-22 (Must-Fix M1; accepted by Vijay: "Accept and card"); was there before, `main` (`9891ccb`) does the same
@@ -7,6 +7,7 @@
 - **Prepared:** 2026-12-23, antigravity, at 40b9f72
 - **Suggestion:** approve (option 1), prevents accidental dive launches on upright phones and matches both the Atlas hint and landscape phone behavior
 - **Approved:** 2026-12-23 — Vijay: *"yes"* (Option 1: zoom in at once)
+- **Archived:** 2026-12-23
 
 ![The group's card lies over the group; the red ring shows the tap, on the Narwhal button](shots/atlas-group-tap-opens-dive-phone.webp)
 *`390×844` · `/?test=true`, tap "Americas & HI" 12 px above its middle · the card shown here appears under the finger, and the same tap presses the button in the ring · `947b6b4` · 2026-12-22*
