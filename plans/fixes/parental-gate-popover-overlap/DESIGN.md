@@ -13,26 +13,48 @@
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `split-hotties-followup /check-ui 2026-12-21` (`T6`)
 - **Player impact:** blocked · unusual steps · stays · everyone
+- **Prepared:** 2026-12-22, claude, at 1e84513
+- **Suggestion:** approve, a small style change with nothing hidden at `1280×800`
 
 ![Settings popover runs down over the Story Dock and the Kame button](shots/parental-gate-popover-overlap-desktop.webp)
 *`1280×800` · `/?diver=whale&test=true`, Settings, expand **Voice Questions (Adult Setup)** · while the section is open · `cf87242` · 2026-12-22*
 
 ## 1. Problem & Root Cause
-At `1280×800`, expanding **Voice Questions (Adult Setup)** / **Parental Gate** inside **Settings & Controls** causes the popover to overflow/scroll downward and overlap the bottom Story Dock, Kame button, and voice tooltip pill.
+**Still happens.** Measured in the browser at `1e84513`, with Settings open on a dive or a story:
 
-### Repro Steps
-1. Open `http://localhost:8129/?diver=whale&test=true` at `1280×800`.
-2. Open **Settings & Controls** and expand **Voice Questions (Adult Setup)** (unlocking Parental Gate with `7 × 8 = 56` + consent).
-   - **Expected:** Settings popover stays bounded above the Story Dock with clean internal scrolling (or compact layout) and never covers the Kame button or voice tooltip.
-   - **Actual:** Popover overflows downward and overlaps the bottom Story Dock, Kame button, and voice tooltip pill.
+| Screen | Story panel starts at | Settings ends at, setup closed | Settings ends at, setup open |
+| :--- | ---: | ---: | ---: |
+| `1280×800` | 661 | 681 | 784 |
+| `1024×768` | 629 | 681 | 752 |
+| `1440×900` | 761 | 681 | 852 |
+| `390×844` | 738 | 681 | 828 |
+| `768×1024` | 918 | 681 | 852 |
+
+So at `1280×800` it already covers 20 px of the story panel before the setup is opened. With the setup open it also covers Kame (698–750). At `1920×1080` it opens beside the story panel and covers nothing.
+
+- **Cause:** `.settings-popover` (`styles/02-top-bar-popovers.css:670`) has `max-height: calc(100vh - 80px)`. That leaves room for the top bar but none for the story panel: 139 px at the bottom on desktop, 106 px at 768 px wide or less.
+- When it scrolls, it also shows the browser's wide white scroll bar. That takes 15 px, wraps two setting names onto a second line and makes the panel taller still.
 
 ## 2. Proposed Fix & Files Touched
-- Constrain `#settings-popover` `max-height` relative to viewport height minus top bar and bottom Story Dock height (with `overflow-y: auto`), and/or tighten vertical spacing inside the Parental Gate / Voice Questions section.
-- Verify `1280×800`, `390×844`, and `844×390` landscape phone.
+All in `styles/02-top-bar-popovers.css`:
+1. Keep `max-height: calc(100vh - 80px)` as the base. Landscape phones and windows up to 600 px tall stay as they are.
+2. `@media (min-height: 601px)`: `.settings-popover { max-height: calc(100vh - 207px); }`, which ends it 4 px above the desktop story panel.
+3. `@media (min-height: 601px) and (max-width: 768px)`: `calc(100vh - 174px)`, 4 px above the phone story panel.
+4. On `.settings-popover`: `scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.36) rgba(6, 17, 36, 0.2);`, the same as the chat list.
+5. `.settings-section + .settings-section`: `margin-top: 7px; padding-top: 6px` (now 11 and 10). The closed menu then fits at `1280×800` without scrolling.
 
-**Candidate files:**
-- `styles/02-top-bar-popovers.css`
-- `styles/08-voice-landscape.css`
+**Tried in scratch** at `1280×800`: closed, all 591 px of the menu fit. With the setup open, Settings ends at 657, the story panel starts at 661, and *Unlock Voice Mic* is visible without scrolling.
+
+**Files:** `styles/02-top-bar-popovers.css`, `tests/quick-tour.test.ts` (it already reads the Settings markup). `index.html` and `ts/pwa.ts` only to raise the `?v=` number and `SHELL_CACHE`, and only if `v=65` has already reached `main`.
+
+**Failing test first** (`tests/quick-tour.test.ts`): *"Settings ends above the story panel"*. Read `top` and the three `max-height` values from the stylesheet. Assert `top + max-height ≤ 100vh − 139 px` for the desktop rule and `≤ 100vh − 106 px` for the phone rule. It fails today because only the 80 px rule exists.
+
+**What could go wrong**
+- With the setup open, *Chat History* and *View & Utilities* need scrolling at `1280×800`. On windows shorter than about 800 px the closed menu needs a little scrolling too.
+- On the Atlas or with the Story Panel off, Settings also stops early, although no story panel is there. Accepted: one size everywhere, and Kame stays clear.
+- Arrow keys move between rows that may be scrolled out of view: check that the focused row scrolls into view.
+
+**Out of scope:** landscape phones, where Settings has always opened over Kame; the Shortcuts panel; the wording of the setup.
 
 ## 3. Track Checklists
 

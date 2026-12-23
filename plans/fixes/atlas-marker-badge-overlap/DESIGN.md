@@ -13,6 +13,8 @@
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `split-hotties-followup /check-ui 2026-12-21` (`T2`, `T8`)
 - **Player impact:** blocked · on opening · stays · some players
+- **Prepared:** 2026-12-22, claude, at 1e84513
+- **Suggestion:** approve, one shared fix clears every marker overlap on wide maps, not only the two reported
 
 ![Gulf & Florida count badge covers the start of the Leatherback label](shots/atlas-marker-badge-overlap-desktop.webp)
 *`1280×800` · `/`, close the Quick Tour, no scrolling · all the time · `cf87242` · 2026-12-22*
@@ -21,24 +23,45 @@
 *`844×390` · `/`, close the Quick Tour, scroll to the map · all the time · `cf87242` · 2026-12-22*
 
 ## 1. Problem & Root Cause
-Minor marker/badge overlap observed on the Expedition Atlas across two viewports:
-1. **`1280×800` (`T2`):** The green `4` cluster badge on `Gulf & Florida` slightly touches the left edge of the `Leatherback` marker circle (`Spotlight Expeditions` sits below the `800px` fold).
-2. **`844×390` landscape phone (`T8`):** Desktop pin layout puts the `Electric Ray` circle partially overlapping the `Leatherback` label.
+**Still happens**, and on more screens than first reported. On the World View, whenever the map itself is at least 700 px wide, markers cover each other's name tags. Measured in the browser at `1e84513` (map size in brackets):
 
-### Repro Steps
-1. Open `http://localhost:8129/` at `1280×800` and inspect `Gulf & Florida` cluster badge vs. `Leatherback` pin.
-2. Resize to `844×390` and inspect `Electric Ray` circle vs. `Leatherback` label.
-   - **Expected:** Clean separation between cluster count badges, marker discs, and name tags at both desktop and landscape-phone widths.
-   - **Actual:** Badge/circle slightly touches at `1280×800` and overlaps label at `844×390`.
+| Screen | Overlaps on Leatherback | All overlapping pairs |
+| :--- | :--- | :--- |
+| `1280×800` (1162×528) | `Gulf & Florida` badge covers 11×14 px of its tag; Beaked Whale's circle 38×4 | 6 |
+| `1920×1080` (1162×575) | badge 5×18 | 4 |
+| `1024×768` (938×464) | badge 19×7, orb 17×20, Beaked Whale's circle 30×10 | 9 |
+| `844×390` (773×360) | Electric Ray's circle 44×18 | 16 |
+| `768×1024` (703×454) | Electric Ray's circle 44×4 | 9 |
+
+Others in the same lists: Coral Spawning on Mantis Shrimp and Giant Cuttlefish, Marine Iguana on the `Gulf & Florida` tag, Giant Cuttlefish on the Ross Sea orb. Maps under 700 px wide have none.
+
+- **Cause:** `computeAtlasClusterLayout()` in `ts/atlasMap.ts` (block *"Desktop world view: nudge any standalone pin…"*, from line 744) looks at distances between marker centres and at fixed guesses for tag size. The first pass only moves a pin whose centre is within 54 px of an orb's centre, so a tag under a badge is never noticed. The second pass moves a pin that is close to an earlier one, but gives up when none of 8 fixed spots is free. On small maps it also pushes Leatherback all the way over to Sicily, onto Electric Ray.
+- Narrow maps are clean because they use `separateNarrowFootprints()`, which compares the whole box of each marker (circle, badge and tag).
 
 ## 2. Proposed Fix & Files Touched
-- Tune pin/badge offset or narrow-view threshold / collision nudge for the `Gulf & Florida`, `Leatherback`, and `Electric Ray` markers in `ts/atlasMap.ts` and/or `styles/07-atlas.css`.
-- Add/update footprint separation assertions in `tests/atlasMap.test.ts` (or `tests/sim-atlas-navigation.test.ts`).
+Use the same whole-box spacing on wide World Views, in place of both passes.
 
-**Candidate files:**
-- `ts/atlasMap.ts`
-- `styles/07-atlas.css`
-- `tests/atlasMap.test.ts`
+1. Add `atlasWideMarkerFootprint(kind, label)` beside `atlasNarrowMarkerFootprint`, relative to the marker's centre:
+   - pin: `top −34`, `bottom +34`, half width `max(22, tag / 2)`;
+   - orb: `top −50` (badge), `bottom +46`, left `max(32, tag / 2)`, right `max(36, tag / 2)`.
+   - Tag width from the existing estimator, scaled to the larger type: pin `(atlasNarrowLabelWidth(label) − 12) × 0.70 / 0.62 + 16`; orb `(… − 12) × 0.74 / 0.62 + 20`, with `def.shortLabel`. Checked on all 17 live tags: always 3–14 px wider than the real tag, never narrower.
+2. In the `!isNarrow` World View branch, replace both passes with one call of `separateNarrowFootprints()` on all pins (`mobility: 1`) and orbs (`mobility: 0.4`), then copy the positions back. The function no longer serves only narrow maps, so rename it `separateMarkerFootprints` and update its comment and callers.
+3. Set `spiderfied: true` on a pin moved more than 24 px from its real place. The map then draws the dotted line to that place, as it does today.
+
+Zoomed-in regions keep their own spacing code. Marker sizes, tags and CSS do not change.
+
+**Tried in scratch:** no overlaps in 620 layouts (map widths 700–1162 px, four heights each), and none in the browser at `768×1024`, `844×390` and `1280×800`. At `820×1180` only the enlarged circle of the focused marker still touches a tag, by 1 px.
+
+**Files:** `ts/atlasMap.ts`, `tests/sim-atlas-navigation.test.ts`, `REQUIREMENTS.md` (the Expedition Atlas line).
+
+**Failing test first** (`tests/sim-atlas-navigation.test.ts`, next to *"keeps every marker box … on narrow maps"*): *"keeps every marker box clear of every other on wide World Views"*. For map sizes 703×454, 751×372, 773×360, 854×360, 938×464, 1083×536, 1162×507, 1162×528 and 1162×575, no two boxes from `atlasWideMarkerFootprint` overlap. Also assert that no pin moves more than 140 px. The overlap part fails today at every size.
+
+**What could go wrong**
+- Some markers sit further from their real place, joined to it by a dotted line: up to about 85 px at `1280×800`, and up to 136 px on smaller maps (Marine Iguana, Narwhal, Beaked Whale). Orbs move up to about 42 px on desktop and 80 px on small maps.
+- Arrow keys choose the next marker by position, so their order can change. Existing tests: *"every pin reachable"* and `tests/atlasMap.test.ts`.
+- Preview cards are placed around markers: the existing preview-card test covers World View at 1080×520.
+
+**Out of scope:** zoomed-in regions; maps under 700 px; the enlarged focused marker; grouping markers differently.
 
 ## 3. Track Checklists
 

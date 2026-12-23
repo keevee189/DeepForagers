@@ -4,25 +4,63 @@
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2
 - **Source:** `font-floor-manta-lens-caption` `/check-ui` 2026-12-21
 - **Player impact:** blocked · on opening · stays · some players
+- **Prepared:** 2026-12-22, claude, at 1e84513
+- **Suggestion:** approve with option 1, the same placement line is wrong on both kinds of phone screen
 
 ![Telemetry card covers the right end of the ricochet lens title, the "Plankton → Throat" label and the caption](shots/manta-lens-mobile-telemetry-overlap-phone.webp)
 *`390×844` · `/?episode=manta_ricochet&chapter=3&xray=0&test=true` · for part of chapter 3, while the lens is shown · `cf87242` · 2026-12-22*
 
-## Problem
-On mobile (`390×844`), `/?episode=manta_ricochet&chapter=3&test=true` (X-Ray Off) renders `drawMantaRicochetLens` (`ts/render/episodes/sensoryReef/mantaRicochet.ts:364`) in the lower-left where it extends behind `drawMantaTelemetryCard` (`ts/render/episodes/sensoryReef/mantaRicochet.ts:511`) on the right.
+![On a landscape phone only the top edge of the close-up picture shows, under the dive readouts](shots/manta-lens-mobile-telemetry-overlap-landscape.webp)
+*`844×390` · `/?episode=manta_ricochet&chapter=3&xray=0&test=true` · while the close-up is shown · `1e84513` · 2026-12-22*
 
-This occludes:
-- The right end of the header (`"MICRO CROSS-SECTION • RICOCHET FILTER"` overlaps `"0.0% CLOG"` and runs behind `"RAM SPEED"`).
-- `"Plankton → Throat"` behind `"BUCCAL FLOW"`.
-- The `"bounce"` end of the bottom caption (`"0.5 mm gaps catch 0.2 mm prey via inertia bounce"`) behind `"STOMACH FILL / 63%"`.
+## Goal
+On phones, the whole Chapter 3 close-up picture can be seen and read.
 
-Desktop (`1280×800`, X-Ray Off) is clean.
+## Background & evidence
+**Still happens**, checked in the browser at `1e84513`, X-Ray on and off. The picture is on screen for about 20 s of chapter 3 (`ricochetLensAlpha`, story time 49.5–71.8 s).
+- **Upright phones:** the picture spans `x = 18–266`, the telemetry card starts at `x = 224` (`390×844`) or `194` (`360×640`), and their heights overlap. At `430×932` they overlap by only 2 px.
+- **Landscape phones:** the picture starts at `y = 356` and is 186 px tall, so on a 390 px screen almost all of it is below the edge, and the dive readouts cover the rest.
+- **Title:** up to about 1000 px wide, the picture is under 320 px wide and `0.0% CLOG` prints over the end of the title (also at `768×1024`).
+- **Cause:** `drawMantaRicochetLens` (`ts/render/episodes/sensoryReef/mantaRicochet.ts:364`) uses one position for every screen: `ly = Math.max(356, Math.min(h - boxH - 144, h * 0.48))`.
 
-## Repro
-Open `http://localhost:8129/?episode=manta_ricochet&chapter=3&test=true` at `390×844` with X-Ray Off.
+## Question for Vijay
+1. **Fix upright and landscape phones together** (recommended): it is the same line of code.
+2. **Only upright phones:** landscape gets its own card.
 
-## Suggested fix
-Hide, shrink, or reposition the Ch 3 ricochet lens inset on narrow (`< ~640 px`) viewports so it never collides with the `HANIFARU TELEMETRY` card.
+## Fix
+1. Add a pure `mantaRicochetLensRect(w, h)` beside `mantaTelemetryCardRect` (`ts/render/episodesShared.ts:609`), and draw the picture from it:
+   - wide screens: unchanged;
+   - upright phones (`isCompactCanvas` and not `isLandscapePhone`): `y = 112`, `h = 168`, just under the dive readouts (they end at 104);
+   - landscape phones (option 1): `y = 72`, `h = 168`, top left.
+   - `x = 18` and the width formula stay the same everywhere.
+2. Dotted line to the manta's mouth: from the bottom edge (`x + 0.8 × width`) on upright phones, from the right edge elsewhere, as now.
+3. Draw `0.0% CLOG` only when the picture is at least 320 px wide. The telemetry card shows the same value.
+4. On phones, while `ricochetLensAlpha > 0.02`, add the rect to the `exclusions` of `drawXrayOrganPills` in `drawMantaRicochetEpisode`.
+
+Tried in scratch: whole and readable at `390×844`, `360×640`, `844×390` and `667×375`.
+
+## Allowed files
+- `ts/render/episodes/sensoryReef/mantaRicochet.ts`
+- `ts/render/episodesShared.ts`
+- `ts/render/episodes.ts` (only to export the new rect)
+- `tests/sim-hud-xray.test.ts`
+
+## Failing test first
+`tests/sim-hud-xray.test.ts`, next to the Tier 4 card tests: *"keeps the Manta close-up on screen and clear of the telemetry card"*. For `390×844`, `360×640`, `430×932`, `844×390`, `915×412` and `667×375`, `mantaRicochetLensRect` does not overlap `mantaTelemetryCardRect`. Upright, `y ≥ 104 + 8`. Landscape, `y ≥ 52` and `y + h ≤ h_screen − 109 − 8` (the dive readouts). It fails today because the rect does not exist; with today's position in it, the overlap and off-screen checks fail.
+
+## Acceptance
+`npm run test:one -- dist-test/tests/sim-hud-xray.test.js`, then `npm run typecheck && npm run build && npm test`. Look at the four sizes above, `768×1024` and `1280×800`, X-Ray on and off.
+
+## What could go wrong
+- At `360×640` with X-Ray on, the labels make room for the picture and `Pectoral Radials` then covers the start of `Gill Lobes`. Today those labels are clear of each other but lie on the picture.
+- Labels may jump once when the picture appears and once when it goes.
+- At `568×320` the dive readouts still cover the picture's lower left corner.
+
+## Out of scope
+The telemetry card over the manta's head (`manta-telemetry-covers-head-phone`); label placement in general (`xray-labels-tight-landscape`); wide screens, except the title.
+
+## Stop-and-ask triggers
+The picture covers the manta itself at `390×844` or `844×390`.
 
 ## Review record
 | Check | Result | Date | Notes |
