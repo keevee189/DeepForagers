@@ -38,6 +38,10 @@ On phones, the whole Chapter 3 close-up picture can be seen and read.
 
 **Added while building (2026-12-22):** step 4 is a pure `mantaXrayLabelExclusions(w, h, lensAlpha)`, also exported and tested. It leaves the picture out on landscape phones with less than 190 px between the picture and the telemetry card (`568×320`): no label fits there, and all five piled up below. Those labels lie partly on the picture instead.
 
+**Changed after the first code review (2026-12-22, Must-Fix M1):** on landscape phones the browser's own bars leave only about 330–340 px of height, and the dive readouts then covered the caption. The picture now moves up there, to `y = 52` at the least: `y = max(52, min(72, h − 285))`. That also uncovers more of it at `568×320`.
+
+- **Found:** chapter spotlight badges (such as "Pinball Ricochet Filtration!") can lie on the telemetry card on phones, and now also touch the close-up on small landscape phones, because `getEpisodeCanvasExclusions` (`ts/episodes/canvasExclusions.ts`) has no entry for the manta; the telemetry part was there before, the close-up part is caused by the fix, minor
+
 Tried in scratch: whole and readable at `390×844`, `360×640`, `844×390` and `667×375`.
 
 ## Allowed files

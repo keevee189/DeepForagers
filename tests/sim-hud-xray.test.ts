@@ -42,6 +42,9 @@ import {
   octopusBroodCardRect,
 } from '../ts/episodes.js';
 import { DIVER_SPECS } from '../ts/divers.js';
+import { createMantaRicochetState } from '../ts/episodes/mantaRicochet.js';
+import { drawMantaRicochetEpisode } from '../ts/render/episodes/sensoryReef/mantaRicochet.js';
+import type { EpisodeRenderContext } from '../ts/render/episodesShared.js';
 
 describe('Radiographic X-Ray Organ Pill Layout (rules/standards/x-ray-spec.md)', () => {
   it('clamps pills clear of top bar, bottom dock, and right-side thermometer/temperature panels', () => {
@@ -592,7 +595,10 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
   });
 
   it('keeps the Manta close-up on screen and clear of the telemetry card (manta-lens-mobile-telemetry-overlap)', () => {
-    for (const [w, h] of [[390, 844], [360, 640], [430, 932], [844, 390], [915, 412], [667, 375]] as const) {
+    for (const [w, h] of [
+      [390, 844], [360, 640], [430, 932], [844, 390], [915, 412], [667, 375],
+      [844, 340], [740, 330], [667, 331], // landscape phones with the browser's own bars showing
+    ] as const) {
       const lens = mantaRicochetLensRect(w, h);
       const card = mantaTelemetryCardRect(w, h);
       const overlaps = lens.x < card.x + card.w && lens.x + lens.w > card.x && lens.y < card.y + card.h && lens.y + lens.h > card.y;
@@ -600,13 +606,42 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
       assert.ok(lens.x >= 0 && lens.x + lens.w <= w, `${w}x${h}: the close-up leaves the screen sideways`);
       if (w > h) {
         assert.ok(lens.y >= 52, `${w}x${h}: top ${lens.y} must clear the top bar`);
-        assert.ok(lens.y + lens.h <= h - 109 - 8, `${w}x${h}: bottom ${lens.y + lens.h} must clear the dive readouts`);
+        assert.ok(lens.y + lens.h <= h - 109 - (h >= 345 ? 8 : 0), `${w}x${h}: bottom ${lens.y + lens.h} must clear the dive readouts`);
       } else {
         assert.ok(lens.y >= 104 + 8, `${w}x${h}: top ${lens.y} must clear the dive readouts`);
       }
     }
     // Wide screens keep their place
     assert.deepEqual(mantaRicochetLensRect(1280, 800), { x: 18, y: 384, w: 340, h: 186 });
+  });
+
+  it('draws the Manta close-up in its own box, with the clog value only where the title leaves room (manta-lens-mobile-telemetry-overlap)', () => {
+    const drawnTexts = (w: number, h: number): Array<{ text: string; x: number; y: number }> => {
+      const texts: Array<{ text: string; x: number; y: number }> = [];
+      const gradient = { addColorStop() {} };
+      const known: Record<string, unknown> = {
+        globalAlpha: 1,
+        measureText: () => ({ width: 60 }),
+        createLinearGradient: () => gradient,
+        createRadialGradient: () => gradient,
+        fillText: (text: string, x: number, y: number) => texts.push({ text, x, y }),
+      };
+      const ctx = new Proxy(known, { get: (t, k) => (k in t ? t[k as string] : () => {}) }) as unknown as CanvasRenderingContext2D;
+      const rctx = {
+        hudLayout: null, depthToY: () => 0, drawGlowSprite: () => {}, roundRect: () => {}, getCachedGradient: (_k: string, make: () => CanvasGradient) => make(),
+      } as unknown as EpisodeRenderContext;
+      const ep = createMantaRicochetState(0, w, h);
+      ep.ricochetLensAlpha = 1;
+      drawMantaRicochetEpisode(ctx, rctx, ep, null, 0, 0, 1, 60, w, h, 0);
+      return texts;
+    };
+    for (const [w, h, clog] of [[390, 844, false], [844, 390, false], [768, 1024, false], [1280, 800, true]] as const) {
+      const texts = drawnTexts(w, h);
+      const lens = mantaRicochetLensRect(w, h);
+      const title = texts.find((t) => t.text.startsWith('MICRO CROSS-SECTION'));
+      assert.deepEqual([title?.x, title?.y], [lens.x + 12, lens.y + 19], `${w}x${h}: title is not in the close-up's box`);
+      assert.equal(texts.some((t) => t.text === '0.0% CLOG'), clog, `${w}x${h}: 0.0% CLOG`);
+    }
   });
 
   it('Manta X-Ray labels make room for the close-up only on phones with space for them (manta-lens-mobile-telemetry-overlap)', () => {

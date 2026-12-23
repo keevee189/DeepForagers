@@ -619,7 +619,10 @@ export function mantaTelemetryCardRect(w: number, h: number): HudRect {
 /** Screen rect of the Manta Ch 3 micro cross-section lens (top left on phones, clear of the card and dive readouts). */
 export function mantaRicochetLensRect(w: number, h: number): HudRect {
   const boxW = Math.min(340, Math.max(248, w * 0.32));
-  if (isLandscapePhone(w, h)) return { x: 18, y: 72, w: boxW, h: 168 };
+  if (isLandscapePhone(w, h)) {
+    // Moves up on short screens (a browser's own bars showing), to stay above the dive readouts at h − 109
+    return { x: 18, y: Math.max(52, Math.min(72, h - 109 - 8 - 168)), w: boxW, h: 168 };
+  }
   if (isCompactCanvas(w, h)) return { x: 18, y: 112, w: boxW, h: 168 };
   const boxH = 186;
   return { x: 18, y: Math.max(356, Math.min(h - boxH - 144, h * 0.48)), w: boxW, h: boxH };
