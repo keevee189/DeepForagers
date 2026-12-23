@@ -1,5 +1,5 @@
 # Micro-Spec: The telemetry card hides the manta's head on upright phones (`manta-telemetry-covers-head-phone`)
-- **Status:** Exploring
+- **Status:** Approved (Vijay, 2026-12-23: "Approve both")
 - **Suitability:** needs bigger model — the result needs a look on screen
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §1 (Tier 4 cards never lie over the hero), `episode-pacing-and-continuity-spec.md` (no jumps between chapters)
 - **Source:** found while preparing `manta-lens-mobile-telemetry-overlap` with `fix-bugs`, 2026-12-22; was there before, not caused by that fix
