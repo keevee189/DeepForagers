@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | *"spec approved"* — ready for Phase 2a |
 | 2a — Build & Polish | Approved | 2026-12-22 | *"fix-bugs 3"* (built by Claude); *"Ready for review"* |
-| 2b — Checkpoint & Review | In progress | 2026-12-22 | Commit (`fix(gannet-landscape-telemetry-overlap): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-22 | Commit (`fix(gannet-landscape-telemetry-overlap): implemented`): `ef2120e` |
 | Archived | Pending | | |
 
 - **Track:** `Both` — Track A (Settings popover / `#voice-qa-panel` stacking & layout on landscape phones) and Track B (Cape Gannet Tier 4 Ballistic Telemetry card rect & label spacing).
@@ -50,14 +50,14 @@ On **Cape Gannet** (`episode=gannet_plunge_dive`) at **`844×390` (landscape pho
 Complete the active track(s) before coding; mark an unused track `N/A — <reason>`.
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false`.
-- [ ] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state (chapter, elapsed progress).
-- [ ] **History & Focus Hygiene:** Opening/closing `#settings-popover` on `844×390` preserves keyboard focus and `Esc` unwinding without touching history.
-- [ ] **Panel-Swap Consistency:** On `844×390`, `#voice-qa-panel` and `#settings-popover` never clip or collide with Kame or the Ballistic Telemetry card.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false`. *N/A — no flags or settings changed.*
+- [x] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state (chapter, elapsed progress). *N/A — no routes or actions changed.*
+- [x] **History & Focus Hygiene:** Opening/closing `#settings-popover` on `844×390` preserves keyboard focus and `Esc` unwinding without touching history.
+- [x] **Panel-Swap Consistency:** On `844×390`, `#voice-qa-panel` and `#settings-popover` never clip or collide with Kame or the Ballistic Telemetry card.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** Live-HUD pill clearance via `exclusions` (`canvas-callouts-spec.md`) remains clean across `1280×800`, `390×844`, and `844×390` after adjusting `gannetTelemetryCardRect()`.
-- [ ] **Factual claims & telemetry:** Existing telemetry values/units unchanged; only spacing/label placement adjusted.
+- [x] **Applicable `rules/standards/*.md` invariants:** Live-HUD pill clearance via `exclusions` (`canvas-callouts-spec.md`) remains clean across `1280×800`, `390×844`, and `844×390` after adjusting `gannetTelemetryCardRect()`.
+- [x] **Factual claims & telemetry:** Existing telemetry values/units unchanged; only spacing/label placement adjusted.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -66,4 +66,4 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 | Live browser check (`1280×800`, `390×844`, `844×390` Cape Gannet + Settings + Voice) | Builder: clear at all three, and `667×375` | 2026-12-22 | On `:8124`. Label hops over 25 px in 20 s of chapter 1 at `844×390`: 16 (4 before, when labels overlapped in about half the frames) |
 | Local checkpoint commit (`fix(gannet-landscape-telemetry-overlap): implemented`) | done | 2026-12-22 | `ef2120e`, clean tree |
 | `/check-code 20261222` | PASS | 2026-12-22 | Reviewed ef2120e; Must-Fix: 0; deferred: S1 (label hops), S2 (panel over readouts below about 578 px wide). Reviewed by Claude, who also built it |
-| `/check-ui plans/fixes/gannet-landscape-telemetry-overlap <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `/check-ui plans/fixes/gannet-landscape-telemetry-overlap 20261222 http://localhost:8124` | PASS | 2026-12-22 | Reviewed e2fc618 (built from e2fc618), Claude's server; Must-Fix: 0; deferred: S1 (label hops, same as check-code S1), S2 (Cuttlefish labels far from the animal while voice is open), S3 (`Airbags: Compressed` wider than its badge); simulated input; blocked: T13 (real mic & phone long-press manual check). Pictures: `.reports/shots/20261222-gannet-landscape-telemetry-overlap-check-ui/` |
