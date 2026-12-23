@@ -5,13 +5,13 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"yes please , your process looks thorough. lets write the spec here"*. Four additions after the first real run (§2.2, §2.3, §2.5, §2.6): *"Yes, add them"* |
+| Fix Spec | Implemented | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"yes please , your process looks thorough. lets write the spec here"*. Four additions after the first real run (§2.2, §2.3, §2.5, §2.6): *"Yes, add them"* |
 | 2a — Build & Polish | Approved | 2026-12-22 | *"Start implementation"* (built by Claude) |
 | 2b — Checkpoint & Review | PASS | 2026-12-22 | "Ready for review". Commits: `237a1af`, `agents@3604e8e`, review fixes up to `agents@a94e7fd` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-22 | *"Yes, archive and merge"* (agents `main` at `a94e7fd`) |
 
 - **Track:** `Process / Tooling`
-- **Source:** Vijay, 2026-12-22: *"make the first phase of fix-bugs the preparation of up to 5 bugs provided to be fixed, that we we wil only have two commands and fix-bugs is fully self contained"*. Changes [`fix-bugs-skill`](../shipped/fix-bugs-skill/DESIGN.md).
+- **Source:** Vijay, 2026-12-22: *"make the first phase of fix-bugs the preparation of up to 5 bugs provided to be fixed, that we we wil only have two commands and fix-bugs is fully self contained"*. Changes [`fix-bugs-skill`](../fix-bugs-skill/DESIGN.md).
 
 ## 1. Problem & Root Cause
 `fix-bugs` only fixes finalized bugs, and most aren't. On 2026-12-22 the big list had 12 bugs (13 cards) and one was ready. For the rest it prints a warning, and Vijay has to take each one through `/ideate` himself.
