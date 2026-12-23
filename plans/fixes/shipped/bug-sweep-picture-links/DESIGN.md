@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: "Spec approved" |
+| Fix Spec | Implemented | 2026-12-22 | Vijay: "Spec approved" |
 | 2a — Build & Polish | Done | 2026-12-23 | Vijay: "Start implementation". Agents repo: branch `20261223-bug-sweep-picture-links`. Asked "Do the picture links open, and is this ready for review?", Vijay: "Ready for review" |
 | 2b — Checkpoint & Review | PASS | 2026-12-23 | `8bc68be`, `agents@ba8fa51` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-23 | Vijay: "Verified, archive it"; agents repo: "Yes, merge it" (`agents@ba8fa51` in `main`, 71/71 from the live copy) |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, during `/bug-sweep 5`, 2026-12-22: "right now there is an image of a camera, but it is not clickable"
