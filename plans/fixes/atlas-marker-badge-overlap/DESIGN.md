@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | "Approve all" (Vijay, in `fix-bugs`). Carded from `split-hotties-followup` `/check-ui` Should-Fix (`T2`, `T8`) during `/ship-build` archival |
-| 2a — Build & Polish | Built, waiting for Vijay's look | 2026-12-22 | Started by "Approve all" in `fix-bugs` |
+| 2a — Build & Polish | Done | 2026-12-22 | Started by "Approve all" in `fix-bugs`; "Ready for review" |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(atlas-marker-badge-overlap): implemented`): |
 | Archived | Pending | | |
 
@@ -81,8 +81,8 @@ Zoomed-in regions keep their own spacing code. Marker sizes, tags and CSS do not
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 645/645 |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
-| Local checkpoint commit (`fix(atlas-marker-badge-overlap): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/atlas-marker-badge-overlap` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| Local checkpoint commit (`fix(atlas-marker-badge-overlap): implemented`) | fb292de | 2026-12-22 | Clean git tree before review |
+| `/check-code 20261222` | PASS | 2026-12-22 | Reviewed fb292de, fixes verified at 532ebdd; Must-Fix: M1 (markers piled up and hopped while zooming out), fixed; S1 (size estimate had no test of its own), fixed; deferred: none. Built and reviewed by the same agent (Claude) |
 | `/check-ui plans/fixes/atlas-marker-badge-overlap <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
