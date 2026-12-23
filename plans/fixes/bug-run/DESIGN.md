@@ -256,6 +256,9 @@ Written before the build. **Part A** runs on a clone in `$AGENT_HOME/scratch/<ag
 | 2026-12-23 | In a micro batch, a card the reviewer built itself gets `/check-code` from another new sub-agent before the merge | Merging it with the rest | Nobody else would have looked at it, now that the batch merges by itself (trial, case 12) |
 | 2026-12-23 | A must-run test that can't be run as written stops the fix (Stuck), and preparing tries each screen first | Letting the checker use a similar test | Two checkers decided the same case differently; skipped tests were the reason for the old stop (trial, cases 5 and 12) |
 | 2026-12-23 | Long operations never use the main folder: `--prepare` and the notes of `--discard` get a worktree too, as `--ready`, `--merge` and the micro batch have | Only a branch of their own | Vijay: *"in addition to doing them in their own branch, we should also make them happen in their own work tree"* |
+| 2026-12-23 | Whenever no step runs, the script keeps the worktree clean and on the run branch; `do resume` does it for a run that was cut short | Telling the parent to switch | A stopped run could bring a stuck bug's half-built code onto the day branch, and a resumed one could drop finished fixes (review, M1 and M3) |
+| 2026-12-23 | A run is finished with its last result, and closing it looks only at the run's own fixes | A last `do next`; checking every card of the run | A session that ended too early, or a bug fixed elsewhere, left a run that nothing could close (review, M2 and M4) |
+| 2026-12-23 | What a checker leaves behind goes on a side branch, and `/check-ui` never gets the code review | Committing it on the card's branch | A checker's experiments must not become part of the fix (review, S3 and S4) |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
