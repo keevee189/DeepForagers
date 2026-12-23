@@ -41,7 +41,7 @@ export interface AtlasPinInput {
   readonly kind: 'diver' | 'episode';
   readonly lat: number;
   readonly lon: number;
-  /** Name tag shown under the pin; sizes its footprint on narrow maps. */
+  /** Name tag shown under the pin; sizes its footprint. */
   readonly label?: string;
 }
 
@@ -83,7 +83,7 @@ export interface AtlasPlacedPin {
   readonly x: number;
   readonly y: number;
   readonly spiderfied: boolean;
-  /** Name tag shown under the pin (from `AtlasPinInput.label`); sizes its footprint on narrow maps. */
+  /** Name tag shown under the pin (from `AtlasPinInput.label`); sizes its footprint. */
   readonly label?: string;
 }
 
@@ -568,8 +568,8 @@ function clampBodyToMap(b: FootprintBody, width: number, height: number, margin:
 }
 
 /**
- * Deterministic pairwise box separation (narrow maps, and the World View on wide ones): pushes each overlapping pair apart along the axis
- * that needs less movement (split by mobility), then keeps every box inside the map.
+ * Deterministic pairwise box separation (narrow maps, and the World View on wide ones): pushes each
+ * overlapping pair apart along the axis that needs less movement (split by mobility), then keeps every box inside the map.
  */
 function separateMarkerFootprints(bodies: FootprintBody[], width: number, height: number, margin = 6): void {
   const obstacles = bodies.filter((b) => b.mobility <= 0);
@@ -757,28 +757,35 @@ export function computeAtlasClusterLayout(
       });
     }
 
-    // Wide maps: the same whole-box spacing. A pin moved clearly off its real place keeps a dotted line to it.
+    // Wide maps: the same whole-box spacing, always solved for the map at rest. While the camera zooms back out,
+    // each marker keeps its resting offset from its real place, so none hops or piles up at the map's edge.
+    // A pin moved clearly off its real place keeps a dotted line to it.
     if (!isNarrow) {
-      const pinBodies: FootprintBody[] = standalone.map((p) => ({
-        x: p.x,
-        y: p.y,
+      const rest: AtlasViewport = { width: view.width, height: view.height, centerLat: 0, centerLon: 0, zoom: 1 };
+      const pinRest = standalone.map((p) => projectEqualEarthToScreen(p.lat, p.lon, rest));
+      const orbRest = placed.map((c) => projectEqualEarthToScreen(c.def.centerLat, c.def.centerLon, rest));
+      const pinBodies: FootprintBody[] = standalone.map((p, i) => ({
+        x: pinRest[i]!.x,
+        y: pinRest[i]!.y,
         fp: atlasWideMarkerFootprint('pin', p.label ?? ''),
         mobility: 1,
       }));
-      const orbBodies: FootprintBody[] = placed.map((c) => ({
-        x: c.x,
-        y: c.y,
+      const orbBodies: FootprintBody[] = placed.map((c, i) => ({
+        x: Math.max(padX, Math.min(view.width - padX, orbRest[i]!.x)),
+        y: Math.max(padTop, Math.min(view.height - padBottom, orbRest[i]!.y)),
         fp: atlasWideMarkerFootprint('orb', c.def.shortLabel),
         mobility: 0.4,
       }));
       separateMarkerFootprints([...pinBodies, ...orbBodies], view.width, view.height);
       standalone.forEach((p, i) => {
-        const { x, y } = pinBodies[i]!;
-        standalone[i] = { ...p, x, y, spiderfied: Math.hypot(x - p.anchorX, y - p.anchorY) > 24 };
+        const dx = pinBodies[i]!.x - pinRest[i]!.x;
+        const dy = pinBodies[i]!.y - pinRest[i]!.y;
+        standalone[i] = { ...p, x: p.anchorX + dx, y: p.anchorY + dy, spiderfied: Math.hypot(dx, dy) > 24 };
       });
       placed.forEach((c, i) => {
-        c.x = orbBodies[i]!.x;
-        c.y = orbBodies[i]!.y;
+        const real = projectEqualEarthToScreen(c.def.centerLat, c.def.centerLon, view);
+        c.x = real.x + orbBodies[i]!.x - orbRest[i]!.x;
+        c.y = real.y + orbBodies[i]!.y - orbRest[i]!.y;
       });
     }
 

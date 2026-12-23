@@ -63,6 +63,8 @@ Zoomed-in regions keep their own spacing code. Marker sizes, tags and CSS do not
 
 **Added while building (2026-12-22):** the snapshot test *"keeps the desktop Atlas layouts exactly as recorded"* holds the old World View positions, so its `world` line was re-recorded. Its seven region lines still match unchanged. `REQUIREMENTS.md` also said 10 standalone pins; there are 13.
 
+**Changed after the first code review (2026-12-22, Must-Fix M1):** with the spacing worked out on every frame, markers piled up at the map's edges and hopped while the map zoomed back out of a region. The spacing is now always worked out for the map at rest, and each marker keeps that offset from its real place during the zoom. Test: *"moves wide World View markers with the map while it zooms back out …"*.
+
 **Out of scope:** zoomed-in regions; maps under 700 px; the enlarged focused marker; grouping markers differently.
 
 ## 3. Track Checklists

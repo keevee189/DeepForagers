@@ -467,6 +467,33 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     }
   });
 
+  it('moves wide World View markers with the map while it zooms back out of a region, without hops (atlas-marker-badge-overlap)', () => {
+    const allPins = buildAllAtlasPins();
+    const [width, height] = [1162, 528];
+    const offsets = (centerLat: number, centerLon: number, zoom: number): Map<string, readonly [number, number]> => {
+      const view = { width, height, centerLat, centerLon, zoom };
+      const world = computeAtlasClusterLayout(allPins, view, null, atlasMinClearancePx(width));
+      return new Map([
+        ...world.pins.map((p) => [p.id, [p.x - p.anchorX, p.y - p.anchorY]] as const),
+        ...world.clusters.map((c) => {
+          const real = projectEqualEarthToScreen(c.def.centerLat, c.def.centerLon, view);
+          return [c.id as string, [c.x - real.x, c.y - real.y]] as const;
+        }),
+      ]);
+    };
+    const atRest = offsets(0, 0, 1);
+    for (const cid of ['peninsula_scotia', 'ross_sea', 'california_current', 'gulf_florida'] as const) {
+      const def = ATLAS_CLUSTERS[cid];
+      for (let step = 0; step <= 10; step++) {
+        const k = 1 - step / 10;
+        for (const [id, [dx, dy]] of offsets(def.zoomLat * k, def.zoomLon * k, 1 + (def.targetZoom - 1) * k)) {
+          const [rx, ry] = atRest.get(id)!;
+          assert.ok(Math.hypot(dx - rx, dy - ry) < 0.01, `leaving ${cid}, step ${step}: ${id} is ${dx.toFixed(0)},${dy.toFixed(0)} px off its real place, ${rx.toFixed(0)},${ry.toFixed(0)} at rest`);
+        }
+      }
+    }
+  });
+
   it('keeps every marker box (disc/orb, count badge, name tag) 4 px clear of every other on narrow maps, World View and all regions', () => {
     const allPins = buildAllAtlasPins();
     // Real map sizes: 320 px phone → 278 × 300, 375 px phone → 330 × 300, 700 px window → 639 × 412 (296 × 300 kept as a margin case)
