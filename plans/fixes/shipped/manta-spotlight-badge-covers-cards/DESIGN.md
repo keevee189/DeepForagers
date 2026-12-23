@@ -1,5 +1,5 @@
 # Micro-Spec: Manta spotlight badges cover the close-up and the telemetry card (`manta-spotlight-badge-covers-cards`)
-- **Status:** Approved (Vijay, 2026-12-23: "Approve both")
+- **Status:** Implemented (approved by Vijay, 2026-12-23: "Approve both"; archived 2026-12-23 in the bug run `20261223-bugs-1`)
 - **Suitability:** needs bigger model — four source files, and the result needs a look on screen
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §1 (Tier 3 badges never lie on X-Ray labels) and §2 (badges stay clear of cards)
 - **Source:** `manta-lens-mobile-telemetry-overlap /check-ui 2026-12-22 (Should-Fix S1)`; the part over the telemetry card was there before, the part over the close-up is caused by that fix
@@ -81,6 +81,6 @@ A badge is left out on a screen where this card says it can be read.
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-code <base-branch> plans/fixes/micro/manta-spotlight-badge-covers-cards` | | | |
-| `/check-ui` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-23 | 651/651 at 3b5eec0 |
+| `/check-code 20261223-bugs-1 plans/fixes/micro/manta-spotlight-badge-covers-cards` | PASS | 2026-12-23 | Reviewed 3b5eec0; Must-Fix: 0; deferred: S1 (no automated test of the renderer wiring), N1 (nice-to-have: the badge line can run behind the badge), N2 (nice-to-have: place of the test in its file); Should-Fix → `manta-spotlight-badge-smoke-test`. Built by Sonnet, reviewed by Opus |
+| `/check-ui plans/fixes/micro/manta-spotlight-badge-covers-cards 20261223-bugs-1 http://localhost:8124/` | PASS | 2026-12-23 | Reviewed 3b5eec0 (built from 3b5eec0), Claude's server `:8124`; Must-Fix: 0; deferred: none; `Found` → `story-card-caption-overflow-phone`, `story-stepper-over-heading-tablet`; seen, there before → `tuna-spotlight-badge-jumps`; blocked: T9 (rig-throttled rAF) |
