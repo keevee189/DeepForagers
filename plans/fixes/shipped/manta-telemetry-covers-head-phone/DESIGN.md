@@ -1,5 +1,5 @@
 # Micro-Spec: The telemetry card hides the manta's head on upright phones (`manta-telemetry-covers-head-phone`)
-- **Status:** Approved (Vijay, 2026-12-23: "Approve both")
+- **Status:** Implemented (approved by Vijay, 2026-12-23: "Approve both"; archived 2026-12-23 in the bug run `20261223-bugs-1`)
 - **Suitability:** needs bigger model — the result needs a look on screen
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §1 (Tier 4 cards never lie over the hero), `episode-pacing-and-continuity-spec.md` (no jumps between chapters)
 - **Source:** found while preparing `manta-lens-mobile-telemetry-overlap` with `fix-bugs`, 2026-12-22; was there before, not caused by that fix
@@ -73,6 +73,6 @@ The manta's mouth cannot be kept clear without moving the card or the close-up.
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-code <base-branch> plans/fixes/micro/manta-telemetry-covers-head-phone` | | | |
-| `/check-ui` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-23 | 650/650 at 8507eac |
+| `/check-code 20261223-bugs-1 plans/fixes/micro/manta-telemetry-covers-head-phone` | PASS | 2026-12-23 | Reviewed 8507eac; Must-Fix: 0; deferred: N1 (nice-to-have: the test does not cover the landscape guard at `568×320`). Built by Sonnet, reviewed by Opus |
+| `/check-ui plans/fixes/micro/manta-telemetry-covers-head-phone 20261223-bugs-1 http://localhost:8124/` | PASS | 2026-12-23 | Reviewed 8507eac (built from 8507eac), Claude's server `:8124`; Must-Fix: 0; deferred: N1 (nice-to-have: at `360×640` the wing tip touches the close-up); `Found` → `manta-telemetry-under-story-card`; simulated input; blocked: T10 (rig-throttled rAF) |
