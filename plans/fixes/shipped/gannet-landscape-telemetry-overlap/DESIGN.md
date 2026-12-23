@@ -5,13 +5,13 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-22 | *"spec approved"* — ready for Phase 2a |
+| Fix Spec | Implemented | 2026-12-22 | *"spec approved"* — ready for Phase 2a |
 | 2a — Build & Polish | Approved | 2026-12-22 | *"fix-bugs 3"* (built by Claude); *"Ready for review"* |
 | 2b — Checkpoint & Review | PASS | 2026-12-22 | Commit (`fix(gannet-landscape-telemetry-overlap): implemented`): `ef2120e` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-22 | *"lets raise them as issues (micro or fix) and resolve this"* |
 
 - **Track:** `Both` — Track A (Settings popover / `#voice-qa-panel` stacking & layout on landscape phones) and Track B (Cape Gannet Tier 4 Ballistic Telemetry card rect & label spacing).
-- **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
+- **Governing standards:** [`canvas-callouts-spec.md`](../../../../rules/standards/canvas-callouts-spec.md), [`episode-platform-and-ux-spec.md`](../../../../rules/standards/episode-platform-and-ux-spec.md)
 - **Source:** Observed during `/check-feature plans/features/shipped/story-panel-toggle` (2026-12-21, pre-existing outside `story-panel-toggle` footprint).
 - **Player impact:** blocked · on opening · stays · some players
 
