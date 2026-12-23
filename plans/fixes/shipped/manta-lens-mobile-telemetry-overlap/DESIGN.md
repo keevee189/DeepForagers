@@ -1,5 +1,5 @@
 # Micro-Spec: Manta Ch 3 ricochet lens overlaps telemetry card on mobile (`manta-lens-mobile-telemetry-overlap`)
-- **Status:** Approved (Vijay, 2026-12-22: "Approve all")
+- **Status:** Implemented (approved by Vijay, 2026-12-22: "Approve all"; archived 2026-12-22: "Archive and merge")
 - **Suitability:** needs bigger model — visual placement judgment on `390×844` mobile canvas
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2
 - **Source:** `font-floor-manta-lens-caption` `/check-ui` 2026-12-21
