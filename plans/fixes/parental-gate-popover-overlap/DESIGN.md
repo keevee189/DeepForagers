@@ -56,7 +56,7 @@ All in `styles/02-top-bar-popovers.css`:
 
 **Checked while building (2026-12-22):** the story panel is the same height in all 128 chapters (32 dives and stories): 139 px from the bottom at `1280×800` and `1024×768`, 106 px at `768×1024`, `390×844` and `360×640`. `Tab` scrolls every control into view at ten sizes. No version number was raised: `main` still has `v=63`.
 
-- **Found:** after closing Settings with `Esc` or its X (opened from the Explorer Menu, `1280×800`), the keyboard focus goes to the page itself, not the menu button, and the next `Tab` starts at the depth panel; was there before
+- **Found** (added to `popover-stacking-esc-order`): after closing Settings with `Esc` or its X (opened from the Explorer Menu, `1280×800`), the keyboard focus goes to the page itself, not the menu button, and the next `Tab` starts at the depth panel; was there before
 
 **Out of scope:** landscape phones, where Settings has always opened over Kame; the Shortcuts panel; the wording of the setup.
 
@@ -78,4 +78,4 @@ All in `styles/02-top-bar-popovers.css`:
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-22 | Done in `/check-ui` below, at eight sizes |
 | Local checkpoint commit (`fix(parental-gate-popover-overlap): implemented`) | Done | 2026-12-22 | `485b141`, clean tree |
 | `/check-code 20261222 plans/fixes/parental-gate-popover-overlap` | PASS | 2026-12-22 | Reviewed 485b141; Must-Fix: 0; deferred: none |
-| `/check-ui plans/fixes/parental-gate-popover-overlap 20261222 http://localhost:8124` | PASS | 2026-12-22 | Reviewed a5322b9 (built from a5322b9), Claude's server `:8124`; Must-Fix: 0; deferred: S1 (focus lost after closing Settings, was there before); blocked: T9 (rig-throttled rAF) |
+| `/check-ui plans/fixes/parental-gate-popover-overlap 20261222 http://localhost:8124` | PASS | 2026-12-22 | Reviewed a5322b9 (built from a5322b9), Claude's server `:8124`; Must-Fix: 0; deferred: S1 (focus lost after closing Settings, was there before); Should-Fix → `popover-stacking-esc-order`; blocked: T9 (rig-throttled rAF) |

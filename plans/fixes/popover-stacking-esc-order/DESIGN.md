@@ -25,6 +25,9 @@ During `/check-ui` on `1280×800` (`?diver=whale`), top-bar popovers stack incor
 3. **Opening Settings via `,` leaves Explorer Menu open:**
    - `setSettingsOpen(true)` in `ts/app/settings.ts:122-129` calls `setShortcutsOpen(host, false)` but does not close the Explorer Menu popover (`passportWiring.setExplorerMenuOpen(false)`).
 
+4. **Focus is lost after closing Settings** (added from `parental-gate-popover-overlap /check-ui 2026-12-22 (Should-Fix S1)`, was there before that fix):
+   - Opened from the Explorer Menu at `1280×800` and closed with `Esc` or its X, Settings leaves the focus on `<body>`; the next `Tab` lands on `#btn-shrink-depth`. `setSettingsOpen(false)` focuses `#btn-settings`, which sits inside the closed Explorer Menu, so it should focus `#btn-explorer-menu` instead.
+
 ### Repro Steps
 1. Open `http://localhost:8129/?diver=whale` at `1280×800`.
 2. Open **Settings & Controls**, then click **Keyboard Shortcuts `?`**.
