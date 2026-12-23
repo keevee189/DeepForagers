@@ -137,7 +137,7 @@ Written before the build.
 | Trial, Part A (§4; replaces the browser check and `/check-ui`) | PASS | 2026-12-23 | Repeated by the reviewer: cases 1-7 matched at `agents@598bdfb`, case 8 at `agents@59c8403` (the `agents/` files are unchanged since). Case 8 read the live rules files, as the pointer is a live path. Part B still open, with Vijay |
 | Trial, Part B | | | With Vijay, after the merge |
 | Local checkpoint commit (`fix(bug-run-merge-after-cut): implemented`) | PASS | 2026-12-23 | `56eabb5`, `agents@59c8403` |
-| `/check-code 20261223 plans/fixes/bug-run-merge-after-cut` | PASS | 2026-12-23 | Reviewed `56eabb5`, `agents@59c8403`; Must-Fix: 0; S1, S2, S3, N2 fixed and verified at `agents@598bdfb`; deferred, both for one card: N1, `/run-micro-batch` names no model for Antigravity; N3, the "Cut short halfway?" paragraph in `finish.md` is thin for a discard cut off inside step 3 |
+| `/check-code 20261223 plans/fixes/bug-run-merge-after-cut` | PASS | 2026-12-23 | Reviewed `56eabb5`, `agents@59c8403`; Must-Fix: 0; S1, S2, S3, N2 fixed and verified at `agents@598bdfb`; deferred, both for one card: N1, `/run-micro-batch` names no model for Antigravity; N3, the "Cut short halfway?" paragraph in `finish.md` is thin for a discard cut off inside step 3. Both → [`bug-run-text-gaps`](../../bug-run-text-gaps/DESIGN.md) |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
 
 ### Trial record, Part A (builder, 2026-12-23, `agents@59c8403`)
