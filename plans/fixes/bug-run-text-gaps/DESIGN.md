@@ -94,7 +94,7 @@ Written before the build. **Part A** by the builder, repeated by the reviewer, o
 | 2026-12-23 | A written rule for leaving the sandbox, one command at a time | Allow rules; the preset *Turbo* | No Allow button appeared: *"i did not click on anything at all. it did it all by itself"* |
 | 2026-12-23 | First for `vijay`, then `vijay_oci` | Both at once | *"lets get everything working for vijay first and i will do the same for vijay_oci"* |
 | 2026-12-23 | In the preflight, each sub-agent starts and stops its own server, and the throwaway branch is merged and removed after a failure too | The old text, where the parent stops its server and then asks the others to open the app | Without a server there is nothing to open, and a branch with commits cannot be deleted safely (build) |
-| 2026-12-23 | After the review: the preflight goes back to a noted commit, not `HEAD~1` (S1), and reuses a branch left by a cut-off try (S2); the note's branch is deleted from a checkout of the day branch (S3, changes the approved text of §2.4); the sandbox rule moves from `ready.md` to `SKILL.md`, and also into `run-micro-batch` (S4) | Carding them | One sentence each, in the texts this change rewrites |
+| 2026-12-23 | After the review: the preflight goes back to a noted commit, not `HEAD~1` (S1), and reuses a branch left by a cut-off try (S2); the note's branch is deleted from a checkout of the day branch (S3, changes the approved text of §2.4); the sandbox rule moves from `ready.md` to `SKILL.md`, and also into `run-micro-batch` (S4) | Carding them | One sentence each, in the texts this change rewrites. Vijay was told that this changes §2.2 and §2.4, and that archiving would count as his OK: *"Verified, archive it"* |
 | 2026-12-23 | All in this open card | A new spec | One approval and one review |
 
 ## 6. Verification & Review Record
@@ -105,7 +105,7 @@ Written before the build. **Part A** by the builder, repeated by the reviewer, o
 | Trial, Part A (§4; replaces the browser check and `/check-ui`) | PASS | 2026-12-23 | Repeated by the reviewer: cases 1-3 matched at `agents@24254c1` (`tools/` unchanged since). At `agents@e2ba1cc`: `switched`, `switched --moved`, `committed --moved` and the four preflight cases matched; also `switched` with the day branch moved before the cut (S3), which the old text fails |
 | Trial, Part B | PASS (per Vijay) | 2026-12-23 | No Allow button: *"No button"*. Cases 4 and 5, run by Vijay in Antigravity as `vijay`, see the record below |
 | Local checkpoint commit (`fix(bug-run-text-gaps): implemented`) | PASS | 2026-12-23 | `4e97d50`, `agents@24254c1` |
-| `/check-code 20261223 plans/fixes/bug-run-text-gaps` | PASS | 2026-12-23 | Reviewed `59ef9d4`, `agents@24254c1`; re-check at `5bcc814`, `agents@e2ba1cc`; Must-Fix: 0; S1 to S4, N2 and N3 fixed. S5: Vijay's OK for the S3 change to §2.4 and the new place of the rule in §2.2, still to be asked. N1 (one line in four files, not compared by a test) left as it is |
+| `/check-code 20261223 plans/fixes/bug-run-text-gaps` | PASS | 2026-12-23 | Reviewed `59ef9d4`, `agents@24254c1`; re-check at `5bcc814`, `agents@e2ba1cc`; Must-Fix: 0; S1 to S4, N2 and N3 fixed. S5: Vijay agreed to both text changes (Decision Log). N1 (one line in four files, not compared by a test) left as it is |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
 
 ### Trial record, Part A (builder, 2026-12-23, `agents@24254c1`)
