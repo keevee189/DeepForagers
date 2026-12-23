@@ -1,9 +1,9 @@
 # Micro-Specs (`plans/fixes/micro/`)
 
-A **micro-spec** is a one-page fix card, small and exact enough that a small local model (Qwen 3.6 35B via opencode) can build it alone, without needing the rest of the project in its head. It is a lean form of [`FIX_TEMPLATE.md`](../FIX_TEMPLATE.md): the same gates apply (*"Spec approved"* before code; *"Verified, archive the fix"* to archive), but the card spells out every file, test and command so nothing has to be guessed.
+A **micro-spec** is a one-page fix card, small and exact enough that a small local model (Qwen 3.6 35B via opencode) can build it alone, without needing the rest of the project in its head. It is a lean form of [`FIX_TEMPLATE.md`](../FIX_TEMPLATE.md): the same gates apply (*"Spec approved"* before code; *"Run the batch"* or *"Start implementation"* covers the way to the merge into the daily branch), but the card spells out every file, test and command so nothing has to be guessed.
 
 ## Batch lifecycle & states
-Cycle: `/build-micro-batch` → **Gate 1:** *"Spec approved"* → **Gate 2:** *"Run the batch"* (or `/run-micro-batch`) → `/check-micro-fixes` → merge (Vijay). `/check-micro-batch` shows read-only status at any point. Only `/check-micro-fixes` takes an argument, and it is optional: a batch record path.
+Cycle: `/build-micro-batch` → **Gate 1:** *"Spec approved"* → **Gate 2:** *"Run the batch"* (or `/run-micro-batch`) → `/check-micro-fixes`, which archives and merges what passed (a fresh sub-agent runs it when the batch is done). Gate 2 covers that; the merge gate and `main` stay Vijay's. `/check-micro-batch` shows read-only status at any point. Only `/check-micro-fixes` takes an argument, and it is optional: a batch record path.
 - **One active batch at a time.** Gate 1 and Gate 2 are separate explicit messages; approving a batch never starts it.
 - **States** (`- **State:** <state>` in `plans/fixes/micro/batches/<YYYYMMDD>-<slug>.md`): `Draft`, `Ready`, `Running`, `Needs review`, `Reviewed`, `Archived` (final), `Cancelled` (final). Older batch files without `State` are history and count as final.
 - **Tracking lines:** `- **Result:** <Passed | Failed> — <p> of <N> passed, <f> failed, <nr> not run` (empty until run ends), `- **Ran by:** <agent> (<user>)`, `- **Reviewed by:** <agent> (<user>)`.
@@ -55,6 +55,9 @@ The only files the change may touch (the files in the Budget; ≤ 3) — name th
 ## Failing test first
 Exact test file and what it asserts. Write it first and see it fail on current code (a compile error on a missing export counts as failing).
 
+## Must-run tests (only for `needs bigger model`)
+The test above, then the UI tests for what the fix changes and could break, each with its screen size. Approved with the card; `bug-run` fixes no card without them.
+
 ## Acceptance
 Exact commands, all green: the targeted test, then `npm run typecheck && npm test` (`npm run build` is denied to the local agent; `/check-micro-fixes` runs it on the batch tip).
 
@@ -74,11 +77,11 @@ Situations the card does not cover. Stop and report instead of guessing.
 
 **Bug picture (visible bugs only; otherwise leave the two lines out):** one small crop of the bug, never of the fix, copied from the check's `.reports/shots/` folder to `plans/fixes/micro/<id>/shots/<id>-<screen>.<ext>` (`desktop`, `phone` or `landscape`; WebP or JPEG, ≤ 50 KB; a second one only if phone and desktop differ). The text must be enough on its own: the local model may not see images. `tests/standards-sync.test.ts` checks size, count, name and that the card shows it.
 
-**Player impact (every card):** pick one word of each group and keep the order; `/bug-sweep` works out the bug's place from it. For another card about the same moment on the same screen, add ` · with <card-id>`. A card that only changes tests, docs or code structure says `not a bug`. Meanings: `$AGENT_HOME/agents/skills/bug-sweep/references/player-impact.md`. `tests/standards-sync.test.ts` checks the line on every open card.
+**Player impact (every card):** pick one word of each group and keep the order; `bug-run --sweep` works out the bug's place from it. For another card about the same moment on the same screen, add ` · with <card-id>`. A card that only changes tests, docs or code structure says `not a bug`. Meanings: `$AGENT_HOME/agents/skills/bug-run/references/player-impact.md`. `tests/standards-sync.test.ts` checks the line on every open card.
 
 **Review-born cards:** cards created from open Should-Fixes at archive time (`/ship-build` Mode A step 2) start as `Status: Exploring` and carry a `Source:` line (`<spec> /check-ui <date> (Should-Fix S1)`). `/check-weekly` and `/check-feature` ask at the end whether to create cards, the same way. `/check-weekly` lists `Exploring` cards older than 7 days for a fix-or-abandon call.
 
-On *"Verified, archive the fix"* (or *"Verified, archive the batch"*), move the card to `plans/fixes/shipped/<id>/` (not a `micro/shipped/` folder): `tests/standards-sync.test.ts` checks every folder there for a final-`PASS` `/check-micro-fixes` or `/check-code` row, so the Review record must be filled in first.
+When a card is archived, move it to `plans/fixes/shipped/<id>/` (not a `micro/shipped/` folder): `tests/standards-sync.test.ts` checks every folder there for a final-`PASS` `/check-micro-fixes` or `/check-code` row, so the Review record must be filled in first.
 
 ## Rules for the builder
 1. **Batch branching (Vijay, 2026-12-20):** collect cards during the week. On run day, re-check and tag the qualifying cards against the **latest** daily branch (`micro-size` must pass there), cut one batch branch `<YYYYMMDD>-<slug>-batch` from that daily, build, update the cards, and merge back into the same daily. Never build fixes on, or keep them on, older daily branches. Benchmark replays on pinned old commits are throwaway and never merged. The batch branch lives in its own worktree via `/run-micro-batch` (local agent), or is `<YYYYMMDD>-micro-escalated` via `/build --all-micro-issues` (big model), with one commit `fix(<id>): implemented` per card.

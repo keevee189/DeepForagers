@@ -51,7 +51,7 @@ function pictureProblems(fixesDir: string): { problems: string[]; pictures: numb
   return { problems, pictures };
 }
 
-/** The words of a card's `Player impact:` line, in order. Meanings: the bug-sweep skill's `references/player-impact.md`. */
+/** The words of a card's `Player impact:` line, in order. Meanings: the bug-run skill's `references/player-impact.md`. */
 const IMPACT_WORDS = [
   ['blocked', 'looks wrong', 'no visible effect'],
   ['on opening', 'using a feature', 'unusual steps'],
@@ -73,7 +73,7 @@ function impactProblems(fixesDir: string): { problems: string[]; cards: number }
       // Same rule as project-summary's isTooling(): a tool is a spec in plans/fixes/, never a micro card.
       if (dir !== micro && /^[ \t>*-]*\*{0,2}Track:\*{0,2}[ \t]*[`*]*(?:Process\s*\/\s*)?Tooling\b/im.test(text)) continue;
       cards += 1;
-      // Case, spaces and backticks do not matter, as in the bug-sweep script.
+      // Case, spaces and backticks do not matter, as in the bug-list script.
       const value = text.match(/^\s*-\s*\*\*Player impact:\*\*[ \t]*(.*)$/m)?.[1]?.replace(/`/g, '').trim().toLowerCase();
       if (value === 'not a bug') continue;
       const parts = value?.split('·').map((p) => p.replace(/\s+/g, ' ').trim()) ?? [];
@@ -395,7 +395,7 @@ describe('Process & technical standards stay in sync', () => {
       card('micro/short', '- **Player impact:** blocked · on opening');
       card('micro/self', `${good} · with self`);
       card('shipped/old', '');
-      // The same lines and tools as the bug-sweep script accepts.
+      // The same lines and tools as the bug-list script accepts.
       card('micro/loose', '  - **Player impact:** `Blocked`·on  opening · stays · everyone · With `good`');
       card('micro/caps', '- **Player impact:** Not a bug');
       card('micro/tool-card', '', 'Process / Tooling');

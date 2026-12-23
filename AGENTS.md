@@ -9,7 +9,7 @@ Every global lifecycle skill automatically loads its matching DeepForagers adden
 - **`/verify-build`** → [`rules/skills/verify-build.md`](rules/skills/verify-build.md) (orchestrates `/check-code` & `/check-ui`; Beat 2 smoke-test habit)
 - **`/ship-build`** → [`rules/skills/ship-build.md`](rules/skills/ship-build.md) (`npm run test:ui` at day-branch merge gate)
 
-**Micro-card gate:** Specs in `plans/fixes/micro/<id>/` (`plans/fixes/micro/README.md`) run in batches via `/build-micro-batch` → Gate 1 (*"Spec approved"*) → Gate 2 (*"Run the batch"* / `/run-micro-batch`) → `/check-micro-fixes` (status via `/check-micro-batch`; batch records in `plans/fixes/micro/batches/`); a final-`PASS` `` `/check-micro-fixes <batch>` `` row replaces per-card `/check-code`.
+**Micro-card gate:** Specs in `plans/fixes/micro/<id>/` (`plans/fixes/micro/README.md`) run in batches via `/build-micro-batch` → Gate 1 (*"Spec approved"*) → Gate 2 (*"Run the batch"* / `/run-micro-batch`) → `/check-micro-fixes`, which archives and merges what passed into the day branch (status via `/check-micro-batch`; batch records in `plans/fixes/micro/batches/`); a final-`PASS` `` `/check-micro-fixes <batch>` `` row replaces per-card `/check-code`.
 
 ## Technical Standards (`rules/standards/`)
 Before designing, implementing, or modifying any **Hero Diver**, **Rare Ocean Episode**, **Radiographic X-Ray**, **on-canvas callout/telemetry**, or **narration/animation timeline**, read and follow every standard below:

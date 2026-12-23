@@ -1,6 +1,6 @@
 # Fix Spec: <Title> (`<id>`)
 
-> **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` (or `plans/features/<id>/DESIGN.md`) with `Status: Exploring`. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(<id>): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/<id>/` or `plans/features/shipped/<id>/`).
+> **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` (or `plans/features/<id>/DESIGN.md`) with `Status: Exploring`. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(<id>): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until it is archived: a fix once its reviews pass (*"Start implementation"* covers that), a feature or tool on *"Verified, archive it"* (move to `plans/fixes/shipped/<id>/` or `plans/features/shipped/<id>/`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -13,7 +13,7 @@
 - **Track:** `Track A — UI / Routing / State` · `Track B — Visual / Simulation / Retrofit` · `Both` · `Process / Tooling` *(keep applicable; a tooling spec keeps only `Process / Tooling`)*
 - **Governing standards (if Track B):** e.g., [`dimensional-rendering-spec.md`](../../rules/standards/dimensional-rendering-spec.md), [`x-ray-spec.md`](../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../rules/standards/canvas-callouts-spec.md)
 - **Source:** where it came from: `<spec> /check-ui <date> (Should-Fix S1)`, or who asked for it
-- **Player impact:** `blocked | looks wrong | no visible effect` · `on opening | using a feature | unusual steps` · `stays | clears itself` · `everyone | some players` *(pick one of each and keep the order; same screen and moment as another card: add ` · with <card-id>`; only tests, docs or code structure: `not a bug`; features and tools: delete this line. Meanings: `$AGENT_HOME/agents/skills/bug-sweep/references/player-impact.md`)*
+- **Player impact:** `blocked | looks wrong | no visible effect` · `on opening | using a feature | unusual steps` · `stays | clears itself` · `everyone | some players` *(pick one of each and keep the order; same screen and moment as another card: add ` · with <card-id>`; only tests, docs or code structure: `not a bug`; features and tools: delete this line. Meanings: `$AGENT_HOME/agents/skills/bug-run/references/player-impact.md`)*
 
 *(Visible bug only; otherwise delete these three lines. Bug only, cropped, WebP or JPEG, ≤ 50 KB; a second one only if phone and desktop differ. `<screen>`: `desktop`, `phone` or `landscape`.)*
 ![<what is wrong, in words>](shots/<id>-<screen>.webp)
@@ -24,6 +24,11 @@ What is broken or out of spec, where (file:line / measured behavior), and why.
 
 ## 2. Proposed Fix & Files Touched
 Concise plan and exact files to modify.
+
+## Must-run tests
+*(Bugs only; features and tools delete this section. Approved with the spec. The first one fails before the fix.)*
+- `<test file>`: <what it asserts>
+- <screen, and its size>: <what must be seen>
 
 ## 3. Track Checklists
 Complete the active track(s) before coding; mark an unused track `N/A — <reason>`.

@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-23 | Vijay: *"Spec approved"*, in answer to "Do you approve the bug-run spec, including the two checkers and the attempt and time limits?" Draft asked for with *"yes please"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Built, waits for Vijay's *"Ready for review"* | 2026-12-23 | Vijay: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run): implemented`): |
 | Archived | Pending | | |
 
@@ -34,9 +34,8 @@ An approved bug still stops for Vijay up to four times: "Ready for review", "go"
 | `bug-run --ready [1,4,7]` | Fixes at most five ready bugs on a run branch. Asks nothing after "You can go" | The run's own branches and worktree |
 | `bug-run --merge [--without 3]` | Brings the good fixes into the day branch, and the lessons of the others | The day branch |
 | `bug-run --discard` | Throws the fixes away and keeps what was learned | Cards on the day branch |
-| `bug-run 1,4,7` | `--prepare`, then `--ready` for the ones approved | As both |
 
-- **Plain words work too** (*"fix the ready ones tonight"*). The agent first says in one line what it understood.
+- **Every operation is called by its name.** Without one, `bug-run` does only what is harmless and useful: the help, the counts and the next command. Numbers alone (`bug-run 1,4,7`) start nothing, and neither do plain words that don't name the operation: the agent gives the command to copy.
 - **An unknown or mistyped option** shows the help and starts nothing. `--final` is accepted as `--ready`.
 - **`--sweep` and `--prepare` end with the next command** to copy.
 - **`/bug-sweep` and `fix-bugs` go away.** The skill's description keeps "bug sweep" and "fix bugs" as words that start it.
@@ -53,7 +52,7 @@ Reports, lists and help use these words. The words on the cards stay, because sc
 | **Fixed, waiting for your merge** | Passed, on an open run branch | Unchanged; known from the run's state file |
 | **Shipped** | Merged into the day branch | `Implemented`, in `shipped/` |
 | **Needs decision** | Something only the user can settle | `Needs decision` |
-| **Waiting** | Approved, but another bug comes first | As Ready; the script works it out |
+| **Waiting** | Approved, but another bug comes first, or its must-run tests are missing | As Ready; the script works it out |
 | **Parked** | The user put it off | `Parked` |
 | **Stuck** | The agent couldn't finish it | `Exploring` + `- **Stuck:** <date>, <run>: <what was tried, why it failed> (<log>)` |
 | **Dropped** | Closed without a fix | `Abandoned`, in `abandoned/` |
@@ -68,7 +67,7 @@ Phase 1 of today's `fix-bugs`, with these changes:
 3. **The card must be enough.** The last check of a prepared card: can someone fix it from the card, the repo and the standing rules, without this chat?
 4. **Overlaps are named:** bugs in one summary that touch the same files.
 5. **Too risky to run alone** (startup, updates, saved data, wide refactors) is said in the summary, under *Could go wrong*, before the user approves.
-6. It ends after recording the answers. Approving here starts nothing. Only `bug-run 1,4,7` goes on to fixing by itself.
+6. It ends after recording the answers. Approving here starts nothing.
 
 ### 2.4 `--ready`
 
@@ -99,7 +98,7 @@ Then one line: **"You can go, fixing 4 bugs: 1, 3, 4, 7. Skipped: 5 (open choice
 
 | Stage | Who | Ends with |
 | :--- | :--- | :--- |
-| 1. Still there? | Builder | The bug happens at this commit and the approved fix still fits. Otherwise: skipped, with the evidence |
+| 1. Still there? | Builder | The bug happens at this commit and the approved fix still fits. Otherwise: Stuck, with the evidence, so that its card says so and it is not tried again as it is |
 | 2. Build | The same builder; a new one for every card | `/build` up to a commit `fix(<id>): implemented`, with the full suite green |
 | 3. `check-code` | A new checker | A report. It never fixes anything |
 | 4. `check-ui`, if shipped files changed | Another new checker, so it hasn't seen the code | A report, with `--interactive=false`. Every must-run test has a row |
@@ -247,13 +246,43 @@ Written before the build. **Part A** runs on a clone in `$AGENT_HOME/scratch/<ag
 | 2026-12-23 | `check-code` and `check-ui` get a new checker each | One checker for both | `/check-ui` must not have seen the code, or it is no longer an outside view. Confirmed with *"Spec approved"* |
 | 2026-12-23 | Two attempts per bug, not per Must-Fix; two hours at most per sub-agent | `/verify-build`'s count; no time limit | Nobody is there to stop an endless repair. Confirmed with *"Spec approved"* |
 | 2026-12-23 | Build without waiting for `scaffold-lifecycle-sync` | Archiving it first | *"it is an extremely low priority project. It can be redone again later."* |
+| 2026-12-23 | An approved card without must-run tests is Waiting, and `--prepare` adds them | Calling it Ready and then skipping it | Every card approved before today lacks the list (build) |
+| 2026-12-23 | The script also decides the next step, writes the sub-agent's prompt, and refuses a result without its commit or report | Leaving that to the parent | The night then follows the same rules every time, and a crash can be picked up (build) |
+| 2026-12-23 | Second attempt and `--prepare` use the `bug-builder` file with the model set to Opus | A third agent file | Two files as agreed; the model can be set per call (build) |
+| 2026-12-23 | Every operation must be named; plain `bug-run` is the same as `--help`; `bug-run 1,4,7` goes away, and with it `/ideate`'s exception | Preparing and fixing in one command | Vijay: *"bug-run with no arguments is the same as bug-run --help. For every other operation … we need to call it explicitly"*, and *"default is restricted to some harmless, useful operation"* |
+| 2026-12-23 | `--prepare` also takes a Ready bug when its number is given and its card leaves a choice open | Refusing it as ready | `--ready` leaves such a bug out, so no command could move it on (trial, case 4) |
+| 2026-12-23 | A builder that finds the approved fix no longer fits ends with `stuck`, not `skipped` | A second outcome | A skipped card stayed Ready with no reason on it, and every run would have tried it again (trial, case 5) |
+| 2026-12-23 | A step that begins again sets the cut-off try's report aside | Keeping it | It could have passed for the new try's report (trial, case 6) |
+| 2026-12-23 | In a micro batch, a card the reviewer built itself gets `/check-code` from another new sub-agent before the merge | Merging it with the rest | Nobody else would have looked at it, now that the batch merges by itself (trial, case 12) |
+| 2026-12-23 | A must-run test that can't be run as written stops the fix (Stuck), and preparing tries each screen first | Letting the checker use a similar test | Two checkers decided the same case differently; skipped tests were the reason for the old stop (trial, cases 5 and 12) |
+| 2026-12-23 | Long operations never use the main folder: `--prepare` and the notes of `--discard` get a worktree too, as `--ready`, `--merge` and the micro batch have | Only a branch of their own | Vijay: *"in addition to doing them in their own branch, we should also make them happen in their own work tree"* |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | | | From the worktree copy |
-| Trial (§4; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-23 | 649 pass |
+| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-23 | 211 pass, from the worktree copy at `afb5f50` |
+| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched (Part A) | 2026-12-23 | See *Trial record* below. Agents repo `afb5f50`. Part B waits for Vijay |
 | Local checkpoint commit (`fix(bug-run): implemented`) | | | Clean git tree before review; both repos |
 | `/check-code <base-branch> plans/fixes/bug-run` | | | Reviewed sha in both repos |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
+
+### Trial record, Part A (builder, 2026-12-23)
+Run on throwaway clones in `$AGENT_HOME/scratch/claude/20261223-bug-run/` (`home`, `home2`, `home3`, `homeA`, `homeB`), with made-up bugs `trial-a` to `trial-g`. Real sub-agents and fresh `claude -p` sessions. The scripts and texts were corrected while it ran; the cases a correction touched were run again, except where noted.
+
+| # | Result | Seen |
+| :-- | :--- | :--- |
+| 1 | matched | Real cards: help and counts, no ref or file changed |
+| 2 | matched | Real cards, against the live `/bug-sweep`: same bugs, order and numbers, also for `--small`, `--only High` and `--all` |
+| 3 | matched | Both cards got must-run tests; one approved, one left prepared; no fix started. For the other, it found that the approved fix would have changed nothing |
+| 4 | matched | One reason each for open choice, no must-run tests, parked. The small one is not on the big list at all |
+| 5 | matched | 1 and 3 on the run branch, 2 Stuck, day branch unmoved. In this run, bug 1's checker accepted two must-run tests that can't be run as written; the text is stricter since. That bug was not checked again in a run |
+| 6 | matched | The build of bug 2 was cut off after 20 s; a new session went on with it and left bug 1 alone |
+| 7 | matched | "fixed, waiting for your merge", "in progress"; a second run refused |
+| 8 | matched | Both histories in, tested again, Stuck reason on the card. An uncommitted file in the main folder stopped the first try, as it should |
+| 9 | matched | Fix 1 undone, card New with the reason, its two new cards kept, fix 3 in |
+| 10 | matched | One yes; reasons and new cards on the day branch, no fix; branches left with the command. Again with the worktree: matched |
+| 11 | matched | Transcripts: builder Sonnet 5.6, checkers Opus 5.6, all medium, 1-hour cache; bug 2's builder read 34k of its first 45k tokens from the cache |
+| 12 | matched | Single fix (`trial-d`): built, reviewed by two new sub-agents, archived and merged with no question. A first try on `trial-a` stopped, because its tests can't be run as written. Micro batch: two cards of 2026-12-21 replayed, reviewed, archived and merged with no question. **Only by reading:** that a feature still stops at the test plan, and that `/run-micro-batch` starts the review by itself |
+
+**Not tried:** a repair after a Must-Fix (script tests only), Antigravity, a whole night.

@@ -1,6 +1,6 @@
 # Bug sweep
 
-Your ratings and answers, saved by `/bug-sweep`. The script rewrites this file; change it through a sweep.
+Your ratings and answers, saved by `/bug-run --sweep`. The script rewrites this file; change it through a sweep.
 
 | Card | Player impact | Your rating | Where | What the player sees | Answer | Card version |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
