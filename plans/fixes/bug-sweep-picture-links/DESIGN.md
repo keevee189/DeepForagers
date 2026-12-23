@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-22 | Drafted on Vijay's "Yes, draft the spec". Waiting for *"Spec approved"* |
+| Fix Spec | Implementation Ready | 2026-12-22 | Vijay: "Spec approved" |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-sweep-picture-links): implemented`): |
 | Archived | Pending | | |
@@ -48,11 +48,11 @@ The notes after it (`· you said Fix soon`, `· ready`) stay where they are. The
 Tracks A and B: `N/A — tool only, no app code`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** this spec in DeepForagers, merged into the day branch. The code in `$AGENT_HOME/agents`, on a branch from its `main`, merged there only on Vijay's separate OK.
-- [ ] **Who runs it:** Claude (`vijay`) and Antigravity (`vijay_oci`), through `/bug-sweep`.
-- [ ] **What it can change:** nothing new. Only the printed text differs. The script still writes only the `--list` file, and `SWEEP.md` with `--save`.
-- [ ] **Trial:** see below.
-- [ ] **Undo:** `git revert` of the fix commit in `$AGENT_HOME/agents`.
+- [x] **Where it lives:** this spec in DeepForagers, merged into the day branch. The code in `$AGENT_HOME/agents`, on a branch from its `main`, merged there only on Vijay's separate OK.
+- [x] **Who runs it:** Claude (`vijay`) and Antigravity (`vijay_oci`), through `/bug-sweep`.
+- [x] **What it can change:** nothing new. Only the printed text differs. The script still writes only the `--list` file, and `SWEEP.md` with `--save`.
+- [x] **Trial:** see below.
+- [x] **Undo:** `git revert` of the fix commit in `$AGENT_HOME/agents`.
 
 ### Trial
 From the DeepForagers folder on the day branch, on its real open cards. `<tool>` is `tools/bug-sweep.mjs` in the agents worktree, and `<tmp>` is a new scratch folder, so that the real saved list is not touched:
