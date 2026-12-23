@@ -13,3 +13,4 @@ One row per `/ship-build merge-gate` run (Mode B) and per `/ship-build merge-mai
 | 2026-12-22 02:04 EST | main ← 20261221 | 9891ccb | | | | merged (ff) |
 | 2026-12-22 23:40 EST | 20261222 | 947b6b4 | 649/649 | 60/60 | PASS AFTER FIXES (1 Must-Fix: on upright phones, tapping an Atlas group can open one of its dives instead of its card; same on `main`; blocked: smoothness (rig-throttled rAF), real phone) | FAIL |
 | 2026-12-22 23:42 EST | 20261222 | 95988fa | 649/649 | 60/60 (run at 947b6b4; only plans/ changed since) | PASS (Vijay accepted: tapping an Atlas group on an upright phone can open a dive, pre-existing; carded: atlas-group-tap-opens-dive; blocked: smoothness (rig-throttled rAF), real phone) | PASS |
+| 2026-12-22 23:44 EST | main ← 20261222 | 171984d | | | | merged (ff) |
