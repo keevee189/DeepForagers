@@ -1,4 +1,6 @@
-# Fix Spec: Two gaps in the skill texts around `bug-run` (`bug-run-text-gaps`)
+# Fix Spec: `bug-run` in Antigravity uses the built-in `self`, and two gaps in the texts (`bug-run-text-gaps`)
+
+> **How to use:** Process/tooling spec. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits `spec(bug-run-text-gaps): approved`, then stops. The folder keeps its first name, so that links to it still work.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -9,40 +11,97 @@
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
-- **Source:** `bug-run-merge-after-cut` /check-code 2026-12-23 (Nice-to-have N1 and N3)
+- **Source:** Part B of the `bug-run-merge-after-cut` trial, with Vijay, 2026-12-23; and its /check-code (Nice-to-have N1 and N3)
 
 ## 1. Problem & Root Cause
-Both in `$AGENT_HOME/agents`, line numbers at `598bdfb`.
+Line numbers are those of the agents repo at `598bdfb`.
 
-**N1.** `skills/run-micro-batch/SKILL.md:100` starts the review of a batch in a new sub-agent on "the large model", without a name. Antigravity gives a sub-agent the parent's model of the moment unless the call names one, so the review could run on Helium.
+### 1.1 The two Antigravity agent files don't work
+Measured by Vijay in Antigravity on 2026-12-23 as `vijay`, in a throwaway clone, preset *Auto*, parent on `Gemini Neon (Medium)`. Models as logged in the transcripts.
 
-**N3.** `skills/bug-run/references/finish.md:29`, "Cut short halfway?", does not cover every point at which a `--discard` can be cut off inside step 3. The worst outcome is a needless stop with the user there; no work is lost or wrongly merged.
-- Right after `git switch -c`: beginning again fails, because the note's branch exists.
-- Cards written but not committed: the changes come along to the run branch, and the script refuses again.
-- Note committed, but not on the day branch: it says stop, though only the rest of step 3 is left.
-- "That branch" can be read as the run branch, which always has work that is not on the day branch.
-- Step 6 needs a command that the script no longer prints.
+| Tried | Result |
+| :--- | :--- |
+| `bug-builder` and `bug-checker` through links in `~/.gemini/config/agents/` | Both load and read the shared rules |
+| `bug-builder`, called with `Gemini Helium (Medium)` | Ran on Neon: the name in the call was ignored |
+| `bug-builder` told to build, test and commit | Stuck: it had no shell and no edit tools |
+| A file with `model: Gemini Helium (Medium)` | Not found; most likely such a name is not accepted there |
+| Built-in `self`, called with `Gemini Helium (Medium)` or `Gemini Neon (Medium)` | Ran on exactly that model, with a shell; loaded `check-code` and `check-ui` |
+| `sleep 60` in the background | Its end woke the parent |
+
+`self` is a copy of the calling agent, with the same tools ([docs](https://antigravity.google/docs/subagents.md)).
+
+### 1.2 Nothing tells an agent how to get out of Antigravity's sandbox
+Inside the sandbox, `.git` is read-only, so no agent can commit there. `npm` and the browser failed too, because the clone's `node_modules` points outside the project. The Helium builder gave up. The Neon checker ran the same commands again with `BypassSandbox: true`, and they worked. With one sentence of instruction Helium did the same for `git switch -c`, `commit`, `switch`, `merge --no-ff`, `branch -d` and `npm test`. **No Allow button appeared in any of these tests.**
+
+Antigravity's built-in browser is a sub-agent of its own (`browser`), and our rules forbid starting any. The checker used Playwright instead.
+
+### 1.3 Two gaps from the review
+- **N1.** `skills/run-micro-batch/SKILL.md:100` starts the review of a batch on "the large model", without a name. In Antigravity it could run on Helium.
+- **N3.** `skills/bug-run/references/finish.md:29`, "Cut short halfway?", does not cover every point at which a `--discard` can be cut off inside step 3: right after `git switch -c`; with cards written but not committed; with the note committed but not on the day branch. "That branch" can be read as the run branch. Step 6 needs a command that the script no longer prints. The worst outcome is a needless stop.
 
 ## 2. Proposed Fix & Files Touched
-- **N1:** name the model there: Claude: Opus; Antigravity: `Gemini Neon (Medium)`, in the call.
-- **N3:** the reviewer's text: *"**Cut short halfway?** The script then refuses, because the worktree is gone or on `<YYYYMMDD>-bug-run-spec` (the note's branch). Is the note on the day branch, or was there nothing to write: go on from step 4 and skip what is done. Is it committed but not on the day branch: finish step 3. Are there uncommitted changes: stop and say what they are. Is there nothing on the note's branch: `git switch <run>`, `git branch -d` the note's branch, and begin again. For step 6, list the branches with `git branch --list '<run>*'`."*
-- Files: `skills/run-micro-batch/SKILL.md`, `skills/bug-run/references/finish.md`.
+
+### 2.1 `self` instead of our own files
+- **Delete** `skills/bug-run/agents/antigravity/`. The shared rules and `agents/claude/` stay as they are.
+- **`do next`** for a run started by Antigravity prints `Sub-agent: self, model <exact name> (name it in the call)`. The prompt it prints begins with one more line: *"First read `/data/agent-home/agents/skills/bug-run/agents/<bug-builder or bug-checker>.md` in full and follow it. If you cannot read it, stop with `stuck`."* For Claude nothing changes.
+- **`ready.md`, `prepare.md`, `verify-build/SKILL.md`:** in Antigravity the sub-agent is `self`, with that first line and the model named. `run-micro-batch/SKILL.md` too, without the first line (N1). There, Claude's model is named as well: Opus.
+- **Nothing to set up** for Antigravity any more, for `vijay` or `vijay_oci`.
+
+### 2.2 The sandbox
+- **In both shared rules files and in `ready.md` for the parent:** *"In Antigravity, if a command fails because of the sandbox (`Read-only file system`, or something missing that is there), run that same command once more with `BypassSandbox: true`. Only that command, and never one these rules or `AGENTS.md` forbid."*
+- **The one exception to "Start no sub-agents":** Antigravity's `browser`, to look at the app. If it can't be started, use Playwright and say so in the report.
+- **No allow rules and no other preset.** *Turbo* would switch the sandbox off for everything.
+
+### 2.3 `ready.md`
+- **The timer:** drop "nobody has tried yet". The two-hour limit counts in Antigravity too.
+- **The preflight finds this kind of problem before "You can go":** each builder call also runs `npm run build` and makes an empty commit, on the throwaway branch `<run>-preflight`, before the parent merges and deletes that branch. A preflight sub-agent that cannot commit means: do not start.
+
+### 2.4 `finish.md` (N3)
+*"**Cut short halfway?** The script then refuses, because the worktree is gone or on `<YYYYMMDD>-bug-run-spec` (the note's branch). Is the note on the day branch, or was there nothing to write: go on from step 4 and skip what is done. Is it committed but not on the day branch: finish step 3. Are there uncommitted changes: stop and say what they are. Is there nothing on the note's branch: `git switch <run>`, `git branch -d` the note's branch, and begin again. For step 6, list the branches with `git branch --list '<run>*'`."*
+
+### 2.5 Files
+- **Agents repo:** `skills/bug-run/agents/` (two changed, two deleted), `skills/bug-run/references/ready.md`, `prepare.md` and `finish.md`, `skills/verify-build/SKILL.md`, `skills/run-micro-batch/SKILL.md`, `tools/bug-run.mjs`, `tools/bug-run.test.mjs`.
+- **DeepForagers:** this spec, and the Part B row of `plans/fixes/shipped/bug-run-merge-after-cut/DESIGN.md`.
+- **Right after the merge:** delete `bug-builder.md`, `bug-checker.md` (links) and `model-test.md` from `/home/vijay/.gemini/config/agents/`.
+
+**Out of scope:** any other change to how a run works; the four trial bugs.
 
 ## 3. Track Checklists
 Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** agents repo, into its `main` on a separate OK that names the repo.
-- [ ] **Who runs it:** Vijay, through `/run-micro-batch` and `/bug-run`, in Claude or Antigravity.
-- [ ] **What it can change:** nothing new.
-- [ ] **Trial:** to be settled; for N3, a discard on a throwaway clone, cut off at each point above.
+- [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-bug-run-text-gaps`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
+- [ ] **Who runs it:** Vijay, through `/bug-run` and `/run-micro-batch`, in Claude (`vijay`) or Antigravity (`vijay` first, then `vijay_oci`).
+- [ ] **What it can change:** Antigravity's sub-agents may run a command outside the sandbox after it failed inside, with the user's own rights. Antigravity still checks each one and can still ask. What the rules forbid (push, `main`, force-delete, other ports) is only a written instruction there, as before.
+- [ ] **Trial:** §4.
 - [ ] **Undo:** revert the commit in the agents repo.
 
-## 4. Verification & Review Record
+## 4. Trial
+Written before the build. **Part A** by the builder, repeated by the reviewer, on throwaway clones in `$AGENT_HOME/scratch/claude/<YYYYMMDD>-bug-run-text-gaps/`. **Part B** by Vijay in Antigravity, before the merge: one block to paste, which reads the rules from the worktree copy.
+
+| # | Part | Case | Expected |
+| :-- | :-- | :--- | :--- |
+| 1 | A | `do next` through build, checks and repair, for a run started by Antigravity | Always `self`; Helium for the build, Neon for the rest; the prompt begins with the right rules file |
+| 2 | A | The same for a run started by Claude | Exactly the text of today |
+| 3 | A | A `--discard` cut off at each of the points in N3, then the new paragraph followed | Each one ends closed, or stops with the reason; nothing is lost |
+| 4 | B | The preflight of `ready.md` in the throwaway clone: `self` as builder on Helium and on Neon, and as checker on Neon | The models as named; build, commit, server and browser work; no Allow button |
+| 5 | B | The checker opens the app | It says whether it used `browser` or Playwright |
+
+## 5. Decision Log
+| Date | Decision | Rejected | Why |
+| :--- | :--- | :--- | :--- |
+| 2026-12-23 | The built-in `self` in Antigravity | A `tools` list in our own files | `self` was tried and works. A misspelled tool can hang a sub-agent, there is no full list of names, and the model named in the call was ignored |
+| 2026-12-23 | A written rule for leaving the sandbox, one command at a time | Allow rules; the preset *Turbo* | No Allow button appeared: *"i did not click on anything at all. it did it all by itself"* |
+| 2026-12-23 | First for `vijay`, then `vijay_oci` | Both at once | *"lets get everything working for vijay first and i will do the same for vijay_oci"* |
+| 2026-12-23 | All in this open card | A new spec | One approval and one review |
+
+## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | | | |
-| Trial | | | |
+| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | | | With tests for the printed sub-agent, model and first prompt line of each agent |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Trial, Part A (§4; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial, Part B | | | With Vijay, before the merge |
 | Local checkpoint commit (`fix(bug-run-text-gaps): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/bug-run-text-gaps` | | | |
+| `/check-code <base-branch> plans/fixes/bug-run-text-gaps` | | | Reviewed sha |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
