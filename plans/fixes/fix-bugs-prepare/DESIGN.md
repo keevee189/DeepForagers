@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | Vijay: *"Spec approved"*. Draft asked for with *"yes please , your process looks thorough. lets write the spec here"*. Four additions after the first real run (§2.2, §2.3, §2.5, §2.6): *"Yes, add them"* |
-| 2a — Build & Polish | Built, waiting for review | 2026-12-22 | *"Start implementation"* (built by Claude) |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(fix-bugs-prepare): implemented`): |
+| 2a — Build & Polish | Approved | 2026-12-22 | *"Start implementation"* (built by Claude) |
+| 2b — Checkpoint & Review | In review | 2026-12-22 | "Ready for review". Commits: `237a1af`, `agents@3604e8e` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -235,9 +235,9 @@ The trial stops where the first `/build` would start: building was tried in `fix
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (agents) | 198/198 | 2026-12-22 | On agents `07e3161` |
+| `node --test tools/*.test.mjs` (agents) | 198/198 | 2026-12-22 | On agents `3604e8e` |
 | `npm test` | 642/642 | 2026-12-22 | Only this spec changes in DeepForagers |
-| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | Clone at `0247710`, folder `scratch/claude/20261222-fix-bugs-prepare/`. **Part A** on agents `07e3161`: `node tools/fix-bugs.mjs --list <list> <numbers>`, cases 1 to 7 as expected; 8 in the unit tests. **Part B** on `d377195`: 5 still happens (focus leaves the tour on the 9th `Tab`, two sizes) and 11 cannot happen (Settings unlocks the sound first), so drop is suggested; only cards 5 and 11 changed; steps 5 and 6 gave `/build gannet…`, then `/build --cards quick-tour…`, with no extra yes. A fresh agent, read-only, did step 6 and answered steps 4, 7 and 8 as expected. Its wording findings were fixed in `07e3161`; the reviewer's repeat covers the new wording. Not tried: Antigravity |
-| Local checkpoint commit (`fix(fix-bugs-prepare): implemented`) | | | Clean git tree before review |
+| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-22 | Clone at `0247710`, folder `scratch/claude/20261222-fix-bugs-prepare/`. **Part A** on agents `3604e8e`: `node tools/fix-bugs.mjs --list <list> <numbers>`, cases 1 to 7 as expected; 8 in the unit tests. **Part B** on an earlier build commit: 5 still happens (focus leaves the tour on the 9th `Tab`, two sizes) and 11 cannot happen (Settings unlocks the sound first), so drop is suggested; only cards 5 and 11 changed; steps 5 and 6 gave `/build gannet…`, then `/build --cards quick-tour…`, with no extra yes. A fresh agent, read-only, did step 6 and answered steps 4, 7 and 8 as expected. Its wording findings were fixed in `3604e8e`; the reviewer's repeat covers the new wording. Not tried: Antigravity |
+| Local checkpoint commit (`fix(fix-bugs-prepare): implemented`) | `237a1af`, `agents@3604e8e` | 2026-12-22 | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/fix-bugs-prepare` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | |
