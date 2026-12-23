@@ -653,6 +653,27 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.ok(orb.top <= -25 && orb.bottom >= 22 + 5 + 17 && orb.left <= -22 && orb.right >= 26);
   });
 
+  it('wide marker boxes cover the real circles, badges and measured name tags (atlas-marker-badge-overlap)', () => {
+    // Tag widths in CSS px, read from the live World View at 1280×800 on 2026-12-22
+    const pins = {
+      Narwhal: 61, Leatherback: 82, 'Beaked Whale': 90, 'Bluefin Tuna': 78, Thresher: 62, 'Marine Iguana': 91, 'Cape Gannet': 84,
+      'Giant Cuttlefish': 96, 'Mantis Shrimp': 91, 'Reef Manta': 76, 'Electric Ray': 78, Hammerhead: 88, 'Coral Spawning': 99,
+    };
+    const orbs = { 'Antarctic Peninsula & Scotia': 173, 'Ross Sea & McMurdo': 130, 'Pacific Coast': 91, 'Gulf & Florida': 94 };
+    for (const [kind, tags] of [['pin', pins], ['orb', orbs]] as const) {
+      for (const [label, px] of Object.entries(tags)) {
+        const fp = atlasWideMarkerFootprint(kind, label);
+        const w = fp.right - fp.left;
+        assert.ok(w >= px && w <= px + 16, `${label}: box is ${w.toFixed(0)} px wide, tag measured ${px}`);
+      }
+    }
+    // Heights from styles/07-atlas.css, centred on the button: 44 + 4 + 20 px pin; 64 + 5 + 23 px orb with its badge 4 px higher
+    const pin = atlasWideMarkerFootprint('pin', 'Narwhal');
+    const orb = atlasWideMarkerFootprint('orb', 'Gulf & Florida');
+    assert.ok(pin.top <= -34 && pin.bottom >= 34 && pin.left <= -22 && pin.right >= 22);
+    assert.ok(orb.top <= -50 && orb.bottom >= 46 && orb.left <= -32 && orb.right >= 36);
+  });
+
   it('keeps the desktop (>= 700 px) Atlas layouts exactly as recorded', () => {
     // Snapshot taken from the 20261204 build (77ec0cc) before `atlas-narrow-zoom-label-clearance`, 0.1 px rounding
     const expected: Readonly<Record<string, string>> = {
