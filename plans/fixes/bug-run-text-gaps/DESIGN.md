@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"* |
 | 2a — Build & Polish | Done | 2026-12-23 | *"/build"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-text-gaps): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-23 | `4e97d50`, `agents@24254c1`, review fixes `agents@e2ba1cc` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -48,7 +48,7 @@ Antigravity's built-in browser is a sub-agent of its own (`browser`), and our ru
 - **Nothing to set up** for Antigravity any more, for `vijay` or `vijay_oci`.
 
 ### 2.2 The sandbox
-- **In both shared rules files, in `bug-run/SKILL.md` for the parent of every operation, and in `run-micro-batch/SKILL.md` for the parent and its reviewer:** *"In Antigravity, if a command fails because of the sandbox (`Read-only file system`, or something missing that is there), run that same command once more with `BypassSandbox: true`. Only that command, and never one these rules or `AGENTS.md` forbid."*
+- **In both shared rules files, in `bug-run/SKILL.md` for the parent of every operation, and, in slightly other words, in `run-micro-batch/SKILL.md` for the parent and its reviewer:** *"In Antigravity, if a command fails because of the sandbox (`Read-only file system`, or something missing that is there), run that same command once more with `BypassSandbox: true`. Only that command, and never one these rules or `AGENTS.md` forbid."*
 - **The one exception to "Start no sub-agents":** Antigravity's `browser`, to look at the app. If it can't be started, use Playwright and say so in the report.
 - **No allow rules and no other preset.** *Turbo* would switch the sandbox off for everything.
 
@@ -70,11 +70,11 @@ Antigravity's built-in browser is a sub-agent of its own (`browser`), and our ru
 Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-bug-run-text-gaps`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
-- [ ] **Who runs it:** Vijay, through `/bug-run` and `/run-micro-batch`, in Claude (`vijay`) or Antigravity (`vijay` first, then `vijay_oci`).
-- [ ] **What it can change:** Antigravity's sub-agents may run a command outside the sandbox after it failed inside, with the user's own rights. Antigravity still checks each one and can still ask. What the rules forbid (push, `main`, force-delete, other ports) is only a written instruction there, as before.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** revert the commit in the agents repo.
+- [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-bug-run-text-gaps`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
+- [x] **Who runs it:** Vijay, through `/bug-run` and `/run-micro-batch`, in Claude (`vijay`) or Antigravity (`vijay` first, then `vijay_oci`).
+- [x] **What it can change:** Antigravity's sub-agents may run a command outside the sandbox after it failed inside, with the user's own rights. Antigravity still checks each one and can still ask. What the rules forbid (push, `main`, force-delete, other ports) is only a written instruction there, as before.
+- [x] **Trial:** §4.
+- [x] **Undo:** revert the commit in the agents repo.
 
 ## 4. Trial
 Written before the build. **Part A** by the builder, repeated by the reviewer, on throwaway clones in `$AGENT_HOME/scratch/claude/<YYYYMMDD>-bug-run-text-gaps/`. **Part B** by Vijay in Antigravity, before the merge: one block to paste, which reads the rules from the worktree copy.
@@ -102,10 +102,10 @@ Written before the build. **Part A** by the builder, repeated by the reviewer, o
 | :--- | :--- | :--- | :--- |
 | `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-23 | 228 pass, from the worktree copy at `agents@24254c1`. With tests for the printed sub-agent, model and first prompt line of each agent |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-23 | 649 pass |
-| Trial, Part A (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-23 | Cases 1-3 at `agents@24254c1`, see the record below |
+| Trial, Part A (§4; replaces the browser check and `/check-ui`) | PASS | 2026-12-23 | Repeated by the reviewer: cases 1-3 matched at `agents@24254c1` (`tools/` unchanged since). At `agents@e2ba1cc`: `switched`, `switched --moved`, `committed --moved` and the four preflight cases matched; also `switched` with the day branch moved before the cut (S3), which the old text fails |
 | Trial, Part B | PASS (per Vijay) | 2026-12-23 | No Allow button: *"No button"*. Cases 4 and 5, run by Vijay in Antigravity as `vijay`, see the record below |
 | Local checkpoint commit (`fix(bug-run-text-gaps): implemented`) | PASS | 2026-12-23 | `4e97d50`, `agents@24254c1` |
-| `/check-code <base-branch> plans/fixes/bug-run-text-gaps` | | | Reviewed sha |
+| `/check-code 20261223 plans/fixes/bug-run-text-gaps` | PASS | 2026-12-23 | Reviewed `59ef9d4`, `agents@24254c1`; re-check at `5bcc814`, `agents@e2ba1cc`; Must-Fix: 0; S1 to S4, N2 and N3 fixed. S5: Vijay's OK for the S3 change to §2.4 and the new place of the rule in §2.2, still to be asked. N1 (one line in four files, not compared by a test) left as it is |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
 
 ### Trial record, Part A (builder, 2026-12-23, `agents@24254c1`)
@@ -119,7 +119,7 @@ In `$AGENT_HOME/scratch/claude/20261223-bug-run-text-gaps/`, each on its own new
 
 Case 3 leaves out the `npm` commands of step 3, as the note only holds cards.
 
-**Again after the review fixes, `agents@e2ba1cc`:** case 3 at all six points, and once more with `--moved` (another ship reaches the day branch after the cut): all matched, `switched` too. The git part of the preflight, `bash trial-preflight.sh <normal | no-parent-commit | cut-short | one-builder>`: a finished fix on the run branch is kept each time, and the throwaway branch is gone. Cases 1 and 2 stand: `tools/` has not changed since.
+**Again after the review fixes, `agents@e2ba1cc`:** case 3 at all six points, and once more with `--moved` (another ship reaches the day branch after the cut): all matched. `--moved` does not show S3, which needs the day branch to move *before* the note's branch is cut. The reviewer tested that: the new text ends `discarded`, the old one is refused. The git part of the preflight, `bash trial-preflight.sh <normal | no-parent-commit | cut-short | one-builder>`: a finished fix on the run branch is kept each time, and the throwaway branch is gone. Cases 1 and 2 stand: `tools/` has not changed since.
 
 ### Trial record, Part B (Vijay, 2026-12-23, `agents@24254c1`)
 In the throwaway clone `$AGENT_HOME/scratch/claude/20261223-bug-run-part-b/clone`, parent on `Gemini Neon (Medium)`, following step 5 of `ready.md` from the worktree copy. Checked against the reports in the clone, its git log, and Antigravity's transcripts.
