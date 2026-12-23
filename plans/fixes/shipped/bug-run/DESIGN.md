@@ -5,14 +5,14 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-23 | Vijay: *"Spec approved"*, in answer to "Do you approve the bug-run spec, including the two checkers and the attempt and time limits?" Draft asked for with *"yes please"* |
+| Fix Spec | Implemented | 2026-12-23 | Vijay: *"Spec approved"*, in answer to "Do you approve the bug-run spec, including the two checkers and the attempt and time limits?" Draft asked for with *"yes please"* |
 | 2a — Build & Polish | Done | 2026-12-23 | Vijay: *"Start implementation"* |
 | 2b — Checkpoint & Review | PASS | 2026-12-23 | Vijay: *"Ready for review"*. Checkpoint `ed9b780`, `agents@241cd00`; review fixes `b1c04f5`, `agents@d97e5d1` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-23 | Vijay: *"Verified, archive it"*, and *"Yes, merge agents"* (agents `main` at `d97e5d1`). Findings carded: `bug-run-merge-after-cut` |
 
 - **Track:** `Process / Tooling`
-- **Source:** Vijay, 2026-12-23: *"any approved bug in the list can be fully executed without me being in the loop"*. Replaces the `bug-sweep` and `fix-bugs` skills ([`bug-sweep`](../shipped/bug-sweep/DESIGN.md), [`fix-bugs-skill`](../shipped/fix-bugs-skill/DESIGN.md), [`fix-bugs-prepare`](../shipped/fix-bugs-prepare/DESIGN.md)).
-- **Does not wait for** [`scaffold-lifecycle-sync`](../scaffold-lifecycle-sync/DESIGN.md). Both change `ideate/references/fix-feature-spec.md` and the scaffold's `FIX_TEMPLATE.md`; `bug-run` goes first, and that work is redone on top of it later. Leave its branches and worktree alone.
+- **Source:** Vijay, 2026-12-23: *"any approved bug in the list can be fully executed without me being in the loop"*. Replaces the `bug-sweep` and `fix-bugs` skills ([`bug-sweep`](../bug-sweep/DESIGN.md), [`fix-bugs-skill`](../fix-bugs-skill/DESIGN.md), [`fix-bugs-prepare`](../fix-bugs-prepare/DESIGN.md)).
+- **Does not wait for** [`scaffold-lifecycle-sync`](../../scaffold-lifecycle-sync/DESIGN.md). Both change `ideate/references/fix-feature-spec.md` and the scaffold's `FIX_TEMPLATE.md`; `bug-run` goes first, and that work is redone on top of it later. Leave its branches and worktree alone.
 
 ## 1. Problem & Root Cause
 An approved bug still stops for Vijay up to four times: "Ready for review", "go" on the `/check-ui` test plan, "Verified, archive it", and "next". So nothing can run while he sleeps.
@@ -267,7 +267,7 @@ Written before the build. **Part A** runs on a clone in `$AGENT_HOME/scratch/<ag
 | `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-23 | 219 pass, from the worktree copy at `d97e5d1` |
 | Trial (§4; replaces the browser check and `/check-ui`) | PASS | 2026-12-23 | Reviewer: cases 5-10 repeated at `agents@d97e5d1` (script level), re-tests green (649 pass); 1, 2, 4, 11 and a real repair matched at `agents@241cd00`; 3 and 12 judged from the builder's evidence; M1-M4 no longer reproduce. No real sub-agent, server or browser ran on `d97e5d1`. Not tried: Antigravity, a whole night. Builder's record below. Part B waits for Vijay |
 | Local checkpoint commit (`fix(bug-run): implemented`) | PASS | 2026-12-23 | `ed9b780`, `agents@241cd00` |
-| `/check-code 20261223 plans/fixes/bug-run` | PASS | 2026-12-23 | Reviewed `5a9cd71`, `agents@241cd00` (PASS AFTER FIXES: M1-M4); fixes verified at `b1c04f5`, `agents@d97e5d1`. Deferred, Should-Fix: S9, `--merge` can say "no fixes" and still bring in a reviewed fix whose session died between its merge and its result. Deferred, Nice-to-have: N4, recording an archive does not check that the folder is clean; N5, `--discard` does not check for an untidy worktree. Should-Fix → [`bug-run-merge-after-cut`](../bug-run-merge-after-cut/DESIGN.md) (holds N4 and N5 too) |
+| `/check-code 20261223 plans/fixes/bug-run` | PASS | 2026-12-23 | Reviewed `5a9cd71`, `agents@241cd00` (PASS AFTER FIXES: M1-M4); fixes verified at `b1c04f5`, `agents@d97e5d1`. Deferred, Should-Fix: S9, `--merge` can say "no fixes" and still bring in a reviewed fix whose session died between its merge and its result. Deferred, Nice-to-have: N4, recording an archive does not check that the folder is clean; N5, `--discard` does not check for an untidy worktree. Should-Fix → [`bug-run-merge-after-cut`](../../bug-run-merge-after-cut/DESIGN.md) (holds N4 and N5 too) |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
 
 ### Trial record, Part A (builder, 2026-12-23)
