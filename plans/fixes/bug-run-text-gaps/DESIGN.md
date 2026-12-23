@@ -48,19 +48,19 @@ Antigravity's built-in browser is a sub-agent of its own (`browser`), and our ru
 - **Nothing to set up** for Antigravity any more, for `vijay` or `vijay_oci`.
 
 ### 2.2 The sandbox
-- **In both shared rules files and in `ready.md` for the parent:** *"In Antigravity, if a command fails because of the sandbox (`Read-only file system`, or something missing that is there), run that same command once more with `BypassSandbox: true`. Only that command, and never one these rules or `AGENTS.md` forbid."*
+- **In both shared rules files, in `bug-run/SKILL.md` for the parent of every operation, and in `run-micro-batch/SKILL.md` for the parent and its reviewer:** *"In Antigravity, if a command fails because of the sandbox (`Read-only file system`, or something missing that is there), run that same command once more with `BypassSandbox: true`. Only that command, and never one these rules or `AGENTS.md` forbid."*
 - **The one exception to "Start no sub-agents":** Antigravity's `browser`, to look at the app. If it can't be started, use Playwright and say so in the report.
 - **No allow rules and no other preset.** *Turbo* would switch the sandbox off for everything.
 
 ### 2.3 `ready.md`
 - **The timer:** drop "nobody has tried yet". The two-hour limit counts in Antigravity too.
-- **The preflight finds this kind of problem before "You can go":** each builder call also runs `npm run build` and makes an empty commit, on the throwaway branch `<run>-preflight`, before the parent merges and deletes that branch. A preflight sub-agent that cannot commit means: do not start.
+- **The preflight finds this kind of problem before "You can go":** each builder call also runs `npm run build` and makes an empty commit, on the throwaway branch `<run>-preflight`, before the parent merges and deletes that branch. A preflight sub-agent that cannot commit means: do not start. A throwaway branch that is there already is used again, and the merge is taken back to the commit noted before it.
 
 ### 2.4 `finish.md` (N3)
-*"**Cut short halfway?** The script then refuses, because the worktree is gone or on `<YYYYMMDD>-bug-run-spec` (the note's branch). Is the note on the day branch, or was there nothing to write: go on from step 4 and skip what is done. Is it committed but not on the day branch: finish step 3. Are there uncommitted changes: stop and say what they are. Is there nothing on the note's branch: `git switch <run>`, `git branch -d` the note's branch, and begin again. For step 6, list the branches with `git branch --list '<run>*'`."*
+*"**Cut short halfway?** The script then refuses, because the worktree is gone or on `<YYYYMMDD>-bug-run-spec` (the note's branch). Is the note on the day branch, or was there nothing to write: go on from step 4 and skip what is done. Is it committed but not on the day branch: finish step 3. Are there uncommitted changes: stop and say what they are. Is there nothing on the note's branch: `git switch <run>`, `git branch -d` the note's branch from a checkout of the day branch, and begin again. For step 6, list the branches with `git branch --list '<run>*'`."*
 
 ### 2.5 Files
-- **Agents repo:** `skills/bug-run/agents/` (two changed, two deleted), `skills/bug-run/references/ready.md`, `prepare.md` and `finish.md`, `skills/verify-build/SKILL.md`, `skills/run-micro-batch/SKILL.md`, `tools/bug-run.mjs`, `tools/bug-run.test.mjs`.
+- **Agents repo:** `skills/bug-run/agents/` (two changed, two deleted), `skills/bug-run/SKILL.md`, `skills/bug-run/references/ready.md`, `prepare.md` and `finish.md`, `skills/verify-build/SKILL.md`, `skills/run-micro-batch/SKILL.md`, `tools/bug-run.mjs`, `tools/bug-run.test.mjs`.
 - **DeepForagers:** this spec, and the Part B row of `plans/fixes/shipped/bug-run-merge-after-cut/DESIGN.md`.
 - **Right after the merge:** delete `bug-builder.md`, `bug-checker.md` (links) and `model-test.md` from `/home/vijay/.gemini/config/agents/`.
 
@@ -94,6 +94,7 @@ Written before the build. **Part A** by the builder, repeated by the reviewer, o
 | 2026-12-23 | A written rule for leaving the sandbox, one command at a time | Allow rules; the preset *Turbo* | No Allow button appeared: *"i did not click on anything at all. it did it all by itself"* |
 | 2026-12-23 | First for `vijay`, then `vijay_oci` | Both at once | *"lets get everything working for vijay first and i will do the same for vijay_oci"* |
 | 2026-12-23 | In the preflight, each sub-agent starts and stops its own server, and the throwaway branch is merged and removed after a failure too | The old text, where the parent stops its server and then asks the others to open the app | Without a server there is nothing to open, and a branch with commits cannot be deleted safely (build) |
+| 2026-12-23 | After the review: the preflight goes back to a noted commit, not `HEAD~1` (S1), and reuses a branch left by a cut-off try (S2); the note's branch is deleted from a checkout of the day branch (S3, changes the approved text of §2.4); the sandbox rule moves from `ready.md` to `SKILL.md`, and also into `run-micro-batch` (S4) | Carding them | One sentence each, in the texts this change rewrites |
 | 2026-12-23 | All in this open card | A new spec | One approval and one review |
 
 ## 6. Verification & Review Record
@@ -102,7 +103,7 @@ Written before the build. **Part A** by the builder, repeated by the reviewer, o
 | `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-23 | 228 pass, from the worktree copy at `agents@24254c1`. With tests for the printed sub-agent, model and first prompt line of each agent |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-23 | 649 pass |
 | Trial, Part A (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-23 | Cases 1-3 at `agents@24254c1`, see the record below |
-| Trial, Part B | Matched; Allow button to be confirmed by Vijay | 2026-12-23 | Cases 4 and 5, run by Vijay in Antigravity as `vijay`, see the record below |
+| Trial, Part B | PASS (per Vijay) | 2026-12-23 | No Allow button: *"No button"*. Cases 4 and 5, run by Vijay in Antigravity as `vijay`, see the record below |
 | Local checkpoint commit (`fix(bug-run-text-gaps): implemented`) | PASS | 2026-12-23 | `4e97d50`, `agents@24254c1` |
 | `/check-code <base-branch> plans/fixes/bug-run-text-gaps` | | | Reviewed sha |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
@@ -117,6 +118,8 @@ In `$AGENT_HOME/scratch/claude/20261223-bug-run-text-gaps/`, each on its own new
 | 3 | `node trial.mjs discard <switched \| written \| committed \| on-day \| worktree-gone \| nothing-to-write>` | Closed, or stopped with the reason; nothing lost | Matched: `written` stops and names the uncommitted card; the other five end `discarded`, with the note on the day branch (none for `nothing-to-write`), the fix not on it, and the run branch kept |
 
 Case 3 leaves out the `npm` commands of step 3, as the note only holds cards.
+
+**Again after the review fixes, `agents@e2ba1cc`:** case 3 at all six points, and once more with `--moved` (another ship reaches the day branch after the cut): all matched, `switched` too. The git part of the preflight, `bash trial-preflight.sh <normal | no-parent-commit | cut-short | one-builder>`: a finished fix on the run branch is kept each time, and the throwaway branch is gone. Cases 1 and 2 stand: `tools/` has not changed since.
 
 ### Trial record, Part B (Vijay, 2026-12-23, `agents@24254c1`)
 In the throwaway clone `$AGENT_HOME/scratch/claude/20261223-bug-run-part-b/clone`, parent on `Gemini Neon (Medium)`, following step 5 of `ready.md` from the worktree copy. Checked against the reports in the clone, its git log, and Antigravity's transcripts.
