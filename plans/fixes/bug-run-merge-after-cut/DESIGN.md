@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"* |
 | 2a — Build & Polish | Built, waits for review | 2026-12-23 | *"1"* (the next step offered as *"Start implementation"*) |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-merge-after-cut): implemented`): |
+| 2b — Checkpoint & Review | In review | 2026-12-23 | Commit (`fix(bug-run-merge-after-cut): implemented`): `56eabb5`, `agents@59c8403` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -131,15 +131,15 @@ Written before the build.
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | Builder: 226 pass | 2026-12-23 | From the worktree copy at `agents@54687b9`. A test each for S9 (both ways), N4, N5 and the model names; and one that both agent folders hold the same two sub-agents, that each points to its shared file, and that the shared files have no settings |
+| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | Builder: 226 pass | 2026-12-23 | From the worktree copy at `agents@59c8403`. A test each for S9 (both ways), N4, N5 and the model names; and one that both agent folders hold the same two sub-agents, that each points to its shared file, and that the shared files have no settings |
 | `npm run typecheck && npm run build && npm test` | Builder: 649 pass | 2026-12-23 | |
-| Trial, Part A (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-23 | Cases 1-8 at `agents@54687b9`; record below. To be repeated by the reviewer |
+| Trial, Part A (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-23 | Cases 1-8 at `agents@59c8403`; record below. To be repeated by the reviewer |
 | Trial, Part B | | | With Vijay, after the merge |
-| Local checkpoint commit (`fix(bug-run-merge-after-cut): implemented`) | | | |
+| Local checkpoint commit (`fix(bug-run-merge-after-cut): implemented`) | PASS | 2026-12-23 | `56eabb5`, `agents@59c8403` |
 | `/check-code <base-branch> plans/fixes/bug-run-merge-after-cut` | | | Reviewed sha |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
 
-### Trial record, Part A (builder, 2026-12-23, `agents@54687b9`)
+### Trial record, Part A (builder, 2026-12-23, `agents@59c8403`)
 In `$AGENT_HOME/scratch/claude/20261223-bug-run-merge-after-cut/`: `node trial.mjs <1 | 2 | 3 | 4 | 56 | 7claude | 7ag>`, each on its own new clone of DeepForagers (delete `clone-<case>` before a repeat), with made-up bugs, through the real command line. The full output is in `out-<case>.txt`.
 
 | # | Result | Seen |
