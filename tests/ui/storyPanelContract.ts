@@ -105,3 +105,66 @@ export async function assertStoryPanelContract(
     await context.close();
   }
 }
+
+/**
+ * Contract test for `gannet-landscape-telemetry-overlap`: on a landscape phone the conversation panel opens
+ * between the dive readouts and the story side card (the widest starts 168 px from the right edge).
+ */
+export async function assertLandscapeVoicePanelContract(
+  createSession: () => Promise<ContractSession>,
+  baseUrl: string
+): Promise<void> {
+  const session = await createSession();
+  const { page, context } = session;
+  try {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await context.addInitScript(() => window.localStorage.setItem('deepforagers.voiceQaEnabled', 'true'));
+    await page.goto(`${baseUrl}/?episode=gannet_plunge_dive&test=true&mockVoice=1`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
+    await page.keyboard.down('k');
+    await page.locator('#voice-qa-panel').waitFor({ state: 'visible' });
+    for (const [width, height] of [[844, 390], [667, 375]] as const) {
+      await page.setViewportSize({ width, height });
+      const panel = await page.locator('#voice-qa-panel').boundingBox();
+      const readouts = await page.locator('#mobile-telemetry-bar').boundingBox();
+      assert.ok(panel && readouts);
+      const seen = `${width}x${height}: ${JSON.stringify({ panel, readouts })}`;
+      assert.ok(panel.x + panel.width <= width - 168 - 8 + 0.5, `Panel must clear the side card, ${seen}`);
+      assert.ok(panel.x >= readouts.x + readouts.width, `Panel must clear the dive readouts, ${seen}`);
+      assert.ok(panel.y >= 52 && panel.y + panel.height <= height - 72, `Panel stays between the top bar and Kame, ${seen}`);
+    }
+    await page.keyboard.up('k');
+
+    // The panel grows when Kame answers: canvas labels must keep clear of its new size, not the size it opened at.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(600);
+    const before = await page.locator('#voice-qa-panel').boundingBox();
+    await page.evaluate(() => {
+      const w = window as unknown as { __labels: Array<{ x: number; y: number; at: number }> };
+      w.__labels = [];
+      const draw = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest): void {
+        if (/^(♥|Lungs|Chest Airbags|Sealed Nostrils)/.test(text)) {
+          const m = this.getTransform();
+          w.__labels.push({ x, y: (m.d * y + m.f) / window.devicePixelRatio, at: performance.now() });
+        }
+        draw.call(this, text, x, y, ...rest);
+      };
+      document.getElementById('voice-qa-panel')!.style.minHeight = '236px';
+    });
+    await page.waitForTimeout(400);
+    const grown = await page.locator('#voice-qa-panel').boundingBox();
+    assert.ok(before && grown && grown.y < before.y - 40, 'The panel must have grown for this check');
+    const under = await page.evaluate(
+      ({ x, y, width, height }) =>
+        (window as unknown as { __labels: Array<{ x: number; y: number; at: number }> }).__labels.filter(
+          (l) => performance.now() - l.at < 150 && l.x > x && l.x < x + width && l.y > y && l.y < y + height
+        ).length,
+      grown
+    );
+    assert.equal(under, 0, 'No X-Ray label may sit under the grown panel');
+    session.assertClean('[layout] landscape voice panel');
+  } finally {
+    await context.close();
+  }
+}

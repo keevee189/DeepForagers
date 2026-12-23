@@ -1084,8 +1084,10 @@ function gnDrawBallisticTelemetryCard(
   ctx.fill();
 
   const peakHold = ep.chapter === 1 && ep.ch2Beat === 'real_speed' && ep.impactU >= 0.95;
+  // The compact card has no room for both words beside the value, so it names the one that applies.
+  const altLabel = boxW >= 140 ? 'Alt / Depth' : ep.altM >= 0 ? 'Altitude' : 'Depth';
   const rows: ReadonlyArray<[string, string, boolean]> = [
-    ['Alt / Depth', `${ep.altM >= 0 ? '+' : ''}${ep.altM.toFixed(1)} m`, false],
+    [altLabel, `${ep.altM >= 0 ? '+' : ''}${ep.altM.toFixed(1)} m`, false],
     ['Speed', peakHold ? '98 km/h PK' : `${Math.round(ep.speedKmh)} km/h`, peakHold],
     ['Impact', peakHold ? '19.0 g PK' : `${ep.gForce.toFixed(1)} g`, peakHold],
     ['Heart', `${Math.round(ep.bpm)} bpm`, false],

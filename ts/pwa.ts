@@ -4,7 +4,7 @@
  * and unit tests share a single source of truth for offline caching and build-version checks.
  */
 
-export const SHELL_CACHE = 'deepforagers-shell-v163';
+export const SHELL_CACHE = 'deepforagers-shell-v164';
 export const AUDIO_CACHE = 'deepforagers-audio-v2';
 export const STAMP_CACHE = 'deepforagers-stamps-v1';
 
@@ -12,25 +12,25 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/',
   '/index.html',
   '/styles/01-base-shell.css',
-  '/styles/01-base-shell.css?v=64',
+  '/styles/01-base-shell.css?v=65',
   '/styles/02-top-bar-popovers.css',
-  '/styles/02-top-bar-popovers.css?v=64',
+  '/styles/02-top-bar-popovers.css?v=65',
   '/styles/03-hud-globe.css',
-  '/styles/03-hud-globe.css?v=64',
+  '/styles/03-hud-globe.css?v=65',
   '/styles/04-story-dock-modals.css',
-  '/styles/04-story-dock-modals.css?v=64',
+  '/styles/04-story-dock-modals.css?v=65',
   '/styles/05-fact-card-chat.css',
-  '/styles/05-fact-card-chat.css?v=64',
+  '/styles/05-fact-card-chat.css?v=65',
   '/styles/06-field-guide-responsive.css',
-  '/styles/06-field-guide-responsive.css?v=64',
+  '/styles/06-field-guide-responsive.css?v=65',
   '/styles/07-atlas.css',
-  '/styles/07-atlas.css?v=64',
+  '/styles/07-atlas.css?v=65',
   '/styles/08-voice-landscape.css',
-  '/styles/08-voice-landscape.css?v=64',
+  '/styles/08-voice-landscape.css?v=65',
   '/styles/09-passport-quiz.css',
-  '/styles/09-passport-quiz.css?v=64',
+  '/styles/09-passport-quiz.css?v=65',
   '/styles/10-depth-column.css',
-  '/styles/10-depth-column.css?v=64',
+  '/styles/10-depth-column.css?v=65',
   '/manifest.webmanifest',
   '/fonts/outfit-latin.woff2',
   '/fonts/plus-jakarta-sans-latin.woff2',

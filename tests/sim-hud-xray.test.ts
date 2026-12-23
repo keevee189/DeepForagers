@@ -589,6 +589,59 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
     }
   });
 
+  it('landscape phone voice panel opens left of every right-side Tier 4 card (gannet-landscape-telemetry-overlap)', () => {
+    const css = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'styles', '08-voice-landscape.css'), 'utf8');
+    const rule = /\n {2}\.story-card\.is-voice-active \.voice-qa-panel:not\(\.hidden\) \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    const right = Number(/right:\s*max\((\d+)px/.exec(rule)?.[1]);
+    for (const [w, h] of [[915, 412], [844, 390], [667, 375]] as const) {
+      const cards = {
+        bluefin: bluefinEngineCardRect(w, h), sailfish: sailfishHuntCardRect(w, h), octopus: octopusBroodCardRect(w, h),
+        humboldt: humboldtCardRect(w, h), larvacean: larvaceanCardRect(w, h), coral: coralSpawningCardRect(w, h),
+        dolphin: dolphinHuntCardRect(w, h), swordfish: swordfishTempPanelRect(w, h), gannet: gannetTelemetryCardRect(w, h),
+        cuttlefish: cuttlefishTelemetryCardRect(w, h), mantis: mantisTelemetryCardRect(w, h), manta: mantaTelemetryCardRect(w, h),
+        electricRay: electricRayTelemetryCardRect(w, h), iguana: iguanaThermometerRect(w, h),
+      };
+      for (const [name, r] of Object.entries(cards)) {
+        assert.ok(w - right <= r.x - HUD_PILL_PAD, `${name} at ${w}x${h}: panel ends at ${w - right}, card starts at ${r.x}`);
+      }
+    }
+  });
+
+  it('moves a label sideways when two cannot stack between the top bar and a Tier 4 card (gannet-landscape-telemetry-overlap)', () => {
+    const [w, h] = [844, 390];
+    const card = gannetTelemetryCardRect(w, h);
+    const vitals = { x: 14, y: 281, w: 148, h: 93 };
+    const kame = { x: 772, y: 318, w: 56, h: 56 };
+    const voicePanel = { x: 308, y: 187, w: 360, h: 119 };
+    for (const obstacles of [[vitals, kame], [vitals, kame, voicePanel]]) {
+      const hud: HudLayout = { viewportW: w, viewportH: h, topInset: 42, bottomInset: 24, obstacles };
+      for (let heroX = 380; heroX <= 800; heroX += 5) {
+        for (let heroY = 0; heroY <= 200; heroY += 10) {
+          const placed = layoutXrayOrganPills(
+            [
+              { organ: { x: heroX, y: heroY }, slot: { x: heroX + 114, y: heroY - 34 }, text: 'Chest Airbags: Ready', color: '#38e8ff', bw: 135 },
+              { organ: { x: heroX + 50, y: heroY }, slot: { x: heroX + 168, y: heroY - 72 }, text: 'Sealed Nostrils • Goggles ON', color: '#a5f3fc', bw: 182 },
+              { organ: { x: heroX - 20, y: heroY }, slot: { x: heroX - 144, y: heroY + 28 }, text: '♥ 162 bpm', color: '#ff5c7c', bw: 74 },
+              { organ: { x: heroX - 40, y: heroY }, slot: { x: heroX - 164, y: heroY - 26 }, text: 'Lungs • 1.0 atm', color: '#ff9ab6', bw: 104 },
+            ],
+            w,
+            h,
+            { hud, exclusions: [card] }
+          );
+          placed.forEach((a, i) => {
+            for (const o of [...obstacles, card]) {
+              assert.equal(pillHitsRect(a.lx, a.ly, a.bw, a.bh, o, HUD_PILL_PAD - 0.01), false, `${a.text} on a HUD card, hero ${heroX},${heroY}`);
+            }
+            for (const b of placed.slice(i + 1)) {
+              const overlaps = Math.abs(a.lx - b.lx) < (a.bw + b.bw) / 2 && Math.abs(a.ly - b.ly) < a.bh;
+              assert.equal(overlaps, false, `${a.text} over ${b.text}, hero ${heroX},${heroY}`);
+            }
+          });
+        }
+      }
+    }
+  });
+
   it('keeps layoutXrayOrganPills and placePopupCallouts clear of vitals & Kame in landscape phone', () => {
     const w = 915;
     const h = 412;

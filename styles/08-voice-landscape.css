@@ -1239,9 +1239,10 @@
 
   .story-card.is-voice-active .voice-qa-panel:not(.hidden) {
     position: fixed;
-    right: max(16px, env(safe-area-inset-right));
+    /* Left of the widest story side card on the canvas (starts 168 px from the right) and right of the dive readouts. */
+    right: max(176px, env(safe-area-inset-right));
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 68px);
-    width: min(360px, calc(100vw - 196px));
+    width: clamp(240px, calc(100vw - 346px), 360px);
     padding: 10px 12px;
     border-radius: 14px;
     background: var(--glass-bg-elevated);

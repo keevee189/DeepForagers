@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | *"spec approved"* — ready for Phase 2a |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(gannet-landscape-telemetry-overlap): implemented`): |
+| 2a — Build & Polish | Approved | 2026-12-22 | *"fix-bugs 3"* (built by Claude); *"Ready for review"* |
+| 2b — Checkpoint & Review | In progress | 2026-12-22 | Commit (`fix(gannet-landscape-telemetry-overlap): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Both` — Track A (Settings popover / `#voice-qa-panel` stacking & layout on landscape phones) and Track B (Cape Gannet Tier 4 Ballistic Telemetry card rect & label spacing).
@@ -36,6 +36,16 @@ On **Cape Gannet** (`episode=gannet_plunge_dive`) at **`844×390` (landscape pho
   - `styles/02-top-bar-popovers.css` / `styles/08-voice-landscape.css` (`#settings-popover` & `#voice-qa-panel` landscape layout)
   - `tests/sim-hud-xray.test.ts` or episode HUD rect test (assert `gannetTelemetryCardRect(844, 390)` clears the landscape `#voice-qa-panel` rect)
 
+### Decision Log
+- **2026-12-22 — Voice panel:** move `#voice-qa-panel` left of the right-side Tier 4 cards on landscape phones, in every story. Rejected: hiding the card (loses the numbers while asking about them), lifting it (180 px does not fit above the panel). User picked *"Move panel left"*.
+- **2026-12-22 — Scope added:** the overlapping `Chest Airbags` / `Sealed Nostrils` X-Ray labels are fixed in this build. Only one label row fits above the card, so one label moves left. User picked *"Add to this build"*.
+
+- **2026-12-22 — Label fix lives in the shared `layoutXrayOrganPills()`** (`ts/render/hudLayout.ts`), so every X-Ray story gets it. It acts only when two label boxes still overlap; other layouts are unchanged. `canvas-callouts-spec.md` rule 3 says so.
+- **2026-12-22 — Compact card label:** `Altitude` above the water, `Depth` below, instead of `Alt / Depth`, which ran 6 px into the value. Desktop keeps `Alt / Depth`. Values unchanged.
+- **2026-12-22 — Settings (problem 2):** no change. In Chromium at `844×390` the popover is in the top layer and its `X` is clear. The webview report was not reproduced.
+
+- **2026-12-22 — Labels follow the panel's size:** `HudLayoutObserver` now watches `#voice-qa-panel` for size changes. Before, labels kept clear of its opening size only, and the moved panel covered part of a label in Electric Ray once Kame answered.
+
 ## 3. Track Checklists
 Complete the active track(s) before coding; mark an unused track `N/A — <reason>`.
 
@@ -52,8 +62,8 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800`, `390×844`, `844×390` Cape Gannet + Settings + Voice) | | | |
+| `npm run typecheck && npm run build && npm test` | 642 of 642 | 2026-12-22 | plus `test:ui` files, run in shards: 60 of 60 |
+| Live browser check (`1280×800`, `390×844`, `844×390` Cape Gannet + Settings + Voice) | Builder: clear at all three, and `667×375` | 2026-12-22 | On `:8124`. Label hops over 25 px in 20 s of chapter 1 at `844×390`: 16 (4 before, when labels overlapped in about half the frames) |
 | Local checkpoint commit (`fix(gannet-landscape-telemetry-overlap): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/gannet-landscape-telemetry-overlap` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/gannet-landscape-telemetry-overlap <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |

@@ -252,7 +252,8 @@ export function pillHitsRect(lx: number, ly: number, bw: number, bh: number, o: 
  * 1. clamps every pill box inside the vertical band between the top chrome and the Story card,
  *    and inside the horizontal margins;
  * 2. pushes pills out of partial-height HUD cards and Tier 4 canvas cards (shortest in-band move);
- * 3. runs a pairwise vertical relaxation (≥ `minVerticalGap`) re-applying 1–2 after every pass.
+ * 3. runs a pairwise vertical relaxation (≥ `minVerticalGap`) re-applying 1–2 after every pass;
+ * 4. moves a pill to the nearest free spot, sideways included, when two still overlap.
  * When the vertical band collapses (very short viewports) no pills are returned: pills are never
  * drawn under HUD chrome.
  */
@@ -348,8 +349,63 @@ export function layoutXrayOrganPills(
     }
     if (!moved) break;
   }
+  separateStackedPills(placed, { minGapY, hitsAny, inBandX, inBandY });
 
   return placed;
+}
+
+/** Horizontal gap kept between two pills that sit side by side. */
+const PILL_SIDE_GAP = 6;
+
+/**
+ * Last resort for pills the vertical relaxation left on top of each other (no room to stack, e.g. one free
+ * row between the top bar and a Tier 4 card on a landscape phone): the earlier pill moves to the nearest free
+ * spot, sideways included (the later one when the earlier has none). Does nothing when no two pill boxes overlap.
+ */
+function separateStackedPills(
+  placed: MutablePill[],
+  band: {
+    readonly minGapY: number;
+    readonly hitsAny: (p: MutablePill, x: number, y: number) => boolean;
+    readonly inBandX: (p: MutablePill, x: number) => boolean;
+    readonly inBandY: (y: number) => boolean;
+  }
+): void {
+  const crowds = (p: MutablePill, x: number, y: number, o: MutablePill): boolean =>
+    Math.abs(x - o.lx) < (p.bw + o.bw) / 2 + PILL_SIDE_GAP - 0.01 && Math.abs(y - o.ly) < band.minGapY - 0.01;
+  const nearestFreeSpot = (p: MutablePill): { x: number; y: number; d: number } | null => {
+    const others = placed.filter((o) => o !== p);
+    const ys = [p.ly, ...others.flatMap((o) => [o.ly, o.ly - band.minGapY, o.ly + band.minGapY])];
+    let best: { x: number; y: number; d: number } | null = null;
+    for (const y of ys) {
+      if (!band.inBandY(y)) continue;
+      const xs = [p.lx];
+      for (const o of others) {
+        const reach = (p.bw + o.bw) / 2 + PILL_SIDE_GAP;
+        xs.push(o.lx - reach, o.lx + reach);
+      }
+      for (const x of xs) {
+        const d = Math.abs(x - p.lx) + Math.abs(y - p.ly);
+        if (d >= (best?.d ?? Infinity) - 1e-9 || !band.inBandX(p, x)) continue;
+        if (band.hitsAny(p, x, y) || others.some((o) => crowds(p, x, y, o))) continue;
+        best = { x, y, d };
+      }
+    }
+    return best;
+  };
+  for (let i = 0; i < placed.length; i++) {
+    for (let j = i + 1; j < placed.length; j++) {
+      const a = placed[i]!;
+      const b = placed[j]!;
+      if (Math.abs(a.lx - b.lx) >= (a.bw + b.bw) / 2 || Math.abs(a.ly - b.ly) >= a.bh) continue;
+      // Always try the earlier pill first: picking the shorter move made two labels swap places as the animal bobbed.
+      const pill = nearestFreeSpot(a) ? a : b;
+      const spot = nearestFreeSpot(pill);
+      if (!spot) continue;
+      pill.lx = spot.x;
+      pill.ly = spot.y;
+    }
+  }
 }
 
 export interface SpotlightBadgeInput {
