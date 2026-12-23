@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-23 | Vijay: *"Spec approved"*, in answer to "Do you approve the bug-run spec, including the two checkers and the attempt and time limits?" Draft asked for with *"yes please"* |
 | 2a — Build & Polish | Done | 2026-12-23 | Vijay: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-23 | Vijay: *"Ready for review"*. Checkpoint `ed9b780`, `agents@241cd00`; review fixes `b1c04f5`, `agents@d97e5d1` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -200,11 +200,11 @@ Older records keep the old names.
 Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-bug-run`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
-- [ ] **Who runs it:** Vijay, by hand, in Claude (`vijay`) or Antigravity (`vijay_oci`). One open run per repo.
-- [ ] **What it can change:** the last column of §2.1. **It can delete** its own clean worktree and merged branches (`git branch -d`). It never deletes unmerged work.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** revert the named commits in both repos and remove the two links. State files and reports are outside git and harmless. An open run is merged or discarded first.
+- [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-bug-run`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
+- [x] **Who runs it:** Vijay, by hand, in Claude (`vijay`) or Antigravity (`vijay_oci`). One open run per repo. *(Checked in Claude; not yet tried in Antigravity.)*
+- [x] **What it can change:** the last column of §2.1. **It can delete** its own clean worktree and merged branches (`git branch -d`). It never deletes unmerged work.
+- [x] **Trial:** §4.
+- [x] **Undo:** revert the named commits in both repos and remove the two links. State files and reports are outside git and harmless. An open run is merged or discarded first. *(Checked by reading, not tried.)*
 
 ## 4. Trial
 Written before the build. **Part A** runs on a clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-bug-run/`, with the worktree copies of the skill and scripts and small made-up bugs.
@@ -264,10 +264,10 @@ Written before the build. **Part A** runs on a clone in `$AGENT_HOME/scratch/<ag
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-23 | 649 pass |
-| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-23 | 211 pass, from the worktree copy at `241cd00` |
-| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched (Part A) | 2026-12-23 | See *Trial record* below. Agents repo `241cd00`. Part B waits for Vijay |
+| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-23 | 219 pass, from the worktree copy at `d97e5d1` |
+| Trial (§4; replaces the browser check and `/check-ui`) | PASS | 2026-12-23 | Reviewer: cases 5-10 repeated at `agents@d97e5d1` (script level), re-tests green (649 pass); 1, 2, 4, 11 and a real repair matched at `agents@241cd00`; 3 and 12 judged from the builder's evidence; M1-M4 no longer reproduce. No real sub-agent, server or browser ran on `d97e5d1`. Not tried: Antigravity, a whole night. Builder's record below. Part B waits for Vijay |
 | Local checkpoint commit (`fix(bug-run): implemented`) | PASS | 2026-12-23 | `ed9b780`, `agents@241cd00` |
-| `/check-code <base-branch> plans/fixes/bug-run` | | | Reviewed sha in both repos |
+| `/check-code 20261223 plans/fixes/bug-run` | PASS | 2026-12-23 | Reviewed `5a9cd71`, `agents@241cd00` (PASS AFTER FIXES: M1-M4); fixes verified at `b1c04f5`, `agents@d97e5d1`. Deferred, Should-Fix: S9, `--merge` can say "no fixes" and still bring in a reviewed fix whose session died between its merge and its result. Deferred, Nice-to-have: N4, recording an archive does not check that the folder is clean; N5, `--discard` does not check for an untidy worktree |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
 
 ### Trial record, Part A (builder, 2026-12-23)
