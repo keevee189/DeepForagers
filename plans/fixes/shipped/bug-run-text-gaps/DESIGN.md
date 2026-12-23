@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"* |
+| Fix Spec | Implemented | 2026-12-23 | *"Spec approved"* |
 | 2a — Build & Polish | Done | 2026-12-23 | *"/build"* |
 | 2b — Checkpoint & Review | PASS | 2026-12-23 | `4e97d50`, `agents@24254c1`, review fixes `agents@e2ba1cc` |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-23 | *"Verified, archive it"*; agents repo: *"Yes, merge agents"* (`agents@e2ba1cc`) |
 
 - **Track:** `Process / Tooling`
 - **Source:** Part B of the `bug-run-merge-after-cut` trial, with Vijay, 2026-12-23; and its /check-code (Nice-to-have N1 and N3)
