@@ -12,7 +12,7 @@ Your ratings and answers, saved by `/bug-sweep`. The script rewrites this file; 
 | `chapter-toast-instant-hide-on-voice` |  |  | upright phone, Story Panel off, starting a voice question | the gold chapter message shows behind the voice bubble for a quarter of a second |  | cafe0a73c9 |
 | `depth-preview-card-coverage` |  |  | Atlas, Depth view, worst on an upright tablet | the preview card hides many of the other animal icons while it is open |  | 98799639ea |
 | `depth25d-all-chapters-test` |  |  | Antarctic Orca story, jumping from chapter 3 to 4 | the seal and bubble burst spotlights land slightly to one side, too little to notice |  | 5722827a4d |
-| `gannet-landscape-telemetry-overlap` |  |  | Cape Gannet story, landscape phone | two X-Ray labels overlap, and the voice panel covers the lower part of the telemetry card |  | 0bf02ba443 |
+| `gannet-airbags-badge-fit` |  |  | Cape Gannet, chapter 3, phones | the text "Airbags: Compressed" sticks out on both sides of its badge |  | a1d6068ea0 |
 | `live-captions-voice-exit-sync` |  |  | story panel, turning captions off during a voice question | the old caption can show briefly when the voice question ends |  | beb1ab3216 |
 | `manta-lens-mobile-telemetry-overlap` |  |  | Manta story, chapter 3, upright phone, X-Ray off | the telemetry card covers the ends of the close-up picture's title, label and caption |  | 34f3839bd4 |
 | `orca-scale-bar-dock` |  |  | Antarctic Orca story, desktop and tablet | the story panel covers the end of the 10 m scale bar label |  | 59299e5470 |
@@ -23,3 +23,6 @@ Your ratings and answers, saved by `/bug-sweep`. The script rewrites this file; 
 | `settings-popover-locator-visibility` |  |  | Settings, speed buttons | nothing noticeable: a testing tool reported the visible buttons as hidden |  | f33ee456f3 |
 | `story-panel-off-landscape-guard` |  |  | landscape phone, Story Panel off, during a voice answer | nothing noticeable: the app uses the wrong layout rule behind the scenes |  | c8538b6ad1 |
 | `voice-off-card-clear-on-cancel` |  |  | leaving a screen just after trying voice while it is locked | the voice reminder stays on the next screen for up to 3 seconds |  | 32dcf1a4bf |
+| `voice-panel-narrow-phone-readouts` |  |  | every story and dive, very small landscape phones | the voice panel covers the right edge of the dive readouts |  | b763906c37 |
+| `xray-labels-across-voice-panel` |  |  | Cuttlefish with X-Ray on, landscape phone, while talking to Kame | two labels land on the far side of the voice panel, a long way from the animal |  | 48247bc2ce |
+| `xray-labels-tight-landscape` |  |  | Cape Gannet with X-Ray on, landscape phones | labels keep jumping to new spots, and on very small screens two still overlap |  | 5c8e4844ff |
