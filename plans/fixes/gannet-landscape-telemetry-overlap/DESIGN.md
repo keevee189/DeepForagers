@@ -64,6 +64,6 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | 642 of 642 | 2026-12-22 | plus `test:ui` files, run in shards: 60 of 60 |
 | Live browser check (`1280×800`, `390×844`, `844×390` Cape Gannet + Settings + Voice) | Builder: clear at all three, and `667×375` | 2026-12-22 | On `:8124`. Label hops over 25 px in 20 s of chapter 1 at `844×390`: 16 (4 before, when labels overlapped in about half the frames) |
-| Local checkpoint commit (`fix(gannet-landscape-telemetry-overlap): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/gannet-landscape-telemetry-overlap` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| Local checkpoint commit (`fix(gannet-landscape-telemetry-overlap): implemented`) | done | 2026-12-22 | `ef2120e`, clean tree |
+| `/check-code 20261222` | PASS | 2026-12-22 | Reviewed ef2120e; Must-Fix: 0; deferred: S1 (label hops), S2 (panel over readouts below about 578 px wide). Reviewed by Claude, who also built it |
 | `/check-ui plans/fixes/gannet-landscape-telemetry-overlap <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
