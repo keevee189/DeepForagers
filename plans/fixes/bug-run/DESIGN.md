@@ -12,7 +12,7 @@
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-23: *"any approved bug in the list can be fully executed without me being in the loop"*. Replaces the `bug-sweep` and `fix-bugs` skills ([`bug-sweep`](../shipped/bug-sweep/DESIGN.md), [`fix-bugs-skill`](../shipped/fix-bugs-skill/DESIGN.md), [`fix-bugs-prepare`](../shipped/fix-bugs-prepare/DESIGN.md)).
-- **Build after** [`scaffold-lifecycle-sync`](../scaffold-lifecycle-sync/DESIGN.md) is archived: both change `ideate/references/fix-feature-spec.md` and the scaffold's `FIX_TEMPLATE.md`.
+- **Does not wait for** [`scaffold-lifecycle-sync`](../scaffold-lifecycle-sync/DESIGN.md). Both change `ideate/references/fix-feature-spec.md` and the scaffold's `FIX_TEMPLATE.md`; `bug-run` goes first, and that work is redone on top of it later. Leave its branches and worktree alone.
 
 ## 1. Problem & Root Cause
 An approved bug still stops for Vijay up to four times: "Ready for review", "go" on the `/check-ui` test plan, "Verified, archive it", and "next". So nothing can run while he sleeps.
@@ -246,6 +246,7 @@ Written before the build. **Part A** runs on a clone in `$AGENT_HOME/scratch/<ag
 | 2026-12-23 | Prepare five per command, fix five per run | Ten a night | Raise it once a few mornings look good |
 | 2026-12-23 | `check-code` and `check-ui` get a new checker each | One checker for both | `/check-ui` must not have seen the code, or it is no longer an outside view. Confirmed with *"Spec approved"* |
 | 2026-12-23 | Two attempts per bug, not per Must-Fix; two hours at most per sub-agent | `/verify-build`'s count; no time limit | Nobody is there to stop an endless repair. Confirmed with *"Spec approved"* |
+| 2026-12-23 | Build without waiting for `scaffold-lifecycle-sync` | Archiving it first | *"it is an extremely low priority project. It can be redone again later."* |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
