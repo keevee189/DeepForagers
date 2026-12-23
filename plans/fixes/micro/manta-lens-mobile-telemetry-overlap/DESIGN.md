@@ -40,7 +40,7 @@ On phones, the whole Chapter 3 close-up picture can be seen and read.
 
 **Changed after the first code review (2026-12-22, Must-Fix M1):** on landscape phones the browser's own bars leave only about 330–340 px of height, and the dive readouts then covered the caption. The picture now moves up there, to `y = 52` at the least: `y = max(52, min(72, h − 285))`. That also uncovers more of it at `568×320`.
 
-- **Found:** chapter spotlight badges (such as "Pinball Ricochet Filtration!") can lie on the telemetry card on phones, and now also touch the close-up on small landscape phones, because `getEpisodeCanvasExclusions` (`ts/episodes/canvasExclusions.ts`) has no entry for the manta; the telemetry part was there before, the close-up part is caused by the fix, minor
+- **Found:** chapter spotlight badges (such as "Pinball Ricochet Filtration!") can lie on the telemetry card on phones, and now also the close-up on small landscape phones (at `667×331` one covers the end of "Plankton → Throat" while it shows), because `getEpisodeCanvasExclusions` (`ts/episodes/canvasExclusions.ts`) has no entry for the manta; the telemetry part was there before, the close-up part is caused by the fix, minor
 
 Tried in scratch: whole and readable at `390×844`, `360×640`, `844×390` and `667×375`.
 
@@ -70,6 +70,6 @@ The picture covers the manta itself at `390×844` or `844×390`.
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 647/647 |
-| `/check-code <base-branch> plans/fixes/micro/manta-lens-mobile-telemetry-overlap` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 648/648 |
+| `/check-code 20261222 plans/fixes/micro/manta-lens-mobile-telemetry-overlap` | PASS | 2026-12-22 | Reviewed 699f5ba, fixes verified at e0e5fa5; Must-Fix: M1 (dive readouts covered the caption on short landscape screens), fixed; S1 (drawing had no test), fixed; deferred: S2 (spotlight badge can cover the close-up on small landscape phones). Built and reviewed by the same agent (Claude) |
 | `/check-ui plans/fixes/micro/manta-lens-mobile-telemetry-overlap <date> <live-url>` | | | |
