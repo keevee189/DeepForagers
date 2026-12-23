@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-22 | "Approve all" (Vijay, in `fix-bugs`). Carded from `split-hotties-followup` `/check-ui` Should-Fix (`T6`) during `/ship-build` archival |
-| 2a — Build & Polish | Built, waiting for Vijay's look | 2026-12-22 | Started by "Approve all" in `fix-bugs` |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(parental-gate-popover-overlap): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-22 | Started by "Approve all" in `fix-bugs`; "Ready for review" |
+| 2b — Checkpoint & Review | In review | 2026-12-22 | Commit (`fix(parental-gate-popover-overlap): implemented`): `485b141` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -74,6 +74,6 @@ All in `styles/02-top-bar-popovers.css`:
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-22 | 649/649; `npm run test:ui` smoke 50 passed, 0 failed |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
-| Local checkpoint commit (`fix(parental-gate-popover-overlap): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/parental-gate-popover-overlap` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| Local checkpoint commit (`fix(parental-gate-popover-overlap): implemented`) | Done | 2026-12-22 | `485b141`, clean tree |
+| `/check-code 20261222 plans/fixes/parental-gate-popover-overlap` | PASS | 2026-12-22 | Reviewed 485b141; Must-Fix: 0; deferred: none |
 | `/check-ui plans/fixes/parental-gate-popover-overlap <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
