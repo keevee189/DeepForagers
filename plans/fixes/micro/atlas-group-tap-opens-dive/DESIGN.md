@@ -43,6 +43,6 @@ In `tests/ui/atlasClusterTapContract.ts` wired into `tests/ui/smoke.ui.ts`: in a
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-code <base-branch> plans/fixes/micro/atlas-group-tap-opens-dive` | | | |
-| `/check-ui` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-23 | `d15ec4f` (typecheck, build, 649/649 unit tests; `npm run test:ui` 60/61 + `atlas-cluster-tap` 1/1 PASS after desktop selector fix) |
+| `/check-code 20261223 plans/fixes/micro/atlas-group-tap-opens-dive` | PASS | 2026-12-23 | Reviewed d15ec4f; Must-Fix: 0; deferred: N1 (attach console/pageerror listeners to phone/hybrid contexts in atlasClusterTapContract.ts) |
+| `/check-ui plans/fixes/micro/atlas-group-tap-opens-dive 20261223 http://localhost:8129` | PASS | 2026-12-23 | Reviewed d15ec4f (built from d15ec4f) on Antigravity `:8129`; simulated input; Must-Fix: 0; deferred: none; blocked: T5 (rig-throttled rAF: Atlas 43.4% / max 50.0 ms vs whale 100.0% / max 16.8 ms), T7 (real-phone physical touch manual check) |
