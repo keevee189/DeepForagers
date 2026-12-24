@@ -1,12 +1,12 @@
 # Feature Spec: Phone view (`phone-view`)
 
-**Small by default. Tap for more. Tap again to shrink.** On a phone the ocean gets the screen, and everything else is one tap away. Desktop stays as it is, except for the chapter numbers.
+**Small by default. Tap for more. Tap again to shrink.** On a phone the ocean gets the screen, and everything else is one tap away. Desktop and tablets stay as they are.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(phone-view): approved` |
-| 2a — Step 1: manta, upright phone | Pending | | Trigger: *"Start implementation"*; stops for Vijay's look before step 2 |
+| Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"do not worry about the chapter thing. It is a follow up. we will do it next week. You can go ahead and fix based on your spec"* |
+| 2a — Step 1: manta, upright phone | In progress | 2026-12-24 | Started on the same words; stops for Vijay's look before step 2 |
 | 2a — Step 2: sideways phone, turning | Pending | | Can ship without step 3 |
 | 2a — Step 3: side cards of the other stories | Pending | | Starts with a table for Vijay |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(phone-view): implemented`): |
@@ -15,7 +15,8 @@
 - **Track:** `Both`
 - **Governing standards:** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) §1.1, [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) §4
 - **Source:** triage of the layout bugs with Vijay, 2026-12-24
-- **Build after:** `quick-fixes-20261224`, whose caption pieces are used here. `depth-view-preview` can come before or after
+- **Build after:** `quick-fixes-20261224`, `depth-view-preview` and `map-card-button-cut-off-phone`, all merged
+- **Next week, not here:** the chapter circle, the chapter name beside it and the Story Panel button beside X-Ray. The dots, "Ch 3/4" and the switch in Settings stay as they are until then
 
 ## 1. Why
 A phone shows the same cards, labels, captions and panels as a desktop, so they cover each other and the animal. Fixing each overlap moves it somewhere else. Showing less by default removes most of them.
@@ -23,44 +24,34 @@ A phone shows the same cards, labels, captions and panels as a desktop, so they 
 **What counts as a bug afterwards:** an overlap in the small view. Whatever overlaps after the player tapped something open was their choice, as long as its own text can be read.
 
 **What a "phone" is here:** up to 640 px wide, or sideways and up to 500 px high. This is the app's own rule (`isCompactCanvas()`, `ts/render/hudLayout.ts`), and everything in this spec uses it, the saved Story Panel choice too. So turning a phone never switches to the desktop choice.
-- Some styles start at 768 or 700 px. Between 641 and 768 px (upright tablets) nothing changes here except the chapter numbers.
+- Some styles start at 768 or 700 px. Between 641 and 768 px (upright tablets) nothing changes here.
 - A very small tablet (`600×960`) counts as a phone upright and as a tablet sideways. Accepted.
 
 ## 2. Step 1: upright phone, manta as pilot
-Items 1 to 3 apply to every story and dive, items 4 to 6 to the manta only.
+Item 1 applies to every story and dive, items 2 to 4 to the manta only.
 
 ![Manta today, manta with the Story Panel hidden, tuna with it hidden](shots/panel-hidden.webp)
 *`390×844`. Left: today. Middle and right: Story Panel hidden, everything else unchanged.*
 
-1. **The Story Panel starts hidden on phones.** Kame stays in the corner with the number for new messages; a short label names each new chapter. `B` and the switch in Settings work as before.
+1. **The Story Panel starts hidden on phones.** Kame stays in the corner with the number for new messages. `B` and the switch in Settings work as before. No captions while the panel is hidden, as today.
    - The app saves all settings together, so an old saved "on" does not mean the player chose it. The phone therefore gets its **own saved choice**, empty until the switch is used on a phone. Desktop and tablet keep theirs.
-2. **Captions without the panel.** With captions on, two lines appear at the bottom beside Kame, in the pieces from `quick-fixes-20261224`. Today captions stop when the panel is hidden, and the setting is locked ("Needs Story Panel"); on phones both end.
-3. **Chapter numbers** (all screens).
-
-   ![1 and 2 blue, 3 white, 4 hollow](shots/chapter-numbers.webp)
-   *Mock-up. Top: phone. Bottom: upright tablet.*
-
-   - `1 — 2 — 3 — 4`: blue is done, white is now, a hollow gray circle is still to come. About 16 px, at least 6 px inside the card's top edge; the tap area stays larger.
-   - The yellow line shows only the chapter's name, without the animal and "Ch 3/4".
-   - Upright tablets show numbers only. Desktop shows the number with the name beside it.
-   - Dives use the same four steps (Surface, Descent, Hunt or Sleep, Ascent).
-4. **Manta numbers card, small:** `Speed`, `Caught`, `Clog`, without bars, at the top right under the dive readouts. A tap opens today's full card, another tap shrinks it.
-5. **Filter close-up:** opens by itself in chapter 3 as today, then shrinks into a **pulsing plankton icon** at the edge.
+2. **Manta numbers card, small:** `Speed`, `Caught`, `Clog`, without bars, at the top right under the dive readouts. A tap opens today's full card, another tap shrinks it.
+3. **Filter close-up:** opens by itself in chapter 3 as today, then shrinks into a **pulsing plankton icon** at the edge.
    - The icon pulses three or four times, then rests; it stays still with reduced motion. It appears only after the close-up has been shown.
    - A tap opens the close-up in any later chapter, another tap shrinks it.
    - While the close-up is open, the numbers card hides. Only one big card is open at a time.
-6. **Real buttons.** The cards are painted on the canvas, so each gets an invisible button on top: that gives a tap area of at least 44 px, keyboard and screen reader access, and keeps a tap on the card from also opening the animal's fact card. A small corner mark shows that it opens.
+4. **Real buttons.** The cards are painted on the canvas, so each gets an invisible button on top: that gives a tap area of at least 44 px, keyboard and screen reader access, and keeps a tap on the card from also opening the animal's fact card. A small corner mark shows that it opens.
 
 **Then stop:** Vijay looks at the manta on a real phone before step 2 begins.
 
 ## 3. Step 2: sideways phone
 
 1. **Sideways phone (height up to 500 px, as today):**
-   - The top bar stays: its left side as in [`story-top-bar`](../story-top-bar/DESIGN.md), then pause, X-Ray, user icon.
+   - The top bar stays: its left side as in [`story-top-bar`](../shipped/story-top-bar/DESIGN.md), then pause, X-Ray, user icon.
    - Kame shrinks at the right edge, with a tap area of about 44 px.
    - The dive readouts are hidden, and so is the heart rate.
    - The story's side card shows only with X-Ray on.
-   - Captions, if on, are one line at the bottom, left of Kame. The pieces are cut again to fit **one** line at that width, so no sentence is cut off.
+   - No captions, as today: the Story Panel does not exist here.
 2. **X-Ray labels:** on a sideways phone, labels for vitals that the side card shows (heart, lungs) are hidden. The special organs keep theirs, and the drawn heart keeps beating. A small heart and lung icon marks those rows in the side card. Update `x-ray-spec.md`, which asks for 3 to 5 labels.
 3. **Turning the phone:** the story is placed as if it had been opened that way.
    - **Cause, measured 2026-12-24:** a story fixes its centre once, at `max(260, 56 % of the width)` (`ts/app.ts`, `anchorX`). Turning from 390 to 844 px leaves it 213 px too far left. The cards suspected `cameraX`, but that is always 0 in stories.
@@ -78,8 +69,8 @@ Built together with this feature. **Attached does not mean solved:** each one is
 | :--- | :--- | :-: |
 | `manta-telemetry-covers-head-other-chapters` | small numbers card | 1 |
 | `manta-telemetry-under-story-card` | small numbers card, hidden panel | 1 |
-| `story-card-caption-overflow-phone` | caption pieces, one-line chapter name | 1 |
-| `story-stepper-over-heading-tablet` | chapter numbers | 1 |
+| `story-card-caption-overflow-phone` | hidden panel; check it with the panel open too, the chapter name part belongs to the follow-up | 1 |
+| `story-stepper-over-heading-tablet` | chapter circle | next week |
 | `barreleye-off-centre-after-turning` | turning the phone | 2 |
 | `manta-spotlight-stays-after-turning` | turning the phone | 2 |
 | `xray-labels-tight-landscape` | fewer labels; count the hops again | 2 |
@@ -106,12 +97,11 @@ Built together with this feature. **Attached does not mean solved:** each one is
 
 ## 8. Screens to check
 Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568×320`; tablet `768×1024`; desktop `1280×800`. Voice on and off, captions on and off, X-Ray on and off.
-- **Captions** also at `568×320`: every piece on one line, clear of Kame, first and last piece shown.
+- **Captions:** shown with the panel on, gone with it off and on sideways phones.
 - **Turning** `390×844` ↔ `844×390` with the Story Panel hidden and shown: the choice stays.
 
-## 9. Open questions
-- **Q1. Sound and captions both off:** then no story text is on screen, only the chapter label and Kame's number. *Suggestion: accept it, since captions are on by default.*
-- **Q2. Desktop numbers with names beside them:** agreed in words, not seen yet. *Suggestion: show a picture during step 1.*
+## 9. Settled question
+- **Voice off and panel hidden:** no story text is on screen then. Accepted for now: the panel is one key or one switch away, and the button for it comes next week.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -138,3 +128,5 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568�
 - 2026-12-24 · Ideation · Numbers instead of dots and "Ch 3/4" · Vijay: *"blue for done, white for active and gray hollow circle for future chapters"*
 - 2026-12-24 · Spec review · "Phone" defined, 500 px for both sideways limits, one-line captions cut again, other stories' side cards moved to step 3 · Vijay: *"there were some valid points"*
 - 2026-12-24 · Ideation · Bugs are attached to the feature · Vijay: *"attach these bugs to those features so that they can be resolved when those features are fully built"*
+- 2026-12-24 · Ideation · No captions while the Story Panel is hidden · rejected: captions beside Kame, one-line captions on sideways phones · Vijay: *"we do not show captions if the story board is hidden"*
+- 2026-12-24 · Before the build · Everything about chapters moves to next week, replacing "Numbers instead of dots" above; the newer draft with the circle is adjusted to this build afterwards · Vijay: *"It is a follow up. we will do it next week … I will change that spec based on your final form"*
