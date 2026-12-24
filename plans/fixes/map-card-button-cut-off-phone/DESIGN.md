@@ -37,7 +37,7 @@ In the `Depth` view no button is cut off on phones: the column is about 618 px h
 A second tap on the pin also starts the story, but nothing on the screen says so.
 
 ## 2. Proposed Fix & Files Touched
-Mock-up: [`preview.html`](preview.html) (scroll the cards), [picture](shots/mockup.webp).
+Mock-up: [`preview.html`](preview.html) (scroll the cards), [picture](mockup.webp).
 
 **On phones** (up to 640 px wide, or sideways and up to 500 px high: the `isCompactCanvas()` rule), in the `Atlas` map and the `Depth` view:
 1. **The button floats** at the bottom right of the card, always fully visible. It is outside the scrolling part.
