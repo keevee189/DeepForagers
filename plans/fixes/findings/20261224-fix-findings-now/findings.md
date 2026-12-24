@@ -9,9 +9,9 @@
 | F5 | `npm test` fails in a fresh worktree | `check-weekly` | Four tests fail until `npm run build` has run; the skill doesn't say so | New worktree, `npm test` | Those tests read `dist/` |
 | F6 | A bug fix asks the smoke-test question | `rules/skills/verify-build.md`, Beat 2 | After a `/check-ui` `PASS` it asks the user, though a bug fix should run without questions | Trial case 4 | Beat 2 makes no exception for bug fixes |
 
-- **F1:** `fix-findings-now` /check-code N5, caused by this change; no picture, text only
-- **F2:** `fix-findings-now` /check-code N7, caused by this change; no picture, script only
-- **F3:** `fix-findings-now` trial case 9, caused by this change; no picture, text only
-- **F4:** `fix-findings-now` trial case 5, caused by this change; no picture, text only
-- **F5:** `fix-findings-now` trial case 9, was there before; no picture, tests only
-- **F6:** `fix-findings-now` trial case 4, was there before; no picture, text only
+- **F1:** `fix-findings-now` /check-code N5, caused by this change; no picture, text only → later
+- **F2:** `fix-findings-now` /check-code N7, caused by this change; no picture, script only → dropped
+- **F3:** `fix-findings-now` trial case 9, caused by this change; no picture, text only → dropped: fixed, agents@beae86f
+- **F4:** `fix-findings-now` trial case 5, caused by this change; no picture, text only → dropped: fixed, agents@beae86f
+- **F5:** `fix-findings-now` trial case 9, was there before; no picture, tests only → dropped: fixed, agents@beae86f
+- **F6:** `fix-findings-now` trial case 4, was there before; no picture, text only → dropped: fixed, 9d612dd
