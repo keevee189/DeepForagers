@@ -103,10 +103,10 @@ One list, built in this order, one commit per item. Everything here was decided 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code` M1: caption stuck when the voice is switched during a line | new | bf1741a | Tests in `liveCaptions.test.ts`; browser at `390×844`, both directions |
-| `/check-code` M2, M3, S2, S3: missing tests | new | 0e2e103 | Each fails without its fix |
-| `/check-code` S1, `/check-ui` M1: tuna says "24/7" and "chilling" twice on phones | old | bf1741a, 5ab6b8e | `sim-hero-divers.test.ts`, all three kinds of dive |
-| `/check-code` S4, `/check-ui` S5: caption starts over when the voice is switched off during a pause | new | 5ab6b8e | `liveCaptions.test.ts` |
+| M1 of `/check-code`: caption stuck when the voice is switched during a line | new | bf1741a | Tests in `liveCaptions.test.ts`; browser at `390×844`, both directions |
+| M2, M3, S2, S3 of `/check-code`: missing tests | new | 0e2e103 | Each fails without its fix |
+| S1 of `/check-code`, `/check-ui` M1: tuna says "24/7" and "chilling" twice on phones | old | bf1741a, 5ab6b8e | `sim-hero-divers.test.ts`, all three kinds of dive |
+| S4 of `/check-code`, `/check-ui` S5: caption starts over when the voice is switched off during a pause | new | 5ab6b8e | `liveCaptions.test.ts` |
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
