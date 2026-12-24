@@ -48,7 +48,7 @@ The verdict becomes `PASS` only when no Must-Fix is open and every Should-Fix is
 | :--- | :--- | :--- |
 | Episode, feature, tool | The session that built it, through `/verify-build` | Another agent or model, `--review-only`. `/verify-build` ends with the command to copy. Its findings go back to the building session for one more pass |
 | Bug fix (single, or in `bug-run`) | A new `bug-checker` that did not build it (§2.3) | The next checker; nobody else sees it before the merge, so this separation stays |
-| `/check-feature`, `/check-weekly` | The reviewing session, on its own branch `<YYYYMMDD>-<slug>-fixes` or `<YYYYMMDD>-weekly-fixes` | A new `bug-checker` runs `/check-code --review-only` on that branch. **Then Vijay approves the merge** |
+| `/check-feature`, `/check-weekly` | The reviewing session, on its own branch `<YYYYMMDD>-<slug>-fixes` or `<YYYYMMDD>-weekly-fixes` | The other agent (Claude's fixes: Antigravity, and the reverse), `--review-only`, started by Vijay. **Then he approves the merge** |
 | `/check-micro-fixes` | As today, now with Should-Fixes too | As today |
 
 **"Also fixed":** whoever fixes something beyond the spec adds it to that spec's `DESIGN.md`, and the next reviewer checks every row:
@@ -106,7 +106,7 @@ What is left becomes one row, not a card:
 - `skills/bug-run/SKILL.md` (*What you find along the way*), `references/ready.md`, `references/prepare.md`, `references/finish.md`, `agents/bug-builder.md`, `agents/bug-checker.md`
 - `skills/ideate/references/fix-feature-spec.md`: the `Also fixed` section
 - `tools/bug-run.mjs` and its test: `--should`; `--found` takes a row (`F1`); the report, `--without` and `--discard` keep the rows that were there before
-- `tools/project-summary.mjs` and its test: the line in §2.4
+- `tools/project-summary.mjs` and its test: the line in §2.4, and the waiting weekly fixes (§2.10)
 - `AGENTS.md`, Guardrail 2: the reviews may commit fixes on the branch under review or on their own fix branch, and write the findings list. Merging a `-fixes` branch still needs Vijay's yes
 
 **DeepForagers:** `AGENTS.md` (§2.6), `plans/fixes/FIX_TEMPLATE.md` and `plans/episodes/DESIGN_TEMPLATE.md` (`Also fixed`), and the templates' copies in `scaffold-project` if `scaffold-lifecycle-sync` has been merged by then.
@@ -165,10 +165,13 @@ Added after the approval, 2026-12-23. It will probably be started at night by a 
 - **`--interactive=true`** brings back the pause at the picks, for a run Vijay starts himself. The default is no stops.
 - **Fixes start after the timed walk,** so they never shorten it. Each finding gets the attempts of §2.1. A Must-Fix still open after two attempts goes on the list too, marked `Must-Fix` and shown first in the report.
 - **The report, the ledger row and the findings list** go into the day branch by themselves, as today. If that branch is busy, they stay on `<YYYYMMDD>-weekly` and the report says so.
-- **The fixes do not.** They wait on `<YYYYMMDD>-weekly-fixes`, already reviewed (§2.2), until Vijay says to merge them. The report ends with what was fixed, before and after pictures, and that one question.
+- **The fixes do not.** They wait on `<YYYYMMDD>-weekly-fixes`. The report shows each one with its commit, before and after pictures and how it was checked (the `Also fixed` table), and ends with the review command to copy.
+- **The next morning,** `/project-summary` lists them under what needs a decision, until the branch is merged or gone: *"3 weekly fixes wait on `<branch>`, made by Claude. Review them in Antigravity:"* and the command. Vijay starts it there.
+- **The other agent reviews** the branch with `--review-only`: the code, and on screen (`--short`) each fix that can be seen. It gives **one verdict per fix**. The report stands in for the spec.
+- **Then Vijay merges** the branch into the day branch of that moment. A fix that did not pass is first taken out with `git revert` and goes on the findings list, with the reason. No second round.
 - **It never** pushes, touches `main`, or starts while a `bug-run` or micro batch is open: then it ends and says why.
 
-**Not part of this spec:** the schedule itself. That comes once a few runs started by hand have gone well.
+**Not part of this spec:** the schedule itself, Claude and Antigravity starting each other's reviews (`agy -p`, `claude -p`), and merging without Vijay. They come after a few weeks of runs in this form.
 
 ## 3. Track Checklists
 Tracks A and B: `N/A — process only`.
@@ -193,7 +196,7 @@ Written before the build. In throwaway clones under `$AGENT_HOME/scratch/claude/
 | 6 | `bug-run.mjs` in its test repo: `--should` through repair; `--found F1` through `--merge`, `--without` and `--discard` | Open Should-Fixes never make a bug `stuck`; rows that were there before are kept, rows caused by a thrown-away fix are not |
 | 7 | `npm test` in DeepForagers with a findings folder of three pictures | Green |
 | 8 | The walk, on the commit of case 4 with its spec moved to `plans/features/` in the clone, and two leftovers planted: one that needs a choice, one to drop | Shown one at a time with picture and options. The chosen fix is made, re-checked and in `Also fixed`; the dropped one is a row marked `never`, and a second review does not report it. With the spec back in `plans/fixes/`, it asks nothing |
-| 9 | `/check-weekly --picks 2 --minutes 15` in the clone, with an uncommitted file, a Should-Fix planted in one picked story, and nobody answering | Runs to the end without a question. The fix is on its `-weekly-fixes` branch, not on the day branch; report, ledger row and list are on the day branch; the uncommitted file is untouched |
+| 9 | `/check-weekly --picks 2 --minutes 15` in the clone, with an uncommitted file, a Should-Fix planted in one picked story, and nobody answering | Runs to the end without a question. The fix is on its `-weekly-fixes` branch, not on the day branch; report, ledger row and list are on the day branch; the uncommitted file is untouched. `/project-summary` then names the branch and the review command; a second reviewer gives one verdict per fix |
 
 **After it is live,** the next two bug runs are compared with today's: minutes per bug, the `check-ui` minutes, and new cards per fix (today 13 for 4).
 
@@ -210,6 +213,7 @@ All with Vijay, 2026-12-23, in `/ideate`.
 | Older bugs get their own commit; in `bug-run` the code reviewer writes missing tests itself, and older bugs are listed, not fixed; bug fixes get the short browser check | *"Spec approved"*, asked with these four points. Rejected: §2.8 |
 | Added after the approval: leftovers of an episode or feature are walked through with Vijay, one by one, with options and drop. Not for bug fixes | *"do a step by step presentation of the bugs to the developer and get his inputs on how they could be fixed, or should they be dropped"*; *"verify-build for features and episodes will be run by me. So it is ok. we an skip this process for bug fixes"* |
 | Added after the approval: `/check-weekly` never stops for Vijay; what it cannot fix goes on the list for `--qualify`. `/check-feature` keeps the walk | *"check-weekly can run without stopping for me, as it probably would be run as an automated skill or sript at night"*; *"check-feature for me is something i would drive. So we can do the same here as verify-build"* |
+| Added after the approval: weekly fixes stay on their branch; `/project-summary` tells Vijay in the morning, and he starts the review in the other agent. Rejected for now: merging them automatically, and agents starting each other | *"fixes stay in a branch. In the morning after, as part of project summary i get notified and i kick start the review in the other agent. Once we iron out the kinks, we can setup agy or claude to directly prompt each other"* |
 
 ## Verification & Review Record
 | Check | Result | Date | Notes |
