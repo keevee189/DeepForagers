@@ -13,7 +13,7 @@ One list, built in this order, one commit per item. Everything here was decided 
 - **Track:** `Both`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
 - **Source:** triage of the open cards with Vijay, 2026-12-23 and 2026-12-24
-- **Player impact:** `blocked` · `on opening` · `stays` · `everyone` *(the worst item, captions; each card has its own line)*
+- **Player impact:** blocked · on opening · stays · everyone
 
 ## 1. The list
 
