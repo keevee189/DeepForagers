@@ -17,21 +17,22 @@ The top-left button shows "Living Ocean Atlas" and the silhouette of the last ch
 
 ## 2. What changes
 
-![Phone: back icon, story icon, open card](shots/story-top-bar-phone.webp)
-*Mock-up, phone `390×844`, card open.*
+![Phone: one box with back icon, story icon and Replay, in a story and in a dive](shots/story-top-bar-phone.webp)
+*Mock-up, phone `390×844`: a story above, a dive below.*
 
-![Desktop: back icon, story icon with its name, open card](shots/story-top-bar-desktop.webp)
-*Mock-up, desktop `1280×800`, card open.*
+![Desktop: one box with back icon, story icon with its name and Replay; card open](shots/story-top-bar-desktop.webp)
+*Mock-up, desktop `1280×800`: a story with its card open above, a dive below.*
 
+0. **One see-through blue box** holds everything at the top left: back icon, icon with name, the pace buttons in dives, and Replay. The parts have no boxes of their own, all have the same height, and thin lines part them. The box starts level with the panel or readout bar below it.
 1. **Back icon** (`←`) at the far left, in stories and dives: does what the old button did. It keeps the glow and its wording when an expedition is complete.
 2. **Icon of the story or dive** next to it. Stories use their emoji (`EPISODE_CATALOG[id].emoji`), dives their silhouette.
    - Desktop: the name and the place stand beside it ("Hammerhead / Central Pacific Ocean", "Bull Sperm Whale / Southern Ocean") and are part of the button.
-   - Phones: only the icon, in the same frame as the other buttons, so that it looks like one.
+   - Phones: only the icon.
 3. **Clicking it opens the card of the map pin**, without "Watch Story →" / "Launch Dive →". Same texts, filled by the same code. A second click, a click outside, or `Esc` closes it.
    - The story pauses while the card is open and goes on afterwards, unless it was already paused, as with the fact cards.
 4. **No title that appears for a few seconds.** "Living Ocean Atlas" stays on the start screen and as the page title.
 
-**Narrow phones.** Stories have plenty of room. In dives, the pace buttons take it: with the back icon as wide as in the mock-up, Replay reaches 293 px at `360×640`, but Pause starts at 270 px. So on phones up to 380 px wide the back icon is as small as the others (28 px) and the pace buttons lose their side padding. At `320×568` Replay overlaps Pause already today; there Replay is hidden in dives, because tapping a pace starts a new dive as well. *First try; to be checked in the build.*
+**Narrow phones.** The shared box saves room. Measured in the mock-up of a dive: at `360×640`, with 5 px of padding in the pace buttons, Replay ends at 261 px and Pause starts at 270 px. At `320×568` it still does not fit (Replay overlaps Pause already today): there Replay is hidden in dives, because tapping a pace starts a new dive as well.
 
 **Files:** `index.html`, `styles/02-top-bar-popovers.css`, `styles/06-field-guide-responsive.css`, `styles/08-voice-landscape.css`, `ts/ui/hudText.ts` (`buildBrandText`), `ts/app/settings.ts` (`applyDiverUI`), `ts/app/bindings.ts`, `ts/app/routing.ts`, `ts/ui/controllers/expeditionAtlas.ts` (`_fillPreviewCard` becomes a shared function), `ts/ui/controllers/overlays.ts` (pause and `Esc`), `ts/app/keyboard.ts`, `ts/quickTour.ts` if a step names the old button, `README.md`, `REQUIREMENTS.md`, tests.
 
@@ -64,3 +65,4 @@ No scene, standard or fact changes: the card's texts are the map's.
 - 2026-12-24 · Ideation · Two buttons, back and info · rejected: a title that drops in for some seconds · Vijay: *"we do not even have to show the episode title in a transient pop over anymore"*
 - 2026-12-24 · Ideation · The card is the one of the map pin · Vijay: *"yes the same ones we show when we click on the pin in the map view"*
 - 2026-12-24 · Ideation · No start button in it · Vijay: *"yes we should hide the start story button inside the story"*
+- 2026-12-24 · Ideation · One see-through box instead of three, all parts the same height · Vijay: *"can we make them all part of one transparent blue box? ... and the back icon should be the same height as the rest"*
