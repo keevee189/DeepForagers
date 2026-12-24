@@ -544,6 +544,25 @@ describe('DocumentaryNarrator silent captions', () => {
     assert.ok(Math.abs(narrator.captionProgress - 0.5) < 0.02, `${narrator.captionProgress}`);
   });
 
+  it('starts a line from its first words when it was paused before its clip began, or after 2x', async () => {
+    const { narrator, clock } = await startClip();
+    clock.advanceBy(10_000);
+    // The next line replaces it, and playback pauses while that clip still loads.
+    narrator.speak('brinicle_ch2', false, 1);
+    assert.equal(narrator.isSpeaking, false);
+    narrator.suspend('pause');
+    narrator.setEnabled(false);
+    assert.equal(narrator.resumeInterrupted(false, 1), true);
+    assert.equal(narrator.captionProgress, 0, 'not the place of the line before');
+
+    const second = await startClip();
+    second.clock.advanceBy(10_000);
+    second.narrator.suspend('fast_forward');
+    second.narrator.setEnabled(false);
+    assert.equal(second.narrator.resumeInterrupted(false, 1), true);
+    assert.equal(second.narrator.captionProgress, 0);
+  });
+
   it('ends the caption when a clip is paused in its last moment, because nothing resumes', async () => {
     const { narrator, clock } = await startClip();
     clock.advanceBy(19_800);
