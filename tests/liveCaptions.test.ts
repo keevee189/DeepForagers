@@ -535,6 +535,15 @@ describe('DocumentaryNarrator silent captions', () => {
     assert.ok(narrator.captionProgress < 0.05);
   });
 
+  it('stays at its place when the voice is switched off during a pause', async () => {
+    const { narrator, clock } = await startClip();
+    clock.advanceBy(10_000);
+    narrator.suspend('pause');
+    narrator.setEnabled(false);
+    assert.equal(narrator.resumeInterrupted(false, 1), true);
+    assert.ok(Math.abs(narrator.captionProgress - 0.5) < 0.02, `${narrator.captionProgress}`);
+  });
+
   it('ends the caption when a clip is paused in its last moment, because nothing resumes', async () => {
     const { narrator, clock } = await startClip();
     clock.advanceBy(19_800);

@@ -551,7 +551,8 @@ export function updateDescending(
     const { popupText, popupColor, banner } = spec.story.sleepStart;
     const popupDx = s.diver === 'whale' ? -130 : 0;
     const popupDy = s.diver === 'whale' ? 10 : s.diver === 'narwhal' ? -24 : -10;
-    addPopup(s, w.x + popupDx, w.depth + popupDy, popupText, popupColor);
+    // On a phone the tuna's label or card already says "24/7".
+    addPopup(s, w.x + popupDx, w.depth + popupDy, popupText, popupColor, s.diver === 'bluefin_tuna');
     const sleepBanner = banner(w.depth);
     events.push({
       kind: 'story',
@@ -628,7 +629,7 @@ export function updateDescending(
       s.sonarLabel = 'Thermocline • Heart Chilling';
       if (!s.triggeredMilestones.has('bluefin_heart_chill_popup')) {
         s.triggeredMilestones.add('bluefin_heart_chill_popup');
-        addPopup(s, w.x + 85, w.depth - 14, 'Heart chilling (ambient)!', '#38bdf8');
+        addPopup(s, w.x + 85, w.depth - 14, 'Heart chilling (ambient)!', '#38bdf8', true);
       }
     } else {
       s.sonarLabel = 'Sharp Vision';

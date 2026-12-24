@@ -589,9 +589,9 @@ describe('Bluefin tuna says each fact once (quick-fixes-20261224)', () => {
     assert.deepEqual(drawn(844, 390), ['Caught', 'Other badge']);
   });
 
-  it('leaves one message per catch on phones', () => {
+  for (const mode of ['typical', 'deep', 'sleep'] as const) it(`leaves one message per catch and says no fact twice on phones (${mode} dive)`, () => {
     const rng = (): number => 0.4;
-    const state = createDiveTripState('bluefin_tuna', 'typical', { tripPlan: pickRandomTrip('typical', 'bluefin_tuna', rng) });
+    const state = createDiveTripState('bluefin_tuna', mode, { tripPlan: pickRandomTrip(mode, 'bluefin_tuna', rng) });
     const runtime = createSimRuntime();
     const env = { viewportWidth: 390, pxPerMeter: 4.5, rng };
     const catches = new Map<number, string[]>();
@@ -616,12 +616,13 @@ describe('Bluefin tuna says each fact once (quick-fixes-20261224)', () => {
         if (i / 60 - caughtAt < 5) catches.set(caught, [...(catches.get(caught) ?? []), popup.text]);
       }
     }
-    assert.ok(catches.size >= 2, 'at least two catches');
+    assert.equal(state.phase, 'COMPLETE');
+    if (mode !== 'sleep') assert.ok(catches.size >= 2, 'at least two catches');
     for (const [n, texts] of catches) {
       assert.deepEqual(texts.filter((t) => !t.startsWith(`Caught `)), [], `catch ${n}`);
       assert.equal(texts.length, 1, `catch ${n}: ${texts.join(' | ')}`);
     }
     assert.equal(badgesOnPhones, 0);
-    assert.ok(![...shown].some((text) => text.includes('24/7')), 'the label and the card say "24/7" already');
+    assert.deepEqual([...shown].filter((text) => /24\/7|chilling/.test(text)), [], 'the label and the card say this already');
   });
 });

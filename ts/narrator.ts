@@ -434,7 +434,8 @@ export class DocumentaryNarrator {
         }
       }
       if (offsetSec >= 0) {
-        next = { cue: current, offsetSec };
+        // The share is for a line that goes on in silence because the voice is switched off during the pause.
+        next = { cue: current, offsetSec, silentShare: reason === 'pause' && this.isSpeaking ? this.captionProgress : 0 };
       }
     }
 
