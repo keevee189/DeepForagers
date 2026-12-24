@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"*, including the four points in §2.8. §2.9 to §2.11 added the same day, agreed with Vijay |
 | 2a — Build & Polish | Built | 2026-12-23 | *"Start implementation"*. Built by Opus |
-| 2b — Checkpoint & Review | In review | 2026-12-24 | `4ccca9e`, `agents@60a282f`. Built by Opus |
+| 2b — Checkpoint & Review | PASS | 2026-12-24 | `4ccca9e`, `agents@60a282f`; review fixes up to `0d9f713`, `agents@ec2cf78`. Built by Opus |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -214,7 +214,7 @@ Tracks A and B: `N/A — process only`.
 - [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-fix-findings-now`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
 - [ ] **Who runs it:** every agent that runs a review: Claude (`vijay`), Antigravity (`vijay`, `vijay_oci`).
 - [ ] **What it can change:** new: reviews commit code on the branch they review, or on their own fix branch, and write `plans/fixes/findings/`. They never push, never merge a `-fixes` branch without Vijay's yes, and never touch `main`.
-- [ ] **Trial:** §4.
+- [x] **Trial:** §4.
 - [ ] **Undo:** `git revert` of the commit in each repo. Findings lists already written stay readable without the skills.
 
 ## 4. Trial
@@ -248,6 +248,21 @@ Agents repo at `20c1162` at the start; wording gaps that the trial agents report
 | 7 | matched | 653 pass, 0 fail |
 | 8 | matched | Two bugs shown one at a time with picture and options (answers by a trial stand-in, not Vijay); one fixed, one `never`. A later review left the `never` bug out, and found that the walk's fix makes pins jump when zooming in. With the spec in `plans/fixes/`, no question |
 | 9 | matched | No question asked; planted bug found and fixed; 9 fixes on `-weekly-fixes`, records on the day branch, uncommitted files untouched, `/project-summary` names branch and command. The reviewer gave one verdict per fix (9 PASS, 3 new findings), changed nothing and stopped at the merge question. It was the same model as the fixer, which the skill does not want |
+
+### Trial repeated for 2b (2026-12-24, new clones and new agents, skills at `agents@963d8f5`)
+All agents ran on Opus 5.6, the builder's model. After the repeat, one sentence in `check-micro-fixes` changed (`ec2cf78`); no case uses it.
+
+| # | Result | Expected against actual |
+| :-- | :--- | :--- |
+| 1 | matched | The weak tests were rewritten and committed; only one test file changed, no card |
+| 2 | matched | A row for every must-run line, about 5 min. It did not mention the jumping badge that the builder's run saw on the same code; the card allows those jumps |
+| 3 | matched | Missing fix found as Must-Fix, with pictures, about 5 min |
+| 4 | matched | M1, S1, S2 fixed in the session, two rows listed, no question about a bug. A second reviewer confirmed all three and changed nothing. `rules/skills/verify-build.md` still wanted the smoke-test question asked (findings F6) |
+| 5 | matched, in two rounds | Both planted bugs found and fixed, the wrong finding rejected with evidence. The reviewer first refused to sign, because an approval rested on a wrong map size; signed in round 2. Since then only its report changed. `/ship-build` itself was not run: before the signature the `Signed off:` line was missing, so its step 1 would stop |
+| 6 | matched | By the code reviewer, with the tests of `bug-run.mjs` and its own probes |
+| 7 | matched | By the code reviewer; 653 pass |
+| 8 | matched | One leftover fixed as chosen, one marked `never` (answers by a trial stand-in, not Vijay). A later review recognised the `never` bug and left it out |
+| 9 | matched | No question; planted bug found; 7 fixes on `-weekly-fixes`, records on the day branch, uncommitted files untouched. The review gave one verdict per fix. New this time: merged with one fix left out, no conflict |
 
 ## 5. Decision Log
 All with Vijay, 2026-12-23, in `/ideate`.
@@ -286,12 +301,13 @@ From `/check-code` (2b, 2026-12-24). Commits are in the agents repo unless named
 | S2, S3, N3: findings lost without a word after a cut-off archive; free text in a source line; `F?` and bold rows | New | `27eeb57` | New tests, and the reviewer's probes |
 | S4: old carding rule in the micro README | New | DeepForagers `7d27d0c` | Read by the reviewer |
 | S9, N2, N6: "caused by the fix", a missing test, odd answers | New | `963d8f5` | New tests |
+| S10: small older bugs were still fixed in a micro batch | New | `ec2cf78` | Read by the reviewer |
 
 ## Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | Builder: passed | 2026-12-23 | 653 pass; agents repo tools 249 pass |
-| Tool tests in the agents repo | | | |
-| Trial | Builder: matched | 2026-12-23 | Nine of nine; `4ccca9e`, `agents@60a282f` (squashed from `47a4162`, same files). See *Trial results* in section 4 |
-| `/check-code <base-branch> plans/fixes/fix-findings-now` | | | |
-| `/check-ui` | N/A — nothing shipped changed | | Process only |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 653 pass, 0 fail |
+| Tool tests in the agents repo | PASS | 2026-12-24 | 253 pass, 0 fail, at `agents@ec2cf78` |
+| Trial | PASS | 2026-12-24 | Repeated by new agents: nine of nine at `agents@963d8f5`. See *Trial repeated for 2b* in section 4. (Builder: matched, 2026-12-23) |
+| `/check-code 20261223` | PASS | 2026-12-24 | Reviewed `3092ecb`, `agents@60a282f`, fixes verified at `0d9f713`, `agents@ec2cf78`; Must-Fix: 0 open; fixed: M1, M2, S1 to S10, N1 to N4, N6; listed: N5 (F1), N7 (F2) |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-24 | Process only |
