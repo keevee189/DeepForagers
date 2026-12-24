@@ -4,6 +4,7 @@ import {
   heroInspectT,
   endHeroInspect,
   drawXrayOrganPills,
+  realSpeedBadgeY,
   drawCuttlefishKineticBadge,
   hammerheadTelemetryCardRect,
   hammerheadTopDownInsetRect,
@@ -22,7 +23,7 @@ import {
   drawEpisodeWaterColumn25d,
   type EpisodeWaterColumnPreset,
 } from "../../depth25d.js";
-import { replayPillTopY, type HudRect } from "../../hudLayout.js";
+import { type HudRect } from "../../hudLayout.js";
 import {
   computeBurstPlumePuffs,
   computeWakeTrailPoints,
@@ -962,7 +963,7 @@ export function drawHammerheadBreathHoldEpisode(
   }
 
   // Tier 3 Transient Kinetic Badges
-  const badgeY = Math.max(112, replayPillTopY(rctx.hudLayout, w, h) + 11);
+  const badgeY = Math.max(112, realSpeedBadgeY(rctx.hudLayout));
   const badgeCenterX = Math.min(w * 0.44, (w - (w >= 700 && h >= 620 ? 314 : 168)) * 0.5);
   if (storyT >= 27.5 && storyT < 33.5) {
     drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, badgeY, 'GILLS SEALED • THERMOS LOCKED', '#ffd166', w, h);

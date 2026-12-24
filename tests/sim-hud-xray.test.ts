@@ -1,3 +1,4 @@
+import { scanSources } from './helpers/repo.js';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -19,7 +20,7 @@ import {
   mantisTelemetryCardRect,
   swordfishTempPanelRect,
 } from '../ts/render/episodes.js';
-import { tiltedLabelRects } from '../ts/render/episodesShared.js';
+import { realSpeedBadgeY, tiltedLabelRects } from '../ts/render/episodesShared.js';
 import {
   HUD_FALLBACK_TOP_INSET,
   cuttlefishStageLift,
@@ -901,6 +902,14 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
     } finally {
       holder.DOMMatrix = realMatrix;
     }
+  });
+
+  it('keeps a gap between the readouts and the badges at the top of the hammerhead story (quick-fixes-20261224)', () => {
+    const badgeTop = (topInset: number): number =>
+      realSpeedBadgeY({ topInset, bottomInset: 0, obstacles: [], viewportW: 390, viewportH: 844 }) - 11;
+    assert.ok(badgeTop(104) >= 104 + HUD_PILL_PAD);
+    assert.ok(badgeTop(130) >= 130 + HUD_PILL_PAD);
+    assert.deepEqual(scanSources('ts/render/episodes/pelagicHunters', 'badgeCenterX, 112'), [], 'no fixed height');
   });
 
   it('leaves out a label that the open voice panel parts from its organ on landscape phones (quick-fixes-20261224)', () => {
