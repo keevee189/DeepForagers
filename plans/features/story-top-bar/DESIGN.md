@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Yes, spec approved"* |
 | 2a — Build & Polish | Approved | 2026-12-24 | Vijay: *"Ready for review"*. Started on: *"once we merge quick fixes, we can start the implementation of the new title bar on episodes right after"* |
-| 2b — Checkpoint & Review | In progress | 2026-12-24 | Built by Opus 5.6. Commit (`feat(story-top-bar): implemented`): `adc33fd` |
+| 2b — Checkpoint & Review | PASS | 2026-12-24 | Built by Opus 5.6. Commit (`feat(story-top-bar): implemented`): `adc33fd`. Bug walk, captions at 2×: *"Just say Close captioning not available at 2X speed currently."* |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -57,15 +57,16 @@ No scene, standard or fact changes: the card's texts are the map's.
 | S2 (`/check-code`): the rule that hides the word Replay on tablets was there twice | New | `1caaa62` | Browser tests; same rule stays in `styles/07-atlas.css` |
 | S1 (`/check-ui`): the icon opened the card on top of an open fact card | New | `0542a21` | Unit and browser test; sideways and upright phone in the app |
 | S2 (`/check-ui`): dark strip behind the Story card on touch screens | Old | `82b3962` | Browser test; phone and tablet compared with the day branch |
+| N1 (`/check-ui`): no words beside the "CC" sign at 2× speed | Old | `b32010c` | Unit and browser test; five screen sizes, chapter jump, back to 1×, reopened at 2× |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 687 of 687 at `82b3962`; browser tests 62 of 62 |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 687 of 687 at `b32010c`; browser tests 62 of 62 |
 | Live browser check (`1280×800`, `390×844`, `360×640`, `320×568`, `844×390`; `Esc`, Back) | PASS | 2026-12-24 | No two buttons overlap, in a story and in a dive; the dive menu by touch and by keyboard |
 | Local checkpoint commit (`feat(story-top-bar): implemented`) | Done | 2026-12-24 | `adc33fd` |
-| `/check-code 20261223` | PASS | 2026-12-24 | Reviewed adc33fd, fixes verified at 82b3962; fixed: M1, S1, S2; listed: none |
-| `/check-ui plans/features/story-top-bar 20261223 http://localhost:8124` | PASS | 2026-12-24 | Reviewed 236a4d4, fixes verified at 82b3962; test plan: Vijay *"Go"*; fixed: S1, S2; listed: N1; simulated touch; blocked: T7 on a real phone (manual check) |
+| `/check-code 20261223` | PASS | 2026-12-24 | Reviewed adc33fd, fixes verified at b32010c; fixed: M1, S1, S2; listed: none |
+| `/check-ui plans/features/story-top-bar 20261223 http://localhost:8124` | PASS | 2026-12-24 | Reviewed 236a4d4, fixes verified at b32010c; test plan: Vijay *"Go"*; fixed: S1, S2, N1; listed: none; simulated touch; blocked: T7 on a real phone (manual check) |
 
 ## Decision Log
 - 2026-12-24 · Ideation · Own icon and name instead of "Living Ocean Atlas" and the whale · Vijay: *"we can change living atlas to the name of the chapter and sperm whale icon with the icon of the episode"*
@@ -77,3 +78,4 @@ No scene, standard or fact changes: the card's texts are the map's.
 - 2026-12-24 · Fix Spec · Approved · Vijay: *"Yes, spec approved"*
 - 2026-12-24 · Build · On phones "Start again" has no redo icon, restarts in the current pace and keeps the word on the button; big screens stay as they are · Vijay: *"this should not show the redo icon in the new icon layout. It should just restart the episode in whatever mode it was (typical or deep or sleep) and keep the label so"*, *"in the big layout no changes. only in the phone layouts"*
 - 2026-12-24 · Build · "Phones" are screens up to 640 px wide and sideways phones, as in the rest of the app; the map card keeps its last line (chapters or oxygen)
+- 2026-12-24 · Review · At 2× speed the Story card says "Closed captioning not available at 2× speed" · without "currently", which did not fit on phones up to 360 px wide · Vijay: *"Just say Close captioning not available at 2X speed currently."*
