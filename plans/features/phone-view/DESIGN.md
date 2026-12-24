@@ -134,3 +134,4 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568�
 - 2026-12-24 · Build, step 1 · The manta stays in the middle in chapter 3 on upright phones; it moved left only to make room for the big card
 - 2026-12-24 · Build, step 1 · `Esc` first closes a menu or window lying on top, then shrinks an open card, then ends a talk or leaves the story
 - 2026-12-24 · Build, step 1 · Today's chapter name beside Kame stays: it already shows for 4 s when the panel is hidden
+- 2026-12-24 · Build, step 1 · The manta cards and the plankton icon stay at `y = 112` on upright phones, about 8 px below the readouts, not at the 16 px planned for the other info panels. Vijay: "Leave as is"
