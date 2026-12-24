@@ -103,15 +103,18 @@ One list, built in this order, one commit per item. Everything here was decided 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| `/check-code` M1: caption stuck when the voice is switched during a line | new | bf1741a | Tests in `liveCaptions.test.ts`; browser at `390×844`, both directions |
+| `/check-code` M2, M3, S2, S3: missing tests | new | 0e2e103 | Each fails without its fix |
+| `/check-code` S1, `/check-ui` M1: tuna says "24/7" twice on phones | old | bf1741a | `sim-hero-divers.test.ts` |
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 667 of 667 |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back) | PASS | 2026-12-24 | Playwright, own files, no shared server: `smoke.ui` 53 of 53, `update.ui` 8 of 8; the must-run pictures. Barreleye chapter 3: the badge did not jump sides at `1280×800` or `844×390` |
-| Local checkpoint commit (`fix(quick-fixes-20261224): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/quick-fixes-20261224` | | | |
-| `/check-ui plans/fixes/quick-fixes-20261224 <base-branch> <url>` | | | |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back) | PASS | 2026-12-24 | Playwright, own files, no shared server: `smoke.ui` 53 of 53, `update.ui` 8 of 8; the must-run pictures. Barreleye chapter 3: the badge does jump sides with X-Ray on, as before this change (found by `/check-ui`): listed as F1 |
+| Local checkpoint commit (`fix(quick-fixes-20261224): implemented`) | 46c1fd8 | 2026-12-24 | |
+| `/check-code 20261223` | PASS AFTER FIXES | 2026-12-24 | Reviewed 46c1fd8, tests added at 0e2e103; fixed: M1, M2, M3, S1, S2, S3; listed: N1, N2, N3 (F5 to F7) |
+| `/check-ui plans/fixes/quick-fixes-20261224 20261223 http://localhost:8124` | PASS AFTER FIXES | 2026-12-24 | short check; Reviewed 46c1fd8 (built from 46c1fd8); fixed: M1; listed: S1, S2, N1, N2 (F1 to F4); already carded: S3 (`spotlight-badge-covers-cards-other-episodes`), S4 (`manta-telemetry-under-story-card`); simulated input; blocked: T21 (real phone and microphone) |
 
 ## Decision Log
 - 2026-12-24 · Triage · Captions: two lines, headline hidden · rejected: one line, because it cuts sentences · Vijay: *"caption is important. two lines would be my preference. so hide the title then"*
