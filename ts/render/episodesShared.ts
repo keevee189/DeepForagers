@@ -648,6 +648,21 @@ export function mantaSpotlightExclusions(w: number, h: number, lensAlpha: number
 }
 
 
+/** Placement of the barreleye "Through the Emerald Lens" inset: top left on upright phones, right side elsewhere. */
+export function barreleyeLensGeometry(
+  w: number,
+  h: number
+): { cx: number; cy: number; r: number; upright: boolean; rect: HudRect } {
+  const upright = isCompactCanvas(w, h) && !isLandscapePhone(w, h);
+  if (upright) return { cx: 74, cy: 172, r: 60, upright, rect: { x: 14, y: 112, w: 120, h: 156 } };
+  const r = 74;
+  const cx = Math.min(w - 102, Math.max(r + 24, w - 98));
+  const globeClearCy = h > 580 ? 316 : 216;
+  const cy = Math.min(h - 175, Math.max(globeClearCy, Math.min(h * 0.44, 336)));
+  return { cx, cy, r, upright, rect: { x: cx - 90, y: cy - r, w: 180, h: r * 2 + 22 } };
+}
+
+
 /** Screen rect of the Electric Ray Bioelectric Scope card (Tier 4). */
 export function electricRayTelemetryCardRect(w: number, h: number): HudRect {
   const boxW = 154;

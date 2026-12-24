@@ -1,5 +1,6 @@
 import {
   EpisodeRenderContext,
+  barreleyeLensGeometry,
   beginHeroInspect,
   endHeroInspect,
 } from "../../episodesShared.js";
@@ -468,16 +469,16 @@ export function drawBarreleyeEpisode(
   ctx.restore();
   endHeroInspect(ctx, barreleyeInspect);
 
-  // 5. X-Ray Circular "Through the Emerald Lens" Split PiP Inset (Upper-Right cleanly below Expedition Mini-Globe)
+  // 5. X-Ray Circular "Through the Emerald Lens" Split PiP Inset (top left on upright phones, else right below the Mini-Globe)
   if (xrayAlpha > 0.05) {
-    const r = 74;
-    const cx = Math.min(viewportWidth - 102, Math.max(r + 24, viewportWidth - 98));
-    const globeClearCy = viewportHeight > 580 ? 316 : 216;
-    const cy = Math.min(viewportHeight - 175, Math.max(globeClearCy, Math.min(viewportHeight * 0.44, 336)));
+    const { cx, cy, r, upright, rect } = barreleyeLensGeometry(viewportWidth, viewportHeight);
 
     ctx.save();
     // The PiP inset steps aside while the hero is under the 2× X-Ray Inspect Zoom.
-    ctx.globalAlpha *= xrayAlpha * (1 - (rctx.heroInspect?.t ?? 0));
+    const lensAlpha = xrayAlpha * (1 - (rctx.heroInspect?.t ?? 0));
+    ctx.globalAlpha *= lensAlpha;
+    // Badges and pop-ups pass through the top-left corner on phones: they keep clear of the inset while it shows.
+    if (upright && lensAlpha > 0.1) rctx.recordXrayPillRect?.(rect);
     ctx.fillStyle = 'rgba(3, 14, 32, 0.92)';
     ctx.strokeStyle = 'rgba(56, 232, 255, 0.78)';
     ctx.lineWidth = 2;
@@ -490,9 +491,15 @@ export function drawBarreleyeEpisode(
     ctx.arc(cx, cy, r - 2, 0, Math.PI * 2);
     ctx.clip();
 
+    // The picture is drawn for a 74 px disc and scaled to this one; the text below keeps its size.
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(r / 74, r / 74);
+    ctx.translate(-cx, -cy);
+
     // Left half: Raw 475 nm blue glare (low contrast)
     ctx.fillStyle = '#0c4a6e';
-    ctx.fillRect(cx - r, cy - r, r, r * 2);
+    ctx.fillRect(cx - 74, cy - 74, 74, 148);
     ctx.fillStyle = 'rgba(125, 211, 252, 0.24)';
     ctx.beginPath();
     ctx.ellipse(cx - 18, cy - 24, 20, 11, 0, 0, Math.PI * 2);
@@ -505,7 +512,7 @@ export function drawBarreleyeEpisode(
 
     // Right half: Emerald lens filter (blue glare stripped -> sharp silhouette)
     ctx.fillStyle = '#021b18';
-    ctx.fillRect(cx, cy - r, r, r * 2);
+    ctx.fillRect(cx, cy - 74, 74, 148);
     ctx.fillStyle = 'rgba(52, 211, 153, 0.72)';
     ctx.beginPath();
     ctx.ellipse(cx + 18, cy - 24, 20, 11, 0, 0, Math.PI * 2);
@@ -529,6 +536,7 @@ export function drawBarreleyeEpisode(
     ctx.beginPath();
     ctx.ellipse(cx + 18, cy + 16, 5.5, 2.8, 0.2, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
 
     // Split divider & labels
     ctx.strokeStyle = 'rgba(240, 247, 255, 0.65)';
@@ -540,9 +548,9 @@ export function drawBarreleyeEpisode(
 
     ctx.font = '700 11.5px "Outfit", "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = '#e0f2fe';
-    ctx.fillText('475nm', cx - 54, cy + 52);
+    ctx.fillText('475nm', cx - (upright ? 41 : 54), cy + (upright ? 37 : 52));
     ctx.fillStyle = '#a7f3d0';
-    ctx.fillText('FILTER', cx + 10, cy + 52);
+    ctx.fillText('FILTER', cx + (upright ? 4 : 10), cy + (upright ? 37 : 52));
     ctx.restore();
 
     ctx.beginPath();
@@ -552,7 +560,12 @@ export function drawBarreleyeEpisode(
     ctx.fillStyle = '#f0faff';
     ctx.font = '700 12px "Outfit", "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('THROUGH THE EMERALD LENS', cx, cy + r + 18);
+    if (upright) {
+      ctx.fillText('THROUGH THE', cx, cy + r + 17);
+      ctx.fillText('EMERALD LENS', cx, cy + r + 31);
+    } else {
+      ctx.fillText('THROUGH THE EMERALD LENS', cx, cy + r + 18);
+    }
     ctx.textAlign = 'left';
     ctx.restore();
   }

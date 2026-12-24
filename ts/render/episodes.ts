@@ -22,6 +22,7 @@ export {
   mantaRicochetLensRect,
   mantaXrayLabelExclusions,
   mantaSpotlightExclusions,
+  barreleyeLensGeometry,
   electricRayTelemetryCardRect,
   hammerheadTelemetryCardRect,
   hammerheadTopDownInsetRect,
