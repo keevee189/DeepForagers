@@ -35,7 +35,7 @@ export async function assertHudPanelsContract(page: Page, baseUrl: string): Prom
       );
     },
     undefined,
-    { timeout: 10_000 }
+    { timeout: 25_000 }
   );
 
   // Shrunk depth strip must show the live diver silhouette marker.
@@ -105,7 +105,7 @@ export async function assertHudPanelsContract(page: Page, baseUrl: string): Prom
     await page.waitForFunction(
       () => Boolean(document.getElementById('app')?.classList.contains('globe-compact')),
       undefined,
-      { timeout: 10_000 }
+      { timeout: 25_000 }
     );
     const globeTopExpandedMission = await page.locator('#expedition-globe-card').evaluate((el) => el.getBoundingClientRect().top);
 

@@ -260,6 +260,16 @@ async function assertPhoneOnlyHighlights(createSession: CreateSession, baseUrl: 
   }
 }
 
+/** Waits until fonts are loaded and every CSS transition has ended: a fixed wait is too short on a busy machine. */
+export const settled = (page: Page): Promise<void> =>
+  page.evaluate(async () => {
+    const frame = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => done()));
+    await frame();
+    await frame();
+    await document.fonts.ready;
+    await Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => undefined)));
+  });
+
 /** Contract test for the Atlas `Depth` view: fit, mouse, keyboard, search, touch, clusters and launching. */
 export async function assertDepthColumnContract(
   createSession: CreateSession,
@@ -273,7 +283,7 @@ export async function assertDepthColumnContract(
     // Same box as the map, and nothing around it moves when the view changes
     const boxes = async (view: string, panelId: string): Promise<unknown[]> => {
       await page.locator(`#btn-view-${view}`).click();
-      await page.waitForTimeout(350);
+      await settled(page);
       return page.evaluate(
         (ids) => ids.map((id) => {
           const r = document.getElementById(id)!.getBoundingClientRect();
@@ -300,7 +310,7 @@ export async function assertDepthColumnContract(
     // The sliding highlight settles exactly on the chosen button
     for (const view of ['atlas', 'list', 'depth']) {
       await page.locator(`#btn-view-${view}`).click();
-      await page.waitForTimeout(350);
+      await settled(page);
       const gap = await page.evaluate((id) => {
         const thumb = document.querySelector('.atlas-view-thumb')!.getBoundingClientRect();
         const button = document.getElementById(id)!.getBoundingClientRect();
@@ -352,14 +362,14 @@ export async function assertDepthColumnContract(
     // The mouse previews another icon: the old focus ring hides, and Enter only brings it back
     const ring = (): Promise<string> =>
       page.locator('[data-entry-id="diver:beaked_whale"] .depth-marker-disc').evaluate((el) => getComputedStyle(el).boxShadow);
-    await page.waitForTimeout(250);
+    await settled(page);
     const withRing = await ring();
     await page.locator('[data-entry-id="episode:barreleye_thief"]').hover();
-    await page.waitForTimeout(250);
+    await settled(page);
     assert.notEqual(await ring(), withRing, 'Only one icon may look selected');
     await page.keyboard.press('Enter');
     assert.equal(await page.locator('#welcome-overlay.hidden').count(), 0, 'Enter must not launch an icon that looks unselected');
-    await page.waitForTimeout(250);
+    await settled(page);
     assert.equal(await ring(), withRing);
 
     // Tabbing in after the mouse has left still shows the ring

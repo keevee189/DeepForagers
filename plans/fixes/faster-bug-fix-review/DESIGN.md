@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | In progress | 2026-12-24 | Vijay: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(faster-bug-fix-review): implemented`): |
 | Archived | Pending | | |
 
@@ -48,14 +48,16 @@ For bug fixes (`plans/fixes/`, not tools), in a single build and in `bug-run`. F
    - **Limits:** about 10 minutes for a review, 5 for a re-check, read from the clock (`date`) at the start and before each long command. At the limit it finishes the report. **What was not checked is listed under `## Not checked`,** never left out. An unchecked core item is `BLOCKED`, not `PASS`.
 2. **`skills/verify-build/SKILL.md`:**
    - Step 1: for a bug fix, also the repo's browser suite if shipped files changed. The builder checks that the number of tests run is the whole suite.
+   - Re-check with `check-ui` only if the repair changed what can be seen.
    - Step 2: the prompt gets a line `Tests: <commands, counts, commit>`. The builder writes the missing tests: each is seen to fail without the fix. All repairs in one go, then every test once more.
    - The **same** reviewer re-checks the repair, if the agent can go on with it; else a new one gets the earlier report. A repair that changes only tests is re-checked too.
 3. **`skills/build/SKILL.md`, step 3 (Verify locally):** for a bug fix, the tests around the change only. The full run belongs to `/verify-build`.
 4. **`skills/bug-run/agents/bug-builder.md`:** stage `build` keeps its one full run, because `bug-run` has no separate start of verify. Stage `repair` also writes the tests that the reports ask for.
+   `skills/bug-run/references/ready.md`: in the preflight the reviewer no longer commits a dummy test file, because it writes no tests.
 5. **`skills/check-code/SKILL.md`, area 5 (Tests):** the question "does the test do what a player does?", for every review.
 
 ### 2.2 DeepForagers
-1. **`tests/ui/smoke.ui.ts`, `package.json`:** `npm run test:ui` runs four tests at once, and the update test beside them. Nothing is chosen by name, so nothing can be left out. Tried on 2026-12-24 on build output: 62 tests in 107 s.
+1. **`tests/ui/smoke.ui.ts`, `package.json`:** `npm run test:ui` runs three tests at once, and the update test beside them. Nothing is chosen by name, so nothing can be left out. Tried on 2026-12-24 on build output: 62 tests in 107 s.
 2. **`tests/ui/depthColumnContract.ts`:** two checks read a position or an outline after a fixed 250 ms, while an animation is still running. Under load that failed twice (once at 99 % of the animation). They wait for the animation to end instead.
 3. **`rules/skills/build.md`, `rules/skills/verify-build.md`, `README.md`:** say when the browser suite runs for a bug fix (at the start of verify and after the repairs), and that it is never split by hand.
 
@@ -98,3 +100,13 @@ For bug fixes (`plans/fixes/`, not tools), in a single build and in `bug-run`. F
 - 2026-12-24 · Spec · The suite runs its tests side by side itself. Rejected: parts by name pattern, because 35 tests were left out that way
 - 2026-12-24 · Spec · Live only for the next fix, after the running session. Vijay: *"the next fix should have your fast rules"*
 - 2026-12-24 · Spec approved · Told before he approved: in `bug-run`, a missing test now uses the one repair round, so a few more bugs may end up stuck; the merge into `agents` needs its own OK. Vijay: *"Spec approved"*
+- 2026-12-24 · 2a · Vijay: *"Start implementation"*
+- 2026-12-24 · 2a · Three tests at once instead of four: the card test opens many pages by itself, and with four, one or two tests failed now and then. Two more checks (`depthColumnContract.ts`, `hudPanelsContract.ts`) wait for the end of an animation, or longer, instead of a fixed short time
+- 2026-12-24 · 2a · Added on the way: the preflight in `ready.md`, and no second visual check after a repair that cannot be seen
+- 2026-12-24 · 2a · **First trial of the review: not good enough.** 4 minutes, no commit, no full suite, two real findings (chips under the fade of a region card can still be clicked; the approved finger scroll was never tested). But it did not find the tap bug. It saw that the 32-card test "fills the card and sets its position itself", rated that only Should-Fix, called the test line `PASS`, and did not ask for real taps on all 32. By the Trial line above, the rules do not go live like this. Report: `$AGENT_HOME/scratch/claude/20261224-faster-bug-fix-review/trial-report.md`
+- 2026-12-24 · 2a · **Rules sharpened after the first trial:** a test line that names a set ("all 32 cards") needs the player's real action on every one, else it is a Must-Fix; and after reading, the reviewer uses the change like a player on as many items as fit in about two minutes. Vijay, on going on at once: *"no go ahead. we have time"*
+- 2026-12-24 · 2a · **Second trial, two known bugs, so that the rules are not fitted to one:**
+  - *Phone card* (`9ac2103`): 11 minutes. Found the tap bug (3 of 3 on this build, 0 of 2 on the base), that the test never taps, and the sperm whale's cut-off button, which only the visual review had found before
+  - *`quick-fixes-20261224`* (`46c1fd8`): 6 minutes. Found the stuck caption, the serious bug of the first review there, and a must-run test that passes without its fix. It did not report the two missing tests of the first review (M2, turning the phone; M3, the running app moves the caption along)
+  - No commits, no full suites in either. Reports: `report-a.md`, `report-b.md` in `$AGENT_HOME/scratch/claude/20261224-faster-bug-fix-review/`
+
