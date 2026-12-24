@@ -1,5 +1,5 @@
 # Micro-Spec: A moved Atlas marker's real-place dot is hidden (`atlas-moved-marker-dot-hidden`)
-- **Status:** Exploring
+- **Status:** Abandoned — 2026-12-24, Vijay: *"let it go"*. The dotted line still shows the direction, and moving markers again risks new overlaps.
 - **Suitability:** needs bigger model — how to show a covered dot is a visual choice
 - **Track:** A (UI / Routing / State)
 - **Source:** `atlas-marker-badge-overlap /check-ui 2026-12-22 (Should-Fix S1)`; caused by that fix

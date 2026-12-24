@@ -1,5 +1,5 @@
 # Micro-Spec: A smoke test for the manta's spotlight badge (`manta-spotlight-badge-smoke-test`)
-- **Status:** Exploring
+- **Status:** Abandoned — 2026-12-24, Vijay: *"Rest you can "let them go""*. An extra test only.
 - **Suitability:** needs bigger model — a browser test in `tests/ui/smoke.ui.ts`
 - **Track:** Test-only
 - **Source:** `manta-spotlight-badge-covers-cards /check-code 2026-12-23 (Should-Fix S1)`, in the bug run `20261223-bugs-1`; caused by that fix, which added the untested lines

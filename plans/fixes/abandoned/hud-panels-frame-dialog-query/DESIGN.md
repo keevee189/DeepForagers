@@ -1,5 +1,5 @@
 # Micro-Spec: Remove Redundant `dialog[open]` Frame Query (`hud-panels-frame-dialog-query`)
-- **Status:** Exploring
+- **Status:** Abandoned — 2026-12-24, Vijay: *"your recommendations work"*. The extra check costs almost nothing and catches a new dialog somebody forgot to add.
 - **Suitability:** local-ok — one-line removal in `ts/app.ts`
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/hud-shrink-panels/DESIGN.md` `/check-code 2026-12-21`

@@ -1,5 +1,5 @@
 # Micro-Spec: Hide `#chapter-toast` immediately when voice starts (`chapter-toast-instant-hide-on-voice`)
-- **Status:** Approved (2026-12-22, Vijay: "spec approved")
+- **Status:** Abandoned — 2026-12-24, Vijay: *"Rest you can "let them go""*. It shows for a quarter of a second only.
 - **Suitability:** local-ok — one-line CSS rule plus one static CSS assertion
 - **Track:** A (UI / Routing / State)
 - **Source:** `/check-feature plans/features/shipped/story-panel-toggle` (2026-12-21, Should-Fix #2)

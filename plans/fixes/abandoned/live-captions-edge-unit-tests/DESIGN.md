@@ -1,5 +1,5 @@
 # Micro-Spec: Live Captions edge-case unit tests (`live-captions-edge-unit-tests`)
-- **Status:** Exploring
+- **Status:** Abandoned — 2026-12-24, Vijay: *"Rest you can "let them go""*. Extra tests only; `quick-fixes-20261224` rewrites the captions and brings its own.
 - **Suitability:** local-ok — test-only, 1 file, ~45 lines
 - **Track:** Test-only
 - **Source:** `plans/features/shipped/live-captions/DESIGN.md` `/check-code 2026-12-22` (Should-Fix #3)

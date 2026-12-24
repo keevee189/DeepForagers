@@ -1,5 +1,5 @@
 # Micro-Spec: Skip autoplay unlock on first-click mute (`autoplay-unlock-skip-mute-click`)
-- **Status:** Needs decision — re-checked 2026-12-21: cannot be reproduced as written (see below); recommend abandoning.
+- **Status:** Abandoned — 2026-12-24, Vijay: *"Rest you can "let them go""*. It could not be reproduced as written.
 - **Suitability:** needs bigger model until the decision is made
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/expressive-routes/DESIGN.md` `/check-code 2026-12-20`

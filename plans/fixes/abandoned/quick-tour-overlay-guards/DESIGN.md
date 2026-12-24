@@ -1,5 +1,5 @@
 # Micro-Spec: Cancelable Quick Tour auto-open (`quick-tour-overlay-guards`)
-- **Status:** Exploring
+- **Status:** Abandoned — 2026-12-24, Vijay: *"Rest you can "let them go""*. It needs another panel opened within the first half second of a first visit.
 - **Suitability:** needs bigger model — a controller timer test needs a DOM mock with no shared helper in `tests/helpers/` yet
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/quick-tour/DESIGN.md` `/check-code` 2026-12-20 (Should-Fix #2). The `Q` half (#1) moved to `quick-tour-q-over-passport` on 2026-12-21; an open Quiz already swallows `Q`

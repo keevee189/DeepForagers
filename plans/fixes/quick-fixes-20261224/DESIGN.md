@@ -5,7 +5,7 @@ One list, built in this order, one commit per item. Everything here was decided 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(quick-fixes-20261224): approved` |
+| Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(quick-fixes-20261224): implemented`): |
 | Archived | Pending | | |
@@ -34,7 +34,7 @@ One list, built in this order, one commit per item. Everything here was decided 
 | 13 | **Docs** | Both cards in one edit | `episode-cycle-key-docs`, `hud-panels-preview-template-sync` |
 | 14 | **List of duplicate facts** | Look through all 8 dives and 24 stories for facts shown twice (card, label, top bar, pop-up). **Only a list**, `duplicates.md` in this folder; no fixes | — |
 
-**Closed as "let go" on approval** (moved to `abandoned/`, with Vijay's words): `autoplay-unlock-skip-mute-click`, `settings-popover-locator-visibility`, `chapter-toast-instant-hide-on-voice`, `quick-tour-overlay-guards`, `live-captions-edge-unit-tests`, `manta-spotlight-badge-smoke-test`, `hud-panels-frame-dialog-query`, `atlas-moved-marker-dot-hidden`.
+**Closed as "let go"** (moved to `abandoned/`, with Vijay's words): `autoplay-unlock-skip-mute-click`, `settings-popover-locator-visibility`, `chapter-toast-instant-hide-on-voice`, `quick-tour-overlay-guards`, `live-captions-edge-unit-tests`, `manta-spotlight-badge-smoke-test`, `hud-panels-frame-dialog-query`, `atlas-moved-marker-dot-hidden`.
 
 ## 2. Captions in short pieces (item 2)
 
@@ -67,7 +67,7 @@ One list, built in this order, one commit per item. Everything here was decided 
 - **Heart.** The top bar shows the heart's **rate** ("slowing"), while card and label show its **temperature** ("steady", "ambient"). So these are two facts, not one:
   - Card and label use one shared function and the same words: `chilled`, `rewarming`, `ambient`.
   - The card's line becomes `Heart temp: …`, so nobody reads it as the rate.
-  - **To decide (Q1):** we said to drop the heart label. With the card hidden, that would remove the heart's temperature from the X-Ray view, and it is the point of this dive. **Suggestion: keep the label.**
+  - **The heart label stays.** With the card hidden, it is the only place in the X-Ray view that shows the heart's temperature, and that is the point of this dive.
 
 **Files:** `ts/render/heroOverlays.ts`, `ts/render/divers.ts`, `ts/sim/heroForaging.ts`, `tests/sim-hero-divers.test.ts`.
 
@@ -113,3 +113,4 @@ One list, built in this order, one commit per item. Everything here was decided 
 - 2026-12-24 · Triage · `Esc` order only · Vijay: *"no need for any other complex fixes"*
 - 2026-12-24 · Triage · Tuna: remove duplicates · Vijay: *"we just need to clean up those dups"*
 - 2026-12-24 · Triage · 16 small cards settled, 7 let go · Vijay: *"your recommendations work"*
+- 2026-12-24 · Fix Spec · Approved with the tuna's heart label kept · rejected: dropping it, which would lose the heart's temperature · Vijay: *"Spec approved"*

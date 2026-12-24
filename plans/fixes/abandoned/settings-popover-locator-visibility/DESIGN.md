@@ -1,5 +1,5 @@
 # Micro-Spec: Settings popover locator visibility (`settings-popover-locator-visibility`)
-- **Status:** Exploring
+- **Status:** Abandoned — 2026-12-24, Vijay: *"Rest you can "let them go""*. Only a testing tool was confused; players see nothing.
 - **Suitability:** needs bigger model — requires inspecting native popover top-layer/ARIA visibility behavior across browsers
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/expressive-routes/DESIGN.md` `/check-ui 2026-12-20`
