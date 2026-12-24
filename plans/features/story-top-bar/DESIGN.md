@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Yes, spec approved"* |
-| 2a — Build & Polish | In progress | 2026-12-24 | Vijay: *"once we merge quick fixes, we can start the implementation of the new title bar on episodes right after"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(story-top-bar): implemented`): |
+| 2a — Build & Polish | Approved | 2026-12-24 | Vijay: *"Ready for review"*. Started on: *"once we merge quick fixes, we can start the implementation of the new title bar on episodes right after"* |
+| 2b — Checkpoint & Review | In progress | 2026-12-24 | Built by Opus 5.6. Commit (`feat(story-top-bar): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
