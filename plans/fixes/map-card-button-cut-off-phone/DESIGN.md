@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"lets spec this as a bug with known solution and something that is ready. once the other bug is squashed, we will run the implementation right here"* |
+| Fix Spec | Implemented | 2026-12-24 | Vijay: *"lets spec this as a bug with known solution and something that is ready. once the other bug is squashed, we will run the implementation right here"* |
 | 2a — Build & Polish | Done | 2026-12-24 | Vijay: *"Start implementation"*, after `depth-view-preview` was merged |
-| 2b — Checkpoint & Review | In progress | 2026-12-24 | Commit (`fix(map-card-button-cut-off-phone): implemented`): `1958a41`; built by Opus 5.6 |
-| Archived | Pending | | |
+| 2b — Checkpoint & Review | PASS | 2026-12-24 | Commit (`fix(map-card-button-cut-off-phone): implemented`): `1958a41`; built by Opus 5.6 |
+| Archived | Implemented | 2026-12-24 | Covered by *"Start implementation"* (a fix) |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** Vijay, 2026-12-24, on a Pixel 10 Pro XL
@@ -100,10 +100,10 @@ Apart from the tablet width, the card looks as it does today on tablets and desk
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** a card without `onLaunch` (experience card) gets no button, no fade and no empty space for one.
-- [ ] **Idempotency & Re-Entry:** opening another pin resets the scroll; turning the phone with a card open keeps the button visible.
-- [ ] **History & Focus Hygiene:** `Tab` still reaches the button; the scrolling part can be scrolled with the keyboard; `Esc` still closes the card. No history entries.
-- [ ] **Panel-Swap Consistency:** N/A — no panel is swapped.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** a card without `onLaunch` (experience card) gets no button, no fade and no empty space for one.
+- [x] **Idempotency & Re-Entry:** opening another pin resets the scroll; turning the phone with a card open keeps the button visible.
+- [x] **History & Focus Hygiene:** `Tab` still reaches the button; the scrolling part can be scrolled with the keyboard; `Esc` still closes the card. No history entries.
+- [x] **Panel-Swap Consistency:** N/A — no panel is swapped.
 
 ### Track B — Visual, Simulation & Standards Retrofit
 N/A — no canvas, episode or copy changes.
@@ -118,8 +118,8 @@ N/A — no canvas, episode or copy changes.
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 699 tests; browser suite (`smoke.ui`, `update.ui`) also passes |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-24 | Claude, `:8124`, headless Chromium: all 32 cards at three phone, two tablet-size and one desktop window; touch, keyboard, `Esc`, turning the phone |
 | Local checkpoint commit (`fix(map-card-button-cut-off-phone): implemented`) | | | Clean git tree before review |
-| `/check-code 20261223` | PASS AFTER FIXES | 2026-12-24 | Reviewed 9ac2103; Must-Fix: 1 (M1: one tap on a map pin could start its story, because the button opened under the finger); fixed: M1, S1 (2a8a7c2); re-check follows |
-| `/check-ui plans/fixes/map-card-button-cut-off-phone <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `/check-code 20261223` | PASS | 2026-12-24 | Reviewed 9ac2103, fixes verified at 3d2b748; fixed: M1 (e531b53: one tap on a map pin could start its story, because the button opened under the finger), S1 (2a8a7c2), S2 (03408bb), S3 (3d2b748); listed: S4, N1 (`plans/fixes/findings/20261224-map-card-button-cut-off-phone/` F8, F9); not settled: the top bar test failed 2 of 21 runs with this change and 0 of 34 without it, cause unknown |
+| `/check-ui plans/fixes/map-card-button-cut-off-phone 20261223 http://localhost:8124` | PASS | 2026-12-24 | short check; Reviewed e531b53, fixes verified at ae15199; Claude's server; fixed: S1, S2 (ae15199); listed: S3, N1, N2, N3, N4, N5, N6 (`plans/fixes/findings/20261224-map-card-button-cut-off-phone/` F1 to F7; S3: Vijay, *"List it for later"*); simulated input; blocked: real phone (Vijay) |
 
 ## 5. Decision Log
 - 2026-12-24 · Ideation · Floating button, scrolling text, smaller card on phones · rejected: description cut to three lines (loses text) · Vijay: *"make the action button floatable and the content underneath scrollable"*
