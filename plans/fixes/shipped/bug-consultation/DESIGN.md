@@ -7,10 +7,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"*, including the three suggestions in §5 |
-| 2a — Build & Polish | Built, trials matched | 2026-12-24 | Vijay: *"1 it is. makes sense to bring this into the process immediately"*, then *"the spec after will use the new process"* |
+| Fix Spec | Implemented | 2026-12-24 | Vijay: *"Spec approved"*, including the three suggestions in §5 |
+| 2a — Build & Polish | Approved | 2026-12-24 | Vijay: *"1 it is. makes sense to bring this into the process immediately"*, then *"the spec after will use the new process"* |
 | 2b — Checkpoint & Review | PASS | 2026-12-24 | Commits: DeepForagers `052d630`, `agents@573fcb7` · built by Opus 5.6 |
-| Archived | Pending | | |
+| Archived | Archived | 2026-12-24 | Vijay: *"Verified, archive it"*; agents repo: *"Merge into agents"*, live at `8aa7cf0` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-24: *"check-ui -> bug consultation -> bug list to fix -> fix all bugs might be a better flow as our chat might come up with much simpler solutions to layout problems"*; proposal and measurements in `$AGENT_HOME/scratch/claude/20261223-bug-run-qualify/`
@@ -29,7 +29,7 @@ Today `/check-ui` fixes every Must-Fix and Should-Fix by itself, and the bug wal
 
 | Found by | In | Who decides |
 | :--- | :--- | :--- |
-| `/check-code` | everything | The agent fixes it, as today. **One exception:** if the fix would change what players see, it joins the consultation |
+| Code review, `/check-code` | everything | The agent fixes it, as today. **One exception:** if the fix would change what players see, it joins the consultation |
 | `/check-ui` | an episode or a feature | **Vijay, in the consultation (§2.2)** |
 | `/check-ui` | the merge gate | **Must-Fixes: Vijay, in the consultation.** The rest goes on the findings list |
 | `/check-ui` | a fix spec with a "Vijay's look" row in its sign-off table (such as `quick-fixes-20261224`) | **Vijay, in the consultation**, at that stop |
@@ -161,7 +161,7 @@ This does not reach 7 to 8 minutes per bug by itself. It removes most of the pre
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code` S1: `/build --all-micro-issues` and `--cards` could take a card that is part of a bigger spec | caused by this change (the card template promises that no batch takes it) | agents `3204e32` | read against `FIX_TEMPLATE.md` |
+| S1 (`/check-code`): `/build --all-micro-issues` and `--cards` could take a card that is part of a bigger spec | caused by this change (the card template promises that no batch takes it) | agents `3204e32` | read against `FIX_TEMPLATE.md` |
 | Two skill headers (`check-code`, `check-ui`) were not valid YAML | was there before | agents `8aa7cf0` | all skill headers read by a YAML parser |
 
 ## 6. Verification & Review Record
@@ -170,7 +170,7 @@ This does not reach 7 to 8 minutes per bug by itself. It removes most of the pre
 | `npm run typecheck && npm run build && npm test`, and the agents repo's tool tests | PASS | 2026-12-24 | 653/653, typecheck and build clean; tools 261/261 (bug-list 52, bug-run 62, project-summary 105, shots 13, check-micro-batch 15, micro-size 7, oc-card 7), agents `43f661c` |
 | Trial (§4) | PASS | 2026-12-24 | Repeated by the reviewer at agents `8aa7cf0` (scripts identical to `43f661c`): all eight matched, table below. The reviewer was the builder, same session |
 | Local checkpoint commit (`fix(bug-consultation): implemented`) | done | 2026-12-24 | `052d630`, agents `573fcb7` |
-| `/check-code 20261223` | PASS | 2026-12-24 | Reviewed `052d630`, agents@`573fcb7`; fixes verified at agents@`8aa7cf0`; fixed: M1 (the consultation did not name specs that already solve a bug, §2.4), S1, S2 (old wording in `verify-build`), S3 (rule for abandoned specs in the wrong step), S4 (old wording in `check-feature`), one older bug; listed: N1. Tool tests 261/261. Six planted faults were all caught by the tests |
+| `/check-code 20261223` | PASS | 2026-12-24 | Reviewed `052d630`, agents@`573fcb7`; fixes verified at agents@`8aa7cf0`; fixed: M1 (the consultation did not name specs that already solve a bug, §2.4), S1, S2 (old wording in `verify-build`), S3 (rule for abandoned specs in the wrong step), S4 (old wording in `check-feature`), one older bug; listed: N1 (`plans/fixes/findings/20261224-bug-consultation/`). Tool tests 261/261. Six planted faults were all caught by the tests |
 | `/check-ui` | N/A | 2026-12-24 | `N/A — nothing shipped changed` |
 
 ### Trial results (builder)
