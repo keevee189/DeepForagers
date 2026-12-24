@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | Draft of 2026-12-23. Four points in §2.8 still need Vijay's yes or no |
+| Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"*, including the four points in §2.8 |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(fix-findings-now): implemented`): |
 | Archived | Pending | | |
@@ -113,10 +113,10 @@ What is left becomes one row, not a card:
 
 **Out of scope:** `bug-run --qualify`; how `bug-run --prepare` works; faster screen checks; the layout scanner; the open cards of today.
 
-### 2.8 To confirm before approval
-Points that Vijay has not decided yet. The text above assumes yes.
+### 2.8 Confirmed with the approval
+Vijay said yes to all four on 2026-12-23 (*"Spec approved"*). The last column is what was rejected.
 
-| # | Point | If no |
+| # | Point | Rejected |
 | :-- | :--- | :--- |
 | 1 | Older bugs get their own commit (§2.1) | One commit for everything; undoing the older fix then undoes both |
 | 2 | In `bug-run`, the code reviewer writes missing tests itself (§2.3) | They go to `repair`, with another agent and a re-check |
@@ -158,6 +158,7 @@ All with Vijay, 2026-12-23, in `/ideate`.
 | One pass for Should-Fixes, then the list | *"one pass for shoud fix in check-* routines, if not it gets carded out"* |
 | `/check-feature` and `/check-weekly` fix on their own branch, and Vijay approves the merge | *"yes"* |
 | A row of five items and a few pictures; proper cards only after `--qualify` | *"lets keep them terse and post --qualify filter, we an write proper cards"* |
+| Older bugs get their own commit; in `bug-run` the code reviewer writes missing tests itself, and older bugs are listed, not fixed; bug fixes get the short browser check | *"Spec approved"*, asked with these four points. Rejected: §2.8 |
 
 ## Verification & Review Record
 | Check | Result | Date | Notes |
