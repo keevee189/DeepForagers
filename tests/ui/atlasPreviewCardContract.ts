@@ -287,7 +287,7 @@ async function assertDepthTopLine(browser: Browser, baseUrl: string): Promise<vo
   }
 }
 
-/** Depth on a phone: wherever the page is scrolled to, a tapped icon's whole card ends up on the screen. */
+/** Depth on a phone or tablet: wherever the page is scrolled to, a tapped icon's whole card ends up on the screen. */
 async function assertDepthCardOnScreen(browser: Browser, baseUrl: string, width: number, height: number): Promise<void> {
   const { context, page, errors } = await openTouchPage(browser, baseUrl, width, height);
   try {
@@ -331,7 +331,8 @@ async function assertDepthCardOnScreen(browser: Browser, baseUrl: string, width:
           await frame();
           taps++;
           const c = card.getBoundingClientRect();
-          if (c.height === 0 || c.top < 0 || c.bottom > innerHeight) bad.push(`${id}${group ? ' in a group' : ''} from ${start}: ${Math.round(c.top)} to ${Math.round(c.bottom)}`);
+          // Page scrolling stops at whole pixels
+          if (c.height === 0 || c.top <= -1 || c.bottom >= innerHeight + 1) bad.push(`${id}${group ? ' in a group' : ''} from ${start}: ${Math.round(c.top)} to ${Math.round(c.bottom)}`);
           wrap.click();
           wrap.click();
         }
@@ -384,7 +385,7 @@ export async function assertAtlasPreviewCardContract(createSession: CreateSessio
       assertSecondTapStarts(browser, baseUrl),
       assertDepthTopLine(browser, baseUrl),
       assertRegionCard(createSession, baseUrl),
-      ...[[412, 915], [390, 844], [667, 375], [568, 320]].map(([width, height]) => assertDepthCardOnScreen(browser, baseUrl, width!, height!)),
+      ...[[412, 915], [390, 844], [667, 375], [568, 320], [1024, 768]].map(([width, height]) => assertDepthCardOnScreen(browser, baseUrl, width!, height!)),
     ]);
     await Promise.all(
       phones.slice(0, 2).flatMap(({ width, height }) => (['atlas', 'depth'] as const).map((view) => assertTappedCards(browser, baseUrl, width, height, view)))
