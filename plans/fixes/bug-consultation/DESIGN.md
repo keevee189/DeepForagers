@@ -9,7 +9,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"*, including the three suggestions in §5 |
 | 2a — Build & Polish | Built, trials matched | 2026-12-24 | Vijay: *"1 it is. makes sense to bring this into the process immediately"*, then *"the spec after will use the new process"* |
-| 2b — Checkpoint & Review | In progress | 2026-12-24 | Commits: DeepForagers `052d630`, `agents@573fcb7` · built by Opus 5.6 |
+| 2b — Checkpoint & Review | PASS | 2026-12-24 | Commits: DeepForagers `052d630`, `agents@573fcb7` · built by Opus 5.6 |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -161,15 +161,17 @@ This does not reach 7 to 8 minutes per bug by itself. It removes most of the pre
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| `/check-code` S1: `/build --all-micro-issues` and `--cards` could take a card that is part of a bigger spec | caused by this change (the card template promises that no batch takes it) | agents `3204e32` | read against `FIX_TEMPLATE.md` |
+| Two skill headers (`check-code`, `check-ui`) were not valid YAML | was there before | agents `8aa7cf0` | all skill headers read by a YAML parser |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test`, and the agents repo's tool tests | PASS | 2026-12-24 | 653/653, typecheck and build clean; tools 261/261 (bug-list 52, bug-run 62, project-summary 105, shots 13, check-micro-batch 15, micro-size 7, oc-card 7), agents `43f661c` |
-| Trial (§4) | Builder: matched | 2026-12-24 | agents `43f661c` (after it only one sentence in `consultation.md`, `f406ed2`). Copies, pictures and transcripts in `$AGENT_HOME/scratch/claude/20261224-bug-consultation/` (`shots-final/`, `trial/`). Table below; still to be repeated by the reviewer |
-| Local checkpoint commit (`fix(bug-consultation): implemented`) | | | Clean git tree before review, in both repos |
-| `/check-code <base-branch> plans/fixes/bug-consultation` | | | |
-| `/check-ui` | | | `N/A — nothing shipped changed` |
+| Trial (§4) | PASS | 2026-12-24 | Repeated by the reviewer at agents `8aa7cf0` (scripts identical to `43f661c`): all eight matched, table below. The reviewer was the builder, same session |
+| Local checkpoint commit (`fix(bug-consultation): implemented`) | done | 2026-12-24 | `052d630`, agents `573fcb7` |
+| `/check-code 20261223` | PASS | 2026-12-24 | Reviewed `052d630`, agents@`573fcb7`; fixes verified at agents@`8aa7cf0`; fixed: M1 (the consultation did not name specs that already solve a bug, §2.4), S1, S2 (old wording in `verify-build`), S3 (rule for abandoned specs in the wrong step), S4 (old wording in `check-feature`), one older bug; listed: N1. Tool tests 261/261. Six planted faults were all caught by the tests |
+| `/check-ui` | N/A | 2026-12-24 | `N/A — nothing shipped changed` |
 
 ### Trial results (builder)
 **Limit:** in trials 3 to 7 the builder planted the bugs, followed the skill texts step by step, and gave the answers fixed in `trial/ANSWERS.md`. So they show that the steps and scripts work, not that a fresh session finds the bugs or follows the texts by itself.
@@ -186,6 +188,8 @@ This does not reach 7 to 8 minutes per bug by itself. It removes most of the pre
 | 8 | None of the 27 in the list, and a line that says so | As expected: 27 attached, 2 left |
 
 Found by the trials and fixed: the picture tool failed on a busy computer (`Cannot fast-forward to the past`); `--crop` for bug pictures; the word Must-Fix shown twice in `--qualify`; build before tests in a new worktree.
+
+**Repeated in the review:** 1 and 2 on other scenes (Manta 3, Barreleye 2, Hammerhead 2): 30 pictures in 34.9 s, no errors; 12 pictures each way with every box in the same place. 3 to 6 by rebuilding nine stages and measuring the note against the readouts on four screens (`review/measure.mjs`). 7 and 8 on a copy merged with today's day branch (`45e343e`), with its eight real findings: one ready, one exploring, two answered, four waiting; 13 cards still attached, the 14 of the quick fixes are closed. The merge has no conflict.
 
 ## Decision Log
 - 2026-12-24 · Ideation · Visible bugs are discussed before anyone fixes them · rejected: fix first, discuss the rest (live since last night) · Vijay: *"check-ui -> bug consultation -> bug list to fix -> fix all bugs might be a better flow"*
