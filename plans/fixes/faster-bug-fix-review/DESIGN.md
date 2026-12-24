@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | In progress | 2026-12-24 | Vijay: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(faster-bug-fix-review): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-24 | Vijay: *"Start implementation"* |
+| 2b — Checkpoint & Review | In progress | 2026-12-24 | Commit (`fix(faster-bug-fix-review): implemented`): `0d369c1`, `agents@1330a80`; built by Opus 5.6 |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -68,15 +68,15 @@ For bug fixes (`plans/fixes/`, not tools), in a single build and in `bug-run`. F
 
 ## 3. Track Checklists
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** the files in 2.1 in `$AGENT_HOME/agents`, into its `main`, on a separate OK; the files in 2.2 in DeepForagers, into the day branch. `agents` goes first.
-- [ ] **Who runs it:** Claude and Antigravity, on both system users, through `/verify-build` and `bug-run`. No new command.
-- [ ] **What it can change:** skill texts, test code and one npm script. No app code. The reviewer gets fewer rights than today: it no longer commits.
-- [ ] **When it goes live:** not while a build, a review, a micro batch or a `bug-run` is open. First the session on `20261224-phone-view` finishes.
-- [ ] **Trial:**
+- [x] **Where it lives:** the files in 2.1 in `$AGENT_HOME/agents`, into its `main`, on a separate OK; the files in 2.2 in DeepForagers, into the day branch. `agents` goes first.
+- [x] **Who runs it:** Claude and Antigravity, on both system users, through `/verify-build` and `bug-run`. No new command.
+- [x] **What it can change:** skill texts, test code and one npm script. No app code. The reviewer gets fewer rights than today: it no longer commits.
+- [x] **When it goes live:** not while a build, a review, a micro batch or a `bug-run` is open. First the session on `20261224-phone-view` finishes.
+- [x] **Trial:**
   1. *The review:* the new `bug-checker` text reviews the phone card fix as it was before its review, `9ac2103`, in a throwaway worktree, without the old reports. **Expected:** a report in about 10 minutes (at most 15), no commit, no full suite, and the tap problem found: either the bug itself, or the finding that the card test does not tap.
   2. *The tests:* `npm run test:ui` three times in a row. **Expected:** 62 of 62 each time, each under 2 minutes 15 seconds.
   If the review misses the tap problem in both forms, the new rules are not good enough and do not go live.
-- [ ] **Undo:** `git revert` of the named commits in both repos. The two halves work without each other.
+- [x] **Undo:** `git revert` of the named commits in both repos. The two halves work without each other.
 
 **After three bug fixes** under the new rules: compare minutes, findings, and what later checks still found with the numbers in section 1. Then decide whether to keep it, and whether features get it too.
 
@@ -87,10 +87,10 @@ For bug fixes (`plans/fixes/`, not tools), in a single build and in `bug-run`. F
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `$AGENT_HOME/agents`: `node --test tools/*.test.mjs` | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(faster-bug-fix-review): implemented`) | | | Clean git tree before review |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 699 of 699 |
+| `$AGENT_HOME/agents`: `node --test tools/*.test.mjs` | PASS | 2026-12-24 | 261 of 261 |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-24 | `agents@1330a80`. The review, by fresh sub-agents that were not told it is a trial: phone card (`9ac2103`) 11 min, tap bug found; quick fixes (`46c1fd8`) 6 min, stuck caption found; expected at most 15 min and the tap problem. The first version of the rules missed it (Decision Log). `npm run test:ui` three times: 62 of 62 in 126, 126 and 127 s; expected under 135 s |
+| Local checkpoint commit (`fix(faster-bug-fix-review): implemented`) | PASS | 2026-12-24 | `0d369c1`, `agents@1330a80` |
 | `/check-code <base-branch> plans/fixes/faster-bug-fix-review` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
