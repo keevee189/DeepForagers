@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
+| Fix Spec | Implemented | 2026-12-24 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Done | 2026-12-24 | Vijay: *"Start implementation"* |
-| 2b — Checkpoint & Review | In progress | 2026-12-24 | Commit (`fix(faster-bug-fix-review): implemented`): `0d369c1`, `agents@1330a80`; built by Opus 5.6 |
-| Archived | Pending | | |
+| 2b — Checkpoint & Review | PASS | 2026-12-24 | Commit (`fix(faster-bug-fix-review): implemented`): `0d369c1`, `agents@1330a80`; built by Opus 5.6 |
+| Archived | Implemented | 2026-12-24 | Vijay: *"Yes, make it live"*, to the merge into `agents` `main` and the archive |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-24: *"check-code has been abysmally slow this iteration. we need to do a retrospective on why so"* and *"we definitely need to fix this fast, if not every feature fix would take us hours and wasted compute time"*
@@ -89,9 +89,9 @@ For bug fixes (`plans/fixes/`, not tools), in a single build and in `bug-run`. F
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 699 of 699 |
 | `$AGENT_HOME/agents`: `node --test tools/*.test.mjs` | PASS | 2026-12-24 | 261 of 261 |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-24 | `agents@1330a80`. The review, by fresh sub-agents that were not told it is a trial: phone card (`9ac2103`) 11 min, tap bug found; quick fixes (`46c1fd8`) 6 min, stuck caption found; expected at most 15 min and the tap problem. The first version of the rules missed it (Decision Log). `npm run test:ui` three times: 62 of 62 in 126, 126 and 127 s; expected under 135 s |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | PASS (Vijay accepted: no repeat by a separate reviewer) | 2026-12-24 | `agents@1330a80`. The review, by fresh sub-agents that were not told it is a trial: phone card (`9ac2103`) 11 min, tap bug found; quick fixes (`46c1fd8`) 6 min, stuck caption found; expected at most 15 min and the tap problem. The first version of the rules missed it (Decision Log). `npm run test:ui` three times: 62 of 62 in 126, 126 and 127 s; expected under 135 s |
 | Local checkpoint commit (`fix(faster-bug-fix-review): implemented`) | PASS | 2026-12-24 | `0d369c1`, `agents@1330a80` |
-| `/check-code <base-branch> plans/fixes/faster-bug-fix-review` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-code 20261223` | PASS | 2026-12-24 | Read by the builder (Opus 5.6), as the rules allow for a tool: Reviewed `0d369c1`, `agents@1330a80`; Must-Fix: 0; fixed: indentation in one test; listed: none |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## 5. Decision Log
@@ -109,4 +109,4 @@ For bug fixes (`plans/fixes/`, not tools), in a single build and in `bug-run`. F
   - *Phone card* (`9ac2103`): 11 minutes. Found the tap bug (3 of 3 on this build, 0 of 2 on the base), that the test never taps, and the sperm whale's cut-off button, which only the visual review had found before
   - *`quick-fixes-20261224`* (`46c1fd8`): 6 minutes. Found the stuck caption, the serious bug of the first review there, and a must-run test that passes without its fix. It did not report the two missing tests of the first review (M2, turning the phone; M3, the running app moves the caption along)
   - No commits, no full suites in either. Reports: `report-a.md`, `report-b.md` in `$AGENT_HOME/scratch/claude/20261224-faster-bug-fix-review/`
-
+- 2026-12-24 · 2b · The trial is not repeated by a separate reviewer: both trials were done by fresh sub-agents that did not know it was one. Told before he agreed. Vijay: *"Yes, make it live"*
