@@ -44,6 +44,20 @@ const boxOf = (page: Page, selector: string): Promise<Box> =>
     return { left, top, right, bottom };
   });
 
+/** Zone names on screen that the card or an icon overlaps. */
+const hiddenZoneNames = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const names = [...document.querySelectorAll<HTMLElement>('.depth-zone-name')].filter((el) => el.style.visibility !== 'hidden');
+    if (names.length < 4) return [`only ${names.length} names on screen`];
+    const covers = [...document.querySelectorAll('#atlas-depth-markers .depth-marker-disc, #atlas-preview-card')].map((el) => el.getBoundingClientRect());
+    return names
+      .filter((el) => {
+        const n = el.getBoundingClientRect();
+        return covers.some((c) => c.right > n.left && c.left < n.right && c.bottom > n.top && c.top < n.bottom);
+      })
+      .map((el) => el.textContent!);
+  });
+
 /** The 32 icons are shared between this many pages, which run side by side. */
 const SWEEP_PAGES = 4;
 
@@ -83,6 +97,7 @@ export async function assertCardReachedFromEveryIcon(
           card
         );
         assert.ok(covered <= mayCover, `${id}: the card covers ${covered} icons`);
+        assert.deepEqual(await hiddenZoneNames(page), [], `${id}: zone names under the card or an icon`);
         const cta = await boxOf(page, '#atlas-preview-card .atlas-preview-cta');
         const to = { x: (cta.left + cta.right) / 2, y: (cta.top + cta.bottom) / 2 };
         for (let i = 1; i <= 10; i++) {
@@ -215,6 +230,13 @@ async function assertPhoneOnlyHighlights(createSession: CreateSession, baseUrl: 
       assert.equal(await cardTitle(page), '', `No card opens by itself at ${size.width}x${size.height}`);
       assert.deepEqual(await highlighted(page), ['diver:whale']);
     }
+    // A window made phone-sized: the open animal's group takes over the highlight
+    await page.setViewportSize({ width: 834, height: 1194 });
+    await page.locator('#atlas-depth-markers [data-entry-id="episode:dolphin_mud_ring"]').focus();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(250);
+    assert.deepEqual(await highlighted(page), [await page.locator('.depth-marker.is-cluster').first().getAttribute('data-cluster-id')]);
+
     // An animal inside a group: the group's icon is highlighted
     await page.goto(`${baseUrl}/?episode=dolphin_mud_ring&test=true`, { waitUntil: 'domcontentloaded' });
     await page.locator('#btn-brand').click();

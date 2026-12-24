@@ -161,6 +161,8 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     if (openEntry) {
       this._select(openEntry);
       if (wasTapped) this.tappedId = this.selectedId;
+      // The new size put it into a group
+      if (!this.selectedId) this._highlight(openEntry.id);
     } else if (highlightedId) this._highlight(highlightedId);
   }
 
@@ -364,11 +366,11 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       if (band.id === 'sky') caption.textContent = 'Sky';
       else if (isTrench) {
         caption.append(range);
-        caption.title = 'Abyssal & Hadal trenches — deeper expeditions coming soon';
       } else caption.append(band.title, range);
 
       const name = add(`depth-zone-name is-${band.id}`, band.top, band.title);
       this.zoneNames.push({ el: name, band });
+      if (isTrench) caption.title = name.title = 'Abyssal & Hadal trenches — deeper expeditions coming soon';
     }
   }
 

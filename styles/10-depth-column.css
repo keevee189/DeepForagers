@@ -240,6 +240,10 @@
   color: rgba(214, 240, 255, 0.8);
 }
 
+.has-fixed-card .depth-zone-name.is-trench {
+  pointer-events: auto;
+}
+
 .has-fixed-card .depth-zone-name.is-sky {
   color: #14445f;
 }
