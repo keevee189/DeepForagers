@@ -1,4 +1,4 @@
-import { drawSideCard, sideCardRect } from "../../sideCards.js";
+import { drawSideCard, hudBelowSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -1053,11 +1053,13 @@ export function drawElectricRayBatteryEpisode(
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
     drawReplayPill(ctx, rctx, '↺  REWINDING 200 V STRIKE…', replayCenterX, w, h, {
       ...REWIND_PILL_STYLE,
+      hud: hudBelowSideCard(rctx.hudLayout, ep, w, h),
       minW: 210,
     });
   } else if (ep.replayActive) {
     drawReplayPill(ctx, rctx, `↺  SLOW-MO REPLAY • 25× SLOWER  (${ep.strikeMs.toFixed(0)} ms)`, replayCenterX, w, h, {
       ...SLOW_MO_PILL_STYLE,
+      hud: hudBelowSideCard(rctx.hudLayout, ep, w, h),
       minW: 280,
       stroke: 'rgba(253, 224, 71, 0.88)',
       pulseDot: { color: 'rgb(253, 224, 71)', phase: time * 5.2 },
@@ -1070,7 +1072,7 @@ export function drawElectricRayBatteryEpisode(
       ctx,
       rctx,
       replayCenterX,
-      realSpeedBadgeY(rctx.hudLayout),
+      realSpeedBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h)),
       '1.0× REAL SPEED • 200 V AMBUSH!',
       '#38e8ff',
       w,
@@ -1081,7 +1083,7 @@ export function drawElectricRayBatteryEpisode(
       ctx,
       rctx,
       replayCenterX,
-      replayBadgeY(rctx.hudLayout, w, h),
+      replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h), w, h),
       '200 V • 200 Hz TETANIC VOLLEY',
       '#fde047',
       w,
@@ -1092,7 +1094,7 @@ export function drawElectricRayBatteryEpisode(
       ctx,
       rctx,
       replayCenterX,
-      replayBadgeY(rctx.hudLayout, w, h),
+      replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h), w, h),
       'SYNC ELECTRIC LOBE COMMAND',
       '#f472b6',
       w,

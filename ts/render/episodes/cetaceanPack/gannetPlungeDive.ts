@@ -1,4 +1,4 @@
-import { drawSideCard, sideCardRect } from "../../sideCards.js";
+import { drawSideCard, hudBelowSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -986,11 +986,13 @@ export function drawGannetPlungeEpisode(
   if (ep.chapter === 1 && ep.ch2Beat === 'rewind') {
     drawReplayPill(ctx, rctx, '↺  REWINDING 98 km/h ENTRY…', replayCenterX, width, height, {
       ...REWIND_PILL_STYLE,
+      hud: hudBelowSideCard(rctx.hudLayout, ep, width, height),
       minW: 216,
     });
   } else if (ep.replayActive) {
     drawReplayPill(ctx, rctx, '↺  SLOW-MO REPLAY • 0.22× IMPACT', replayCenterX, width, height, {
       ...SLOW_MO_PILL_STYLE,
+      hud: hudBelowSideCard(rctx.hudLayout, ep, width, height),
       minW: 246,
       pulseDot: { color: 'rgb(245, 185, 66)', phase: liveT * 5.2 },
     });
@@ -998,9 +1000,9 @@ export function drawGannetPlungeEpisode(
 
   // Tier 3 Kinetic Story-Beat Badges (stacked cleanly below replay pill at y >= 138!)
   if (ep.chapter === 1 && ep.ch2Beat === 'real_speed' && t >= 33.6 && t < 35.9) {
-    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, realSpeedBadgeY(rctx.hudLayout), '1.0× REAL SPEED • 98 km/h IMPACT!', '#38e8ff', width, height);
+    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, realSpeedBadgeY(hudBelowSideCard(rctx.hudLayout, ep, width, height)), '1.0× REAL SPEED • 98 km/h IMPACT!', '#38e8ff', width, height);
   } else if (ep.replayActive && ep.impactPulse > 0.28) {
-    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, replayBadgeY(rctx.hudLayout, width, height), '19 g IMPACT • CHEST AIRBAGS CUSHION', '#fde047', width, height);
+    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, width, height), width, height), '19 g IMPACT • CHEST AIRBAGS CUSHION', '#fde047', width, height);
   }
 
   // 8. Tier 4 Right-Edge Ballistic Telemetry Card

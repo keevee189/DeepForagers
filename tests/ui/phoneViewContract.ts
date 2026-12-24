@@ -75,7 +75,9 @@ export async function assertPhoneViewContract(
     assert.equal(await isOff(), false);
     await page.setViewportSize({ width: 844, height: 390 });
     assert.equal(await isOff(), false, 'Turning the phone keeps the choice');
-    assert.deepEqual([await card.isVisible(), await lens.isVisible()], [false, false], 'No buttons on a sideways phone');
+    // No buttons on a sideways phone (they go with the next drawn frame)
+    await card.waitFor({ state: 'hidden' });
+    await lens.waitFor({ state: 'hidden' });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.keyboard.press('b');
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -100,7 +102,7 @@ export async function assertPhoneViewContract(
     const full = await card.boundingBox();
     assert.ok(full && full.y === 112 && full.height > small.height && full.x + full.width === 390 - 14, `Full card: ${JSON.stringify(full)}`);
     await page.setViewportSize({ width: 844, height: 390 });
-    assert.equal(await card.isVisible(), false);
+    await card.waitFor({ state: 'hidden' });
     await page.setViewportSize({ width: 390, height: 844 });
     await expanded('true');
     assert.equal(await glow(), 'none', 'No second glow after turning the phone');

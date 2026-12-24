@@ -38,7 +38,8 @@ describe('source scan: scanSources helper', () => {
   });
 
   it('three files use realSpeedBadgeY helper', () => {
-    const hits = scanSources('ts/render/episodes', 'realSpeedBadgeY(rctx.hudLayout)');
+    // With the measured HUD, or with the HUD and the phone's side card (`hudBelowSideCard`)
+    const hits = ['realSpeedBadgeY(signHud)', 'realSpeedBadgeY(hudBelowSideCard(rctx.hudLayout'].flatMap((call) => scanSources('ts/render/episodes', call));
     const files = [
       'ts/render/episodes/sensoryReef/cuttlefishHypnosis.ts',
       'ts/render/episodes/sensoryReef/electricRayBattery.ts',
@@ -47,7 +48,7 @@ describe('source scan: scanSources helper', () => {
     for (const rel of files) {
       assert.ok(
         hits.some((h) => h.includes(rel)),
-        `${rel} must have at least one hit for realSpeedBadgeY(rctx.hudLayout)`,
+        `${rel} must have at least one realSpeedBadgeY() call with the measured HUD`,
       );
     }
   });
