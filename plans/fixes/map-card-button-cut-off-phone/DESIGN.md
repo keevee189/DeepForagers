@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"lets spec this as a bug with known solution and something that is ready. once the other bug is squashed, we will run the implementation right here"* |
-| 2a — Build & Polish | Pending | | Waits for `depth-view-preview` to be merged into the day branch, then for *"Start implementation"* |
+| 2a — Build & Polish | Done | 2026-12-24 | Vijay: *"Start implementation"*, after `depth-view-preview` was merged |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(map-card-button-cut-off-phone): implemented`): |
 | Archived | Pending | | |
 
@@ -115,8 +115,8 @@ N/A — no canvas, episode or copy changes.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 699 tests; browser suite (`smoke.ui`, `update.ui`) also passes |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-24 | Claude, `:8124`, headless Chromium: all 32 cards at three phone, two tablet-size and one desktop window; touch, keyboard, `Esc`, turning the phone |
 | Local checkpoint commit (`fix(map-card-button-cut-off-phone): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/map-card-button-cut-off-phone` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/map-card-button-cut-off-phone <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
@@ -128,3 +128,6 @@ N/A — no canvas, episode or copy changes.
 - 2026-12-24 · Ideation · The `Depth` view gets the same treatment · Vijay: *"make sure depth view gets the same treatment too"*
 - 2026-12-24 · Ideation · In `Depth` on phones and tablets the card drops the zone name so its top line does not wrap (Claude, shown in the mock-up)
 - 2026-12-24 · Fix Spec · Mock-up with the final sizes for map and `Depth`, phones and tablets, accepted · Vijay: *"looks so good :). lets record all this and continue when the new compute cycle starts"*
+- 2026-12-24 · Build · `ts/ui/depthColumn.ts` changed too: it builds the depth text of the card. `ts/pwa.ts`: cache version v167
+- 2026-12-24 · Build · The fade is a mask on the text instead of a colored strip, so it fits every card background. While the text has the keyboard focus, up and down scroll it instead of moving between markers
+- 2026-12-24 · Build · Desktop compared with the day branch at `1280×800`, all 32 pin cards and 4 region cards: nothing moves, except the button by half a pixel where the small line has two rows

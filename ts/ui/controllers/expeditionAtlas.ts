@@ -20,10 +20,11 @@ import {
   type AtlasPreviewObstacle,
   type AtlasViewport,
 } from '../../atlasMap.js';
+import { DEPTH_TABLET_WIDTH_PX } from '../../atlasDepth.js';
 import { formatGeoCoordinates } from '../../geoMap.js';
 import { diverSilhouetteSvg } from '../../icons.js';
 import type { DiverSpecies, RareEpisodeId } from '../../types.js';
-import { buildAtlasCatalog, fillAtlasPreviewCard, type AtlasCatalogEntry } from '../atlasCatalog.js';
+import { buildAtlasCatalog, fillAtlasPreviewCard, layoutAtlasPreviewCard, type AtlasCatalogEntry } from '../atlasCatalog.js';
 import { DepthColumnController } from '../depthColumn.js';
 import type { DomRefs } from './domRefs.js';
 
@@ -723,6 +724,7 @@ export class ExpeditionAtlasController {
       this.dom.atlasCanvas.width = Math.round(cssW * dpr);
       this.dom.atlasCanvas.height = Math.round(cssH * dpr);
       this.dom.atlasMapWrap.classList.toggle('is-narrow', cssW < NARROW_ATLAS_WIDTH_PX);
+      this.dom.atlasMapWrap.classList.toggle('is-tablet', cssW < DEPTH_TABLET_WIDTH_PX);
       this._syncToolbarState();
       // Keep a width-dependent regional zoom (compactBelowWidth) right when the map is resized while zoomed in
       if (this.activeClusterId) {
@@ -1250,8 +1252,6 @@ export class ExpeditionAtlasController {
       membersWrap.appendChild(chip);
     }
 
-    const footer = document.createElement('div');
-    footer.className = 'atlas-preview-footer';
     const tag = document.createElement('span');
     tag.className = 'atlas-preview-tag';
     tag.textContent = cluster.subtitle;
@@ -1263,9 +1263,8 @@ export class ExpeditionAtlasController {
       e.stopPropagation();
       this.zoomToCluster(cluster.id);
     });
-    footer.append(tag, cta);
 
-    card.append(top, title, membersWrap, footer);
+    layoutAtlasPreviewCard(card, [top, title, membersWrap], tag, cta);
     this._positionPreviewCard(cluster.x, cluster.y, 'cluster', `cluster:${cluster.id}`);
   }
 

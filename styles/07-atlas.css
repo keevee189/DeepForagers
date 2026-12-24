@@ -1188,6 +1188,93 @@
   box-shadow: 0 4px 14px rgba(56, 232, 255, 0.25);
 }
 
+/* Cards with a button: the text scrolls, the button stays in the lower right corner (`layoutAtlasPreviewCard`) */
+#atlas-preview-card {
+  --card-pad-x: 16px;
+  --card-pad-y: 14px;
+  padding: 0;
+  gap: 0;
+}
+
+.atlas-map-wrap.is-tablet .atlas-preview-card {
+  width: 280px;
+}
+
+.atlas-preview-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: var(--card-pad-y) var(--card-pad-x);
+  border-radius: inherit;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.atlas-preview-body > * {
+  flex-shrink: 0;
+}
+
+.atlas-preview-body:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -3px;
+}
+
+.atlas-preview-body.has-more {
+  -webkit-mask-image: linear-gradient(to top, transparent 44px, #000 72px);
+  mask-image: linear-gradient(to top, transparent 44px, #000 72px);
+}
+
+.atlas-preview-body .atlas-preview-badge {
+  white-space: nowrap;
+}
+
+.atlas-preview-body .atlas-preview-footer {
+  box-sizing: border-box;
+  min-height: calc(var(--cta-h) + 7px);
+  padding-right: calc(var(--cta-w) + 8px);
+}
+
+.atlas-preview-body + .atlas-preview-cta {
+  position: absolute;
+  right: var(--card-pad-x);
+  bottom: var(--card-pad-y);
+}
+
+/* Phones (the `isCompactCanvas()` rule): a small card, and the button below the last line */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
+  #atlas-preview-card {
+    --card-pad-x: 12px;
+    --card-pad-y: 10px;
+    width: 240px;
+    max-height: min(200px, calc(100% - 24px));
+  }
+
+  .atlas-preview-body {
+    gap: 5px;
+    padding-bottom: 50px;
+  }
+
+  .atlas-preview-body .atlas-preview-title {
+    font-size: 0.94rem;
+  }
+
+  .atlas-preview-body .atlas-preview-members {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .atlas-preview-body .atlas-preview-footer {
+    min-height: 0;
+    padding-right: 0;
+  }
+
+  .atlas-preview-body + .atlas-preview-cta {
+    right: 10px;
+    bottom: 8px;
+  }
+}
+
 /* Unified All-14 Index Fallback */
 .atlas-list-view {
   display: flex;

@@ -19,7 +19,7 @@ import { EPISODE_CATALOG } from '../../ts/episodes.js';
 import { SHELL_CACHE } from '../../ts/pwa.js';
 import { getEpisodeQuiz } from '../../ts/quizData.js';
 import { createAppServer, type InteractionStreamFn } from '../../ts/server.js';
-import { assertTopBarContract } from './topBarContract.js'; import { assertDepthColumnContract, assertDepthPreviewContract } from './depthColumnContract.js'; import { assertAtlasClusterTapContract } from './atlasClusterTapContract.js';
+import { assertTopBarContract } from './topBarContract.js'; import { assertDepthColumnContract, assertDepthPreviewContract } from './depthColumnContract.js'; import { assertAtlasClusterTapContract } from './atlasClusterTapContract.js'; import { assertAtlasPreviewCardContract } from './atlasPreviewCardContract.js';
 import { assertHudPanelsContract } from './hudPanelsContract.js'; import { assertKeyboardFocusContract } from './keyboardFocusContract.js';
 import { assertLiveCaptionsContract } from './liveCaptionsContract.js'; import { assertLandscapeVoicePanelContract, assertStoryPanelContract } from './storyPanelContract.js';
 
@@ -1618,7 +1618,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
   it('[interaction] Live Captions (CC): default ON, Story Panel coupling, persistence & 2-line pieces; Esc order and Quick Tour focus', () => runSmokeCheck('interaction', 'live-captions', async () => { await assertLiveCaptionsContract(createTrackedSession, baseUrl); await assertKeyboardFocusContract(createTrackedSession, baseUrl); }));
   it('[interaction] Top bar: back, story icon with its card, dive menu on phones', () => runSmokeCheck('interaction', 'top-bar', () => assertTopBarContract(createTrackedSession, baseUrl)));
   it('[interaction] Depth view: fit, hover, keyboard, search, touch, groups, fixed card and starting animal', () => runSmokeCheck('interaction', 'depth-column', async () => { await assertDepthColumnContract(createTrackedSession, baseUrl); await assertDepthPreviewContract(createTrackedSession, baseUrl); }));
-  it('[interaction] Atlas group touch tap zooms in without opening a dive', () => runSmokeCheck('interaction', 'atlas-cluster-tap', () => assertAtlasClusterTapContract(createTrackedSession, baseUrl)));
+  it('[interaction] Atlas group touch tap zooms in without opening a dive; the card never cuts off its start button', () => runSmokeCheck('interaction', 'atlas-cluster-tap-and-card', async () => { await assertAtlasClusterTapContract(createTrackedSession, baseUrl); await assertAtlasPreviewCardContract(createTrackedSession, baseUrl); }));
   it('[interaction] Quick Tour onboarding, ?test=true suppression, Settings replay & Episode Highlights title', async () => {
     await runSmokeCheck('interaction', 'quick-tour-and-highlights-contract', async () => {
       const session = await createTrackedSession(DESKTOP_VIEWPORT, { allowQuickTourAutoOpen: true });

@@ -576,7 +576,7 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     this.selectedId = entry.id;
     el.classList.add('is-selected');
     this._showDepth(entry);
-    this.host.fillPreviewCard(entry, this._depthText(entry));
+    this.host.fillPreviewCard(entry, this._cardDepthText(entry));
     this._positionCard(el);
   }
 
@@ -588,6 +588,12 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     if (spot) {
       this._showCursor(spot.y, range.cursorLabel ?? formatDepthM(anchorDepthM(range)));
     }
+  }
+
+  /** The narrower cards leave out the zone, which would wrap; its name is on the column. */
+  private _cardDepthText(entry: E): string {
+    if (this.fixedCard && this.width >= DEPTH_TABLET_WIDTH_PX) return this._depthText(entry);
+    return entry.depthRangeM.cursorLabel ?? formatDepthRange(entry.depthRangeM);
   }
 
   private _depthText(entry: E): string {

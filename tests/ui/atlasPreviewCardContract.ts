@@ -1,0 +1,230 @@
+import assert from 'node:assert/strict';
+import type { Browser, BrowserContext, Page } from 'playwright';
+
+interface ContractSession {
+  context: BrowserContext;
+  page: Page;
+  assertClean: (contextLabel: string) => void;
+}
+
+type CreateSession = (viewport?: { width: number; height: number }) => Promise<ContractSession>;
+type View = 'atlas' | 'depth';
+
+const CARD = '#atlas-preview-card';
+const CTA = `${CARD} .atlas-preview-cta`;
+const BODY = `${CARD} .atlas-preview-body`;
+
+async function openTouchPage(browser: Browser, baseUrl: string, width: number, height: number): Promise<{ context: BrowserContext; page: Page; errors: string[] }> {
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.goto(`${baseUrl}/?test=true`, { waitUntil: 'domcontentloaded' });
+  await page.locator('.atlas-cluster').first().waitFor({ state: 'visible' });
+  return { context, page, errors };
+}
+
+async function openView(page: Page, view: View): Promise<void> {
+  await page.locator(`#btn-view-${view}`).click();
+  await page.locator(view === 'depth' ? '#atlas-depth-markers .depth-marker' : '.atlas-cluster').first().waitFor({ state: 'visible' });
+}
+
+interface CardReport {
+  id: string;
+  width: number;
+  height: number;
+  /** The button is completely inside the card and the map. */
+  buttonInside: boolean;
+  /** Pixels between the last line and the button, once scrolled to the end. */
+  endGap: number;
+}
+
+/** Fills the open view's own card with each of the 32 entries in turn and measures it. */
+const measureCards = (page: Page, view: View, extraText = ''): Promise<CardReport[]> =>
+  page.evaluate(
+    async ([wrapId, extra]) => {
+      const catalogUrl = '/dist/ui/atlasCatalog.js';
+      const { buildAtlasCatalog, fillAtlasPreviewCard } = (await import(catalogUrl)) as typeof import('../../ts/ui/atlasCatalog.js');
+      const card = document.getElementById('atlas-preview-card')!;
+      const wrap = document.getElementById(wrapId!)!;
+      if (!wrap.contains(card)) throw new Error(`the card is not in ${wrapId}`);
+      return buildAtlasCatalog().map((entry) => {
+        fillAtlasPreviewCard(card, { ...entry, description: entry.description + extra }, '18.3°S, 147.7°E', () => undefined);
+        card.style.left = card.style.top = '10px';
+        const c = card.getBoundingClientRect();
+        const w = wrap.getBoundingClientRect();
+        const b = card.querySelector('.atlas-preview-cta')!.getBoundingClientRect();
+        const body = card.querySelector('.atlas-preview-body');
+        if (body) body.scrollTop = body.scrollHeight;
+        const text = document.createRange();
+        text.selectNodeContents(card.querySelector('.atlas-preview-tag')!);
+        return {
+          id: entry.id,
+          width: Math.round(c.width),
+          height: Math.round(c.height),
+          buttonInside: b.width > 0 && b.top > c.top && b.bottom < Math.min(c.bottom, w.bottom) && b.left > c.left && b.right < c.right,
+          endGap: b.top - text.getBoundingClientRect().bottom,
+        };
+      });
+    },
+    [view === 'depth' ? 'atlas-depth-wrap' : 'atlas-map-wrap', extraText] as const
+  );
+
+async function assertAllCards(
+  browser: Browser,
+  baseUrl: string,
+  size: { width: number; height: number; cardWidth: number; phone: boolean }
+): Promise<void> {
+  const { context, page, errors } = await openTouchPage(browser, baseUrl, size.width, size.height);
+  try {
+    for (const view of ['atlas', 'depth'] as const) {
+      await openView(page, view);
+      for (const extra of ['', ' And one more sentence that makes this text a good deal longer.'.repeat(6)]) {
+        const label = `${size.width}x${size.height} ${view}${extra ? ', long text' : ''}`;
+        const cards = await measureCards(page, view, extra);
+        assert.equal(cards.length, 32);
+        assert.deepEqual(cards.filter((c) => !c.buttonInside).map((c) => c.id), [], `${label}: cut-off buttons`);
+        assert.deepEqual([...new Set(cards.map((c) => c.width))], [size.cardWidth], `${label}: card width`);
+        if (!size.phone) continue;
+        assert.ok(Math.max(...cards.map((c) => c.height)) <= 200, `${label}: card height`);
+        assert.deepEqual(cards.filter((c) => c.endGap < 12).map((c) => c.id), [], `${label}: last line too close to the button`);
+      }
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+}
+
+const bodyState = (page: Page): Promise<{ top: number; more: boolean; faded: boolean }> =>
+  page.locator(BODY).evaluate((el) => ({
+    top: el.scrollTop,
+    more: el.scrollHeight - el.clientHeight - el.scrollTop > 2,
+    faded: getComputedStyle(el).maskImage !== 'none',
+  }));
+
+const badgeAndCornerOnOneLine = (page: Page): Promise<boolean> =>
+  page.locator(`${CARD} .atlas-preview-top`).evaluate((el) =>
+    [...el.children].every((child) => {
+      const range = document.createRange();
+      range.selectNodeContents(child);
+      return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size === 1;
+    })
+  );
+
+/** A finger on a phone: tap a pin, read on by scrolling, open another pin, start its story. */
+async function assertPhoneFlow(browser: Browser, baseUrl: string): Promise<void> {
+  const { context, page, errors } = await openTouchPage(browser, baseUrl, 412, 915);
+  try {
+    await page.locator('.atlas-cluster[data-cluster-id="indo_pacific"]').tap();
+    const pin = (id: string) => page.locator(`.atlas-pin[data-pin-id="episode:${id}"]`);
+    await pin('coral_spawning').waitFor({ state: 'visible' });
+    await page.waitForTimeout(800);
+    await pin('coral_spawning').tap();
+    await page.locator(CTA).waitFor({ state: 'visible' });
+    await page.waitForFunction((sel) => getComputedStyle(document.querySelector(sel)!).maskImage !== 'none', BODY);
+    assert.deepEqual(await bodyState(page), { top: 0, more: true, faded: true });
+    await page.locator(BODY).evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await page.waitForFunction((sel) => getComputedStyle(document.querySelector(sel)!).maskImage === 'none', BODY);
+
+    // Turning the phone keeps the button
+    await page.setViewportSize({ width: 915, height: 412 });
+    await page.waitForTimeout(400);
+    if (await page.locator(CARD).isVisible()) {
+      const inside = await page.locator(CARD).evaluate((card) => {
+        const c = card.getBoundingClientRect();
+        const b = card.querySelector('.atlas-preview-cta')!.getBoundingClientRect();
+        return b.bottom < c.bottom && b.top > c.top;
+      });
+      assert.ok(inside, 'The button stays inside the card after turning the phone');
+    }
+    await page.setViewportSize({ width: 412, height: 915 });
+    await page.waitForTimeout(400);
+
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator(CARD).isVisible(), false, 'Esc closes the card');
+    await pin('mantis_shrimp_strike').tap();
+    await page.locator(CTA).waitFor({ state: 'visible' });
+    assert.match((await page.locator(`${CARD} .atlas-preview-title`).textContent()) ?? '', /Mantis Shrimp/);
+    assert.equal((await bodyState(page)).top, 0, 'A new card starts at the top');
+
+    // Keyboard: the text can be reached and scrolled, then the button follows
+    await page.locator(CTA).focus();
+    await page.keyboard.press('Shift+Tab');
+    assert.ok(await page.locator(BODY).evaluate((el) => el === document.activeElement), 'Tab reaches the text');
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction((sel) => document.querySelector(sel)!.scrollTop > 0, BODY);
+    assert.match((await page.locator(`${CARD} .atlas-preview-title`).textContent()) ?? '', /Mantis Shrimp/, 'Arrows scroll the text and leave the map alone');
+    await page.keyboard.press('Tab');
+    assert.ok(await page.locator(CTA).evaluate((el) => el === document.activeElement), 'Tab reaches the button');
+
+    await page.locator(CTA).tap();
+    await page.waitForFunction(() => document.getElementById('welcome-overlay')!.classList.contains('hidden'));
+    assert.match(page.url(), /episode=mantis_shrimp_strike/);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+}
+
+/** Depth: the small card opens by a tap, high and low in the column, with one line of badge and depth. */
+async function assertDepthTopLine(browser: Browser, baseUrl: string): Promise<void> {
+  for (const [width, height] of [[412, 915], [667, 375], [834, 1194]] as const) {
+    const { context, page } = await openTouchPage(browser, baseUrl, width, height);
+    try {
+      await openView(page, 'depth');
+      await page.waitForTimeout(500);
+      for (const id of ['episode:gannet_plunge_dive', 'diver:whale']) {
+        const icon = page.locator(`#atlas-depth-markers [data-entry-id="${id}"]`);
+        if (!(await icon.evaluate((el) => el.classList.contains('is-selected'))) || width < 640 || height < 500) await icon.tap();
+        await page.locator(CTA).waitFor({ state: 'visible' });
+        assert.ok(await badgeAndCornerOnOneLine(page), `${width}x${height} ${id}: badge and depth on one line`);
+        assert.doesNotMatch((await page.locator(`${CARD} .atlas-preview-coords`).textContent()) ?? '', /Zone/);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+}
+
+/** Region cards on a phone-sized window with a mouse: one scroll area, the button always in view. */
+async function assertRegionCard(createSession: CreateSession, baseUrl: string): Promise<void> {
+  const { context, page, assertClean } = await createSession({ width: 390, height: 844 });
+  try {
+    await page.goto(`${baseUrl}/?test=true`, { waitUntil: 'domcontentloaded' });
+    await page.locator('.atlas-cluster[data-cluster-id="americas_hawaii"]').hover();
+    await page.locator(CTA).waitFor({ state: 'visible' });
+    const region = await page.locator(CARD).evaluate((card) => {
+      const c = card.getBoundingClientRect();
+      const b = card.querySelector('.atlas-preview-cta')!.getBoundingClientRect();
+      const members = card.querySelector('.atlas-preview-members')!;
+      return { inside: b.bottom < c.bottom && b.top > c.top, nested: members.scrollHeight > members.clientHeight + 1, height: c.height };
+    });
+    assert.ok(region.inside, 'Region card: button inside');
+    assert.equal(region.nested, false, 'Region card: the list does not scroll on its own');
+    assert.ok(region.height <= 200);
+    assertClean('[interaction] atlas-preview-card region');
+  } finally {
+    await context.close();
+  }
+}
+
+/** Contract test for the Atlas card in the map and the Depth view: its button is never cut off, on any screen. */
+export async function assertAtlasPreviewCardContract(createSession: CreateSession, baseUrl: string): Promise<void> {
+  const host = await createSession();
+  try {
+    const browser = host.context.browser();
+    assert.ok(browser, 'Chromium browser must be initialized');
+    const phones = [[412, 915], [360, 740], [667, 375]].map(([width, height]) => ({ width: width!, height: height!, cardWidth: 240, phone: true }));
+    const larger = [[834, 1194, 280], [800, 520, 280], [1280, 800, 320]].map(([width, height, cardWidth]) => ({ width: width!, height: height!, cardWidth: cardWidth!, phone: false }));
+    await Promise.all(phones.map((size) => assertAllCards(browser, baseUrl, size)));
+    await Promise.all(larger.map((size) => assertAllCards(browser, baseUrl, size)));
+    await Promise.all([
+      assertPhoneFlow(browser, baseUrl),
+      assertDepthTopLine(browser, baseUrl),
+      assertRegionCard(createSession, baseUrl),
+    ]);
+  } finally {
+    await host.context.close();
+  }
+}

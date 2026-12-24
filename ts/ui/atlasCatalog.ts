@@ -64,6 +64,39 @@ export function buildAtlasCatalog(): AtlasCatalogEntry[] {
 }
 
 /**
+ * Puts `parts` and the small `tag` line into a scrolling text area and `cta` on top of its lower right corner, so
+ * that no text can ever push the button out of the card. The text fades out behind the button while more follows.
+ */
+export function layoutAtlasPreviewCard(
+  card: HTMLElement,
+  parts: readonly HTMLElement[],
+  tag: HTMLElement,
+  cta: HTMLButtonElement
+): void {
+  const body = document.createElement('div');
+  body.className = 'atlas-preview-body';
+  const footer = document.createElement('div');
+  footer.className = 'atlas-preview-footer';
+  footer.append(tag);
+  body.append(...parts, footer);
+  card.append(body, cta);
+
+  const sync = (): void => {
+    // On larger screens the last line sits beside the button and leaves room for it
+    body.style.setProperty('--cta-w', `${cta.offsetWidth}px`);
+    body.style.setProperty('--cta-h', `${cta.offsetHeight}px`);
+    body.classList.toggle('has-more', body.scrollHeight - body.clientHeight - body.scrollTop > 2);
+  };
+  sync();
+  body.addEventListener('scroll', sync, { passive: true });
+  new ResizeObserver(sync).observe(body);
+  // While the text has the focus, the arrows scroll it instead of moving between markers
+  body.addEventListener('keydown', (e) => {
+    if (e.target === body && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.stopPropagation();
+  });
+}
+
+/**
  * Fills `card` with the texts of `entry` and shows it: the map pin's card, and the card behind the top bar's story icon.
  * `cornerText` is its coordinates or, in Depth view, its depth. Without `onLaunch` it has no start button.
  */
@@ -99,12 +132,9 @@ export function fillAtlasPreviewCard(
   desc.className = 'atlas-preview-desc';
   desc.textContent = entry.description;
 
-  const footer = document.createElement('div');
-  footer.className = 'atlas-preview-footer';
   const tag = document.createElement('span');
   tag.className = 'atlas-preview-tag';
   tag.textContent = entry.tag;
-  footer.append(tag);
   if (onLaunch) {
     const cta = document.createElement('button');
     cta.type = 'button';
@@ -114,8 +144,12 @@ export function fillAtlasPreviewCard(
       e.stopPropagation();
       onLaunch();
     });
-    footer.append(cta);
+    layoutAtlasPreviewCard(card, [top, title, place, desc], tag, cta);
+    return;
   }
 
+  const footer = document.createElement('div');
+  footer.className = 'atlas-preview-footer';
+  footer.append(tag);
   card.append(top, title, place, desc, footer);
 }

@@ -271,7 +271,6 @@
 .atlas-depth-wrap.has-fixed-card .atlas-preview-card {
   width: 320px;
   max-height: calc(100% - 20px);
-  overflow-y: auto;
 }
 
 .atlas-depth-wrap.has-fixed-card.is-tablet .atlas-preview-card {
