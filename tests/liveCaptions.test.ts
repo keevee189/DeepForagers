@@ -311,6 +311,13 @@ describe('HudController strict either/or CC behavior', () => {
     hud.clearNarrationCaption();
     hud.setNarrationCaption({ id: 'manta_ricochet_ch3', text: passage });
     assert.equal(dom.storyText.textContent, first);
+
+    // Captions switched off during a voice question: afterwards the card already holds the chapter summary.
+    dom.storyCard.classList.add('is-voice-active');
+    hud.setLiveCaptionsEnabled(false);
+    dom.storyCard.classList.remove('is-voice-active');
+    assert.equal(dom.storyText.textContent, 'Static summary 2.');
+    assert.equal(dom.storyBody.classList.contains('has-live-caption'), false);
   });
 });
 

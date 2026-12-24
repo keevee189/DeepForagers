@@ -1,7 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { depthToScreenY, hitTestScene } from '../ts/renderer.js';
-import { bluefinEngineCardRect } from '../ts/render/divers.js';
+import { bluefinEngineCardRect, bluefinEngineCardRects, bluefinHeartStatus } from '../ts/render/divers.js';
 import {
   cuttlefishCardLayout,
   cuttlefishTelemetryCardRect,
@@ -36,6 +38,7 @@ import {
 } from '../ts/render/episodes/sensoryReef.js';
 import { classifyAtlasCluster, classifyAtlasMacroRegion } from '../ts/atlasMap.js';
 import { DIVER_SPECS } from '../ts/divers.js';
+import { repoRoot } from './helpers/repo.js';
 
 describe('Hero Forager B — Emperor Penguin (Aptenodytes forsteri)', () => {
   it('configures avian 45/30/25 O₂ stores, flattened-cornea vision, and authentic Antarctic prey pools', () => {
@@ -526,5 +529,61 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
     const rect = cuttlefishTelemetryCardRect(390, 844);
     assert.equal(rect.y, HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD);
     assert.ok(rect.x >= 10, 'card fits on a 390 px phone');
+  });
+});
+
+describe('Bluefin tuna says each fact once (quick-fixes-20261224)', () => {
+  const read = (file: string): string => fs.readFileSync(path.join(repoRoot(), file), 'utf8');
+
+  it('names the same heart state on the card and the label, in the words of REQUIREMENTS.md', () => {
+    assert.equal(bluefinHeartStatus(18, false), 'ram-fed', 'descent');
+    assert.equal(bluefinHeartStatus(8, false), 'ambient cold', 'at depth');
+    assert.equal(bluefinHeartStatus(8, true), 'ambient cold', 'ascent, still cold');
+    assert.equal(bluefinHeartStatus(18, true), 'rewarming', 'ascent');
+    assert.ok(read('REQUIREMENTS.md').includes('Heart (ambient cold/rewarming/ram-fed)'));
+    for (const file of ['ts/render/divers.ts', 'ts/render/heroOverlays.ts']) {
+      assert.ok(read(file).includes('bluefinHeartStatus('), `${file} uses the shared function`);
+    }
+  });
+
+  it('hides the Thermal Engine card on phones while the X-Ray labels say the same', () => {
+    for (const [w, h] of [[390, 844], [844, 390]] as const) {
+      assert.deepEqual(bluefinEngineCardRects(w, h, null, true), []);
+      assert.deepEqual(bluefinEngineCardRects(w, h, null, false), [bluefinEngineCardRect(w, h, null)]);
+    }
+    assert.equal(bluefinEngineCardRects(1280, 800, null, true).length, 1, 'stays on desktop');
+  });
+
+  it('leaves one message per catch on phones', () => {
+    const rng = (): number => 0.4;
+    const state = createDiveTripState('bluefin_tuna', 'typical', { tripPlan: pickRandomTrip('typical', 'bluefin_tuna', rng) });
+    const runtime = createSimRuntime();
+    const env = { viewportWidth: 390, pxPerMeter: 4.5, rng };
+    const catches = new Map<number, string[]>();
+    let badgesOnPhones = 0;
+    let caughtAt = -Infinity;
+    let caught = 0;
+    const seen = new Set<object>();
+    for (let i = 0; i < 60 * 240 && state.phase !== 'COMPLETE'; i++) {
+      stepSimulation(state, 1 / 60, env, runtime);
+      const spotlight = state.activeSpotlight;
+      if (spotlight?.id === 'prey_capture_evasion' && !spotlight.hideBadgeOnPhones) badgesOnPhones += 1;
+      if (state.caughtPreyThisTrip.length > caught) {
+        caught = state.caughtPreyThisTrip.length;
+        caughtAt = i / 60;
+      }
+      for (const popup of state.popups) {
+        if (seen.has(popup) || popup.hideOnPhones) continue;
+        seen.add(popup);
+        // The way up has its own message later ("Heart Rewarmed").
+        if (i / 60 - caughtAt < 5) catches.set(caught, [...(catches.get(caught) ?? []), popup.text]);
+      }
+    }
+    assert.ok(catches.size >= 2, 'at least two catches');
+    for (const [n, texts] of catches) {
+      assert.deepEqual(texts.filter((t) => !t.startsWith(`Caught `)), [], `catch ${n}`);
+      assert.equal(texts.length, 1, `catch ${n}: ${texts.join(' | ')}`);
+    }
+    assert.equal(badgesOnPhones, 0);
   });
 });

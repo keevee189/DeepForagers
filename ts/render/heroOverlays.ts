@@ -7,7 +7,7 @@
 
 import type { HeroState, SimulationState } from '../types.js';
 import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, usableHudLayout } from './hudLayout.js';
-import { bluefinEngineCardRect } from './divers.js';
+import { bluefinEngineCardRects, bluefinHeartStatus } from './divers.js';
 import { drawDorsalCaustics, drawVolumetricSonarCone } from './depth25d.js';
 import { computeSubmergedWhaleY } from './sceneMath.js';
 import type { LayerDeps } from './layerDeps.js';
@@ -106,7 +106,7 @@ export function drawLeatherbackHudCallouts(
   }
 }
 
-/** Tier 4 right-edge Thermal Engine telemetry card for Pacific Bluefin Tuna (matches `bluefinEngineCardRect`). */
+/** Tier 4 right-edge Thermal Engine telemetry card for Pacific Bluefin Tuna (matches `bluefinEngineCardRects`). */
 export function drawBluefinThermalEngineCard(
   deps: LayerDeps,
   ctx: CanvasRenderingContext2D,
@@ -114,13 +114,12 @@ export function drawBluefinThermalEngineCard(
   width: number,
   height: number
 ): void {
-  const rect = bluefinEngineCardRect(width, height, deps.hudLayout);
+  const [rect] = bluefinEngineCardRects(width, height, deps.hudLayout, state.xrayMode);
+  if (!rect) return;
   const w = state.whale;
   const heartTemp = w.heartTempC ?? 18;
-  const isChilled = heartTemp < 14;
-  const isRewarming = !isChilled && state.phase === 'ASCENDING';
-  const heartStatus = isChilled ? 'chilling' : isRewarming ? 'rewarming' : 'steady';
-  const heartColor = isChilled ? '#38bdf8' : isRewarming ? '#fbbf24' : '#5bf5c8';
+  const heartStatus = bluefinHeartStatus(heartTemp, state.phase === 'ASCENDING');
+  const heartColor = heartStatus === 'ambient cold' ? '#38bdf8' : heartStatus === 'rewarming' ? '#fbbf24' : '#5bf5c8';
   const finLocked = (w.finLockProgress ?? 0) > 0.35;
 
   ctx.save();

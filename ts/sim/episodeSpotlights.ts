@@ -413,5 +413,5 @@ export function triggerSpotlightOrPopup(
       return;
     }
   }
-  addPopup(s, popupX, popupDepth, popupText, popupColor);
+  addPopup(s, popupX, popupDepth, popupText, popupColor, spec.hideBadgeOnPhones);
 }

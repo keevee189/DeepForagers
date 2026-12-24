@@ -379,18 +379,14 @@ export class HudController {
       this.dom.captionIndicator.classList.toggle('hidden', !ccActive);
     }
     if (!storyTextEl || !storyBodyEl || !this.dom.storyCard) return;
+    // Kame's conversation covers this text but does not replace it: keep it current, or the old one is back afterwards.
     const resolved = resolveStoryDockBodyText({
-      kameTalkActive: this.dom.storyCard.classList.contains('is-voice-active'),
+      kameTalkActive: false,
       liveCaptionsEnabled: this.liveCaptionsEnabled,
       storyPanelVisible: !this._isStoryPanelHidden(),
       activeNarrationCaption: this.activeNarrationCaption,
       chapterSummary: this.chapterSummaryText,
     });
-
-    if (resolved.mode === 'kame') {
-      this.lastRenderedBodyMode = 'kame';
-      return;
-    }
 
     const isCaption = resolved.mode === 'caption';
     // First the classes: the caption's font and width depend on them.

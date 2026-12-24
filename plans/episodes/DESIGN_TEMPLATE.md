@@ -175,7 +175,8 @@ How the design meets it (list the actual content). Mirrors the standard's §2 ch
 - [ ] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity. *Code: tests. UI: the pin appears and fly-to lands on it.*
 - [ ] Story Dock beats (Story Panel on; logged either way) + Story Archive → Gemini Dive Story Log. *UI: watch beats archive; open the log and check it is complete.*
 - [ ] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target. *Code. UI: chips shown for the scene and each target.*
-- [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry. *UI: each key and its touch equivalent.*
+- [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, live Mission HUD telemetry. *UI: each key and its touch equivalent.*
+- [ ] HUD panels (desktop and tablet): they open big and shrink together after 5 s; nothing on the canvas is covered in either size. *UI: look at both sizes.*
 - [ ] Summary modal: `sumPrey`, depth range, `sumSpotted`. *UI: read the modal at completion.*
 - [ ] 12 spotlights (3 per chapter) with finite, visible world positions. *Code: tests. UI: each spotlight appears on screen.*
 - [ ] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…". *UI: click each target.*

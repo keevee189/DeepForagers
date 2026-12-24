@@ -19,6 +19,7 @@ import {
   mantisTelemetryCardRect,
   swordfishTempPanelRect,
 } from '../ts/render/episodes.js';
+import { tiltedLabelRects } from '../ts/render/episodesShared.js';
 import {
   HUD_FALLBACK_TOP_INSET,
   cuttlefishStageLift,
@@ -798,6 +799,17 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
     }
   });
 
+  it('boxes around a tilted label leave its empty corners free (barreleye-dome-label-clearance)', () => {
+    assert.deepEqual(tiltedLabelRects(100, 50, 140, 16, 0), [{ x: 30, y: 42, w: 140, h: 16 }]);
+    const angle = -0.73;
+    const rects = tiltedLabelRects(100, 50, 140, 16, angle);
+    const holds = (x: number, y: number) => rects.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+    const dx = 70 * Math.cos(angle);
+    const dy = 70 * Math.sin(angle);
+    assert.ok(holds(100 + dx, 50 + dy) && holds(100 - dx, 50 - dy), 'both ends of the text are covered');
+    assert.ok(!holds(100 + dx, 50 - dy) && !holds(100 - dx, 50 + dy), 'the two empty corners are free');
+  });
+
   it('keeps badges and pop-ups off the barreleye labels and the Emerald Lens (barreleye-dome-label-clearance)', () => {
     type Box = { x: number; y: number; w: number; h: number };
     const holder = globalThis as unknown as { DOMMatrix?: unknown };
@@ -862,7 +874,12 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
                 assert.ok(covered, `${where}: ${label.text} is not covered at point ${i}`);
               }
             }
-            if (heroInspect) continue;
+            if (heroInspect) {
+              // The picture is hidden under the zoom, so it must not push badges and pop-ups away.
+              const lens = barreleyeLensGeometry(w, h).rect;
+              assert.ok(!boxes.some((r) => r.x === lens.x && r.y === lens.y && r.w === lens.w && r.h === lens.h), `${where}: hidden picture still reported`);
+              continue;
+            }
 
             assert.deepEqual(boxes.at(-1), barreleyeLensGeometry(w, h).rect, `${where}: picture`);
             const radius = w < 640 ? 64 : 84;
@@ -884,6 +901,20 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
     } finally {
       holder.DOMMatrix = realMatrix;
     }
+  });
+
+  it('leaves out a label that the open voice panel parts from its organ on landscape phones (quick-fixes-20261224)', () => {
+    const voicePanel = { x: 308, y: 187, w: 360, h: 119 };
+    const pill = (text: string, organX: number, slotX: number, y = 240) =>
+      ({ organ: { x: organX, y }, slot: { x: slotX, y }, text, color: '#fff', bw: 110 });
+    const pills = [pill('near', 200, 180), pill('pushed', 290, 700), pill('right side', 740, 760, 120)];
+    const texts = (viewportW: number, viewportH: number, open: boolean): string[] =>
+      layoutXrayOrganPills(pills, viewportW, viewportH, {
+        hud: { topInset: 52, bottomInset: 24, obstacles: open ? [voicePanel] : [], ...(open && { voicePanel }), viewportW, viewportH },
+      }).map((p) => p.text);
+    assert.deepEqual(texts(844, 390, true), ['near', 'right side']);
+    assert.deepEqual(texts(844, 390, false), ['near', 'pushed', 'right side'], 'back once the panel closes');
+    assert.equal(texts(1280, 800, true).length, 3, 'only on landscape phones');
   });
 
   it('landscape phone voice panel opens left of every right-side Tier 4 card (gannet-landscape-telemetry-overlap)', () => {

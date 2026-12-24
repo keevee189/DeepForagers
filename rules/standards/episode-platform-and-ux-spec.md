@@ -30,7 +30,7 @@
 - Every episode MUST be registered in `VALID_EPISODE_KINDS` (`ts/chatContext.ts`), provide episode-aware `buildSystemInstruction()` context (title, active chapter, depth, zone, and `storyLog`), and define **3 tailored starter chips** in `getStarterChips()` for both the `scene` snapshot and any clickable `episode_feature` / `creature` snapshots.
 
 ### 1.6 Top-Bar Controls, Shrinking HUD Panels & Keyboard Parity
-- Every episode MUST support `Space` (Pause/Play), `R` (Live Replay), `X` (Radiographic X-Ray toggle), `1`–`4` (Chapter Jumper), `1× / 1.5× / 2×` playback speed, and `E` (Episode cycling), plus live Mission HUD telemetry (`getEpisodeTelemetry()`).
+- Every episode MUST support `Space` (Pause/Play), `R` (Live Replay), `X` (Radiographic X-Ray toggle), `1`–`4` (Chapter Jumper), and `1× / 1.5× / 2×` playback speed, plus live Mission HUD telemetry (`getEpisodeTelemetry()`). `←` / `→` switch episodes or divers as a testing shortcut, not a required control.
 - On desktop and tablet viewports (`≥ 769 px` wide and `≥ 601 px` tall; never in Ocean Reel or on phones), HUD panels (`globe`, `mission`, `depth`, `vitals`) open big on a new launch and shrink together after `5.0 s` of unpaused real time (`rawDt`). Clicking anywhere on a panel (excluding inner controls such as the globe, zoom pill, `↺`, and locomotion badge) toggles expand ↔ shrink with no visible `–` icon; a visually hidden button keeps keyboard (`Tab` + `Enter`/`Space` without toggling playback) and screen-reader access. `depth`, `mission`, and `vitals` remember manual expand in `deepforagers.hudPanels`; the globe always reopens on a new launch.
 
 ### 1.7 Expedition Complete Summary Modal
@@ -57,7 +57,7 @@ Each item names how it is verified: **Code** = `check-code` and the automated te
 - [ ] **Atlas pin (§1.3):** full `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) at the real observation site, registered in `EPISODE_CATALOG` and `ts/atlasMap.ts` with cluster/standalone test parity. *Code: tests. UI: the pin appears and fly-to lands on it.*
 - [ ] **Story Dock → Story Archive → Gemini Dive Story Log (§1.4):** every beat shows in the Story Dock while the Story Panel is on, and is logged either way; replaced beats archive with the ghost-pill glide; the archive opens the full chronological log in the Gemini drawer. *UI: watch beats archive; open the log and check it is complete.*
 - [ ] **Gemini (§1.5):** registered in `VALID_EPISODE_KINDS`; episode-aware system instruction (title, chapter, depth, zone, `storyLog`); 3 starter chips for the scene and each clickable target. *Code. UI: chips shown for the scene and each target.*
-- [ ] **Controls parity (§1.6):** `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, and live Mission HUD telemetry. *UI: each key and its touch equivalent.*
+- [ ] **Controls parity (§1.6):** `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, and live Mission HUD telemetry. *UI: each key and its touch equivalent.*
 - [ ] **Summary modal (§1.7):** `sumPrey`, depth range and `sumSpotted` (`location.region`) filled in. *UI: read the modal at completion.*
 - [ ] **12 chapter-synced spotlights (§1.8):** 3 cues per chapter; every key resolves to a finite, visible world position. *Code: tests. UI: each spotlight appears on screen.*
 - [ ] **3–4 clickable targets (§1.9):** hit-tested targets with fact cards, mini-portraits and "Ask Gemini…". *UI: click each target.*

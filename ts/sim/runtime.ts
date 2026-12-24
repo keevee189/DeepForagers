@@ -276,6 +276,8 @@ export function resetSimRuntime(
 }
 
 export interface PhenomenonSpotlightSpec {
+  /** Phones show only the ring, where the badge would repeat another message. */
+  hideBadgeOnPhones?: boolean;
   id: PhenomenonSpotlightId;
   badgeText: string;
   accent: string;
@@ -433,6 +435,7 @@ export function triggerPhenomenonSpotlight(
   const candidate: PhenomenonSpotlight = {
     id: spec.id,
     badgeText: spec.badgeText,
+    ...(spec.hideBadgeOnPhones && { hideBadgeOnPhones: true }),
     accent: spec.accent,
     radiusPx: spec.radiusPx,
     anchor: spec.anchor,
@@ -536,9 +539,10 @@ export function addPopup(
   x: number,
   depth: number,
   text: string,
-  color = '#38e8ff'
+  color = '#38e8ff',
+  hideOnPhones = false
 ): void {
-  state.popups.push({ x, depth, text, color, life: 2.3 });
+  state.popups.push({ x, depth, text, color, life: 2.3, ...(hideOnPhones && { hideOnPhones }) });
 }
 
 /** Emits celebratory discovery sparkles when clicking a creature or reaching a milestone. */

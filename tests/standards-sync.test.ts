@@ -114,6 +114,12 @@ describe('Process & technical standards stay in sync', () => {
     }
   });
 
+  it('no longer asks for the removed `E` key', () => {
+    const standard = fs.readFileSync(path.join(standardsDir, 'episode-platform-and-ux-spec.md'), 'utf8');
+    assert.ok(!standard.includes('`E`') && !templateMd.includes('`E`'));
+    assert.ok(standard.includes('testing shortcut, not a required control'));
+  });
+
   it('resolves every rules/standards link in DESIGN_TEMPLATE.md and provides checkboxes', () => {
     const linked = [...templateMd.matchAll(/rules\/standards\/([a-z0-9-]+\.md)/g)].map((m) => m[1]);
     assert.ok(linked.length >= standardFiles.length, 'DESIGN_TEMPLATE.md should link all standards');
