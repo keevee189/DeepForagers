@@ -4,6 +4,7 @@
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §1 (Tier 4 cards never lie over the hero)
 - **Source:** found while preparing `manta-telemetry-covers-head-phone` with `bug-run --prepare`, 2026-12-23; was there before
 - **Player impact:** blocked · on opening · stays · some players
+- **Attached to:** `phone-view`
 
 ![At the end of chapter 1 the telemetry card covers the manta's head and unfurled horns](shots/manta-telemetry-covers-head-other-chapters-phone.webp)
 *`390×844` · `/?episode=manta_ricochet&chapter=1&xray=0&test=true` · from about 18 s to the end of chapter 1 · `005756e` · 2026-12-23*

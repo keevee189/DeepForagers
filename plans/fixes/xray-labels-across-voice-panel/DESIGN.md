@@ -12,6 +12,7 @@
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2 rules 1 and 3, [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) §4
 - **Source:** `gannet-landscape-telemetry-overlap` `/check-ui` 2026-12-22 (Should-Fix S2)
 - **Player impact:** looks wrong · unusual steps · stays · some players
+- **Attached to:** `quick-fixes-20261224`
 
 ![Brain & Nerves and Coiled Tentacles sit right of the voice panel, far from the cuttlefish on the left](shots/xray-labels-across-voice-panel-landscape.jpg)
 *`844×390` · `/?episode=cuttlefish_hypnosis&test=true&mockVoice=1`, hold `K` · while Kame answers, chapter 1 · `e2fc618` · 2026-12-22*

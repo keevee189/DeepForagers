@@ -4,6 +4,7 @@
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/story-panel-toggle/DESIGN.md` review, 2026-12-21. Vijay: "lets add it as a spec. seems like a good micro spec for me"
 - **Player impact:** not a bug
+- **Attached to:** `quick-fixes-20261224`
 
 ## Goal
 Remove the retired `E` key from the required episode controls in the docs.

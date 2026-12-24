@@ -4,6 +4,7 @@
 - **Track:** A (UI / Routing / State)
 - **Source:** `/check-feature plans/features/shipped/story-panel-toggle` (2026-12-21, Should-Fix #3)
 - **Player impact:** looks wrong · unusual steps · clears itself · everyone
+- **Attached to:** `quick-fixes-20261224`
 
 ## Goal
 Clear the 3 s `#voice-off-card` reminder and its timer in `VoiceDockController` whenever `cancelActiveTurn()` or `resetTrip()` runs.

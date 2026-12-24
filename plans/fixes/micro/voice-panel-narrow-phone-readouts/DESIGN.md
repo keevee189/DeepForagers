@@ -4,6 +4,7 @@
 - **Track:** A (UI / Routing / State)
 - **Source:** `gannet-landscape-telemetry-overlap` `/check-code` 2026-12-22 (Should-Fix S2)
 - **Player impact:** looks wrong · unusual steps · stays · some players
+- **Attached to:** `phone-view`
 
 ![The left edge of the voice panel covers the right edge of the dive readouts](shots/voice-panel-narrow-phone-readouts-landscape.jpg)
 *`568×320` · `/?episode=gannet_plunge_dive&test=true&mockVoice=1`, hold `K` · while Kame is listening · `6f8096c` · 2026-12-22*

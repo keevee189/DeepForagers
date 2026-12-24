@@ -4,6 +4,7 @@
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/quick-tour/DESIGN.md` `/check-code` 2026-12-20 (Should-Fix #4). The stage half (#3) moved to `quick-tour-stage-keyboard` on 2026-12-21; land that first, since it adds a Tab stop
 - **Player impact:** blocked · using a feature · stays · some players
+- **Attached to:** `quick-fixes-20261224`
 
 ## Goal
 Keep `Tab` / `Shift+Tab` focus inside `#quick-tour-modal` while it is open.

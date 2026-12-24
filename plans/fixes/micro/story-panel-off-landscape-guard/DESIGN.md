@@ -4,6 +4,7 @@
 - **Track:** A (UI / Routing / State)
 - **Source:** `/check-feature plans/features/shipped/story-panel-toggle` (2026-12-21, Should-Fix #1 & #4)
 - **Player impact:** no visible effect · unusual steps · stays · some players
+- **Attached to:** `phone-view`
 
 ## Goal
 Make `VoiceDockController` treat `isStoryPanelOff` as false on landscape phones, matching `HudController._isStoryPanelHidden()`.

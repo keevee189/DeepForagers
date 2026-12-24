@@ -4,6 +4,7 @@
 - **Track:** B (Visual)
 - **Source:** found while preparing `barreleye-lens-compact`, 2026-12-23, and seen again in its `/check-ui` (not counted), in the bug run `20261223-bugs-2`; was there before, not caused by that fix
 - **Player impact:** looks wrong · on opening · stays · some players
+- **Attached to:** `quick-fixes-20261224`
 
 ## Goal
 `475nm` can be seen whole inside the round Emerald Lens picture on every screen.
