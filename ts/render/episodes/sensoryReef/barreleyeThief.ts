@@ -3,7 +3,10 @@ import {
   barreleyeLensGeometry,
   beginHeroInspect,
   endHeroInspect,
+  heroInspectFor,
+  tiltedLabelRects,
 } from "../../episodesShared.js";
+import { applyHeroInspect } from "../../../data.js";
 import {
   computeEpisodeActorDepth,
   createBioCloudParticles,
@@ -463,6 +466,19 @@ export function drawBarreleyeEpisode(
     ctx.strokeText(pitchLabel, 18, pitchLabelY);
     ctx.fillStyle = '#a7f3d0';
     ctx.fillText(pitchLabel, 18, pitchLabelY);
+
+    // Badges and pop-ups keep clear of both labels where they appear on screen (tilted with the fish, zoomed).
+    const cos = Math.cos(ep.bodyPitchRad);
+    const sin = Math.sin(ep.bodyPitchRad);
+    for (const [text, baseY] of [['FLUID SHIELD DOME', domeLabelY], [pitchLabel, pitchLabelY]] as const) {
+      const lx = 18 * fishScale;
+      const ly = (baseY - 4 * inv) * fishScale;
+      const mid = applyHeroInspect(heroInspectFor(rctx), fishSx + lx * cos - ly * sin, fishSy + lx * sin + ly * cos);
+      const textW = (ctx.measureText(text).width / inv) * fishScale;
+      for (const rect of tiltedLabelRects(mid.x, mid.y, textW, 13 * fishScale, ep.bodyPitchRad)) {
+        rctx.recordXrayPillRect?.(rect);
+      }
+    }
     ctx.restore();
   }
 
@@ -477,8 +493,8 @@ export function drawBarreleyeEpisode(
     // The PiP inset steps aside while the hero is under the 2× X-Ray Inspect Zoom.
     const lensAlpha = xrayAlpha * (1 - (rctx.heroInspect?.t ?? 0));
     ctx.globalAlpha *= lensAlpha;
-    // Badges and pop-ups pass through the top-left corner on phones: they keep clear of the inset while it shows.
-    if (upright && lensAlpha > 0.1) rctx.recordXrayPillRect?.(rect);
+    // Badges and pop-ups keep clear of the inset while it shows.
+    if (lensAlpha > 0.1) rctx.recordXrayPillRect?.(rect);
     ctx.fillStyle = 'rgba(3, 14, 32, 0.92)';
     ctx.strokeStyle = 'rgba(56, 232, 255, 0.78)';
     ctx.lineWidth = 2;

@@ -87,12 +87,14 @@ This also fails with steps 1 to 3 done and steps 4 and 5 missing.
 - The labels' tilt and place, and the see-through spotlight ring that lies on them.
 - The other episodes' cards: `spotlight-badge-covers-cards-other-episodes`.
 
+- **Found:** at `768×1024`, barreleye chapter 3, the story card is overfull: the four chapter names stick out above it and the caption's second line below it (DOM, not the canvas); was there before.
+
 ## Stop-and-ask triggers
 `barreleyeLensGeometry` does not exist (then `barreleye-lens-compact` is not in yet), or a badge is left out at one of the sizes above.
 
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-23 | 653 of 653 |
 | `/check-code <base-branch> plans/fixes/micro/barreleye-dome-label-clearance` | | | |
 | `/check-ui plans/fixes/micro/barreleye-dome-label-clearance <base-branch> <url>` | | | |

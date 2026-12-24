@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { NARRATION_CUES as CONTENT_CUES } from '../ts/content.js';
 import { bluefinEngineCardRect } from '../ts/render/divers.js';
 import {
+  barreleyeLensGeometry,
   cuttlefishTelemetryCardRect,
   electricRayTelemetryCardRect,
   gannetTelemetryCardRect,
@@ -32,7 +33,7 @@ import {
   type HudLayout,
   type XrayOrganPillPlaced,
 } from '../ts/render/hudLayout.js';
-import { WHALE_ADAPTATIONS } from '../ts/data.js';
+import { applyHeroInspect, WHALE_ADAPTATIONS } from '../ts/data.js';
 import { createDiveTripState, createSimRuntime, stepSimulation } from '../ts/simEngine.js';
 import {
   dolphinHuntCardRect,
@@ -786,14 +787,102 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
       assert.deepEqual(disc, [74, 172, 60], `${w}x${h}: disc`);
       assert.deepEqual([at('THROUGH THE'), at('EMERALD LENS')], [[74, 249], [74, 263]], `${w}x${h}: caption`);
       assert.deepEqual([at('475nm'), at('FILTER')], [[33, 209], [78, 209]], `${w}x${h}: labels`);
-      assert.deepEqual(boxes, [{ x: 14, y: 112, w: 120, h: 156 }], `${w}x${h}: box`);
+      assert.deepEqual(boxes.at(-1), { x: 14, y: 112, w: 120, h: 156 }, `${w}x${h}: box`);
     }
     for (const [w, h, cx, cy] of [[568, 320, 466, 145], [667, 375, 565, 200], [844, 390, 742, 215], [768, 1024, 666, 336], [1280, 800, 1178, 336]] as const) {
       const { at, disc, boxes } = draw(w, h);
       assert.deepEqual(disc, [cx, cy, 74], `${w}x${h}: disc`);
       assert.deepEqual(at('THROUGH THE EMERALD LENS'), [cx, cy + 92], `${w}x${h}: caption`);
       assert.deepEqual([at('475nm'), at('FILTER')], [[cx - 54, cy + 52], [cx + 10, cy + 52]], `${w}x${h}: labels`);
-      assert.deepEqual(boxes, [], `${w}x${h}: box`);
+      assert.deepEqual(boxes.at(-1), barreleyeLensGeometry(w, h).rect, `${w}x${h}: box`);
+    }
+  });
+
+  it('keeps badges and pop-ups off the barreleye labels and the Emerald Lens (barreleye-dome-label-clearance)', () => {
+    type Box = { x: number; y: number; w: number; h: number };
+    const holder = globalThis as unknown as { DOMMatrix?: unknown };
+    const realMatrix = holder.DOMMatrix;
+    holder.DOMMatrix = class {
+      multiply() {
+        return this;
+      }
+    };
+    const gap = (a: Box, b: Box) =>
+      Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), b.y - (a.y + a.h), a.y - (b.y + b.h));
+    try {
+      for (const [w, h] of [[360, 640], [390, 844], [667, 375], [844, 390], [768, 1024], [1280, 800]] as const) {
+        const fishX = w < 640 ? 226 : 0.55 * w;
+        const fishY = 0.45 * h;
+        const hud: HudLayout =
+          w < 640
+            ? { viewportW: w, viewportH: h, topInset: 104, bottomInset: 106, obstacles: [{ x: 10, y: h - 106, w: w - 20, h: 96 }] }
+            : h < 480
+              ? { viewportW: w, viewportH: h, topInset: 42, bottomInset: 24, obstacles: [{ x: 14, y: h - 109, w: 148, h: 93 }, { x: w - 72, y: h - 72, w: 56, h: 56 }] }
+              : { viewportW: w, viewportH: h, topInset: 60, bottomInset: 150, obstacles: [] };
+        for (const pitch of [0, -0.25, -0.73]) {
+          for (const heroInspect of [null, { s: 2, t: 1, px: 200, py: 400, dx: 195, dy: 380 }]) {
+            const where = `${w}x${h}, pitch ${pitch}${heroInspect ? ', zoom' : ''}`;
+            const texts: Array<{ text: string; y: number; px: number }> = [];
+            const boxes: Box[] = [];
+            const gradient = { addColorStop() {} };
+            const fontPx = () => Number(/([\d.]+)px/.exec(String(known.font))?.[1]);
+            const known: Record<string, unknown> = {
+              globalAlpha: 1,
+              font: '12px x',
+              measureText: (t: string) => ({ width: (t.length * 7.4 * fontPx()) / 12 }),
+              getTransform: () => ({}),
+              createLinearGradient: () => gradient,
+              createRadialGradient: () => gradient,
+              fillText: (text: string, _x: number, y: number) => texts.push({ text, y, px: fontPx() }),
+            };
+            const ctx = new Proxy(known, { get: (t, k) => (k in t ? t[k as string] : () => {}) }) as unknown as CanvasRenderingContext2D;
+            const rctx = {
+              hudLayout: null, heroInspect, depthToY: () => fishY, drawGlowSprite: () => {}, roundRect: () => {}, getCachedGradient: (_k: string, make: () => CanvasGradient) => make(),
+              recordXrayPillRect: (r: Box) => boxes.push(r),
+            } as unknown as EpisodeRenderContext;
+            drawBarreleyeEpisode(ctx, rctx, { ...createBarreleyeState(0), fishX, bodyPitchRad: pitch }, null, 0, 0, 1, 0, w, h, 1);
+
+            const fishScale = 1.25; // as `drawBarreleyeEpisode` scales the fish
+            const inv = 1 / (heroInspect?.s ?? 1);
+            const labels = texts.filter((t) => t.text === 'FLUID SHIELD DOME' || t.text.startsWith('EYE PITCH'));
+            assert.equal(labels.length, 2, `${where}: labels drawn`);
+            for (const label of labels) {
+              const lx = 18 * fishScale;
+              const ly = (label.y - 4 * inv) * fishScale;
+              const cos = Math.cos(pitch);
+              const sin = Math.sin(pitch);
+              const c = applyHeroInspect(heroInspect, fishX + lx * cos - ly * sin, fishY + lx * sin + ly * cos);
+              // The text keeps its screen size under the zoom, so its on-screen width does not grow.
+              const textW = ((label.text.length * 7.4 * label.px) / 12 / inv) * fishScale;
+              for (let i = 0; i <= 40; i++) {
+                const d = (i / 40 - 0.5) * textW;
+                const x = c.x + d * cos;
+                const y = c.y + d * sin;
+                const covered = boxes.some((r) => x >= r.x - 0.01 && x <= r.x + r.w + 0.01 && y >= r.y - 0.01 && y <= r.y + r.h + 0.01);
+                assert.ok(covered, `${where}: ${label.text} is not covered at point ${i}`);
+              }
+            }
+            if (heroInspect) continue;
+
+            assert.deepEqual(boxes.at(-1), barreleyeLensGeometry(w, h).rect, `${where}: picture`);
+            const radius = w < 640 ? 64 : 84;
+            for (const [dx, dy, badgeW] of [[32, -31, 170], [42, -45, 196], [26, -31, 198]] as const) {
+              const anchorX = fishX + dx;
+              const anchorY = fishY + dy;
+              const badge = placeSpotlightBadge({ anchorX, anchorY, radius, badgeW, viewportWidth: w, viewportHeight: h, hud, exclusions: boxes });
+              assert.equal(badge.fits, true, `${where}: badge ${badgeW} left out`);
+              const [popup] = placePopupCallouts([{ rawX: anchorX, rawY: anchorY - 40, boxW: badgeW + 50 }], w, h, { hud, exclusions: [...boxes, badge.rect] });
+              assert.ok(popup, `${where}: pop-up left out`);
+              for (const box of boxes) {
+                assert.ok(gap(badge.rect, box) >= HUD_PILL_PAD - 0.02, `${where}: badge ${badgeW} on a label or the picture`);
+                assert.ok(gap(popup.rect, box) >= HUD_PILL_PAD - 0.02, `${where}: pop-up ${badgeW + 50} on a label or the picture`);
+              }
+            }
+          }
+        }
+      }
+    } finally {
+      holder.DOMMatrix = realMatrix;
     }
   });
 

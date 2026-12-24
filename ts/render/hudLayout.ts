@@ -434,6 +434,39 @@ export interface SpotlightBadgePlaced {
 }
 
 /**
+ * The centre nearest `wantX, wantY` (inside `bounds`) where a `w`×`h` pill is clear of every obstacle, or
+ * `null` when there is none. The slightly smaller pad keeps a pill that only touches the gap from counting
+ * as a hit through rounding.
+ */
+function nearestFreeSpot(
+  wantX: number,
+  wantY: number,
+  w: number,
+  h: number,
+  obstacles: ReadonlyArray<HudRect>,
+  bounds: { readonly minX: number; readonly maxX: number; readonly minY: number; readonly maxY: number }
+): { x: number; y: number } | null {
+  const { minX, maxX, minY, maxY } = bounds;
+  const reachX = w * 0.5 + HUD_PILL_PAD;
+  const reachY = h * 0.5 + HUD_PILL_PAD;
+  const xs = [wantX, minX, maxX, ...obstacles.flatMap((r) => [r.x - reachX, r.x + r.w + reachX])]
+    .filter((x) => x >= minX - 0.01 && x <= maxX + 0.01);
+  const ys = [wantY, minY, maxY, ...obstacles.flatMap((r) => [r.y - reachY, r.y + r.h + reachY])]
+    .filter((y) => y >= minY - 0.01 && y <= maxY + 0.01);
+  let best: { x: number; y: number } | null = null;
+  let bestDist = Infinity;
+  for (const x of xs) {
+    for (const y of ys) {
+      const d = Math.abs(x - wantX) + Math.abs(y - wantY);
+      if (d >= bestDist || obstacles.some((r) => pillHitsRect(x, y, w, h, r, HUD_PILL_PAD - 0.01))) continue;
+      bestDist = d;
+      best = { x, y };
+    }
+  }
+  return best;
+}
+
+/**
  * Pure deterministic placement for a phenomenon spotlight's corner badge & 45-deg leader.
  * Picks the quadrant with lowest HUD/exclusion overlap penalty and resolves any remaining
  * intersection within the safe viewport band.
@@ -544,22 +577,16 @@ export function placeSpotlightBadge(input: SpotlightBadgeInput): SpotlightBadgeP
   if (!fits) {
     const wantX = clampCx(elbowX + bestDir[0] * (badgeW * 0.5 + 4));
     const wantY = clampCy(elbowY);
-    const reachX = badgeW * 0.5 + pad;
-    const reachY = badgeH * 0.5 + pad;
-    const xs = [wantX, minCx, maxCx, ...obstacles.flatMap((r) => [r.x - reachX, r.x + r.w + reachX])]
-      .filter((x) => x >= minCx - 0.01 && x <= maxCx + 0.01);
-    const ys = [wantY, minCy, maxCy, ...obstacles.flatMap((r) => [r.y - reachY, r.y + r.h + reachY])]
-      .filter((y) => y >= minCy - 0.01 && y <= maxCy + 0.01);
-    let bestDist = Infinity;
-    for (const x of xs) {
-      for (const y of ys) {
-        const d = Math.abs(x - wantX) + Math.abs(y - wantY);
-        if (d >= bestDist || !isFree(x, y)) continue;
-        bestDist = d;
-        badgeCx = x;
-        badgeCy = y;
-        fits = true;
-      }
+    const spot = nearestFreeSpot(wantX, wantY, badgeW, badgeH, obstacles, {
+      minX: minCx,
+      maxX: maxCx,
+      minY: minCy,
+      maxY: maxCy,
+    });
+    if (spot) {
+      badgeCx = spot.x;
+      badgeCy = spot.y;
+      fits = true;
     }
   }
 
@@ -662,6 +689,21 @@ export function placePopupCallouts(
       }
       px = Math.max(minPx, Math.min(maxPx, best.x));
       py = Math.max(minPy, Math.min(maxPy, best.y));
+    }
+    // The pushes can end on another box: then take the free spot nearest the place wanted first, if any.
+    if (allAvoid.some((r) => pillHitsRect(px, py, boxW, boxH, r, pad - 0.01))) {
+      const spot = nearestFreeSpot(
+        Math.max(minPx, Math.min(maxPx, pop.rawX)),
+        Math.max(minPy, Math.min(maxPy, pop.rawY)),
+        boxW,
+        boxH,
+        allAvoid,
+        { minX: minPx, maxX: maxPx, minY: minPy, maxY: maxPy }
+      );
+      if (spot) {
+        px = spot.x;
+        py = spot.y;
+      }
     }
 
     const rect: HudRect = { x: px - boxW / 2, y: py - boxH / 2, w: boxW, h: boxH };
