@@ -275,6 +275,18 @@ All with Vijay, 2026-12-23, in `/ideate`.
 | *(2026-12-24, 2b, waits for Vijay's OK)* In **any** bug fix, not only in `bug-run`, older bugs are listed, not fixed. Differs from §2.1, points 2 and 4 | Trial case 4: fixing one there made other cards slightly worse, and Vijay had approved only the one bug |
 | *(2026-12-24, 2b)* The merge gate commits its findings list and reruns `npm test` before it records the tested commit | Else the list would block *"merge to main"* (review M1). Rejected: letting Mode C accept more than the gate record |
 
+## Also fixed
+From `/check-code` (2b, 2026-12-24). Commits are in the agents repo unless named.
+
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+| M1: findings listed at the merge gate blocked *"merge to main"* | New | `27eeb57` | Reviewer's probe in a temporary repo |
+| M2: the weekly merge step ran into a conflict | New | `27eeb57` | Reviewer's probe in the new order: no conflict |
+| S1, S5, S6, S8, N1, N4: preflight, opencode commands, sign-off for tools, Guardrail 2, "later" for a Must-Fix, second weekly run | New | `27eeb57` | Read by the reviewer |
+| S2, S3, N3: findings lost without a word after a cut-off archive; free text in a source line; `F?` and bold rows | New | `27eeb57` | New tests, and the reviewer's probes |
+| S4: old carding rule in the micro README | New | DeepForagers `7d27d0c` | Read by the reviewer |
+| S9, N2, N6: "caused by the fix", a missing test, odd answers | New | `963d8f5` | New tests |
+
 ## Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
