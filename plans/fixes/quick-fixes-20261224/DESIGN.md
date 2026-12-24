@@ -38,7 +38,7 @@ One list, built in this order, one commit per item. Everything here was decided 
 
 ## 2. Captions in short pieces (item 2)
 
-![One line cuts the sentence; two lines without the headline fit](shots/captions-phone.webp)
+![One line cuts the sentence; two lines without the headline fit](shots/quick-fixes-20261224-phone.webp)
 *Mock-up, phone. Top: one line. Middle and bottom: two lines, headline hidden.*
 
 **Problem.** A caption holds a chapter's whole narration, and the Story card scrolls to its end at once (`_syncStoryBodyText`, `ts/ui/controllers/hud.ts`). Only the last words are ever seen.
