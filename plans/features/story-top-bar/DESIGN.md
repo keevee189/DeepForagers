@@ -41,10 +41,10 @@ The top-left button shows "Living Ocean Atlas" and the silhouette of the last ch
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** N/A — no new options or links.
-- [ ] **Idempotency & Re-Entry:** opening and closing the card keeps chapter, progress and speed. Switching to another story or dive closes it and changes icon and name.
-- [ ] **History & Focus Hygiene:** the card adds nothing to the browser history. Focus goes to the card and returns to the icon. All buttons have spoken names; the dive menu's name includes the current pace.
-- [ ] **Panel-Swap Consistency:** the card closes when Settings, the chat, a fact card or the dive menu opens.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** N/A — no new options or links.
+- [x] **Idempotency & Re-Entry:** opening and closing the card keeps chapter, progress and speed. Switching to another story or dive closes it and changes icon and name.
+- [x] **History & Focus Hygiene:** the card adds nothing to the browser history. Focus goes to the card and returns to the icon. All buttons have spoken names; the dive menu's name includes the current pace.
+- [x] **Panel-Swap Consistency:** the card closes when Settings, the chat, a fact card or the dive menu opens.
 
 ### Track B — N/A
 No scene, standard or fact changes: the card's texts are the map's.
@@ -55,15 +55,17 @@ No scene, standard or fact changes: the card's texts are the map's.
 | M1 (`/check-code`): no unit test for the card's pausing | New | `1caaa62` | `tests/experience-card.test.ts`, 6 tests |
 | S1 (`/check-code`): Back within the same story left the card open | New | `1caaa62` | Browser test `tests/ui/topBarContract.ts` |
 | S2 (`/check-code`): the rule that hides the word Replay on tablets was there twice | New | `1caaa62` | Browser tests; same rule stays in `styles/07-atlas.css` |
+| S1 (`/check-ui`): the icon opened the card on top of an open fact card | New | `0542a21` | Unit and browser test; sideways and upright phone in the app |
+| S2 (`/check-ui`): dark strip behind the Story card on touch screens | Old | `82b3962` | Browser test; phone and tablet compared with the day branch |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 686 of 686 at `1caaa62`; browser tests 62 of 62 |
-| Live browser check (`1280×800`, `390×844`, `360×640`, `320×568`, `844×390`; `Esc`, Back) | | | No two buttons overlap, in a story and in a dive; the dive menu by touch and by keyboard |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 687 of 687 at `82b3962`; browser tests 62 of 62 |
+| Live browser check (`1280×800`, `390×844`, `360×640`, `320×568`, `844×390`; `Esc`, Back) | PASS | 2026-12-24 | No two buttons overlap, in a story and in a dive; the dive menu by touch and by keyboard |
 | Local checkpoint commit (`feat(story-top-bar): implemented`) | Done | 2026-12-24 | `adc33fd` |
-| `/check-code 20261223` | PASS | 2026-12-24 | Reviewed adc33fd, fixes verified at 1caaa62; fixed: M1, S1, S2; listed: none |
-| `/check-ui plans/features/story-top-bar <base-branch> <url>` | | | |
+| `/check-code 20261223` | PASS | 2026-12-24 | Reviewed adc33fd, fixes verified at 82b3962; fixed: M1, S1, S2; listed: none |
+| `/check-ui plans/features/story-top-bar 20261223 http://localhost:8124` | PASS | 2026-12-24 | Reviewed 236a4d4, fixes verified at 82b3962; test plan: Vijay *"Go"*; fixed: S1, S2; listed: N1; simulated touch; blocked: T7 on a real phone (manual check) |
 
 ## Decision Log
 - 2026-12-24 · Ideation · Own icon and name instead of "Living Ocean Atlas" and the whale · Vijay: *"we can change living atlas to the name of the chapter and sperm whale icon with the icon of the episode"*
