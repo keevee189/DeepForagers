@@ -43,12 +43,12 @@ Five bugs and one small idea from Vijay's phone, decided one by one on 2026-12-2
 ## 3. Info panels start 16 px below the readouts
 Picture B.
 
-**Cause.** On upright phones each panel has its own fixed top, while the readouts end at 104: swordfish and gannet 100, squid 106, cuttlefish, barreleye lens and manta lens 112, coral, octopus, sailfish, larvacean and dolphin 116, iguana 118.
+**Cause.** On upright phones each panel has its own fixed top, while the readouts end at 104: swordfish and gannet 100, squid 106, cuttlefish and barreleye lens 112, coral, octopus, sailfish, larvacean and dolphin 116, iguana 118.
 
 **Fix.** One helper beside `replayPillTopY()` in `ts/render/hudLayout.ts` gives the top for all of them: the measured bottom of the readouts plus 16 px, and 120 when nothing is measured yet. The panels stay on their side of the screen and only move down.
 - A panel's box is also used for label clearance, spotlight badges and taps. All of them must get the same value.
 - Six stories switch to the phone layout below 700 px, the others below 640 px. Check 680 px too.
-- **Not touched:** panels that sit lower (electric ray, mantis shrimp), the tuna's card (it already measures), sideways phones, desktop. The manta belongs to `phone-view`; its small card can use the helper.
+- **Not touched:** panels that sit lower (electric ray, mantis shrimp), the tuna's card (it already measures), sideways phones, desktop. The manta's cards stay at 112, about 8 px below the readouts, as built in `phone-view` (Vijay to that session, 2026-12-24: *"Leave as is"*).
 - After the move, no panel may cover its animal at the start of a chapter.
 
 ## 4. Touch shows the depth in the Depth view
