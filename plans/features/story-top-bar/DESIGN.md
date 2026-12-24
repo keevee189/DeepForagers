@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Yes, spec approved"* |
 | 2a — Build & Polish | Approved | 2026-12-24 | Vijay: *"Ready for review"*. Started on: *"once we merge quick fixes, we can start the implementation of the new title bar on episodes right after"* |
-| 2b — Checkpoint & Review | In progress | 2026-12-24 | Built by Opus 5.6. Commit (`feat(story-top-bar): implemented`): |
+| 2b — Checkpoint & Review | In progress | 2026-12-24 | Built by Opus 5.6. Commit (`feat(story-top-bar): implemented`): `adc33fd` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -52,14 +52,17 @@ No scene, standard or fact changes: the card's texts are the map's.
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| M1 (`/check-code`): no unit test for the card's pausing | New | `1caaa62` | `tests/experience-card.test.ts`, 6 tests |
+| S1 (`/check-code`): Back within the same story left the card open | New | `1caaa62` | Browser test `tests/ui/topBarContract.ts` |
+| S2 (`/check-code`): the rule that hides the word Replay on tablets was there twice | New | `1caaa62` | Browser tests; same rule stays in `styles/07-atlas.css` |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 680 of 680 |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 686 of 686 at `1caaa62`; browser tests 62 of 62 |
 | Live browser check (`1280×800`, `390×844`, `360×640`, `320×568`, `844×390`; `Esc`, Back) | | | No two buttons overlap, in a story and in a dive; the dive menu by touch and by keyboard |
-| Local checkpoint commit (`feat(story-top-bar): implemented`) | | | |
-| `/check-code <base-branch> plans/features/story-top-bar` | | | |
+| Local checkpoint commit (`feat(story-top-bar): implemented`) | Done | 2026-12-24 | `adc33fd` |
+| `/check-code 20261223` | PASS | 2026-12-24 | Reviewed adc33fd, fixes verified at 1caaa62; fixed: M1, S1, S2; listed: none |
 | `/check-ui plans/features/story-top-bar <base-branch> <url>` | | | |
 
 ## Decision Log
