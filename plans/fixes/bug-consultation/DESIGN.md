@@ -9,7 +9,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"*, including the three suggestions in §5 |
 | 2a — Build & Polish | Built, trials matched | 2026-12-24 | Vijay: *"1 it is. makes sense to bring this into the process immediately"*, then *"the spec after will use the new process"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-consultation): implemented`): |
+| 2b — Checkpoint & Review | In progress | 2026-12-24 | Commits: DeepForagers `052d630`, `agents@573fcb7` · built by Opus 5.6 |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
