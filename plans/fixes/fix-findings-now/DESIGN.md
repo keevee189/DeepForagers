@@ -272,6 +272,8 @@ All with Vijay, 2026-12-23, in `/ideate`.
 | Build: `project-summary` also reads the rows for its failure patterns | They came from cards until now, and would have dried up |
 | Build: the second reviewer of weekly fixes uses `/check-weekly --review-only <branch>`, and merges on Vijay's yes | One command to copy |
 | Build: `bug-checker` may edit files in Claude Code | It writes missing tests (§2.3). Its rules still allow nothing else |
+| *(2026-12-24, 2b, waits for Vijay's OK)* In **any** bug fix, not only in `bug-run`, older bugs are listed, not fixed. Differs from §2.1, points 2 and 4 | Trial case 4: fixing one there made other cards slightly worse, and Vijay had approved only the one bug |
+| *(2026-12-24, 2b)* The merge gate commits its findings list and reruns `npm test` before it records the tested commit | Else the list would block *"merge to main"* (review M1). Rejected: letting Mode C accept more than the gate record |
 
 ## Verification & Review Record
 | Check | Result | Date | Notes |

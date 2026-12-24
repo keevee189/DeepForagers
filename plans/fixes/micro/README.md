@@ -79,7 +79,7 @@ Situations the card does not cover. Stop and report instead of guessing.
 
 **Player impact (every card):** pick one word of each group and keep the order; `bug-run --sweep` works out the bug's place from it. For another card about the same moment on the same screen, add ` · with <card-id>`. A card that only changes tests, docs or code structure says `not a bug`. Meanings: `$AGENT_HOME/agents/skills/bug-run/references/player-impact.md`. `tests/standards-sync.test.ts` checks the line on every open card.
 
-**Review-born cards:** cards created from open Should-Fixes at archive time (`/ship-build` Mode A step 2) start as `Status: Exploring` and carry a `Source:` line (`<spec> /check-ui <date> (Should-Fix S1)`). `/check-weekly` and `/check-feature` ask at the end whether to create cards, the same way. `/check-weekly` lists `Exploring` cards older than 7 days for a fix-or-abandon call.
+**Review-born cards:** reviews write what they could not fix as rows in `plans/fixes/findings/`, not as cards. Vijay turns a row into a card by number (*"card F1"*); it starts as `Status: Exploring` and carries a `Source:` line (`<spec> /check-ui <date> (Should-Fix S1)`). `/check-weekly` lists `Exploring` cards older than 7 days for a fix-or-abandon call.
 
 When a card is archived, move it to `plans/fixes/shipped/<id>/` (not a `micro/shipped/` folder): `tests/standards-sync.test.ts` checks every folder there for a final-`PASS` `/check-micro-fixes` or `/check-code` row, so the Review record must be filled in first.
 
