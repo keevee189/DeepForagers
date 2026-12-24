@@ -19,7 +19,7 @@ import { EPISODE_CATALOG } from '../../ts/episodes.js';
 import { SHELL_CACHE } from '../../ts/pwa.js';
 import { getEpisodeQuiz } from '../../ts/quizData.js';
 import { createAppServer, type InteractionStreamFn } from '../../ts/server.js';
-import { assertTopBarContract } from './topBarContract.js'; import { assertDepthColumnContract, assertDepthPreviewContract } from './depthColumnContract.js'; import { assertAtlasClusterTapContract } from './atlasClusterTapContract.js'; import { assertAtlasPreviewCardContract } from './atlasPreviewCardContract.js';
+import { assertTopBarContract } from './topBarContract.js'; import { assertDepthColumnContract, assertDepthPreviewContract, settled } from './depthColumnContract.js'; import { assertAtlasClusterTapContract } from './atlasClusterTapContract.js'; import { assertAtlasPreviewCardContract } from './atlasPreviewCardContract.js';
 import { assertHudPanelsContract } from './hudPanelsContract.js'; import { assertKeyboardFocusContract } from './keyboardFocusContract.js';
 import { assertLiveCaptionsContract } from './liveCaptionsContract.js'; import { assertLandscapeVoicePanelContract, assertStoryPanelContract } from './storyPanelContract.js'; import { assertPhoneViewContract } from './phoneViewContract.js';
 
@@ -282,7 +282,7 @@ async function assertViewportLayout(
   );
 }
 
-describe('DeepForagers Automated UI Smoke Guard', () => {
+describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
   before(async () => {
     const mockInteractionStream: InteractionStreamFn = async function* () {
       yield { type: 'delta', text: 'Smoke test offline Gemini reply.' };
@@ -1296,7 +1296,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         { width: 740, height: 360 },
       ]) {
         await page.setViewportSize(vp);
-        await page.waitForTimeout(50);
+        await settled(page);
         const fnCheck = await page.evaluate(() => {
           const fn = document.getElementById('gemini-history-footnote');
           if (!fn) return { ok: false, reason: 'missing footnote' };
