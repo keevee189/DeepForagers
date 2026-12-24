@@ -33,7 +33,7 @@ Reviews find problems while the code is fresh, and then only write them down. `/
 Applies to `/check-code`, `/check-ui`, `/check-weekly` and `/check-micro-fixes`. **Not to `/check-feature`:** that is the independent second review, and it only reports (§2.11).
 
 1. **Finish the review first.** Write the whole report, with its findings and pictures, before changing any code. `/check-ui` and the walk of `/check-weekly` stay blind to the code until then.
-2. **Then fix every Must-Fix and Should-Fix in the same session,** whether this change caused it or it was there before.
+2. **Then fix every Must-Fix and Should-Fix in the same session,** whether this change caused it or it was there before. **Except in a bug fix:** there, only what the fix caused; older bugs go on the findings list.
 3. **Attempts:** a Must-Fix gets two, as today. All Should-Fixes together get **one pass**. What is still open after it goes on the findings list (§2.4).
 4. **Commits:** `fix(<id>): review fixes (M1, S1)` for what this change caused. A bug that was there before gets its own commit, `fix(<id>): older bug, <what>`, so that either can be undone alone.
 5. **Re-check once,** in the review's own re-check mode: the fixed findings, the full test suite, and the short smoke pass if shipped files changed.
@@ -272,7 +272,7 @@ All with Vijay, 2026-12-23, in `/ideate`.
 | Build: `project-summary` also reads the rows for its failure patterns | They came from cards until now, and would have dried up |
 | Build: the second reviewer of weekly fixes uses `/check-weekly --review-only <branch>`, and merges on Vijay's yes | One command to copy |
 | Build: `bug-checker` may edit files in Claude Code | It writes missing tests (§2.3). Its rules still allow nothing else |
-| *(2026-12-24, 2b, waits for Vijay's OK)* In **any** bug fix, not only in `bug-run`, older bugs are listed, not fixed. Differs from §2.1, points 2 and 4 | Trial case 4: fixing one there made other cards slightly worse, and Vijay had approved only the one bug |
+| *(2026-12-24, 2b, Vijay: "Ok")* In **any** bug fix, not only in `bug-run`, older bugs are listed, not fixed. Differs from §2.1, points 2 and 4 | Trial case 4: fixing one there made other cards slightly worse, and Vijay had approved only the one bug |
 | *(2026-12-24, 2b)* The merge gate commits its findings list and reruns `npm test` before it records the tested commit | Else the list would block *"merge to main"* (review M1). Rejected: letting Mode C accept more than the gate record |
 
 ## Also fixed
