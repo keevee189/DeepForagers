@@ -7,7 +7,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(bug-consultation): approved` |
+| Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"*, including the three suggestions in §5 |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-consultation): implemented`): |
 | Archived | Pending | | |
@@ -30,7 +30,8 @@ Today `/check-ui` fixes every Must-Fix and Should-Fix by itself, and the bug wal
 | Found by | In | Who decides |
 | :--- | :--- | :--- |
 | `/check-code` | everything | The agent fixes it, as today. **One exception:** if the fix would change what players see, it joins the consultation |
-| `/check-ui` | an episode or a feature; the merge gate | **Vijay, in the consultation (§2.2)** |
+| `/check-ui` | an episode or a feature | **Vijay, in the consultation (§2.2)** |
+| `/check-ui` | the merge gate | **Must-Fixes: Vijay, in the consultation.** The rest goes on the findings list |
 | `/check-ui` | a fix spec with a "Vijay's look" row in its sign-off table (such as `quick-fixes-20261224`) | **Vijay, in the consultation**, at that stop |
 | `/check-ui` | any other bug fix, `bug-run`, micro batches | The agent repairs what the fix itself caused, as today. The rest goes on the findings list |
 | `/check-weekly` | the weekly run | Clear-cut bugs are fixed on the weekly branch, as today. **New:** *your call* bugs are only listed, with a picture |
@@ -152,10 +153,10 @@ This does not reach 7 to 8 minutes per bug by itself. It removes most of the pre
   8. **Attached cards:** `--sweep` on a copy of the day branch. *Expected:* none of the 27 in the list, and a line that says so.
 - [ ] **Undo:** `git revert` of the build commits in both repos. Answered rows and cards stay valid: they use today's formats plus one line.
 
-## 5. Open questions
-- **Q1. Build it before the quick fixes?** Tomorrow's `quick-fixes-20261224` stops for Vijay's look, which would be the first real consultation. *Suggestion: yes, at least the picture tool and the consultation.*
-- **Q2. The merge gate:** should bugs found there also go through the consultation? They were often there before, and the gate is where time is short. *Suggestion: yes, but only Must-Fixes; the rest goes on the findings list.*
-- **Q3. Weekly checks** will fix less on their own than since last night: layout bugs wait for `--qualify`. *Suggestion: accept.*
+## 5. Questions, settled with the approval
+- **Q1. Build it before the quick fixes?** Tomorrow's `quick-fixes-20261224` stops for Vijay's look, which would be the first real consultation. **Yes, at least the picture tool and the consultation.**
+- **Q2. The merge gate:** should bugs found there also go through the consultation? They were often there before, and the gate is where time is short. **Yes, but only Must-Fixes; the rest goes on the findings list.**
+- **Q3. Weekly checks** will fix less on their own than since last night: layout bugs wait for `--qualify`. **Accepted.**
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -174,4 +175,5 @@ This does not reach 7 to 8 minutes per bug by itself. It removes most of the pre
 - 2026-12-24 · Ideation · Visible bugs are discussed before anyone fixes them · rejected: fix first, discuss the rest (live since last night) · Vijay: *"check-ui -> bug consultation -> bug list to fix -> fix all bugs might be a better flow"*
 - 2026-12-24 · Ideation · The check decides, not the kind of bug · rejected: clear-cut `/check-ui` bugs fixed without Vijay seeing them · Vijay: *"yes. only check-ui will need my review. check-code will be automatically resolved by the agent"*
 - 2026-12-23 · Ideation · `--qualify` before cards are written, with never, hide, move or shrink, fix properly, later · Vijay agreed in chat
-- 2026-12-24 · Draft · *Hide*, *move* and *shrink* count as the go-ahead for the fix · Claude's proposal, shown to Vijay in the flow; confirmed with the spec
+- 2026-12-24 · Draft · *Hide*, *move* and *shrink* count as the go-ahead for the fix · Claude's proposal, confirmed with the spec
+- 2026-12-24 · Fix Spec · Built before `quick-fixes-20261224`; at the merge gate only Must-Fixes are discussed; weekly checks no longer fix layout bugs · Vijay: *"Spec approved"*
