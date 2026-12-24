@@ -309,8 +309,8 @@
     white-space: nowrap;
   }
 
-  /* Dots plus the active name: the longest episode names and tag need 1266 px; the panel's text is never wider than 1068 px. */
-  #app.is-rare-episode .phase-step:not(.active) .step-name {
+  /* Dots only: the phase tag beside them is already the chapter's name. */
+  #app.is-rare-episode .phase-step .step-name {
     display: none;
   }
 }

@@ -41,7 +41,7 @@ In `createBubbleNetEpisodeState()`, change `lastChapterAnnounced: 0` to `lastCha
 ## Acceptance
 - `npm run test:one -- dist-test/tests/sim-episode-telemetry.test.js`
 - `npm run typecheck && npm test` (`npm run build` is denied to the local agent; `/check-fixes` runs it on the batch tip)
-- `/check-ui`: 5 s after opening `/?episode=bubble_net`, the Story card reads `BUBBLE NET CH 1/4 • SPIRAL DIVE`, and the chapter 1 narration plays once.
+- `/check-ui`: 5 s after opening `/?episode=bubble_net`, the Story card reads `SPIRAL DIVE`, and the chapter 1 narration plays once.
 
 ## Out of scope
 - `ts/ui/episodeChapterStory.ts`, the default text in `index.html`, and any story wording.

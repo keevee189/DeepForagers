@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { beforeEach, describe, it } from 'node:test';
 import {
   applyLiveCaptionsEnabled,
@@ -21,7 +23,8 @@ import {
   type NarrationCaption,
 } from '../ts/narrator.js';
 import { captionPieceAt, splitCaption, type CaptionSpace } from '../ts/ui/captionPieces.js';
-import { resolveStoryDockBodyText } from '../ts/ui/controllers/hud.js';
+import { resolveStoryDockBodyText, storyCardPhase } from '../ts/ui/controllers/hud.js';
+import { repoRoot } from './helpers/repo.js';
 
 interface FakeTimer {
   id: number;
@@ -103,6 +106,14 @@ const storage = new Map<string, string>();
 
 beforeEach(() => {
   storage.clear();
+});
+
+it('shows only the chapter name on the Story card, for every story (quick-fixes-20261224)', () => {
+  const source = fs.readFileSync(path.join(repoRoot(), 'ts/ui/episodeChapterStory.ts'), 'utf8');
+  const phases = [...source.matchAll(/'([^'\n]* CH [1-4]\/4 • [^'\n]*)'/g)].map((m) => m[1]!);
+  assert.ok(phases.length >= 96, `found ${phases.length}`);
+  for (const phase of phases) assert.equal(storyCardPhase(phase), phase.split('/4 • ')[1]);
+  assert.equal(storyCardPhase('OXYGEN RECHARGE • 0M'), 'OXYGEN RECHARGE • 0M', 'dives stay as they are');
 });
 
 describe('resolveStoryDockBodyText', () => {

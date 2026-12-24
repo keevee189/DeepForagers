@@ -131,6 +131,11 @@ const CAPTION_LINES = 2;
 const CAPTION_RESUME_SLACK = 0.06;
 let measureCtx: CanvasRenderingContext2D | null = null;
 
+/** The chapter's name alone: the dots show its number and the picture its animal. The story log keeps the whole phase. */
+export function storyCardPhase(phase: string): string {
+  return phase.replace(/^.* CH \d\/\d • /, '');
+}
+
 /** Room for a caption in `el`, measured in its own font. */
 export function measureCaptionSpace(el: HTMLElement): CaptionSpace {
   if (typeof getComputedStyle !== 'function' || !el.clientWidth) {
@@ -362,7 +367,7 @@ export class HudController {
     }
 
     this.dom.storyIcon.textContent = icon;
-    this.dom.storyPhase.textContent = phase;
+    this.dom.storyPhase.textContent = storyCardPhase(phase);
     this.dom.storyTitle.textContent = title;
     this.chapterSummaryText = text;
     this._syncStoryBodyText();

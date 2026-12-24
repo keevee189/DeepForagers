@@ -170,7 +170,7 @@ Applies? `Yes / N/A — <reason>` (mandatory for acts `< ~0.5 s`).
 
 ### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
 How the design meets it (list the actual content). Mirrors the standard's §2 checklist; *Code* = `check-code` + tests, *UI* = `check-ui`.
-- [ ] Progress rail with 3 chapter ticks; 4-step phase stepper (dots plus the active title on the one-line row) with click and `1`–`4` chapter jumping. *Code: tests. UI: jump to each chapter.*
+- [ ] Progress rail with 3 chapter ticks; 4-step phase stepper (dots only; the phase tag beside them shows the chapter's name alone) with click and `1`–`4` chapter jumping. *Code: tests. UI: jump to each chapter.*
 - [ ] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown. *Code: tests. UI: play to the end; the audio meter hears the chime once.*
 - [ ] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity. *Code: tests. UI: the pin appears and fly-to lands on it.*
 - [ ] Story Dock beats (Story Panel on; logged either way) + Story Archive → Gemini Dive Story Log. *UI: watch beats archive; open the log and check it is complete.*
