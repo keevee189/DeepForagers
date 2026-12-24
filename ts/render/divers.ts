@@ -26,6 +26,7 @@ import {
   type DiverSpine,
 } from './spine25d.js';
 import {
+  isCompactCanvas,
   isLandscapePhone,
   landscapePhoneRightCardY,
   layoutXrayOrganPills,
@@ -50,6 +51,8 @@ export interface DiverRenderContext {
   biolumFromBelow?: boolean;
   /** Optional angular turn velocity (`rad/s`) for subtle normal-dive roll banking. */
   turnRateRad?: number;
+  /** Whether the dive is in its ascent (the tuna's heart rewarms then). */
+  ascending?: boolean;
   /** Screen Y of the animated waterline (null when no surface line in frame). */
   surfaceY?: number | null;
   zoomStroke(baseWidth: number): number;
@@ -4006,6 +4009,11 @@ export function bluefinEngineCardRect(width: number, height: number, hudLayout?:
   return { x, y, w: cardW, h: cardH };
 }
 
+/** The card's box while it shows, else none: with X-Ray on, phones leave it out because the labels say the same. */
+export function bluefinEngineCardRects(width: number, height: number, hudLayout: HudLayout | null | undefined, xrayMode: boolean): HudRect[] {
+  return xrayMode && isCompactCanvas(width, height) ? [] : [bluefinEngineCardRect(width, height, hudLayout)];
+}
+
 function drawBluefinTunaOrgans(
   ctx: CanvasRenderingContext2D,
   rctx: DiverRenderContext,
@@ -4199,6 +4207,13 @@ function drawBluefinTunaOrgans(
   ctx.fill();
 }
 
+export type BluefinHeartStatus = 'ambient cold' | 'rewarming' | 'ram-fed';
+
+/** The tuna's heart state, shared by the X-Ray label and the Thermal Engine card. */
+export function bluefinHeartStatus(heartTempC: number, ascending: boolean): BluefinHeartStatus {
+  return heartTempC < 14 ? 'ambient cold' : ascending ? 'rewarming' : 'ram-fed';
+}
+
 function drawBluefinTunaOrganLabels(
   ctx: CanvasRenderingContext2D,
   rctx: DiverRenderContext,
@@ -4215,8 +4230,7 @@ function drawBluefinTunaOrganLabels(
   const stomachPos = projectDiverPoint(whale, x, y, 8, 9, spine);
 
   const heartTemp = whale.heartTempC ?? 18;
-  const heartLabel =
-    heartTemp < 14 ? 'Heart (chilled)' : 'Heart (ambient)';
+  const heartLabel = `Heart (${bluefinHeartStatus(heartTemp, rctx.ascending ?? false)})`;
 
   const isInspect = inspectZoom > 1.05;
   const labels = [
@@ -4251,7 +4265,7 @@ function drawBluefinTunaOrganLabels(
       color: '#4ade80',
     },
   ];
-  const exclusions: HudRect[] = [bluefinEngineCardRect(rctx.width, rctx.height, rctx.hudLayout)];
+  const exclusions = bluefinEngineCardRects(rctx.width, rctx.height, rctx.hudLayout, true);
   const waterline = waterlineBandRect(rctx.width, rctx.surfaceY);
   if (waterline) exclusions.push(waterline);
   if (isInspect) {

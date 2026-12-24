@@ -87,6 +87,7 @@ export interface DomRefs {
   storyPhase: HTMLElement;
   storyTitle: HTMLElement;
   storyText: HTMLElement;
+  storyCaptionFull: HTMLElement;
   btnStoryArchive: HTMLButtonElement;
   storyArchiveIcon: HTMLElement;
   storyArchiveCount: HTMLElement;

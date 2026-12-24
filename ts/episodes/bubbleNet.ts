@@ -61,7 +61,7 @@ export function createBubbleNetEpisodeState(anchorX: number): BubbleNetState {
     boyleExpansionFactor: 6,
     phaseLabel: 'Spiral Approach • 8 m',
     localTempC: -1.1,
-    lastChapterAnnounced: 0,
+    lastChapterAnnounced: -1,
   };
 }
 

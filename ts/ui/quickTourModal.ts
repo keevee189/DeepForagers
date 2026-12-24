@@ -15,6 +15,7 @@ import {
   QUICK_TOUR_VIDEO_PLAYBACK_RATE,
   hasSeenQuickTour,
   nextQuickTourSlideIndex,
+  wrapFocusIndex,
   shouldAutoOpenQuickTour,
   shouldLoopQuickTourVideo,
   type QuickTourSlide,
@@ -492,6 +493,17 @@ export function createQuickTourModalController(
       void video.play().catch(() => undefined);
     }
     syncAutoAdvance();
+  });
+
+  // On the document, so `Tab` also comes back when the focus is not on a control of the tour.
+  document.addEventListener('keydown', (e) => {
+    if (!openState || e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const controls = Array.from(root.querySelectorAll<HTMLElement>('button, [tabindex="0"]')).filter(
+      (el) => el.getClientRects().length > 0 && !(el instanceof HTMLButtonElement && el.disabled) && getComputedStyle(el).visibility !== 'hidden'
+    );
+    if (controls.length === 0) return;
+    e.preventDefault();
+    controls[wrapFocusIndex(controls.length, controls.indexOf(document.activeElement as HTMLElement), e.shiftKey)]!.focus();
   });
 
   stage?.addEventListener('keydown', (e) => {

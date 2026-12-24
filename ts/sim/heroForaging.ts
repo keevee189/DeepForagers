@@ -921,6 +921,8 @@ export function updateHunting(
           {
             id: 'prey_capture_evasion',
             badgeText: evasionBadge,
+            // On a phone the tuna's catch has one message: "Caught …".
+            hideBadgeOnPhones: s.diver === 'bluefin_tuna',
             accent: '#ffd166',
             radiusPx: 78,
             anchor: { kind: 'world', x: prey.x, depth: prey.depth },
@@ -1025,7 +1027,7 @@ export function updateHunting(
     } else if (s.diver === 'bluefin_tuna') {
       w.finLockProgress = 1;
       w.stomachFill = Math.min(0.28, (w.stomachFill ?? 0) + 0.09);
-      addPopup(s, w.x - 95, w.depth - 52, 'Hydraulic 2nd Dorsal Lock!', '#38e8ff');
+      addPopup(s, w.x - 95, w.depth - 52, 'Hydraulic 2nd Dorsal Lock!', '#38e8ff', true);
     }
     const caughtSoFar = s.caughtPreyThisTrip.length;
     const totalStops = Math.max(1, s.foragingStops.length);
@@ -1125,7 +1127,7 @@ export function updateHunting(
       const total = s.foragingStops.length;
       const nextArt = /^[aeiou]/i.test(nextStop.preyData.name) ? 'an' : 'a';
       if (s.repositionWaypoint !== null) {
-        addPopup(s, w.x + 65, w.depth - 10, 'Climbing Closer to Surface! ⬆️', '#38e8ff');
+        addPopup(s, w.x + 65, w.depth - 10, 'Climbing Closer to Surface! ⬆️', '#38e8ff', s.diver === 'bluefin_tuna');
         events.push({
           kind: 'story',
           icon: '⬆️',
@@ -1134,7 +1136,7 @@ export function updateHunting(
           text: `Between catches, our ${spec.repositionNoun} climbs back up toward ~${s.repositionWaypoint} m closer to bright ocean waters before diving after ${nextArt} ${nextStop.preyData.name} at ${nextStop.depth} m!`,
         });
       } else if (nextStop.depth < prevDepth) {
-        addPopup(s, w.x + 65, w.depth - 10, `Rising to ${nextStop.depth}m! ⬆️`, '#38e8ff');
+        addPopup(s, w.x + 65, w.depth - 10, `Rising to ${nextStop.depth}m! ⬆️`, '#38e8ff', s.diver === 'bluefin_tuna');
         events.push({
           kind: 'story',
           icon: '⬆️',
@@ -1148,7 +1150,8 @@ export function updateHunting(
           s.diver === 'bluefin_tuna' ? w.x - 65 : w.x + 65,
           s.diver === 'bluefin_tuna' ? w.depth - 18 : w.depth + 10,
           `Diving to ${nextStop.depth}m! ⬇️`,
-          '#ffd166'
+          '#ffd166',
+          s.diver === 'bluefin_tuna'
         );
         events.push({
           kind: 'story',

@@ -69,6 +69,7 @@ export function measureHudLayout(root: ParentNode, honorOpacity = true): HudLayo
     });
   }
   const obstacles: HudRect[] = [];
+  let voicePanel: HudRect | undefined;
   const obstacleSelectors = landscapePhone
     ? HUD_OBSTACLE_LANDSCAPE_SELECTORS
     : panelOff
@@ -78,10 +79,12 @@ export function measureHudLayout(root: ParentNode, honorOpacity = true): HudLayo
     root.querySelectorAll(sel).forEach((el) => {
       if (!isHudElementVisible(el, honorOpacity)) return;
       const r = el.getBoundingClientRect();
-      obstacles.push({ x: Math.floor(r.left), y: Math.floor(r.top), w: Math.ceil(r.width), h: Math.ceil(r.height) });
+      const rect = { x: Math.floor(r.left), y: Math.floor(r.top), w: Math.ceil(r.width), h: Math.ceil(r.height) };
+      obstacles.push(rect);
+      if (el.id === 'voice-qa-panel') voicePanel = rect;
     });
   }
-  return { topInset, bottomInset, obstacles, viewportW, viewportH };
+  return { topInset, bottomInset, obstacles, ...(voicePanel && { voicePanel }), viewportW, viewportH };
 }
 
 /** HUD fade transitions run 320 ms; re-measure exactly once they have settled. */

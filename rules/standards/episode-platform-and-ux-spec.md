@@ -11,7 +11,7 @@
 
 ### 1.1 Bottom Chapter Progress Meter (`#episode-progress-rail`)
 - Every episode MUST render the continuous bottom progress rail (`computeEpisodeProgress(ep)` in `ts/episodes.ts`, synced by `ts/ui/controllers.ts`), displaying live `0 → 100%` completion and **3 chapter tick markers** (`chapterTicksPct`) aligned to `EPISODE_CATALOG[id].chapterBoundariesSec`.
-- The 4-step bottom phase stepper MUST name the chapters from `EPISODE_CATALOG[id].chapters`: all 4 titles where they fit beside the phase tag, otherwise 4 dots plus the active title (episodes always use dots on the one-line row; every dot keeps its tooltip, accessible name and click target). It MUST highlight the active chapter, mark completed chapters, and support **deterministic chapter-jumping** via click or keys `1`–`4` (`seekEpisodeToChapter`).
+- The 4-step bottom phase stepper MUST name the chapters from `EPISODE_CATALOG[id].chapters`: all 4 titles where they fit beside the phase tag, otherwise 4 dots plus the active title (episodes show dots only, because the phase tag beside them is the chapter's name, without the episode's name or "CH 3/4"; every dot keeps its tooltip, accessible name and click target). It MUST highlight the active chapter, mark completed chapters, and support **deterministic chapter-jumping** via click or keys `1`–`4` (`seekEpisodeToChapter`).
 
 ### 1.2 Completion Triple Chime (`playCompleteTripleChime`)
 - Every episode MUST transition cleanly to `state.phase = 'COMPLETE'` and emit `{ kind: 'experience_complete' }` **once** on the `!wasCompleted && ep.completed` edge (never repeatedly on subsequent frames, so `completeChimeQuietSec` is never reset).
@@ -30,7 +30,7 @@
 - Every episode MUST be registered in `VALID_EPISODE_KINDS` (`ts/chatContext.ts`), provide episode-aware `buildSystemInstruction()` context (title, active chapter, depth, zone, and `storyLog`), and define **3 tailored starter chips** in `getStarterChips()` for both the `scene` snapshot and any clickable `episode_feature` / `creature` snapshots.
 
 ### 1.6 Top-Bar Controls, Shrinking HUD Panels & Keyboard Parity
-- Every episode MUST support `Space` (Pause/Play), `R` (Live Replay), `X` (Radiographic X-Ray toggle), `1`–`4` (Chapter Jumper), `1× / 1.5× / 2×` playback speed, and `E` (Episode cycling), plus live Mission HUD telemetry (`getEpisodeTelemetry()`).
+- Every episode MUST support `Space` (Pause/Play), `R` (Live Replay), `X` (Radiographic X-Ray toggle), `1`–`4` (Chapter Jumper), and `1× / 1.5× / 2×` playback speed, plus live Mission HUD telemetry (`getEpisodeTelemetry()`). `←` / `→` switch episodes or divers as a testing shortcut, not a required control.
 - On desktop and tablet viewports (`≥ 769 px` wide and `≥ 601 px` tall; never in Ocean Reel or on phones), HUD panels (`globe`, `mission`, `depth`, `vitals`) open big on a new launch and shrink together after `5.0 s` of unpaused real time (`rawDt`). Clicking anywhere on a panel (excluding inner controls such as the globe, zoom pill, `↺`, and locomotion badge) toggles expand ↔ shrink with no visible `–` icon; a visually hidden button keeps keyboard (`Tab` + `Enter`/`Space` without toggling playback) and screen-reader access. `depth`, `mission`, and `vitals` remember manual expand in `deepforagers.hudPanels`; the globe always reopens on a new launch.
 
 ### 1.7 Expedition Complete Summary Modal
@@ -52,12 +52,12 @@
 
 Each item names how it is verified: **Code** = `check-code` and the automated tests; **UI** = `check-ui` on the live app.
 
-- [ ] **Progress rail & chapter stepper (§1.1):** live `0 → 100%` rail with 3 chapter ticks; 4-step stepper with titles (or dots plus the active title), active and completed states; deterministic jumping by click and `1`–`4`. *Code: tests. UI: jump to each chapter.*
+- [ ] **Progress rail & chapter stepper (§1.1):** live `0 → 100%` rail with 3 chapter ticks; 4-step stepper with dots, and the chapter's name alone in the phase tag, active and completed states; deterministic jumping by click and `1`–`4`. *Code: tests. UI: jump to each chapter.*
 - [ ] **Completes once (§1.2):** `experience_complete` fires on the `!wasCompleted && ep.completed` edge only; triple chime after `2.0 s` of quiet; summary modal revealed. *Code: tests. UI: play to the end; the audio meter hears the chime once.*
 - [ ] **Atlas pin (§1.3):** full `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) at the real observation site, registered in `EPISODE_CATALOG` and `ts/atlasMap.ts` with cluster/standalone test parity. *Code: tests. UI: the pin appears and fly-to lands on it.*
 - [ ] **Story Dock → Story Archive → Gemini Dive Story Log (§1.4):** every beat shows in the Story Dock while the Story Panel is on, and is logged either way; replaced beats archive with the ghost-pill glide; the archive opens the full chronological log in the Gemini drawer. *UI: watch beats archive; open the log and check it is complete.*
 - [ ] **Gemini (§1.5):** registered in `VALID_EPISODE_KINDS`; episode-aware system instruction (title, chapter, depth, zone, `storyLog`); 3 starter chips for the scene and each clickable target. *Code. UI: chips shown for the scene and each target.*
-- [ ] **Controls parity (§1.6):** `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, and live Mission HUD telemetry. *UI: each key and its touch equivalent.*
+- [ ] **Controls parity (§1.6):** `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, and live Mission HUD telemetry. *UI: each key and its touch equivalent.*
 - [ ] **Summary modal (§1.7):** `sumPrey`, depth range and `sumSpotted` (`location.region`) filled in. *UI: read the modal at completion.*
 - [ ] **12 chapter-synced spotlights (§1.8):** 3 cues per chapter; every key resolves to a finite, visible world position. *Code: tests. UI: each spotlight appears on screen.*
 - [ ] **3–4 clickable targets (§1.9):** hit-tested targets with fact cards, mini-portraits and "Ask Gemini…". *UI: click each target.*

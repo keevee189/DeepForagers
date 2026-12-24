@@ -20,7 +20,7 @@ import { SHELL_CACHE } from '../../ts/pwa.js';
 import { getEpisodeQuiz } from '../../ts/quizData.js';
 import { createAppServer, type InteractionStreamFn } from '../../ts/server.js';
 import { assertDepthColumnContract } from './depthColumnContract.js'; import { assertAtlasClusterTapContract } from './atlasClusterTapContract.js';
-import { assertHudPanelsContract } from './hudPanelsContract.js';
+import { assertHudPanelsContract } from './hudPanelsContract.js'; import { assertKeyboardFocusContract } from './keyboardFocusContract.js';
 import { assertLiveCaptionsContract } from './liveCaptionsContract.js'; import { assertLandscapeVoicePanelContract, assertStoryPanelContract } from './storyPanelContract.js';
 
 type SmokeTag = 'systemic' | 'crash' | 'interaction' | 'layout';
@@ -1616,7 +1616,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
   });
 
   it('[interaction] Story Panel switch: off, hold Kame, reload, on; landscape phone panel clears the side card', () => runSmokeCheck('interaction', 'story-panel-toggle', async () => { await assertStoryPanelContract(createTrackedSession, baseUrl); await assertLandscapeVoicePanelContract(createTrackedSession, baseUrl); }));
-  it('[interaction] Live Captions (CC): default ON, Story Panel coupling, persistence & 2-line cap', () => runSmokeCheck('interaction', 'live-captions', () => assertLiveCaptionsContract(createTrackedSession, baseUrl)));
+  it('[interaction] Live Captions (CC): default ON, Story Panel coupling, persistence & 2-line pieces; Esc order and Quick Tour focus', () => runSmokeCheck('interaction', 'live-captions', async () => { await assertLiveCaptionsContract(createTrackedSession, baseUrl); await assertKeyboardFocusContract(createTrackedSession, baseUrl); }));
   it('[interaction] Depth view: fit, hover, keyboard, search, touch and groups', () => runSmokeCheck('interaction', 'depth-column', () => assertDepthColumnContract(createTrackedSession, baseUrl)));
   it('[interaction] Atlas group touch tap zooms in without opening a dive', () => runSmokeCheck('interaction', 'atlas-cluster-tap', () => assertAtlasClusterTapContract(createTrackedSession, baseUrl)));
   it('[interaction] Quick Tour onboarding, ?test=true suppression, Settings replay & Episode Highlights title', async () => {

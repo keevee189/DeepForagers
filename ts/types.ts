@@ -2140,6 +2140,8 @@ export interface PopupCallout {
   text: string;
   color: string;
   life: number;
+  /** Left out on phones, where it would repeat what another message or label says. */
+  hideOnPhones?: boolean;
 }
 
 export type SpotlightStoryMode = 'override' | 'chapter_sync';
@@ -2513,6 +2515,8 @@ export interface PhenomenonSpotlight {
   durationSec: number;
   priority: SpotlightPriority;
   storyMode: SpotlightStoryMode;
+  /** Phones show only the ring, where the badge would repeat another message. */
+  hideBadgeOnPhones?: boolean;
   category?: SpotlightCategory;
   storyIcon: string;
   storyPhase: string;

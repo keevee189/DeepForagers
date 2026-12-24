@@ -13,7 +13,7 @@ interface ContractSession {
  * - Toggling OFF/ON updates `aria-checked` and persists across reload
  * - Turning Story Panel OFF disables `Live Captions (CC)` with "Needs Story Panel" note
  *   without overwriting the saved choice, and re-enables it when Story Panel turns back ON
- * - Live caption mode caps `#story-text` to 2 lines without growing `.story-card` at 1280×800 or 390×844
+ * - Live caption mode shows whole pieces of at most 2 lines in `#story-text` without growing `.story-card` at 1280×800 or 390×844
  */
 export async function assertLiveCaptionsContract(
   createSession: () => Promise<ContractSession>,
@@ -119,6 +119,50 @@ export async function assertLiveCaptionsContract(
 
     await measureCaptionBox({ width: 1280, height: 800 });
     await measureCaptionBox({ width: 390, height: 844 });
+
+    // Every piece of every passage fits two lines in the real font, at each phone and desktop width.
+    for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 1280, height: 800 }]) {
+      await page.setViewportSize(viewport);
+      await page.waitForTimeout(80);
+      const cut = await page.evaluate(async () => {
+        const load = (path: string): Promise<any> => import(path);
+        const { NARRATION_CUES } = await load('/dist/narrator.js');
+        const { splitCaption } = await load('/dist/ui/captionPieces.js');
+        const { measureCaptionSpace } = await load('/dist/ui/controllers/hud.js');
+        const text = document.getElementById('story-text')!;
+        const shown = text.textContent;
+        const cutPieces: string[] = [];
+        for (const cue of Object.values(NARRATION_CUES) as { text: string }[]) {
+          for (const piece of splitCaption(cue.text, measureCaptionSpace(text))) {
+            text.textContent = piece.text.trimEnd();
+            if (text.scrollHeight > text.clientHeight + 1) cutPieces.push(piece.text);
+          }
+        }
+        text.textContent = shown;
+        return cutPieces;
+      });
+      assert.deepEqual(cut, [], `Caption pieces cut off at ${viewport.width}x${viewport.height}`);
+    }
+
+    // The running app moves the caption along: with the voice off, a second piece of the same passage follows the first.
+    await page.goto(`${baseUrl}/?episode=manta_ricochet&chapter=3&test=true`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
+    await page.keyboard.press(',');
+    if ((await page.locator('#btn-narrator').getAttribute('aria-checked')) === 'true') await page.locator('#btn-narrator').click();
+    await page.locator('#btn-close-settings').click();
+    await page.keyboard.press('3');
+    const shown = (): Promise<{ piece: string; passage: string }> =>
+      page.evaluate(() => ({
+        piece: document.getElementById('story-text')!.textContent ?? '',
+        passage: document.getElementById('story-caption-full')!.textContent ?? '',
+      }));
+    await page.waitForFunction(() => document.getElementById('story-caption-full')!.textContent!.startsWith('How does it filter'));
+    const first = await shown();
+    assert.ok(first.piece !== '' && first.passage.startsWith(first.piece), `first piece: ${first.piece}`);
+    await page.waitForFunction((piece) => document.getElementById('story-text')!.textContent !== piece, first.piece, { timeout: 20_000 });
+    const second = await shown();
+    assert.equal(second.passage, first.passage);
+    assert.ok(second.passage.indexOf(second.piece) > 0, `second piece: ${second.piece}`);
 
     session.assertClean('[interaction] live-captions');
   } finally {

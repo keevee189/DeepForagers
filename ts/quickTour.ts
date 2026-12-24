@@ -144,3 +144,9 @@ export function nextQuickTourSlideIndex(
   if (total <= 0) return 0;
   return Math.max(0, Math.min(total - 1, current + delta));
 }
+
+/** Which of `count` controls `Tab` (or `Shift+Tab`) goes to from `current`; `-1` means the focus is outside them. */
+export function wrapFocusIndex(count: number, current: number, backwards: boolean): number {
+  if (current < 0) return backwards ? count - 1 : 0;
+  return (current + (backwards ? count - 1 : 1)) % count;
+}

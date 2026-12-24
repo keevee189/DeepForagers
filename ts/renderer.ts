@@ -12,7 +12,7 @@
  */
 
 import type { HudLayout, HudRect } from './render/hudLayout.js';
-import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, placePopupCallouts, placeSpotlightBadge, usableHudLayout } from './render/hudLayout.js';
+import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, isCompactCanvas, placePopupCallouts, placeSpotlightBadge, usableHudLayout } from './render/hudLayout.js';
 import {
   THERMOCLINE_CENTER_DEPTH_M,
   computeBathymetryBaseDepthAtX,
@@ -24,7 +24,7 @@ export { depthToScreenY } from './data.js';
 import { DIVER_SPECS } from './divers.js';
 import { getEpisodeCanvasExclusions } from './episodes.js';
 import {
-  bluefinEngineCardRect,
+  bluefinEngineCardRects,
   drawBeakedWhale,
   drawBluefinTuna,
   drawElephantSeal,
@@ -538,7 +538,7 @@ export class OceanRenderer {
     this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
     this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter, [
       ...(spec.omitBluefinCard !== true && state.diver === 'bluefin_tuna'
-        ? [bluefinEngineCardRect(width, height, this._hudLayout)]
+        ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode)
         : []),
       ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
     ]);
@@ -1076,6 +1076,7 @@ export class OceanRenderer {
         this._prevHeroTime = time;
         this.diverRenderCtx.turnRateRad = this._smoothedTurnRateRad;
         this.diverRenderCtx.surfaceY = surfaceY;
+        this.diverRenderCtx.ascending = state.phase === 'ASCENDING';
         const bounce = computeBiolumBounceIntensity(drawHero.x, drawHero.depth, creatures, pxPerMeter);
         this.diverRenderCtx.biolumBounce = bounce.intensity;
         this.diverRenderCtx.biolumFromBelow = bounce.fromBelow;
@@ -1218,7 +1219,7 @@ export class OceanRenderer {
       cameraDepth,
       pxPerMeter,
       [
-        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(state.diver === 'bluefin_tuna' ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode) : []),
         ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
       ]
     );
@@ -1346,7 +1347,7 @@ export class OceanRenderer {
     drawLeatherbackHudCallouts(this._layerDeps, ctx, state, width, height);
   }
 
-  /** Tier 4 right-edge Thermal Engine telemetry card for Pacific Bluefin Tuna (matches `bluefinEngineCardRect`). */
+  /** Tier 4 right-edge Thermal Engine telemetry card for Pacific Bluefin Tuna (matches `bluefinEngineCardRects`). */
   private _drawBluefinThermalEngineCard(
     ctx: CanvasRenderingContext2D,
     state: SimulationState,
@@ -1668,6 +1669,11 @@ export class OceanRenderer {
     ctx.arc(pos.x, pos.y, radius * 0.88, 0, Math.PI * 2);
     ctx.stroke();
 
+    if (sp.hideBadgeOnPhones && isCompactCanvas(width, height)) {
+      ctx.restore();
+      return;
+    }
+
     // 5. Auto-flipped 45-deg leader line + frosted-glass corner badge clamped clear of HUD & Story Dock
     ctx.font = '700 11.5px "Outfit", system-ui, sans-serif';
     const textW = ctx.measureText(sp.badgeText).width;
@@ -1676,7 +1682,7 @@ export class OceanRenderer {
     const spotlightExclusions = [
       ...getEpisodeCanvasExclusions(state.episode, width, height),
       ...(state.episode?.kind === 'manta_ricochet' ? mantaSpotlightExclusions(width, height, state.episode.ricochetLensAlpha) : []),
-      ...(!state.episode && state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+      ...(!state.episode && state.diver === 'bluefin_tuna' ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode) : []),
       ...this._placedXrayPillRects,
     ];
     const placed = placeSpotlightBadge({
@@ -1727,7 +1733,7 @@ export class OceanRenderer {
 
   private _drawPopups(
     ctx: CanvasRenderingContext2D,
-    popups: readonly PopupCallout[],
+    allPopups: readonly PopupCallout[],
     cameraX: number,
     cameraDepth: number,
     pxPerMeter: number,
@@ -1738,6 +1744,7 @@ export class OceanRenderer {
       : Array.isArray(avoidRectOrList)
         ? avoidRectOrList
         : [avoidRectOrList];
+    const popups = isCompactCanvas(this.width, this.height) ? allPopups.filter((pop) => !pop.hideOnPhones) : allPopups;
     ctx.save();
     ctx.font = '700 13px Fredoka, sans-serif';
     ctx.textAlign = 'center';

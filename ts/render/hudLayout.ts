@@ -21,6 +21,8 @@ export interface HudLayout {
   readonly bottomInset: number;
   /** Partial-height obstacles: `.hud-left` / `.hud-right` cards, `.story-card`. */
   readonly obstacles: ReadonlyArray<HudRect>;
+  /** The open conversation panel, which is also one of the `obstacles`. */
+  readonly voicePanel?: HudRect;
   /** Viewport size the rects were measured at; ignored when it differs from the canvas. */
   readonly viewportW: number;
   readonly viewportH: number;
@@ -253,7 +255,8 @@ export function pillHitsRect(lx: number, ly: number, bw: number, bh: number, o: 
  *    and inside the horizontal margins;
  * 2. pushes pills out of partial-height HUD cards and Tier 4 canvas cards (shortest in-band move);
  * 3. runs a pairwise vertical relaxation (≥ `minVerticalGap`) re-applying 1–2 after every pass;
- * 4. moves a pill to the nearest free spot, sideways included, when two still overlap.
+ * 4. moves a pill to the nearest free spot, sideways included, when two still overlap;
+ * 5. on landscape phones, leaves out a pill that the open conversation panel parted from its organ.
  * When the vertical band collapses (very short viewports) no pills are returned: pills are never
  * drawn under HUD chrome.
  */
@@ -351,7 +354,14 @@ export function layoutXrayOrganPills(
   }
   separateStackedPills(placed, { minGapY, hitsAny, inBandX, inBandY });
 
-  return placed;
+  const panel = isLandscapePhone(viewportWidth, viewportHeight) ? hud?.voicePanel : undefined;
+  return panel ? placed.filter((p) => !isAcrossPanel(p, panel)) : placed;
+}
+
+/** True when the pill sits beside `panel` on the side away from its organ, so its line would run underneath. */
+function isAcrossPanel(p: MutablePill, panel: HudRect): boolean {
+  const organIsLeft = p.organ.x < panel.x + panel.w / 2;
+  return organIsLeft ? p.lx - p.bw / 2 >= panel.x + panel.w : p.lx + p.bw / 2 <= panel.x;
 }
 
 /** Horizontal gap kept between two pills that sit side by side. */

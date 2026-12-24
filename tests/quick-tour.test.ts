@@ -12,6 +12,7 @@ import {
   nextQuickTourSlideIndex,
   shouldAutoOpenQuickTour,
   shouldLoopQuickTourVideo,
+  wrapFocusIndex,
 } from '../ts/quickTour.js';
 import { repoRoot, scanSources } from './helpers/repo.js';
 
@@ -252,4 +253,13 @@ test('Settings ends above the story panel (parental-gate-popover-overlap)', () =
   assert.ok(desktop - top >= 139, `desktop: Settings ends ${desktop - top} px above the bottom, the story panel starts at 139`);
   assert.ok(phone - top >= 106, `phone: Settings ends ${phone - top} px above the bottom, the story panel starts at 106`);
   assert.ok(css.indexOf('(min-height: 601px) and (max-width: 768px)') > css.indexOf('@media (min-height: 601px) {'), 'the phone rule must come last to win');
+});
+
+test('Tab stays inside the Quick Tour: the last control leads to the first and back', () => {
+  assert.equal(wrapFocusIndex(4, 3, false), 0);
+  assert.equal(wrapFocusIndex(4, 0, true), 3);
+  assert.equal(wrapFocusIndex(4, 1, false), 2);
+  assert.equal(wrapFocusIndex(4, 2, true), 1);
+  assert.equal(wrapFocusIndex(4, -1, false), 0, 'focus outside the tour');
+  assert.equal(wrapFocusIndex(4, -1, true), 3);
 });

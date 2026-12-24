@@ -302,7 +302,7 @@ export class DeepForagersApp {
         this.audio.setDucking(speaking);
         if (this.dom?.narratorWave) this.dom.narratorWave.classList.toggle('hidden', !speaking);
       },
-      onCaptionChange: (caption) => { this.hud?.setNarrationCaption(caption); },
+      onCaptionChange: (caption) => { this.hud?.setNarrationCaption(caption, this.narrator.captionProgress); },
     });
 
     this.state = {
@@ -2112,7 +2112,7 @@ export class DeepForagersApp {
       this.renderer.render(this.state);
       this.renderDirty = false;
     }
-
+    this.hud.syncCaptionProgress(this.narrator.captionProgress);
     if (this.hudDirty) {
       this.hud.updateHUD(this.state, this.started);
       this.hudDirty = false;

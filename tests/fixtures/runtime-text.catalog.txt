@@ -2905,7 +2905,6 @@ spotlight.badge: Snared Copepod • Alarm Wave
 gemini.desc: Right now we're watching Deep-Sea Barreleye Fish — The Glass-Domed Thief (The Tentacle Heist) at # m in Monterey Bay Canyon, California (Twilight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Deep-Sea Barreleye Fish — The Glass-Domed Thief — Chapter: The Tentacle Heist
 gemini.prompt: - Exhibit Notes: Right now we're watching Deep-Sea Barreleye Fish — The Glass-Domed Thief (The Tentacle Heist) at # m in Monterey Bay Canyon, California (Twilight Zone). Ask any question about what's happening on screen!
-popup: NEMATOCYST STINGS DEFLECTED! 🛡️⚡
 popup: STOLEN COPEPOD! 🔮
 spotlight.badge: Gimbal Eye-Lock: #° → #°
 spotlight.badge: Heist Between Stinging Tentacles

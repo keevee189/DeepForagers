@@ -309,8 +309,8 @@
     white-space: nowrap;
   }
 
-  /* Dots plus the active name: the longest episode names and tag need 1266 px; the panel's text is never wider than 1068 px. */
-  #app.is-rare-episode .phase-step:not(.active) .step-name {
+  /* Dots only: the phase tag beside them is already the chapter's name. */
+  #app.is-rare-episode .phase-step .step-name {
     display: none;
   }
 }
@@ -347,7 +347,18 @@
   color: var(--text-secondary);
 }
 
-/* Live Captions (CC) reuse the Story Dock body slot with a strict 2-line rolling cap. */
+/* Screen readers get the whole passage from here once; the pieces in .story-text are hidden from them. */
+.story-caption-full {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Live Captions (CC) reuse the Story Dock body slot, two lines at a time. */
 .story-text.is-live-caption {
   max-height: calc(1.62em * 2);
   overflow: hidden;

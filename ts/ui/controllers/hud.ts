@@ -12,6 +12,7 @@ import {
 import { getKameLifeStage, kameIconSvg, kameVentralIconSvg, type KameLifeStage } from '../../icons.js';
 import { isLandscapePhone } from '../../render/hudLayout.js';
 import type { SimulationState } from '../../types.js';
+import { captionPieceAt, splitCaption, type CaptionPiece, type CaptionSpace } from '../captionPieces.js';
 import { buildHudIdentityText } from '../hudText.js';
 import type { DomRefs } from './domRefs.js';
 
@@ -125,6 +126,28 @@ export function resolveStoryDockBodyText(input: StoryDockBodyInput): ResolvedSto
   return { mode: 'summary', text: input.chapterSummary };
 }
 
+const CAPTION_LINES = 2;
+/** Step back (share of the passage) that a resumed clip may make; longer ones are a restart. */
+const CAPTION_RESUME_SLACK = 0.06;
+let measureCtx: CanvasRenderingContext2D | null = null;
+
+/** The chapter's name alone: the dots show its number and the picture its animal. The story log keeps the whole phase. */
+export function storyCardPhase(phase: string): string {
+  return phase.replace(/^.* CH \d\/\d • /, '');
+}
+
+/** Room for a caption in `el`, measured in its own font. */
+export function measureCaptionSpace(el: HTMLElement): CaptionSpace {
+  if (typeof getComputedStyle !== 'function' || !el.clientWidth) {
+    return { lines: CAPTION_LINES, widthPx: 230, measure: (text) => text.length * 6.6 };
+  }
+  measureCtx ??= document.createElement('canvas').getContext('2d')!;
+  measureCtx.font = getComputedStyle(el).font;
+  const ctx = measureCtx;
+  // A few px spare, so rounding never makes a third line.
+  return { lines: CAPTION_LINES, widthPx: el.clientWidth - 4, measure: (text) => ctx.measureText(text).width };
+}
+
 export class HudController {
   private readonly hudCache = new Map<string, string>();
   private cachedTraceRef: readonly number[] | null = null;
@@ -140,6 +163,9 @@ export class HudController {
   private chapterSummaryText = '';
   private liveCaptionsEnabled = true;
   private activeNarrationCaption: string | null = null;
+  /** Share of the current passage already spoken. */
+  private captionProgress = 0;
+  private captionPieces: readonly CaptionPiece[] | null = null;
   private lastRenderedBodyMode: StoryDockBodyMode = 'summary';
   private lastRenderedBodyText = '';
   private storyPulseTimer: number | null = null;
@@ -153,7 +179,23 @@ export class HudController {
     private readonly dom: DomRefs,
     private readonly getStoryMeta?: () => StoryBeatMeta,
     private readonly onKameEnabled?: () => void
-  ) {}
+  ) {
+    if (typeof ResizeObserver !== 'undefined') {
+      let width = 0;
+      const resplit = (): void => {
+        this.captionPieces = null;
+        this._syncStoryBodyText();
+      };
+      // A turned phone or a resized window needs other pieces. Width 0 means the card is hidden: keep the old ones.
+      new ResizeObserver((entries) => {
+        const next = entries[entries.length - 1]!.contentRect.width;
+        if (next === 0 || next === width) return;
+        width = next;
+        resplit();
+      }).observe(this.dom.storyText);
+      document.fonts?.addEventListener('loadingdone', resplit);
+    }
+  }
 
   /** Returns Kame's current life stage for the active dive. */
   public getKameStage(): KameLifeStage {
@@ -191,11 +233,41 @@ export class HudController {
   /**
    * Updates the held Documentary Narration caption without touching icon, phase, or chapter title.
    * Passing `null` (cue finished) preserves the latest caption so readers can finish it until the next cue arrives.
+   * `progress` is the share of the passage already spoken (above 0 when a paused line resumes).
    */
-  public setNarrationCaption(caption: { id: string; text: string } | null): void {
+  public setNarrationCaption(caption: { id: string; text: string } | null, progress = 0): void {
     if (caption === null) return;
-    this.activeNarrationCaption = caption.text;
+    if (this.activeNarrationCaption !== caption.text) {
+      this.activeNarrationCaption = caption.text;
+      this.captionPieces = null;
+      this.captionProgress = progress;
+    }
+    this._advanceCaption(progress);
     this._syncStoryBodyText();
+  }
+
+  /** Moves the caption along with the voice; called every frame. */
+  public syncCaptionProgress(progress: number): void {
+    if (this.activeNarrationCaption === null || progress === this.captionProgress) return;
+    const wasRunning = this.captionProgress < 1;
+    this._advanceCaption(progress);
+    const isRunning = this.captionProgress < 1;
+    const samePiece =
+      this.captionPieces !== null && captionPieceAt(this.captionPieces, this.captionProgress) === this.lastRenderedBodyText;
+    if (this._isLiveCaptionsActive() && (!samePiece || wasRunning !== isRunning)) this._syncStoryBodyText();
+  }
+
+  /** A clip resumes a moment before the place where it was paused; the caption does not step back for that. */
+  private _advanceCaption(progress: number): void {
+    const stepBack = this.captionProgress - progress;
+    if (stepBack > 0 && stepBack < CAPTION_RESUME_SLACK) return;
+    this.captionProgress = progress;
+  }
+
+  /** The two lines of the current passage that belong to the voice's position. */
+  private _currentCaptionPiece(passage: string): string {
+    this.captionPieces ??= splitCaption(passage, measureCaptionSpace(this.dom.storyText));
+    return captionPieceAt(this.captionPieces, this.captionProgress);
   }
 
   /** Clears the held caption immediately (new trip, reset, or 2× fast-forward). */
@@ -295,7 +367,7 @@ export class HudController {
     }
 
     this.dom.storyIcon.textContent = icon;
-    this.dom.storyPhase.textContent = phase;
+    this.dom.storyPhase.textContent = storyCardPhase(phase);
     this.dom.storyTitle.textContent = title;
     this.chapterSummaryText = text;
     this._syncStoryBodyText();
@@ -312,33 +384,33 @@ export class HudController {
       this.dom.captionIndicator.classList.toggle('hidden', !ccActive);
     }
     if (!storyTextEl || !storyBodyEl || !this.dom.storyCard) return;
+    // Kame's conversation covers this text but does not replace it: keep it current, or the old one is back afterwards.
     const resolved = resolveStoryDockBodyText({
-      kameTalkActive: this.dom.storyCard.classList.contains('is-voice-active'),
+      kameTalkActive: false,
       liveCaptionsEnabled: this.liveCaptionsEnabled,
       storyPanelVisible: !this._isStoryPanelHidden(),
       activeNarrationCaption: this.activeNarrationCaption,
       chapterSummary: this.chapterSummaryText,
     });
 
-    if (resolved.mode === 'kame') {
-      this.lastRenderedBodyMode = 'kame';
-      return;
-    }
-
     const isCaption = resolved.mode === 'caption';
-    const changed =
-      this.lastRenderedBodyMode !== resolved.mode || this.lastRenderedBodyText !== resolved.text;
-    this.lastRenderedBodyMode = resolved.mode;
-    this.lastRenderedBodyText = resolved.text;
-
+    // First the classes: the caption's font and width depend on them.
     storyTextEl.classList.toggle('is-live-caption', isCaption);
     storyBodyEl.classList.toggle('has-live-caption', isCaption);
+    storyBodyEl.classList.toggle('is-caption-running', isCaption && resolved.text !== '' && this.captionProgress < 1);
+    const text = isCaption && resolved.text !== '' ? this._currentCaptionPiece(resolved.text) : resolved.text;
+    const changed = this.lastRenderedBodyMode !== resolved.mode || this.lastRenderedBodyText !== text;
+    this.lastRenderedBodyMode = resolved.mode;
+    this.lastRenderedBodyText = text;
+    if (isCaption) storyTextEl.setAttribute('aria-hidden', 'true');
+    else storyTextEl.removeAttribute('aria-hidden');
+    this._setTextIfChanged('storyCaptionFull', this.dom.storyCaptionFull, isCaption ? resolved.text : '');
     if (storyTextEl.dataset) {
       storyTextEl.dataset.bodyMode = resolved.mode;
     }
 
-    if (storyTextEl.textContent !== resolved.text) {
-      storyTextEl.textContent = resolved.text;
+    if (storyTextEl.textContent !== text) {
+      storyTextEl.textContent = text;
     }
 
     if (changed && typeof window !== 'undefined') {
@@ -354,16 +426,7 @@ export class HudController {
       }
     }
 
-    if (isCaption) {
-      storyTextEl.scrollTop = storyTextEl.scrollHeight;
-      if (typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(() => {
-          if (storyTextEl.classList.contains('is-live-caption')) {
-            storyTextEl.scrollTop = storyTextEl.scrollHeight;
-          }
-        });
-      }
-    } else if (storyTextEl.scrollTop !== 0) {
+    if (storyTextEl.scrollTop !== 0) {
       storyTextEl.scrollTop = 0;
     }
   }
