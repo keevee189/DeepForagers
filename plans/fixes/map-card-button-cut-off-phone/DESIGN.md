@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"lets spec this as a bug with known solution and something that is ready. once the other bug is squashed, we will run the implementation right here"* |
 | 2a — Build & Polish | Done | 2026-12-24 | Vijay: *"Start implementation"*, after `depth-view-preview` was merged |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(map-card-button-cut-off-phone): implemented`): |
+| 2b — Checkpoint & Review | In progress | 2026-12-24 | Commit (`fix(map-card-button-cut-off-phone): implemented`): `1958a41`; built by Opus 5.6 |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
