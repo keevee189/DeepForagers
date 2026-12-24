@@ -4,6 +4,7 @@
 - **Track:** B (Visual)
 - **Source:** found while fixing `manta-spotlight-badge-covers-cards` in the bug run `20261223-bugs-1`, 2026-12-23; was there before, not caused by that fix
 - **Player impact:** looks wrong · on opening · stays · some players
+- **Attached to:** `phone-view`
 
 ## Goal
 On upright phones, the Story card's caption stays inside the card.

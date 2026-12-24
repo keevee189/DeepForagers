@@ -4,6 +4,7 @@
 - **Track:** B (Visual)
 - **Source:** `manta-lens-mobile-telemetry-overlap /check-ui 2026-12-22`, split from `manta-spotlight-badge-covers-cards` on 2026-12-23
 - **Player impact:** looks wrong · unusual steps · clears itself · some players
+- **Attached to:** `phone-view`
 
 ![After turning the phone while paused, the spotlight ring is on the manta's tail and empty water, not on its mouth](shots/manta-spotlight-stays-after-turning-landscape.webp)
 *`844×390` · `/?episode=manta_ricochet&chapter=3&xray=0&test=true` at `390×844`, pause after 6 s, turn the phone · until the spotlight ends · `005756e` · 2026-12-23*

@@ -4,6 +4,7 @@
 - **Track:** B (Visual)
 - **Source:** found while preparing `barreleye-lens-compact` with `bug-run --prepare`, 2026-12-23; was there before
 - **Player impact:** blocked · unusual steps · stays · some players
+- **Attached to:** `phone-view`
 
 ![After turning the phone, the dive readouts cover the start of the "EYE PITCH" label and part of the fish](shots/barreleye-off-centre-after-turning-landscape.webp)
 *`844×390` · `/?episode=barreleye_thief&chapter=1&xray=1&test=true` at `390×844`, turn the phone after 3 s · still there 9 s later · `f34ba14` · 2026-12-23*

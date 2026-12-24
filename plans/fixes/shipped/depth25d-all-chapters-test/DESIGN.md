@@ -4,6 +4,7 @@
 - **Track:** Test + B (continuity) — `dimensional-rendering-spec.md` §3.5 (synced `projectCreatureScreenX` / `computeCreatureDepth` hit-testing), `episode-pacing-and-continuity-spec.md` (C⁰ continuity across chapter boundaries).
 - **Source:** 2026-12-15 micro-card shortlist #4.
 - **Player impact:** no visible effect · unusual steps · stays · everyone
+- **Attached to:** `quick-fixes-20261224`
 
 ## Goal
 `tests/depth25d.test.ts` checks every episode's spotlight features in **all 4 chapters**, not only chapter 2: finite world positions, at least one visible feature per chapter, and the same positions after seeking away and back. And the one episode that fails this today is fixed.

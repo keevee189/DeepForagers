@@ -4,6 +4,7 @@
 - **Track:** B (Visual) — `canvas-callouts-spec.md` (live HUD exclusion)
 - **Source:** `barreleye-dome-label-clearance /check-ui 2026-12-23` (seen, not counted), in the bug run `20261223-bugs-2`; was there before: the base build looks the same
 - **Player impact:** looks wrong · on opening · clears itself · some players
+- **Attached to:** `quick-fixes-20261224`
 
 ![The tag "GILLS SEALED • THERMOS LOCKED" sticks to the bottom edge of the readout bar](shots/hammerhead-tag-touches-readouts-phone-phone.webp)
 *`390×844` · `/?episode=hammerhead_breath_hold&chapter=2&xray=1&test=true` · about 6 s after loading, part of the screen · `9289592` · 2026-12-23*

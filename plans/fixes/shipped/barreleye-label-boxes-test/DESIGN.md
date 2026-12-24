@@ -4,6 +4,7 @@
 - **Track:** Test-only
 - **Source:** `barreleye-dome-label-clearance /check-code 2026-12-23 (Should-Fix S1)`, in the bug run `20261223-bugs-2`; caused by that fix, which added the function
 - **Player impact:** not a bug
+- **Attached to:** `quick-fixes-20261224`
 
 ## Goal
 An automated test fails if `tiltedLabelRects` puts one big box around a tilted label instead of several small ones along its letters.

@@ -4,6 +4,7 @@
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2
 - **Source:** found while fixing `manta-telemetry-covers-head-phone` in the bug run `20261223-bugs-1`, 2026-12-23; was there before, not caused by that fix
 - **Player impact:** blocked · on opening · stays · some players
+- **Attached to:** `phone-view`
 
 ![The chapter dots of the Story card lie on the last row of the telemetry card, and its bottom edge is hidden](shots/manta-telemetry-under-story-card-phone.jpg)
 *`360×640`, cut off at the Story card · `/?episode=manta_ricochet&chapter=3&xray=0&test=true` · 8 s after loading · `8507eac` · 2026-12-23*

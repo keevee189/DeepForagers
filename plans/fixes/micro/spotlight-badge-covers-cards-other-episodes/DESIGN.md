@@ -4,6 +4,7 @@
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2
 - **Source:** found while preparing `manta-spotlight-badge-covers-cards` with `bug-run --prepare`, 2026-12-23; was there before
 - **Player impact:** blocked · on opening · clears itself · some players
+- **Attached to:** `phone-view`
 
 ![The badge "Replay: Synchronous Nerve Firing" covers the last value of the electric ray's Bioelectric Scope card](shots/spotlight-badge-covers-cards-other-episodes-landscape.webp)
 *`667×375` · `/?episode=electric_ray_battery&chapter=3&xray=1&test=true` · about 5 s in, while the spotlight shows · `005756e` · 2026-12-23*

@@ -4,6 +4,7 @@
 - **Track:** Test-only
 - **Source:** `barreleye-lens-compact /check-code 2026-12-23 (Should-Fix S1)`, in the bug run `20261223-bugs-2`; caused by that fix, which added the untested condition
 - **Player impact:** not a bug
+- **Attached to:** `quick-fixes-20261224`
 
 ## Goal
 An automated test fails if badges and pop-ups are kept clear of an Emerald Lens picture that is hidden.

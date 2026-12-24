@@ -4,6 +4,7 @@
 - **Track:** B (Visual / Simulation)
 - **Source:** `gannet-landscape-telemetry-overlap` `/check-ui` 2026-12-22 (Should-Fix S3)
 - **Player impact:** looks wrong · on opening · stays · some players
+- **Attached to:** `phone-view`
 
 ![The text Airbags: Compressed sticks out on both sides of its badge](shots/gannet-airbags-badge-fit-landscape.jpg)
 *`844×390` · `/?episode=gannet_plunge_dive&chapter=3&test=true` · from chapter 3, while the bird is under water · `e2fc618` · 2026-12-22*

@@ -4,6 +4,7 @@
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/depth-column-explorer/DESIGN.md` `/check-ui` 2026-12-22 (seen in passing; the bug is on the day branch too). Vijay, 2026-12-22: "Looks like this should be a micro "fix"", "Write the card"
 - **Player impact:** blocked · on opening · stays · everyone
+- **Attached to:** `quick-fixes-20261224`
 
 ## Goal
 The Humpback Bubble-Net story announces its first chapter when it starts.

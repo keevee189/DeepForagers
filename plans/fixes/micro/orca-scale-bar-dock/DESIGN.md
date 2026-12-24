@@ -4,6 +4,7 @@
 - **Track:** B (Visual / Simulation)
 - **Source:** live check of `hud-shrink-panels` on `:8129`, 2026-12-21 (already in the app before that feature). Vijay, 2026-12-21: "lets add that as a micro issue."
 - **Player impact:** blocked · on opening · stays · some players
+- **Attached to:** `phone-view`
 
 ## Goal
 The Antarctic Orca episode's "10 m • ~75° Aerial Drone" scale bar always sits fully above the Story Dock.

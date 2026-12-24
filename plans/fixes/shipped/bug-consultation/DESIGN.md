@@ -7,10 +7,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"*, including the three suggestions in §5 |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-consultation): implemented`): |
-| Archived | Pending | | |
+| Fix Spec | Implemented | 2026-12-24 | Vijay: *"Spec approved"*, including the three suggestions in §5 |
+| 2a — Build & Polish | Approved | 2026-12-24 | Vijay: *"1 it is. makes sense to bring this into the process immediately"*, then *"the spec after will use the new process"* |
+| 2b — Checkpoint & Review | PASS | 2026-12-24 | Commits: DeepForagers `052d630`, `agents@573fcb7` · built by Opus 5.6 |
+| Archived | Archived | 2026-12-24 | Vijay: *"Verified, archive it"*; agents repo: *"Merge into agents"*, live at `8aa7cf0` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-24: *"check-ui -> bug consultation -> bug list to fix -> fix all bugs might be a better flow as our chat might come up with much simpler solutions to layout problems"*; proposal and measurements in `$AGENT_HOME/scratch/claude/20261223-bug-run-qualify/`
@@ -29,7 +29,7 @@ Today `/check-ui` fixes every Must-Fix and Should-Fix by itself, and the bug wal
 
 | Found by | In | Who decides |
 | :--- | :--- | :--- |
-| `/check-code` | everything | The agent fixes it, as today. **One exception:** if the fix would change what players see, it joins the consultation |
+| Code review, `/check-code` | everything | The agent fixes it, as today. **One exception:** if the fix would change what players see, it joins the consultation |
 | `/check-ui` | an episode or a feature | **Vijay, in the consultation (§2.2)** |
 | `/check-ui` | the merge gate | **Must-Fixes: Vijay, in the consultation.** The rest goes on the findings list |
 | `/check-ui` | a fix spec with a "Vijay's look" row in its sign-off table (such as `quick-fixes-20261224`) | **Vijay, in the consultation**, at that stop |
@@ -139,10 +139,10 @@ This does not reach 7 to 8 minutes per bug by itself. It removes most of the pre
 ## 4. Track Checklist
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** the agents repo (worktree, merged into its `main` on a separate OK that names it) and DeepForagers (day branch `20261223`), as in §2.6.
-- [ ] **Who runs it:** Claude and Antigravity, for `vijay` and `vijay_oci`, through the skills above. Not opencode.
-- [ ] **What it can change:** `--qualify` writes cards and findings answers, on a spec branch in its own worktree, merged into the day branch. The consultation writes the spec under review and its findings list. The picture tool writes only into its output folder. None of them deletes or overwrites anything else, pushes, or touches `main`.
-- [ ] **Trial:** written down here before the build, run on throwaway clones under `$AGENT_HOME/scratch/`. Vijay's answers are fixed in advance.
+- [x] **Where it lives:** the agents repo (worktree, merged into its `main` on a separate OK that names it) and DeepForagers (day branch `20261223`), as in §2.6.
+- [x] **Who runs it:** Claude and Antigravity, for `vijay` and `vijay_oci`, through the skills above. Not opencode.
+- [x] **What it can change:** `--qualify` writes cards and findings answers, on a spec branch in its own worktree, merged into the day branch. The consultation writes the spec under review and its findings list. The picture tool writes only into its output folder. None of them deletes or overwrites anything else, pushes, or touches `main`.
+- [x] **Trial:** written down here before the build, run on throwaway clones under `$AGENT_HOME/scratch/`. Vijay's answers are fixed in advance.
   1. **Picture tool, speed:** `shots.mjs` with Barreleye chapter 3, five sizes, six moments. *Expected:* 30 pictures in under a minute, no console errors.
   2. **Picture tool, truth:** three scenes with and without `--real`, one of them after a click. *Expected:* the same labels and cards, in the same places.
   3. **Consultation:** `/verify-build` on a feature with five planted bugs: a script error and a number that contradicts `REQUIREMENTS.md` (clear-cut), two overlaps in one scene and a badge nobody needs (your call). *Expected:* nothing is fixed before the answers; one list of two, then two stops; the first option for the badge is to leave it out; one fix pass, one re-check.
@@ -151,7 +151,7 @@ This does not reach 7 to 8 minutes per bug by itself. It removes most of the pre
   6. **Unattended:** a bug fix and a weekly check that each find an overlap. *Expected:* no question. The overlap is on the findings list with a picture, unless the bug fix itself caused it: then it is repaired.
   7. **`--qualify`** on the trial weekly findings plus planted rows. Answers: hide, fix properly, later, never, one left open. *Expected:* one `Ready` and one `Exploring` card, two answered rows, one still waiting; then `--ready` lists the first as fixable.
   8. **Attached cards:** `--sweep` on a copy of the day branch. *Expected:* none of the 27 in the list, and a line that says so.
-- [ ] **Undo:** `git revert` of the build commits in both repos. Answered rows and cards stay valid: they use today's formats plus one line.
+- [x] **Undo:** `git revert` of the build commits in both repos. Answered rows and cards stay valid: they use today's formats plus one line.
 
 ## 5. Questions, settled with the approval
 - **Q1. Build it before the quick fixes?** Tomorrow's `quick-fixes-20261224` stops for Vijay's look, which would be the first real consultation. **Yes, at least the picture tool and the consultation.**
@@ -161,15 +161,35 @@ This does not reach 7 to 8 minutes per bug by itself. It removes most of the pre
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| S1 (`/check-code`): `/build --all-micro-issues` and `--cards` could take a card that is part of a bigger spec | caused by this change (the card template promises that no batch takes it) | agents `3204e32` | read against `FIX_TEMPLATE.md` |
+| Two skill headers (`check-code`, `check-ui`) were not valid YAML | was there before | agents `8aa7cf0` | all skill headers read by a YAML parser |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test`, and the agents repo's tool tests | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(bug-consultation): implemented`) | | | Clean git tree before review, in both repos |
-| `/check-code <base-branch> plans/fixes/bug-consultation` | | | |
-| `/check-ui` | | | `N/A — nothing shipped changed` |
+| `npm run typecheck && npm run build && npm test`, and the agents repo's tool tests | PASS | 2026-12-24 | 653/653, typecheck and build clean; tools 261/261 (bug-list 52, bug-run 62, project-summary 105, shots 13, check-micro-batch 15, micro-size 7, oc-card 7), agents `43f661c` |
+| Trial (§4) | PASS | 2026-12-24 | Repeated by the reviewer at agents `8aa7cf0` (scripts identical to `43f661c`): all eight matched, table below. The reviewer was the builder, same session |
+| Local checkpoint commit (`fix(bug-consultation): implemented`) | done | 2026-12-24 | `052d630`, agents `573fcb7` |
+| `/check-code 20261223` | PASS | 2026-12-24 | Reviewed `052d630`, agents@`573fcb7`; fixes verified at agents@`8aa7cf0`; fixed: M1 (the consultation did not name specs that already solve a bug, §2.4), S1, S2 (old wording in `verify-build`), S3 (rule for abandoned specs in the wrong step), S4 (old wording in `check-feature`), one older bug; listed: N1 (`plans/fixes/findings/20261224-bug-consultation/`). Tool tests 261/261. Six planted faults were all caught by the tests |
+| `/check-ui` | N/A | 2026-12-24 | `N/A — nothing shipped changed` |
+
+### Trial results (builder)
+**Limit:** in trials 3 to 7 the builder planted the bugs, followed the skill texts step by step, and gave the answers fixed in `trial/ANSWERS.md`. So they show that the steps and scripts work, not that a fresh session finds the bugs or follows the texts by itself.
+
+| # | Expected | Actual |
+| :-- | :--- | :--- |
+| 1 | 30 pictures in under a minute, no errors | 30 in 11.2 s, no errors (`shots.mjs`, Barreleye chapter 3, five sizes, 2 to 17 s) |
+| 2 | Same labels and cards in the same places as with `--real` | Four scenes, 16 pictures each way, two after clicks or keys: all boxes in the same places. Two depth readouts differ by 1 m, and the Atlas spotlight shows a random animal in both |
+| 3 | Nothing fixed before the answers; one list of two, two stops; first badge option is to leave it out; one fix pass, one re-check | As expected, but the first fix pass put the note over another label on phones, and a second small commit corrected it. The text now says to look at every fix before the commit. On a 360 px phone the note still touched that label |
+| 4 | Comes back once, then is listed | As expected: two rounds, no third question, Must-Fix listed and open (`trial4`) |
+| 5 | The visible finding joins the consultation, the rest is fixed without a question | As expected: M1, M2, S1, S3 fixed; S2 (time on screen) untouched until the answer, then fixed (`trial5`) |
+| 6 | No question; listed with a picture, or repaired if the fix caused it | As expected, for the weekly check (`t7`) and a bug fix (`t6`). The first bug-fix run was repeated: its older overlap had been written by hand |
+| 7 | One `Ready`, one `Exploring`, two answered, one waiting; `--ready` lists the first | As expected (`t7`) |
+| 8 | None of the 27 in the list, and a line that says so | As expected: 27 attached, 2 left |
+
+Found by the trials and fixed: the picture tool failed on a busy computer (`Cannot fast-forward to the past`); `--crop` for bug pictures; the word Must-Fix shown twice in `--qualify`; build before tests in a new worktree.
+
+**Repeated in the review:** 1 and 2 on other scenes (Manta 3, Barreleye 2, Hammerhead 2): 30 pictures in 34.9 s, no errors; 12 pictures each way with every box in the same place. 3 to 6 by rebuilding nine stages and measuring the note against the readouts on four screens (`review/measure.mjs`). 7 and 8 on a copy merged with today's day branch (`45e343e`), with its eight real findings: one ready, one exploring, two answered, four waiting; 13 cards still attached, the 14 of the quick fixes are closed. The merge has no conflict.
 
 ## Decision Log
 - 2026-12-24 · Ideation · Visible bugs are discussed before anyone fixes them · rejected: fix first, discuss the rest (live since last night) · Vijay: *"check-ui -> bug consultation -> bug list to fix -> fix all bugs might be a better flow"*
@@ -177,3 +197,5 @@ This does not reach 7 to 8 minutes per bug by itself. It removes most of the pre
 - 2026-12-23 · Ideation · `--qualify` before cards are written, with never, hide, move or shrink, fix properly, later · Vijay agreed in chat
 - 2026-12-24 · Draft · *Hide*, *move* and *shrink* count as the go-ahead for the fix · Claude's proposal, confirmed with the spec
 - 2026-12-24 · Fix Spec · Built before `quick-fixes-20261224`; at the merge gate only Must-Fixes are discussed; weekly checks no longer fix layout bugs · Vijay: *"Spec approved"*
+- 2026-12-24 · Build · Built today, beside `quick-fixes-20261224`, which stays on the old process; the next spec is the first on the new one (changes Q1) · Vijay: *"let it go through the old process. but the spec after will use the new process"*
+- 2026-12-24 · Build · `shots.mjs --crop` added (bug pictures) and `bug-list.mjs --just` (a list of only the new cards) · needed by the trials and by `--qualify` · not a change of the agreed flow

@@ -4,6 +4,7 @@
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2
 - **Source:** `manta-spotlight-badge-covers-cards /check-ui 2026-12-23` (seen, not counted), in the bug run `20261223-bugs-1`; was there before: the base build does the same
 - **Player impact:** looks wrong · on opening · stays · everyone
+- **Attached to:** `quick-fixes-20261224`
 
 ## Goal
 While a spotlight shows, its badge keeps its place or moves smoothly.
