@@ -144,6 +144,26 @@ export async function assertLiveCaptionsContract(
       assert.deepEqual(cut, [], `Caption pieces cut off at ${viewport.width}x${viewport.height}`);
     }
 
+    // The running app moves the caption along: with the voice off, a second piece of the same passage follows the first.
+    await page.goto(`${baseUrl}/?episode=manta_ricochet&chapter=3&test=true`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
+    await page.keyboard.press(',');
+    if ((await page.locator('#btn-narrator').getAttribute('aria-checked')) === 'true') await page.locator('#btn-narrator').click();
+    await page.locator('#btn-close-settings').click();
+    await page.keyboard.press('3');
+    const shown = (): Promise<{ piece: string; passage: string }> =>
+      page.evaluate(() => ({
+        piece: document.getElementById('story-text')!.textContent ?? '',
+        passage: document.getElementById('story-caption-full')!.textContent ?? '',
+      }));
+    await page.waitForFunction(() => document.getElementById('story-caption-full')!.textContent!.startsWith('How does it filter'));
+    const first = await shown();
+    assert.ok(first.piece !== '' && first.passage.startsWith(first.piece), `first piece: ${first.piece}`);
+    await page.waitForFunction((piece) => document.getElementById('story-text')!.textContent !== piece, first.piece, { timeout: 20_000 });
+    const second = await shown();
+    assert.equal(second.passage, first.passage);
+    assert.ok(second.passage.indexOf(second.piece) > 0, `second piece: ${second.piece}`);
+
     session.assertClean('[interaction] live-captions');
   } finally {
     await context.close();

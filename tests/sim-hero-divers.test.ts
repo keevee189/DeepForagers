@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { depthToScreenY, hitTestScene } from '../ts/renderer.js';
+import { OceanRenderer, depthToScreenY, hitTestScene } from '../ts/renderer.js';
 import { bluefinEngineCardRect, bluefinEngineCardRects, bluefinHeartStatus } from '../ts/render/divers.js';
 import {
   cuttlefishCardLayout,
@@ -552,6 +552,41 @@ describe('Bluefin tuna says each fact once (quick-fixes-20261224)', () => {
       assert.deepEqual(bluefinEngineCardRects(w, h, null, false), [bluefinEngineCardRect(w, h, null)]);
     }
     assert.equal(bluefinEngineCardRects(1280, 800, null, true).length, 1, 'stays on desktop');
+  });
+
+  it('draws marked pop-ups and spotlight badges on desktop only', () => {
+    const drawn = (width: number, height: number): string[] => {
+      const texts: string[] = [];
+      const ctx = new Proxy({} as Record<string, unknown>, {
+        get: (own, key) =>
+          key === 'measureText' ? (t: string) => ({ width: t.length * 7 })
+          : key === 'fillText' ? (t: string) => void texts.push(t)
+          : own[key as string] ?? (() => {}),
+      });
+      type Drawing = Record<'_drawPopups' | '_drawPhenomenonSpotlight', (...args: unknown[]) => void>;
+      const renderer = Object.assign(Object.create(OceanRenderer.prototype) as Drawing, {
+        width, height, _hudLayout: null, _placedXrayPillRects: [], _lastSpotlightRect: null, cinemaMode: false, prefersReducedMotion: true,
+        _resolveSpotlightScreenPos: () => ({ x: width / 2, y: height / 2, visibilityAlpha: 1 }),
+        _parseColorRgb: () => [255, 209, 102],
+        _drawGlowSprite: () => {},
+        _getCachedGradient: () => null,
+        _roundRect: () => {},
+      });
+      const popup = { x: width / 2, depth: 20, color: '#fff', life: 2 };
+      renderer._drawPopups(ctx, [{ ...popup, text: 'Caught' }, { ...popup, text: 'Lock', hideOnPhones: true }], 0, 0, 4.5);
+      const state = createDiveTripState('bluefin_tuna', 'typical');
+      for (const hideBadgeOnPhones of [false, true]) {
+        state.activeSpotlight = {
+          badgeText: hideBadgeOnPhones ? 'Struggle' : 'Other badge', hideBadgeOnPhones, accent: '#ffd166', radiusPx: 78,
+          elapsedSec: 2, durationSec: 4, storyMode: 'override',
+        } as unknown as NonNullable<typeof state.activeSpotlight>;
+        renderer._drawPhenomenonSpotlight(ctx, state, 0, 0, 0, 0);
+      }
+      return texts;
+    };
+    assert.deepEqual(drawn(1280, 800), ['Caught', 'Lock', 'Other badge', 'Struggle']);
+    assert.deepEqual(drawn(390, 844), ['Caught', 'Other badge']);
+    assert.deepEqual(drawn(844, 390), ['Caught', 'Other badge']);
   });
 
   it('leaves one message per catch on phones', () => {

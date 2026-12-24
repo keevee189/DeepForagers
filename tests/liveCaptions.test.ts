@@ -332,6 +332,54 @@ describe('HudController strict either/or CC behavior', () => {
   });
 });
 
+describe('Captions after turning the phone (quick-fixes-20261224)', () => {
+  it('cuts the passage again for the new width and stays at the same place in the text', async () => {
+    const { HudController } = await import('../ts/ui/controllers/hud.js');
+    const g = globalThis as Record<string, unknown>;
+    const names = ['ResizeObserver', 'document', 'getComputedStyle'] as const;
+    const saved = names.map((n) => g[n]);
+    let resize: (width: number) => void = () => {};
+    g.ResizeObserver = class {
+      constructor(cb: (entries: { contentRect: { width: number } }[]) => void) {
+        resize = (width) => cb([{ contentRect: { width } }]);
+      }
+      observe(): void {}
+    };
+    g.document = { createElement: () => ({ getContext: () => ({ font: '', measureText: (t: string) => ({ width: t.length * 7 }) }) }) };
+    g.getComputedStyle = () => ({ font: '12px Nunito' });
+    try {
+      const mk = (classes: string[] = []) => ({ ...makeEl(classes), textContent: '', scrollTop: 0, offsetWidth: 0, clientWidth: 240 });
+      const dom = { appRoot: mk(), storyCard: mk(), storyBody: mk(), storyText: mk(), storyCaptionFull: mk() };
+      const hud = new HudController(dom as never);
+      const passage = NARRATION_CUES.manta_ricochet_ch3.text;
+      const progress = 0.6;
+      const at = Math.floor(passage.length * progress);
+      const holdsPlace = (): boolean => {
+        const start = passage.indexOf(dom.storyText.textContent);
+        return start >= 0 && start <= at && at <= start + dom.storyText.textContent.length;
+      };
+      resize(240);
+      hud.setNarrationCaption({ id: 'manta_ricochet_ch3', text: passage });
+      hud.syncCaptionProgress(progress);
+      const narrow = dom.storyText.textContent;
+      assert.ok(narrow.length <= 2 * 34 && holdsPlace(), narrow);
+
+      dom.storyText.clientWidth = 640;
+      resize(640);
+      const wide = dom.storyText.textContent;
+      assert.ok(wide.length > narrow.length && holdsPlace(), wide);
+
+      resize(0); // the card is hidden for a moment
+      assert.equal(dom.storyText.textContent, wide);
+      dom.storyText.clientWidth = 240;
+      resize(240);
+      assert.equal(dom.storyText.textContent, narrow);
+    } finally {
+      names.forEach((n, i) => (saved[i] === undefined ? delete g[n] : (g[n] = saved[i])));
+    }
+  });
+});
+
 describe('computeSilentCaptionDurationSec', () => {
   it('prefers known clip duration when finite and positive', () => {
     assert.equal(computeSilentCaptionDurationSec('hi', 6.25), 6.25);

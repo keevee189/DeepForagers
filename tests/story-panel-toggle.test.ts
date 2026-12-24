@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 /** Fake `#app` that answers `querySelectorAll` from a selector → rect map. */
-function makeRoot(classes: string[]): ParentNode {
+function makeRoot(classes: string[], hidden: string[] = []): ParentNode {
   const rects: Record<string, [number, number, number, number]> = {
     '.top-bar': [0, 0, 1280, 60],
     '.story-card': [130, 660, 1020, 126],
@@ -60,9 +60,9 @@ function makeRoot(classes: string[]): ParentNode {
     classList: makeClassList(classes),
     querySelectorAll: (sel: string) => {
       const r = rects[sel];
-      if (!r) return [];
+      if (!r || hidden.includes(sel)) return [];
       const [left, top, width, height] = r;
-      return [{ parentElement: null, getBoundingClientRect: () => ({ left, top, width, height, bottom: top + height }) }];
+      return [{ id: /^#([\w-]+)/.exec(sel)?.[1] ?? '', parentElement: null, getBoundingClientRect: () => ({ left, top, width, height, bottom: top + height }) }];
     },
   } as unknown as ParentNode;
 }
@@ -82,6 +82,15 @@ describe('Story Panel off: HUD clearance', () => {
   it('leaves landscape phones on their own rules', () => {
     setViewport(844, 390);
     assert.deepEqual(measureHudLayout(makeRoot(['story-panel-off'])), measureHudLayout(makeRoot([])));
+  });
+
+  it('names the open conversation panel, so labels can hide beside it (quick-fixes-20261224)', () => {
+    setViewport(844, 390);
+    const panel = { x: 253, y: 610, w: 947, h: 94 };
+    const open = measureHudLayout(makeRoot([]));
+    assert.deepEqual(open.voicePanel, panel);
+    assert.ok(open.obstacles.some((o) => o.x === panel.x && o.w === panel.w), 'it stays an obstacle too');
+    assert.equal(measureHudLayout(makeRoot([], ['#voice-qa-panel:not(.hidden)'])).voicePanel, undefined, 'closed');
   });
 });
 
