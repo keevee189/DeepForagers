@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"*, including the four points in §2.8. §2.9 added the same day, agreed with Vijay |
+| Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"*, including the four points in §2.8. §2.9 and §2.10 added the same day, agreed with Vijay |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(fix-findings-now): implemented`): |
 | Archived | Pending | | |
@@ -99,7 +99,7 @@ What is left becomes one row, not a card:
 **Agents repo:**
 - `skills/check-code/SKILL.md`, `skills/check-ui/SKILL.md`: §2.1, `--review-only`, `--short`; "Read-only" leaves the descriptions
 - `skills/check-feature/SKILL.md`: the *Card step* becomes *Fix, walk, list* (§2.9); no fix spec needed for findings that fit §2.1
-- `skills/check-weekly/SKILL.md`: the same, after the timed walk; `--dry-run` still changes nothing
+- `skills/check-weekly/SKILL.md`: §2.10; `--dry-run` still changes nothing
 - `skills/check-micro-fixes/SKILL.md`: Should-Fixes, and rows instead of cards
 - `skills/verify-build/SKILL.md` and its new `references/bug-walk.md`: §2.2, §2.9, `--short` for bug fixes, the command for the second reviewer
 - `skills/ship-build/SKILL.md`: Mode A step 2 checks that every finding is fixed, listed or dropped
@@ -126,9 +126,9 @@ Vijay said yes to all four on 2026-12-23 (*"Spec approved"*). The last column is
 ### 2.9 The bug walk: Vijay decides on what is left
 Added after the approval, 2026-12-23. When a review of an **episode or a feature** leaves bugs that one pass could not fix, the agent goes through them with Vijay while the code and the app are still open.
 
-**When:** at the end of `/verify-build`, after the fix pass, the re-check and any findings of the second reviewer, before the final `2b PASS`. `/check-feature` and `/check-weekly` use the same walk instead of their card question. Nothing left: no walk.
+**When:** at the end of `/verify-build`, after the fix pass, the re-check and any findings of the second reviewer, before the final `2b PASS`. `/check-feature`, which Vijay also drives himself, uses the same walk instead of its card question. Nothing left: no walk.
 
-**Not for bug fixes.** `/verify-build` also runs for a single fix in `plans/fixes/`, and that goes on without a stop, as today; so do `bug-run` and `/check-micro-fixes`. Their leftovers go on the findings list. Tools do the same.
+**Not for bug fixes.** `/verify-build` also runs for a single fix in `plans/fixes/`, and that goes on without a stop, as today; so do `bug-run`, `/check-micro-fixes` and `/check-weekly` (§2.10). Their leftovers go on the findings list. Tools do the same.
 
 **One bug at a time,** worst first, then wait for the answer:
 
@@ -150,7 +150,25 @@ Added after the approval, 2026-12-23. When a review of an **episode or a feature
 - **No answer:** everything left goes on the findings list, and a Must-Fix stays open.
 - **The answers are the ones `bug-run --qualify` will use.** A row that has one is not asked about again.
 
-The walk is written once, in `skills/verify-build/references/bug-walk.md` (new), and the other two skills point to it.
+The walk is written once, in `skills/verify-build/references/bug-walk.md` (new), and `/check-feature` points to it.
+
+### 2.10 `/check-weekly` runs without stopping
+Added after the approval, 2026-12-23. It will probably be started at night by a schedule or script, so it never waits for an answer. It fixes what it can, and the rest goes on the findings list for `--qualify`.
+
+| Where it waits today | From now on |
+| :--- | :--- |
+| Uncommitted files in the folder | It works in its own worktree, cut from the day branch's last commit, so they don't matter. The report says that uncommitted work was not checked |
+| The smoke test trips the circuit breaker | It writes the short report and the `Short-circuited` ledger row, and ends. It fixes nothing: a broken app needs Vijay |
+| Confirming the picks | It takes the picks of `picks.mjs` as they are, and lists them in the report |
+| The card question at the end | Gone. Fix, then list (§2.1, §2.4) |
+
+- **`--interactive=true`** brings back the pause at the picks, for a run Vijay starts himself. The default is no stops.
+- **Fixes start after the timed walk,** so they never shorten it. Each finding gets the attempts of §2.1. A Must-Fix still open after two attempts goes on the list too, marked `Must-Fix` and shown first in the report.
+- **The report, the ledger row and the findings list** go into the day branch by themselves, as today. If that branch is busy, they stay on `<YYYYMMDD>-weekly` and the report says so.
+- **The fixes do not.** They wait on `<YYYYMMDD>-weekly-fixes`, already reviewed (§2.2), until Vijay says to merge them. The report ends with what was fixed, before and after pictures, and that one question.
+- **It never** pushes, touches `main`, or starts while a `bug-run` or micro batch is open: then it ends and says why.
+
+**Not part of this spec:** the schedule itself. That comes once a few runs started by hand have gone well.
 
 ## 3. Track Checklists
 Tracks A and B: `N/A — process only`.
@@ -175,6 +193,7 @@ Written before the build. In throwaway clones under `$AGENT_HOME/scratch/claude/
 | 6 | `bug-run.mjs` in its test repo: `--should` through repair; `--found F1` through `--merge`, `--without` and `--discard` | Open Should-Fixes never make a bug `stuck`; rows that were there before are kept, rows caused by a thrown-away fix are not |
 | 7 | `npm test` in DeepForagers with a findings folder of three pictures | Green |
 | 8 | The walk, on the commit of case 4 with its spec moved to `plans/features/` in the clone, and two leftovers planted: one that needs a choice, one to drop | Shown one at a time with picture and options. The chosen fix is made, re-checked and in `Also fixed`; the dropped one is a row marked `never`, and a second review does not report it. With the spec back in `plans/fixes/`, it asks nothing |
+| 9 | `/check-weekly --picks 2 --minutes 15` in the clone, with an uncommitted file, a Should-Fix planted in one picked story, and nobody answering | Runs to the end without a question. The fix is on its `-weekly-fixes` branch, not on the day branch; report, ledger row and list are on the day branch; the uncommitted file is untouched |
 
 **After it is live,** the next two bug runs are compared with today's: minutes per bug, the `check-ui` minutes, and new cards per fix (today 13 for 4).
 
@@ -190,6 +209,7 @@ All with Vijay, 2026-12-23, in `/ideate`.
 | A row of five items and a few pictures; proper cards only after `--qualify` | *"lets keep them terse and post --qualify filter, we an write proper cards"* |
 | Older bugs get their own commit; in `bug-run` the code reviewer writes missing tests itself, and older bugs are listed, not fixed; bug fixes get the short browser check | *"Spec approved"*, asked with these four points. Rejected: §2.8 |
 | Added after the approval: leftovers of an episode or feature are walked through with Vijay, one by one, with options and drop. Not for bug fixes | *"do a step by step presentation of the bugs to the developer and get his inputs on how they could be fixed, or should they be dropped"*; *"verify-build for features and episodes will be run by me. So it is ok. we an skip this process for bug fixes"* |
+| Added after the approval: `/check-weekly` never stops for Vijay; what it cannot fix goes on the list for `--qualify`. `/check-feature` keeps the walk | *"check-weekly can run without stopping for me, as it probably would be run as an automated skill or sript at night"*; *"check-feature for me is something i would drive. So we can do the same here as verify-build"* |
 
 ## Verification & Review Record
 | Check | Result | Date | Notes |
