@@ -1,0 +1,87 @@
+# Feature Spec: Chapter circle (`chapter-circle`)
+
+One circle with two large arrows replaces the four small chapter dots, and the Story Panel gets its own button beside X-Ray.
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(chapter-circle): approved` |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`feat(chapter-circle): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Track A — UI`
+- **Governing standards:** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) §1.1 (it asks for a 4-step stepper, so it changes too), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2
+- **Source:** Vijay's phone log, 2026-12-24: ideas 1, 5 and 6
+- **Build after:** `phone-view`, in the week after it. **Vijay adjusts this draft to the finished Phone view first**
+- **Also solves:** `story-stepper-over-heading-tablet`, and the chapter name part of `story-card-caption-overflow-phone`
+
+## 1. Why
+The dots are tiny and about a finger apart, so taps go wrong. With the panel hidden, there is no way to change the chapter by touch. The switch for the panel is buried in Settings.
+
+## 2. The circle (all screens)
+![Circle at the left of the Story Panel, arrows above and below](shots/circle-panel-on.webp)
+*Mock-up, `448×893`, panel on*
+
+1. **Look:** a ring with "2/4" inside, an arrow above (previous) and one below (next). One piece of the ring per chapter: blue is done, white is now, gray is still to come. It works for any number of chapters.
+2. **Place:** at the left of the Story Panel. Ring 38 px, arrows 22 px wide and about 10 px from the panel's edge. The chapter icon moves beside the chapter name. On phones the panel stays 96 px high.
+3. **Tap areas:** the whole upper half is "previous", the whole lower half "next", each about 52 × 48 px. At the first and last chapter the arrow without a target is dimmed.
+4. **The yellow line** shows only the chapter's name, without the animal and "Ch 3/4". On the narrowest phones a long name ends in "…".
+5. **Dives** use it for Surface, Descent, Hunt or Sleep, and Ascent.
+6. **What is lost:** a tap straight to any chapter, and the step names on desktop. The keys `1` to `4`, `[` and `]` still work.
+7. **Screen readers:** two real buttons ("Next chapter: …"); the ring says "Chapter 2 of 4".
+
+## 3. Panel hidden: circle left, Kame right
+![Circle bottom left, chapter name beside it, Kame bottom right](shots/circle-panel-off.webp)
+*Mock-up. Top: `448×893`. Bottom: `320×568`.*
+
+1. The circle mirrors Kame: same size, height and distance from the edge. Kame moves up about 23 px, so that the lower arrow clears the timeline.
+2. A new chapter's name shows for a few seconds **to the right of the circle**, level with it, never above it. Up to two lines, always clear of Kame. This replaces the label beside Kame.
+3. **Sideways phones** have no panel, so this is how they always look, at the smaller size Kame gets in `phone-view`.
+4. No captions while the panel is hidden, as today.
+5. The circle is an obstacle for the scene's labels, like Kame.
+
+## 4. Story Panel button (all screens except sideways phones)
+It sits right after X-Ray and works exactly like it: lit when the panel is on, dark when it is off. The switch leaves Settings; `B` stays. It uses the saved choice `phone-view` introduces for phones, and today's one elsewhere. Four buttons fit at 320 px.
+
+## 5. Files
+`index.html`, `ts/app/domCache.ts`, `ts/app/bindings.ts`, `ts/app/settings.ts`, `ts/ui/controllers/domRefs.ts`, `ts/ui/controllers/hud.ts`, `ts/ui/controllers/hudLayout.ts`, `styles/02-top-bar-popovers.css`, `styles/04-story-dock-modals.css`, `styles/08-voice-landscape.css`; tests `story-panel-toggle`, `tests/ui/storyPanelContract.ts`, `tests/ui/topBarContract.ts`, `tests/ui/keyboardFocusContract.ts`; docs `REQUIREMENTS.md`, `README.md`, the two standards, `plans/episodes/DESIGN_TEMPLATE.md`, `plans/episodes/preview-base.html`.
+
+## 6. Track Checklists
+### Track A — UI, Routing & State
+- [ ] **Omitted vs. Explicit Inputs:** the button writes the same saved choice as `B`; nothing else changes it.
+- [ ] **Idempotency & Re-Entry:** quick repeated taps never pass the first or last chapter; it works while paused and after the story has ended.
+- [ ] **History & Focus Hygiene:** switching the panel keeps the focus on the button; an arrow that gets dimmed does not lose it.
+- [ ] **Panel-Swap Consistency:** panel on and off never show two circles, also during voice questions, in Cinema Mode and during onboarding.
+
+### Track B — N/A, except the label clearance in §3
+
+## 7. Screens to check
+Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `568×320`; tablet `768×1024`; desktop `1280×800`. Panel on and off, a story, a dive, first and last chapter, voice question open.
+
+## 8. Open questions
+- **Q1. Desktop:** agreed for every screen, seen only at phone size. *Suggestion: a mock-up at `1280×800` before approval.*
+- **Q2. Previous in the middle of a chapter:** the start of this chapter, as in a music player, or the chapter before? *Suggestion: always the chapter before, like the key `[`.*
+
+## Also fixed
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check | | | |
+| Real phone, by Vijay | | | |
+| Local checkpoint commit (`feat(chapter-circle): implemented`) | | | |
+| `/check-code <base-branch> plans/features/chapter-circle` | | | |
+| `/check-ui plans/features/chapter-circle <base-branch> <url>` | | | |
+
+## Decision Log
+- 2026-12-24 · Idea 1 · Circle with arrows above and below · rejected: `1 — 2 — 3 — 4` in a row, arrows left and right · Vijay: *"i definitey want it … they were tiny and sometimes just the finger length"*
+- 2026-12-24 · Idea 5 · Button beside X-Ray · Vijay: *"exactly like x-ray, light up when on, and off when there is no story board"*
+- 2026-12-24 · Idea 6 · Circle bottom left, mirroring Kame · rejected: same spot in both modes · Vijay: *"By moving it to the left, like we move kame to the right when the story board is off, we are creating symmetry"*
+- 2026-12-24 · Mock-up · Smaller ring, more room around the arrows · Vijay: *"reduce the radius of the circle by a couple of point"*
+- 2026-12-24 · Mock-up · Chapter name beside the circle, not above it · Vijay: *"that way will not encroach into the animation real estate"*, then *"love it"*
+- 2026-12-24 · No captions while the panel is hidden · Vijay: *"we do not show captions if the story board is hidden"*
+- 2026-12-24 · Moved out of `phone-view` to a follow-up (told to that session)
