@@ -7,7 +7,7 @@ The preview card gets its own place at the top right, the icons move left, and o
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"641 px and onward sounds good. spec approved"* |
 | 2a — Build & Polish | Approved | 2026-12-24 | Vijay: `/build depth-view-preview`, then `/verify-build depth-view-preview` |
-| 2b — Checkpoint & Review | In progress | 2026-12-24 | Commit (`feat(depth-view-preview): implemented`): `5b236b0`; built by Opus 5.6 |
+| 2b — Checkpoint & Review | PASS | 2026-12-24 | Commit (`feat(depth-view-preview): implemented`): `5b236b0`; built by Opus 5.6. Consultation: S1 right as it is (*"no biggie. it is transient. we should ignore. this is not a bug"*); S2 break mark on the ruler line (*"can we put that on the line with the markers"*, *"perfect"*), size *"B, bigger"* |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -77,6 +77,7 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
 | `/check-code` M1: no test that zone names stay clear of the card and icons | New | `45c2c78` | Browser case, with every icon's card, at three sizes |
 | `/check-code` S1: an open animal that falls into a group on resize lost its highlight | New | `45c2c78` | Browser case |
 | `/check-code` S2: tooltip of the deepest zone was missing on tablets and desktop | New | `45c2c78` | Read in the code |
+| `/check-ui` S2: the "≈" in the middle of the 3,000 m line touched "Abyss & Trenches" at 800 and 834 px wide | New | `ee321e9` | Browser case at three sizes, close-ups at four |
 | `/check-code` S3: offline cache version not raised (now v166) | New | `45c2c78` | Service Worker browser case |
 
 ## 8. Verification & Review Record
@@ -85,8 +86,8 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 699 tests; browser suite (`smoke.ui`, `update.ui`) also passes |
 | Live browser check (screens in §6) | PASS | 2026-12-24 | Claude, `:8124`, headless Chromium: every icon by mouse to its button and by keyboard at the three large sizes; tap to launch at the three phone sizes |
 | Local checkpoint commit (`feat(depth-view-preview): implemented`) | Done | 2026-12-24 | `5b236b0` |
-| `/check-code 20261223` | PASS | 2026-12-24 | Reviewed 5b236b0, fixes verified at 45c2c78; fixed: M1, S1, S2, S3; listed: none |
-| `/check-ui plans/features/depth-view-preview <base-branch> <url>` | | | |
+| `/check-code 20261223` | PASS | 2026-12-24 | Reviewed 5b236b0, fixes verified at 45c2c78 and, with the `/check-ui` fix, at ee321e9; fixed: M1, S1, S2, S3; listed: none |
+| `/check-ui plans/features/depth-view-preview 20261223 http://localhost:8124` | PASS | 2026-12-24 | Claude's server. Reviewed de6879b, fixes verified at ee321e9; Must-Fix: 0; fixed: S2; listed: none; right as it is: S1 ("Shallow den" pill over the dolphin icon on tablets); phones with simulated touch; blocked: T12 (rig-throttled rAF: map 29 %, Brinicle 89 %, Depth 43 %), Vijay checks it by hand |
 
 ## Decision Log
 - 2026-12-24 · Ideation · Card always at the top right · rejected: smaller card, docking it lower, accepting it · Vijay: *"make the preview open on the top right for all the pins"*
@@ -99,4 +100,5 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
 - 2026-12-24 · Build · Ruler 36 px, so that `3,000+` fits. A zone name with no free spot under its own dotted line sits just above the next one (Sunlight Zone on desktop)
 - 2026-12-24 · Build · Columns under 700 px that are not phones keep today's 620 px height, and with it today's rows and 46 px spacing; at the map's height they would fold into groups
 - 2026-12-24 · Build · Covered icons, worst case over all 32: 0 at `1280×800`, `834×1194` and `768×1024`, 5 at `641×900`
-- 2026-12-24 · Build · At `768×1024` the name "Sunlight Zone" is left out: icons fill both places along its lines
+- 2026-12-24 · Build · On upright tablets from 768 to 834 px wide the name "Sunlight Zone" is left out: icons fill both places along its lines
+- 2026-12-24 · Review · Tablets and desktop: the "≈" break mark sits on the ruler line under `3,000+`, 24 px, because in the middle of the dotted line it read as "approximate". Phones keep it there until `phone-view` · rejected: leaving it out; moving "Abyss & Trenches" to the far right, where 2 to 9 of the 32 cards would cover it · Vijay: *"that looks even more obvious now. i did not even know what it meant when it was next to the text"*
