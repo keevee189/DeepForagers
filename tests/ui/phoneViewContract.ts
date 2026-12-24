@@ -26,6 +26,19 @@ export async function assertPhoneViewContract(
     const id = await which.getAttribute('id');
     await page.waitForFunction(([i, v]) => document.getElementById(i!)?.getAttribute('aria-expanded') === v, [id, value]);
   };
+  /** Canvas texts drawn during half a second. */
+  const texts = (): Promise<string[]> =>
+    page.evaluate(async () => {
+      const seen = new Set<string>();
+      const draw = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (text, ...rest): void {
+        seen.add(text);
+        draw.call(this, text, ...rest);
+      };
+      await new Promise((done) => setTimeout(done, 500));
+      CanvasRenderingContext2D.prototype.fillText = draw;
+      return [...seen];
+    });
   try {
     await page.goto(`${baseUrl}/?episode=manta_ricochet&test=true`, { waitUntil: 'domcontentloaded' });
     await ready();
@@ -94,6 +107,20 @@ export async function assertPhoneViewContract(
     await page.keyboard.press('Escape');
     await expanded('false');
 
+    // The small card says nothing that the full one words differently: compare the label with the painted texts.
+    for (const id of ['gannet_plunge_dive', 'electric_ray_battery', 'octopus_long_watch', 'humboldt_squid_double_life', 'coral_spawning', 'dolphin_mud_ring']) {
+      await page.goto(`${baseUrl}/?episode=${id}&chapter=2&xray=0&test=true`, { waitUntil: 'domcontentloaded' });
+      await ready();
+      await card.waitFor({ state: 'visible' });
+      await page.keyboard.press('Space');
+      await card.click();
+      await expanded('true');
+      const words = ((await card.getAttribute('aria-label')) ?? '').split(': ')[1]!.toLowerCase();
+      const painted = (await texts()).join(' ').toLowerCase();
+      const missing = words.split(/,? /).filter((word) => !painted.includes(word));
+      assert.deepEqual(missing, [], `${id}: "${words}" is in the full card`);
+    }
+
     // Sideways: no dive readouts, a smaller Kame, and the side card only with X-Ray on.
     await page.setViewportSize({ width: 844, height: 390 });
     await page.goto(`${baseUrl}/?episode=gannet_plunge_dive&xray=0&test=true`, { waitUntil: 'domcontentloaded' });
@@ -101,19 +128,6 @@ export async function assertPhoneViewContract(
     assert.equal(await page.locator('#mobile-telemetry-bar').isVisible(), false, 'No dive readouts on a sideways phone');
     const kame = await page.locator('#btn-story-archive').boundingBox();
     assert.ok(kame && kame.width === 44 && kame.x + kame.width <= 844 - 12, `Small Kame at the right: ${JSON.stringify(kame)}`);
-    /** Canvas texts drawn during half a second. */
-    const texts = (): Promise<string[]> =>
-      page.evaluate(async () => {
-        const seen = new Set<string>();
-        const draw = CanvasRenderingContext2D.prototype.fillText;
-        CanvasRenderingContext2D.prototype.fillText = function (text, ...rest): void {
-          seen.add(text);
-          draw.call(this, text, ...rest);
-        };
-        await new Promise((done) => setTimeout(done, 500));
-        CanvasRenderingContext2D.prototype.fillText = draw;
-        return [...seen];
-      });
     await page.waitForTimeout(900);
     assert.equal((await texts()).includes('BALLISTIC TELEMETRY'), false, 'No side card without X-Ray');
     await page.keyboard.press('x');

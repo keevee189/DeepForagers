@@ -15,7 +15,7 @@ import {
   swordfishTempPanelRect,
   type EpisodeRenderContext,
 } from './episodesShared.js';
-import { isUprightPhone, sideCardAlpha, UPRIGHT_PHONE_PANEL_TOP_PX, type HudRect } from './hudLayout.js';
+import { isUprightPhone, sideCardAlpha, UPRIGHT_PHONE_PANEL_TOP_PX, type HudLayout, type HudRect } from './hudLayout.js';
 
 /**
  * Side cards on upright phones (`plans/features/phone-view` §4): a story starts with a small card that keeps its
@@ -155,6 +155,13 @@ export function sideCardRect(ep: SideCardEpisode, w: number, h: number): HudRect
   // One row still gives a finger 44 px
   const height = Math.max(44, 10.5 + small.rows.length * ROW_STEP_PX);
   return { x: w - small.w - 14, y: UPRIGHT_PHONE_PANEL_TOP_PX, w: small.w, h: height };
+}
+
+/** HUD clearance for wide replay signs, which have no room beside the card on upright phones: they go below it. */
+export function hudBelowSideCard(hud: HudLayout | null | undefined, ep: SideCardEpisode, w: number, h: number): HudLayout | null {
+  if (!hud || !isUprightPhone(w, h)) return hud ?? null;
+  const card = sideCardRect(ep, w, h);
+  return { ...hud, topInset: Math.max(hud.topInset, card.y + card.h) };
 }
 
 /** Boxes that badges and callouts keep clear of: `getEpisodeCanvasExclusions`, with the side card as it shows now. */

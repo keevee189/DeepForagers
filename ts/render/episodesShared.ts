@@ -688,6 +688,8 @@ export interface ReplayPillStyle {
   stroke: string;
   text: string;
   pulseDot?: { color: string; phase: number };
+  /** HUD clearance to use instead of the measured one (`hudBelowSideCard`). */
+  hud?: HudLayout | null;
 }
 
 export const REWIND_PILL_STYLE: Omit<ReplayPillStyle, 'minW'> = {
@@ -722,7 +724,7 @@ export function drawReplayPill(
   ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
   const pillW = Math.max(style.minW, ctx.measureText(label).width + style.pad);
   const pillX = Math.max(12, centerX - pillW * 0.5);
-  const pillY = replayPillTopY(rctx.hudLayout, w, h);
+  const pillY = replayPillTopY(style.hud ?? rctx.hudLayout, w, h);
   ctx.fillStyle = style.fill;
   ctx.strokeStyle = style.stroke;
   ctx.lineWidth = 1.4;
