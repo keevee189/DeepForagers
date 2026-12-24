@@ -10,6 +10,7 @@ import {
   SLOW_MO_PILL_STYLE,
   gannetTelemetryCardRect,
   type XrayOrganPillInput,
+  drawSideCard,
 } from "../../episodesShared.js";
 import {
   computeBubbleExpansionRadius,
@@ -18,7 +19,7 @@ import {
   getEpisodeStoryTime,
 } from "../../../episodes.js";
 import { drawEpisodeWaterColumn25d } from "../../depth25d.js";
-import { replayBadgeY } from "../../hudLayout.js";
+import { replayBadgeY, isLandscapePhone } from "../../hudLayout.js";
 import {
   computeBodyRepulsionOffset,
   computeSplashCrown,
@@ -942,6 +943,8 @@ export function drawGannetPlungeEpisode(
         color: '#ff9ab6',
       },
     ];
+    // A sideways phone has room for the special organs only: the side card shows the heart rate.
+    if (isLandscapePhone(width, height)) pills.splice(pills.findIndex((p) => p.organ === heartPos), 1);
     if (ep.stomachFill > 0.2) {
       pills.push({
         organ: stomachPos,
@@ -1001,7 +1004,7 @@ export function drawGannetPlungeEpisode(
   }
 
   // 8. Tier 4 Right-Edge Ballistic Telemetry Card
-  gnDrawBallisticTelemetryCard(ctx, rctx, ep, width, height);
+  drawSideCard(ctx, xa, width, height, () => gnDrawBallisticTelemetryCard(ctx, rctx, ep, width, height));
 
   // 9. Interactive Hover Highlight Ring
   if (hoveredTarget?.kind === 'episode_feature') {
@@ -1092,7 +1095,7 @@ function gnDrawBallisticTelemetryCard(
     [altLabel, `${ep.altM >= 0 ? '+' : ''}${ep.altM.toFixed(1)} m`, false],
     ['Speed', peakHold ? '98 km/h PK' : `${Math.round(ep.speedKmh)} km/h`, peakHold],
     ['Impact', peakHold ? '19.0 g PK' : `${ep.gForce.toFixed(1)} g`, peakHold],
-    ['Heart', `${Math.round(ep.bpm)} bpm`, false],
+    [isLandscapePhone(width, height) ? '♥ Heart' : 'Heart', `${Math.round(ep.bpm)} bpm`, false],
   ];
   let ry = ty + trackH + 17;
   for (const [label, val, isPeak] of rows) {

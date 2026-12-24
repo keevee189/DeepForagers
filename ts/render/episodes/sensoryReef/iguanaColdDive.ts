@@ -10,6 +10,7 @@ import {
   igLerp,
   igHash,
   type XrayOrganPillInput,
+  drawSideCard,
 } from "../../episodesShared.js";
 import {
   computeIguanaGroundDepthM,
@@ -1150,7 +1151,7 @@ export function drawIguanaColdDiveEpisode(
   }
 
   // 10. Body-heat thermometer: the story's ticking clock (always visible)
-  igDrawThermometer(ctx, rctx, ep, width, height);
+  drawSideCard(ctx, xa, width, height, () => igDrawThermometer(ctx, rctx, ep, width, height));
 
   // 11. Hover halos for the 4 clickable features
   if (hoveredTarget?.kind === 'episode_feature') {

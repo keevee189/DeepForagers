@@ -11,6 +11,7 @@ import {
   swordfishThermalRgb,
   swordfishTempPanelRect,
   type XrayOrganPillInput,
+  drawSideCard,
 } from "../../episodesShared.js";
 import {
   evaluateSwordfishSquid,
@@ -1091,7 +1092,7 @@ export function drawSwordfishBulletTimeEpisode(
   }
 
   // 12. Water vs Eye temperature panel (always visible)
-  sfDrawTempPanel(ctx, rctx, ep, width, height);
+  drawSideCard(ctx, xa, width, height, () => sfDrawTempPanel(ctx, rctx, ep, width, height));
 
   // 13. Hover halos for the 4 clickable features
   if (hoveredTarget?.kind === 'episode_feature') {

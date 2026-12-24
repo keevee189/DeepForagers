@@ -5,6 +5,7 @@ import {
   endHeroInspect,
   drawXrayOrganPills,
   type XrayOrganPillInput,
+  drawSideCard,
 } from "../../episodesShared.js";
 import type { HudRect } from "../../hudLayout.js";
 import { isUprightPhone, mantaPanels, mantaXrayLabelExclusions, type ScenePanelBox } from "../../mantaPanels.js";
@@ -1065,7 +1066,8 @@ export function drawMantaRicochetEpisode(
 
   // 7. Tier 4 Right-Edge Hanifaru Telemetry Card; upright phones start with its three most important numbers
   if (panels.card) {
-    drawMantaTelemetryCard(ctx, rctx, ep, panels.card.rect);
+    const { rect } = panels.card;
+    drawSideCard(ctx, xa, w, h, () => drawMantaTelemetryCard(ctx, rctx, ep, rect));
     if (isUprightPhone(w, h)) drawCornerMark(ctx, panels.card.rect.x, panels.card.rect.y + panels.card.rect.h, true);
   }
   if (panels.numbers) drawMantaNumbers(ctx, rctx, ep, panels.numbers);

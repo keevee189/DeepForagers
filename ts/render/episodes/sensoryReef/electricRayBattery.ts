@@ -10,6 +10,7 @@ import {
   SLOW_MO_PILL_STYLE,
   electricRayTelemetryCardRect,
   type XrayOrganPillInput,
+  drawSideCard,
 } from "../../episodesShared.js";
 import {
   computeElectricRayActorScreenCoords,
@@ -1111,5 +1112,5 @@ export function drawElectricRayBatteryEpisode(
   }
 
   // Tier 4 Persistent Right-Edge Bioelectric Oscilloscope Card
-  drawElectricRayTelemetryCard(ctx, rctx, ep, time, w, h);
+  drawSideCard(ctx, xa, w, h, () => drawElectricRayTelemetryCard(ctx, rctx, ep, time, w, h));
 }

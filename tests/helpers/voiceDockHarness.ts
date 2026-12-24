@@ -169,6 +169,7 @@ export function makeDom(overrides: VoiceDockDomOverrides = {}): VoiceDockDom {
 
 export interface VoiceDockHarnessOptions {
   search?: string;
+  viewport?: { innerWidth: number; innerHeight: number };
   limit?: number;
   chapterKey?: string;
   initialStorage?: ReadonlyArray<[string, string]>;
@@ -250,6 +251,7 @@ export function withVoiceDockHarness<T>(
       : globalThis.clearTimeout.bind(globalThis),
     addEventListener: () => {},
   };
+  if (options.viewport) Object.assign(win, options.viewport);
   if (options.search !== undefined) {
     win.location = { search: options.search };
   }

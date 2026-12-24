@@ -73,6 +73,40 @@ export async function assertPhoneViewContract(
     await ready();
     assert.equal(await isOff(), true);
 
+    // Sideways: no dive readouts, a smaller Kame, and the side card only with X-Ray on.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto(`${baseUrl}/?episode=gannet_plunge_dive&xray=0&test=true`, { waitUntil: 'domcontentloaded' });
+    await ready();
+    assert.equal(await page.locator('#mobile-telemetry-bar').isVisible(), false, 'No dive readouts on a sideways phone');
+    const kame = await page.locator('#btn-story-archive').boundingBox();
+    assert.ok(kame && kame.width === 44 && kame.x + kame.width <= 844 - 12, `Small Kame at the right: ${JSON.stringify(kame)}`);
+    /** Canvas texts drawn during half a second. */
+    const texts = (): Promise<string[]> =>
+      page.evaluate(async () => {
+        const seen = new Set<string>();
+        const draw = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function (text, ...rest): void {
+          seen.add(text);
+          draw.call(this, text, ...rest);
+        };
+        await new Promise((done) => setTimeout(done, 500));
+        CanvasRenderingContext2D.prototype.fillText = draw;
+        return [...seen];
+      });
+    await page.waitForTimeout(900);
+    assert.equal((await texts()).includes('BALLISTIC TELEMETRY'), false, 'No side card without X-Ray');
+    await page.keyboard.press('x');
+    await page.waitForTimeout(900);
+    const withXray = await texts();
+    assert.ok(withXray.includes('BALLISTIC TELEMETRY') && withXray.includes('♥ Heart'), 'X-Ray brings the side card, with the heart rate');
+    assert.equal(withXray.some((t) => t.startsWith('♥') && t.endsWith('bpm')), false, 'The heart has no second label');
+
+    // Turning the phone moves the story to the new middle.
+    await page.goto(`${baseUrl}/?episode=barreleye_thief&test=true`, { waitUntil: 'domcontentloaded' });
+    await ready();
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(await page.locator('#mobile-telemetry-bar').isVisible(), true, 'Upright phones keep the readouts');
+
     // Other stories, and the map, have no such buttons.
     await page.goto(`${baseUrl}/?episode=brinicle&test=true`, { waitUntil: 'domcontentloaded' });
     await ready();

@@ -178,9 +178,9 @@ describe('Story Panel off: card height lock', () => {
 });
 
 describe('Story Panel off: two-line answer', () => {
-  const scrollTopWhileAnswering = (off: boolean): number =>
+  const scrollTopWhileAnswering = (off: boolean, viewport?: { innerWidth: number; innerHeight: number }): number =>
     withVoiceDockHarness(
-      { search: '?test=true&mockVoice=1', hooks: { isStoryPanelOff: () => off } },
+      { search: '?test=true&mockVoice=1', hooks: { isStoryPanelOff: () => off }, viewport },
       ({ ctrl, dom }) => {
         const answer = Object.assign(dom.qaAnswer, { scrollTop: 0, scrollHeight: 120 });
         const internal = ctrl as unknown as { phase: string; activeMode: string; outputTranscript: string; renderState(): void };
@@ -194,6 +194,10 @@ describe('Story Panel off: two-line answer', () => {
   it('scrolls up to the newest line only while the panel is off', () => {
     assert.equal(scrollTopWhileAnswering(true), 120);
     assert.equal(scrollTopWhileAnswering(false), 0);
+  });
+
+  it('changes nothing on a sideways phone, which has no Story Panel (story-panel-off-landscape-guard)', () => {
+    assert.equal(scrollTopWhileAnswering(true, { innerWidth: 844, innerHeight: 390 }), 0);
   });
 });
 

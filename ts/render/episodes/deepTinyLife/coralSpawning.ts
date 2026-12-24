@@ -3,6 +3,7 @@ import {
   beginHeroInspect,
   endHeroInspect,
   drawXrayOrganPills,
+  drawSideCard,
 } from "../../episodesShared.js";
 import {
   computeCoralSpawningActorScreenCoords,
@@ -611,7 +612,7 @@ export function drawCoralSpawningEpisode(
   });
 
   // Tier 4 Lunar & Spawn card
-  drawCoralSpawningCard(ctx, rctx, ep, w, h);
+  drawSideCard(ctx, xa, w, h, () => drawCoralSpawningCard(ctx, rctx, ep, w, h));
 
   // Layer 5: Upright museum pills (DESIGN.md §8) via drawXrayOrganPills
   if (xa > 0.04) {

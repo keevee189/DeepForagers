@@ -965,9 +965,14 @@ export class VoiceDockController {
     }, durationMs);
   }
 
+  /** Sideways phones have no Story Panel, so its switch changes nothing there. */
+  private isStoryPanelHidden(): boolean {
+    return this.hooks.isStoryPanelOff?.() === true && !isLandscapePhone(window.innerWidth, window.innerHeight);
+  }
+
   /** Story Panel off: says once per conversation how to stop, in a bubble at Kame instead of a status line. */
   private showStopHint(): void {
-    if (!this.hooks.isStoryPanelOff?.() || isLandscapePhone(window.innerWidth, window.innerHeight)) return;
+    if (!this.isStoryPanelHidden()) return;
     this.showHoldBubble('Tap Kame or press Esc to stop', KAME_HOLD_HINT_MS, false);
   }
 
@@ -1042,11 +1047,11 @@ export class VoiceDockController {
 
   /** Drops a held card height when the Story Panel is switched off mid-conversation. */
   public syncStoryPanel(): void {
-    if (this.hooks.isStoryPanelOff?.()) this.unlockStoryCardHeight();
+    if (this.isStoryPanelHidden()) this.unlockStoryCardHeight();
   }
 
   private lockStoryCardHeight(): void {
-    if (this.lockedStoryCardHeight !== null || this.hooks.isStoryPanelOff?.()) return;
+    if (this.lockedStoryCardHeight !== null || this.isStoryPanelHidden()) return;
     if (typeof window !== 'undefined' && window.innerWidth <= 768) return;
     const h = this.dom.storyCard.offsetHeight;
     if (h > 0) {
@@ -1254,7 +1259,7 @@ export class VoiceDockController {
         this.dom.qaAnswer.scrollWidth - this.dom.qaAnswer.clientWidth
       );
       // Panel off: the answer wraps onto two lines, so keep the newest line in view.
-      if (this.hooks.isStoryPanelOff?.()) this.dom.qaAnswer.scrollTop = this.dom.qaAnswer.scrollHeight;
+      if (this.isStoryPanelHidden()) this.dom.qaAnswer.scrollTop = this.dom.qaAnswer.scrollHeight;
       this.dom.qaStatus.textContent = '▶ Tap Kame or Esc to stop';
       this.dom.qaBars.classList.remove('hidden');
     }

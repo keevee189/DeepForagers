@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"do not worry about the chapter thing. It is a follow up. we will do it next week. You can go ahead and fix based on your spec"* |
-| 2a — Step 1: manta, upright phone | In progress | 2026-12-24 | Started on the same words. Built, waits for Vijay's look on a real phone before step 2 |
-| 2a — Step 2: sideways phone, turning | Pending | | Can ship without step 3 |
+| 2a — Step 1: manta, upright phone | In progress | 2026-12-24 | Started on the same words. Built. Vijay, before looking: *"pls implement what is in your spec"* |
+| 2a — Step 2: sideways phone, turning | In progress | 2026-12-24 | Built. Can ship without step 3 |
 | 2a — Step 3: side cards of the other stories | Pending | | Starts with a table for Vijay |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(phone-view): implemented`): |
 | Archived | Pending | | |
@@ -135,3 +135,8 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568�
 - 2026-12-24 · Build, step 1 · `Esc` first closes a menu or window lying on top, then shrinks an open card, then ends a talk or leaves the story
 - 2026-12-24 · Build, step 1 · Today's chapter name beside Kame stays: it already shows for 4 s when the panel is hidden
 - 2026-12-24 · Build, step 1 · The manta cards and the plankton icon stay at `y = 112` on upright phones, about 8 px below the readouts, not at the 16 px planned for the other info panels. Vijay: "Leave as is"
+- 2026-12-24 · Build · Step 2 starts without waiting for the look at step 1; stop at the end of 2a, before 2b · Vijay: *"pls implement what is in your spec … otherwise it gets confusing changing things mid implementation"*, *"can you stop at the end of 2a"*
+- 2026-12-24 · Build, step 2 · Turning moves the story itself (centre, animals, particles, spotlights) instead of setting `cameraX` · rejected: `cameraX`, because parts of the background and several stories do not follow it; compared for all 24 stories with the same story opened sideways
+- 2026-12-24 · Build, step 2 · The land ice in the wave scene is worked out again too; on phones it stays 290 px right of the centre, about 10 % of a screen 844 px wide
+- 2026-12-24 · Build, step 2 · "Side card" means the cards with numbers. Picture cards (orca side view, barreleye and manta close-ups, sailfish and hammerhead views from above) stay without X-Ray, as does the Bluefin Tuna's card, which phones hide while X-Ray is on
+- 2026-12-24 · Build, step 2 · Only the heart label is hidden (Cape Gannet, Cuttlefish): no side card shows the lungs, so no lung icon

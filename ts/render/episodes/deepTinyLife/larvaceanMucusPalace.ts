@@ -3,6 +3,7 @@ import {
   beginHeroInspect,
   endHeroInspect,
   drawXrayOrganPills,
+  drawSideCard,
 } from "../../episodesShared.js";
 import {
   computeLarvaceanActorScreenCoords,
@@ -683,7 +684,7 @@ export function drawLarvaceanEpisode(
   ];
   for (const b of badges) if (b) labelRects.push(b);
 
-  drawLarvaceanCard(ctx, rctx, ep, w, h);
+  drawSideCard(ctx, xa, w, h, () => drawLarvaceanCard(ctx, rctx, ep, w, h));
 
   // Layer 5: upright museum pills (DESIGN.md §8), HUD-safe via layoutXrayOrganPills
   if (xa > 0.04) {

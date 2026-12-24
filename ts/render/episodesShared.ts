@@ -9,6 +9,7 @@ import {
   HUD_PILL_PAD,
   isCompactCanvas,
   isLandscapePhone,
+  sideCardAlpha,
   landscapePhoneRightCardY,
   layoutXrayOrganPills,
   replayPillTopY,
@@ -127,6 +128,17 @@ export function heroInspectFor(
 /** Inspect zoom progress `0…1` (used to fade fixed insets while the hero is magnified, Decision 4). */
 export function heroInspectT(rctx: EpisodeRenderContext): number {
   return rctx.heroInspect?.t ?? 0;
+}
+
+
+/** Draws a story's side card at the opacity it has on this screen (`sideCardAlpha`). */
+export function drawSideCard(ctx: CanvasRenderingContext2D, xrayAlpha: number, w: number, h: number, draw: () => void): void {
+  const alpha = sideCardAlpha(xrayAlpha, w, h);
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  draw();
+  ctx.restore();
 }
 
 

@@ -4,6 +4,7 @@ import {
   endHeroInspect,
   drawXrayOrganPills,
   drawIconicXrayHeart,
+  drawSideCard,
 } from "../../episodesShared.js";
 import {
   computeOctopusActorScreenCoords,
@@ -1140,7 +1141,7 @@ export function drawOctopusLongWatchEpisode(
   for (const b of badges) if (b) labelRects.push(b);
 
   // Tier 4 Brood Card
-  drawOctopusBroodCard(ctx, rctx, ep, w, h);
+  drawSideCard(ctx, xa, w, h, () => drawOctopusBroodCard(ctx, rctx, ep, w, h));
 
   // Layer 5: upright museum pills (DESIGN.md §8), HUD-safe via layoutXrayOrganPills
   if (xa > 0.04) {

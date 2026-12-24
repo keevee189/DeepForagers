@@ -10,7 +10,6 @@ export const HUD_OBSTACLE_SELECTORS = ['.hud-left > *', '.hud-right > *', '.stor
 const HUD_OBSTACLE_LANDSCAPE_SELECTORS = [
   '.hud-left > *',
   '.hud-right > *',
-  '#mobile-telemetry-bar',
   '#btn-story-archive',
   '.chapter-toast.is-visible',
   '#voice-qa-panel:not(.hidden)',

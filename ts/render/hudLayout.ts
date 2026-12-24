@@ -96,6 +96,11 @@ export function landscapePhoneRightCardY(viewportHeight: number, cardHeight: num
   return Math.max(safeTop, Math.round((safeTop + safeBottom - cardHeight) / 2));
 }
 
+/** Opacity of a story's side card: a sideways phone shows it only with X-Ray on, every other screen always. */
+export function sideCardAlpha(xrayAlpha: number, viewportWidth: number, viewportHeight: number): number {
+  return isLandscapePhone(viewportWidth, viewportHeight) ? Math.max(0, Math.min(1, xrayAlpha)) : 1;
+}
+
 /** True on phone viewports (`W ≤ 640` or landscape phone), the one cut-off shared by compact canvas layouts. */
 export function isCompactCanvas(viewportWidth: number, viewportHeight?: number): boolean {
   return viewportWidth <= COMPACT_CANVAS_MAX_WIDTH || isLandscapePhone(viewportWidth, viewportHeight);

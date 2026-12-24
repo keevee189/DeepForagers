@@ -10,6 +10,7 @@ import {
   SLOW_MO_PILL_STYLE,
   mantisTelemetryCardRect,
   type XrayOrganPillInput,
+  drawSideCard,
 } from "../../episodesShared.js";
 import {
   computeMantisActorScreenCoords,
@@ -1459,5 +1460,5 @@ export function drawMantisShrimpStrikeEpisode(
   }
 
   // Tier 4 Persistent Right-Edge Strike & Strain Telemetry Card
-  drawMantisTelemetryCard(ctx, rctx, ep, storyT, w, h);
+  drawSideCard(ctx, xa, w, h, () => drawMantisTelemetryCard(ctx, rctx, ep, storyT, w, h));
 }

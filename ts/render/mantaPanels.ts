@@ -89,7 +89,8 @@ export function mantaXrayLabelExclusions(ep: MantaPanelState, w: number, h: numb
   return card.x - (p.lens.rect.x + p.lens.rect.w) < widestLabelPx ? [card] : [card, p.lens.rect];
 }
 
-/** Boxes the Manta spotlight badges keep clear of, on every screen size: every open panel. */
-export function mantaSpotlightExclusions(ep: MantaPanelState, w: number, h: number): HudRect[] {
-  return shownRects(mantaPanels(ep, w, h));
+/** Boxes the Manta spotlight badges keep clear of, on every screen size: every open panel (`sideCard`: see `sideCardAlpha`). */
+export function mantaSpotlightExclusions(ep: MantaPanelState, w: number, h: number, sideCard = true): HudRect[] {
+  const panels = mantaPanels(ep, w, h);
+  return shownRects(sideCard ? panels : { ...panels, card: null });
 }

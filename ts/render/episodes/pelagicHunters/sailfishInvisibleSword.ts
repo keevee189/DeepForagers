@@ -7,6 +7,7 @@ import {
   drawDottedCalloutLeader,
   drawXrayOrganPills,
   drawCuttlefishKineticBadge,
+  drawSideCard,
 } from "../../episodesShared.js";
 import {
   computeSailfishActorScreenCoords,
@@ -1227,7 +1228,7 @@ export function drawSailfishInvisibleSwordEpisode(
   }
 
   // Tier 4 Hunt Card & Ch 3 Top-View Inset (passed as exclusions to layoutXrayOrganPills)
-  drawSailfishHuntCard(ctx, rctx, ep, w, h);
+  drawSideCard(ctx, xrayAlpha, w, h, () => drawSailfishHuntCard(ctx, rctx, ep, w, h));
   // The top-view inset fades while the hero is magnified (Decision 4).
   const insetFade = 1 - heroInspectT(rctx);
   if (insetFade > 0.02) {

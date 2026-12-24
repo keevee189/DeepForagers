@@ -1,3 +1,4 @@
+import { sideCardAlpha } from "../../hudLayout.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -822,7 +823,10 @@ export function drawDolphinMudRingEpisode(
   }
 
   // Tier 4 MUD-RING HUNT Telemetry Card
+  const cardAlpha = sideCardAlpha(xa, w, h);
+  if (cardAlpha <= 0.02) return;
   ctx.save();
+  ctx.globalAlpha *= cardAlpha;
   ctx.fillStyle = 'rgba(10, 26, 46, 0.84)';
   ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
   ctx.lineWidth = 1.2;
