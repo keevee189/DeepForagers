@@ -21,7 +21,7 @@ On phones the start button (`Watch Story →`, `Launch Dive →`) of many map ca
 
 The map is about 298 px high on a phone. `.atlas-preview-card` (`styles/07-atlas.css`) may be at most the map's height minus 24 px, so 274 px, but long cards need up to 308 px. Nothing scrolls, and the rest is clipped at the bottom, where the button is.
 
-Measured 2026-12-24 with all 32 cards, touch, same numbers in the `Atlas` map and the `Depth` view:
+Measured 2026-12-24 in the `Atlas` map with all 32 cards, touch:
 
 | Screen | Cards with a cut-off button |
 | :--- | :--- |
@@ -31,6 +31,8 @@ Measured 2026-12-24 with all 32 cards, touch, same numbers in the `Atlas` map an
 | 844×390 | 0 |
 
 The card is also too big: at `412×915` it covers 78 % of the map on average, and the tapped pin itself for 31 of 32 cards.
+
+In the `Depth` view no button is cut off on phones: the column is about 618 px high there (358 px at `844×390`). An earlier version of this spec said otherwise; that measurement had not really opened the view. The card is too big there as well: at `412×915` it covers 9.9 other icons on average.
 
 A second tap on the pin also starts the story, but nothing on the screen says so.
 
@@ -65,7 +67,16 @@ Measured 2026-12-24 with the app's own card placement, all 32 pins:
 
 The price: every card scrolls on phones, about 125 px on average and 195 px at most.
 
-**`Depth` view, phones:** the same bug, so the same treatment: floating button, scrolling text, fade, and the `240×200` card beside the icon.
+**`Depth` view, phones:** the same card, so it covers fewer icons: floating button, scrolling text, fade, `240×200`, beside the icon.
+
+| Phone, `Depth` | Other icons covered today (average, worst) | New |
+| :--- | :--- | :--- |
+| `412×915` | 9.9, 16 | 6.9, 12 |
+| `360×740` | 10, 13 | 6.5, 9 |
+| `667×375` | 7.2, 11 | 2.3, 4 |
+| `844×390` | 15.6, 26 | 4.4, 13 |
+
+**Top line of the card in `Depth`, phones and tablets:** at 240 and 280 px the badge and `0–2,150 m • Midnight Zone` wrap onto two lines. The badge never wraps, and the card shows only the depth (`0–2,150 m`): the zone names are already on the column. Desktop keeps both.
 
 **`Depth` view, tablets and desktop:** keeps the place and the 280 and 320 px widths of `depth-view-preview`. No button is cut off there (all 32 cards, ten window sizes from `641×900` to `1440×900`, measured 2026-12-24 on `259010b`).
 
@@ -78,11 +89,11 @@ Apart from the tablet width, the card looks as it does today on tablets and desk
 **Files:** `ts/ui/atlasCatalog.ts` (`fillAtlasPreviewCard`: scrolling part and button), `ts/ui/controllers/expeditionAtlas.ts` (region card), `styles/07-atlas.css`, `styles/10-depth-column.css`, `tests/ui/atlasPreviewCardContract.ts` (new, called from `tests/ui/smoke.ui.ts`), `REQUIREMENTS.md`. `ts/ui/depthColumn.ts` only if the card's placement needs it.
 
 ## Must-run tests
-- `tests/ui/atlasPreviewCardContract.ts` (new; fails before the fix): for all 32 cards at `412×915` and `360×740` with touch, in the `Atlas` map and the `Depth` view, the button is fully inside the card; scrolled to the end, the last line is at least 12 px above the button.
+- `tests/ui/atlasPreviewCardContract.ts` (new; fails before the fix): for all 32 cards at `412×915` and `360×740` with touch, in the `Atlas` map (where it fails today) and the `Depth` view, really opened with its button, the button is fully inside the card; scrolled to the end, the last line is at least 12 px above the button.
 - Same file: the card is at most `240×200` px on both phone sizes, 280 px wide at `834×1194`, 320 px at `1280×800`.
 - `412×915`, touch: open `Indo-Pacific & Australia`, tap Coral Spawning, then Mantis Shrimp. The button shows at once, the text scrolls under the fade, the second card starts at the top, and the button starts the story.
 - Same file: at `800×520` and `834×1194` every button is fully inside its card, in the map and in `Depth`, also with an extra long description.
-- `412×915`, touch, `Depth`: tap an icon near the top and one near the bottom. The small card opens beside the icon with its button showing, and its text scrolls.
+- `412×915`, touch, `Depth`: tap an icon near the top and one near the bottom. The small card opens beside the icon with its button showing, its text scrolls, and badge and depth are on one line, also at `834×1194`.
 - `667×375`, touch: the same with one card in the `Atlas` map and one in `Depth`.
 - `1280×800` and `768×1024`: a pin card and a region card look as before, apart from the 280 px width on the tablet; so does the experience card in the top bar, also at `412×915`.
 
@@ -115,3 +126,4 @@ N/A — no canvas, episode or copy changes.
 - 2026-12-24 · Ideation · Claude's additions, shown in the mock-up: a fade behind the button that goes away at the end of the scroll
 - 2026-12-24 · Ideation · Card sizes: phones 240 px wide and at most 200 px high, tablets 280 px, desktop 320 px · rejected on phones: 200 to 230 px wide (4-line titles, or less text for little gain), 180 px high (one line of text less), 320×220 (hides the tapped pin on 26 of 32) · Vijay left the choice to Claude: *"Find the ideal width for the info panel for each of 1. desktop/laptop (as is might be good) 2. tablet 3. phones (really important here)"*
 - 2026-12-24 · Ideation · The `Depth` view gets the same treatment · Vijay: *"make sure depth view gets the same treatment too"*
+- 2026-12-24 · Ideation · In `Depth` on phones and tablets the card drops the zone name so its top line does not wrap (Claude, shown in the mock-up)
