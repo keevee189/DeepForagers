@@ -4,4 +4,4 @@ DeepForagers-only additions on top of global `/verify-build` (`$AGENT_HOME/agent
 
 ## Two-Beat UI Smoke-Test Habit — Beat 2 (during/after `/check-ui`)
 1. Add regression cases to `tests/ui/smoke.ui.ts` alongside fixes for any mechanical Must-Fix bugs.
-2. Once `/check-ui` reads `PASS`, briefly ask the user whether any newly observed fragile flow should be added to `tests/ui/smoke.ui.ts` in a small test-only commit.
+2. **Features and episodes only:** once `/check-ui` reads `PASS`, briefly ask the user whether any newly observed fragile flow should be added to `tests/ui/smoke.ui.ts` in a small test-only commit. A bug fix runs without questions: never ask there, and put a fragile flow on the findings list instead.
