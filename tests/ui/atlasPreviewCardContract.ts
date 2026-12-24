@@ -246,6 +246,27 @@ async function assertPhoneFlow(browser: Browser, baseUrl: string): Promise<void>
   }
 }
 
+/** A phone on its side, map: the first tap opens the small card, a second tap on the same pin starts the story. */
+async function assertSecondTapStarts(browser: Browser, baseUrl: string): Promise<void> {
+  const { context, page, errors } = await openTouchPage(browser, baseUrl, 667, 375);
+  try {
+    await page.locator('.atlas-cluster[data-cluster-id="indo_pacific"]').tap();
+    const pin = page.locator('.atlas-pin[data-pin-id="episode:coral_spawning"]');
+    await pin.waitFor({ state: 'visible' });
+    await page.waitForTimeout(800);
+    await pin.tap();
+    await page.locator(CTA).waitFor({ state: 'visible' });
+    const card = await readOpenCard(page);
+    assert.ok(card.buttonInside && card.endGap >= 12 && card.width === 240 && card.height <= 200, JSON.stringify(card));
+    assert.doesNotMatch(page.url(), /episode=/, 'The first tap only opens the card');
+    await pin.tap();
+    await page.waitForFunction(() => location.search.includes('episode=coral_spawning'), undefined, { timeout: 5000 });
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+}
+
 /** Depth: the small card opens by a tap, high and low in the column, with one line of badge and depth. */
 async function assertDepthTopLine(browser: Browser, baseUrl: string): Promise<void> {
   for (const [width, height] of [[412, 915], [667, 375], [834, 1194]] as const) {
@@ -300,6 +321,7 @@ export async function assertAtlasPreviewCardContract(createSession: CreateSessio
     await Promise.all(larger.map((size) => assertAllCards(browser, baseUrl, size)));
     await Promise.all([
       assertPhoneFlow(browser, baseUrl),
+      assertSecondTapStarts(browser, baseUrl),
       assertDepthTopLine(browser, baseUrl),
       assertRegionCard(createSession, baseUrl),
     ]);
