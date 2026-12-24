@@ -7,6 +7,7 @@ One list, built in this order, one commit per item. Everything here was decided 
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| Vijay's look | Pending | | **Stop here** after 2b passes and before the merge into the day branch, because the captions change in every story. Goes on with his OK |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(quick-fixes-20261224): implemented`): |
 | Archived | Pending | | |
 
@@ -14,6 +15,7 @@ One list, built in this order, one commit per item. Everything here was decided 
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
 - **Source:** triage of the open cards with Vijay, 2026-12-23 and 2026-12-24
 - **Player impact:** blocked · on opening · stays · everyone
+- **Build order:** before `phone-view`, which uses these captions. `depth-view-preview` is independent
 
 ## 1. The list
 
@@ -46,7 +48,7 @@ One list, built in this order, one commit per item. Everything here was decided 
 - **With the voice off it can be worse:** if the clip was never loaded, a caption stays at most 9 s (`SILENT_CAPTION_MAX_SEC`), while 155 of 156 clips are longer than that (median 17.6 s).
 
 **Fix.**
-1. A pure function splits a passage into pieces that fit two lines: at sentence ends first, then at commas and dashes, then between words. No word is lost or cut. The narration text itself does not change.
+1. A pure function splits a passage into pieces that fit the space it is given (number of lines and width; two lines here): at sentence ends first, then at commas and dashes, then between words. No word is lost or cut. The narration text itself does not change.
 2. The piece on screen follows the voice, by the share of the clip already played. Each piece's share is its length. By my count that gives 3.3 to 5.9 s per piece.
 3. With the voice off, the same pieces run on the reading timer. Its length comes from the text, without the 9 s limit, unless the clip's length is known. Chapters already wait for the narrator for at most 8 s (`EPISODE_BOUNDARY_HOLD_MAX_SEC`): check that no last piece is cut off.
 4. On phones the bold headline hides while a caption runs and returns afterwards. The chapter's name takes one line.
@@ -65,8 +67,8 @@ One list, built in this order, one commit per item. Everything here was decided 
 - **Phones:** at a catch, only the "Caught …" pop-up. Drop "Hydraulic 2nd Dorsal Lock!" and "Diving to / Rising to … m".
 - **Phones:** no "Prey Capture Struggle" badge; its ring stays. The badge is shared with other dives, so only the tuna changes.
 - **Heart.** The top bar shows the heart's **rate** ("slowing"), while card and label show its **temperature** ("steady", "ambient"). So these are two facts, not one:
-  - Card and label use one shared function and the same words: `chilled`, `rewarming`, `ambient`.
-  - The card's line becomes `Heart temp: …`, so nobody reads it as the rate.
+  - Card and label use one shared function and the words from `REQUIREMENTS.md`: `ambient cold`, `rewarming`, `ram-fed`. The trial weekly check already built this (`6ed6099` in `scratch/claude/20261223-fix-findings-now/trial/weekly`): take it over, then change the card to the same words, since it still says "chilling" and "steady" there.
+  - The card's line must not read as the rate. *First try:* `Heart: ram-fed`; if it does not fit, shorten the label, not the words.
   - **The heart label stays.** With the card hidden, it is the only place in the X-Ray view that shows the heart's temperature, and that is the point of this dive.
 
 **Files:** `ts/render/heroOverlays.ts`, `ts/render/divers.ts`, `ts/sim/heroForaging.ts`, `tests/sim-hero-divers.test.ts`.
@@ -78,6 +80,9 @@ One list, built in this order, one commit per item. Everything here was decided 
 - `tests/sim-hero-divers.test.ts`: tuna card and label agree in the descent, at depth and in the ascent.
 - Phone `390×844` and `360×640`, manta chapter 3, voice on and voice off: the caption starts with "How does it filter" and ends with "zero percent clog!".
 - Desktop `1280×800` and tablet `768×1024`, manta chapter 3: the same.
+- `tests/quick-tour.test.ts` (item 8): `Tab` on the last control goes to the first, `Shift+Tab` on the first goes to the last. In the browser at `1280×800`: focus never leaves the tour.
+- `tests/liveCaptions.test.ts` (item 9): captions switched off during a voice question; when it ends, the card already holds the chapter summary, not the old caption.
+- `tests/story-panel-toggle.test.ts` (item 10): the "Voice is off" card and its timer are gone after leaving the screen and after a new trip.
 - Phone `390×844`, tuna, X-Ray on and off: no fact twice, one message per catch.
 - Phone `390×844`, hammerhead chapter 2: a gap between tag and readouts.
 - Sideways phone `844×390`, cuttlefish chapter 1 with X-Ray, `?test=true&mockVoice=1`, hold `K`: no label right of the voice panel; both are back afterwards.
@@ -114,3 +119,5 @@ One list, built in this order, one commit per item. Everything here was decided 
 - 2026-12-24 · Triage · Tuna: remove duplicates · Vijay: *"we just need to clean up those dups"*
 - 2026-12-24 · Triage · 16 small cards settled, 7 let go · Vijay: *"your recommendations work"*
 - 2026-12-24 · Fix Spec · Approved with the tuna's heart label kept · rejected: dropping it, which would lose the heart's temperature · Vijay: *"Spec approved"*
+- 2026-12-24 · After approval, from the review of the specs · Tests added for items 8, 9 and 10; one stop for Vijay before the merge; pieces are cut for any number of lines; build order written down · Vijay: *"there were some valid points"*
+- 2026-12-24 · After approval, found while checking the review · The tuna's heart words follow `REQUIREMENTS.md` (`ambient cold`, `rewarming`, `ram-fed`) instead of the new ones first written here, and the weekly trial's fix is reused

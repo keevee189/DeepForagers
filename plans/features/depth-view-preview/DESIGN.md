@@ -12,6 +12,7 @@ The preview card gets its own place at the top right, the icons move left, and o
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `depth-preview-card-coverage` and Vijay's ideas, 2026-12-24
+- **Build order:** independent; before or after `phone-view`
 - **Builds on:** [`depth-column-explorer`](../shipped/depth-column-explorer/DESIGN.md)
 
 ## 1. Why
@@ -31,11 +32,13 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
 5. **Zone names:** small, along the dotted lines, where neither the card nor an icon covers them.
 6. **One animal is open at the start:** highlighted, with its card and depth.
    - A random one of sperm whale, cuttlefish, Humboldt squid, Cape gannet and Cuvier's beaked whale, picked each time the view opens.
-   - The first visit always shows the sperm whale, and never the same animal twice in a row. Test mode always shows the sperm whale.
+   - The first visit always shows the sperm whale, and never the same animal twice in a row. For this, the last starting animal is saved on the device (`localStorage`, `deepforagers.depthStart`). Nothing saved, or storage blocked, means first visit.
+   - Test mode always shows the sperm whale and saves nothing.
+   - **Coming back from a dive or story** (Back, `Esc` or the home button) with the Depth view still chosen: the animal just left is open, not a random one, and nothing is saved. If it sits inside a group, the group's icon is highlighted.
    - It takes no keyboard focus. Closing it keeps it closed for that visit. If a search or filter hides the animal, none opens.
 7. **The way to the card:** it can now be far from its icon. The card stays while the mouse moves towards it, even across other icons, and closes soon after the mouse stops elsewhere. Today it closes after 180 ms.
 
-**Phones** keep their layout and their ruler. The starting animal is only highlighted; no card opens.
+**Phones** keep their layout and their ruler. The starting animal, or the one just left, is only highlighted; no card opens.
 
 ## 3. Attached bug
 `depth-preview-card-coverage`. After the build, count the covered icons again, worst case over **all** 32: 0 at `1280×800` and `834×1194`, at most 6 at `768×1024` (counted for a card at the top right before the icons moved). Then close it.
@@ -55,7 +58,8 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
 `N/A — no simulation, episode or X-Ray change.` The depths themselves do not change.
 
 ## 6. Tests and screens
-- `tests/atlasDepth.test.ts`: same order and same rows as before; the same place on every call; no icon under the card's box at `1280×800` and `834×1194`; the starting animal is never the same twice in a row.
+- `tests/atlasDepth.test.ts`: same order and same rows as before; the same place on every call; no icon under the card's box at `1280×800` and `834×1194`; the starting animal: sperm whale with nothing saved, with a broken saved value and with storage blocked; never the same twice in a row, also after a reload.
+- `tests/ui/depthColumnContract.ts`: start a dive from the Depth view, go Back: that animal is open. The same with `Esc` and the home button.
 - `1280×800`, `834×1194`, `768×1024`: open every icon by mouse and reach its launch button. By keyboard: all icons, card and `Esc`.
 - `390×844`: layout as before, one icon highlighted.
 
@@ -78,4 +82,5 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
 ## Decision Log
 - 2026-12-24 · Ideation · Card always at the top right · rejected: smaller card, docking it lower, accepting it · Vijay: *"make the preview open on the top right for all the pins"*
 - 2026-12-24 · Ideation · Slim ruler, icons to the left, one animal open · Vijay: *"much better and more informative from the get go"*
+- 2026-12-24 · Spec review · Last starting animal saved on the device; coming back opens the animal just left · Vijay: *"there were some valid points"*
 - 2026-12-24 · Ideation · Depth pill · Vijay: *"just cross the line , but still left titled"*
