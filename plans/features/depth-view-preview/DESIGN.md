@@ -6,8 +6,8 @@ The preview card gets its own place at the top right, the icons move left, and o
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"641 px and onward sounds good. spec approved"* |
-| 2a — Build & Polish | In progress | 2026-12-24 | Vijay: `/build depth-view-preview` |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(depth-view-preview): implemented`): |
+| 2a — Build & Polish | Approved | 2026-12-24 | Vijay: `/build depth-view-preview`, then `/verify-build depth-view-preview` |
+| 2b — Checkpoint & Review | In progress | 2026-12-24 | Commit (`feat(depth-view-preview): implemented`): `5b236b0`; built by Opus 5.6 (low) |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -74,14 +74,18 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| `/check-code` M1: no test that zone names stay clear of the card and icons | New | `45c2c78` | Browser case, with every icon's card, at three sizes |
+| `/check-code` S1: an open animal that falls into a group on resize lost its highlight | New | `45c2c78` | Browser case |
+| `/check-code` S2: tooltip of the deepest zone was missing on tablets and desktop | New | `45c2c78` | Read in the code |
+| `/check-code` S3: offline cache version not raised (now v166) | New | `45c2c78` | Service Worker browser case |
 
 ## 8. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 699 tests; browser suite (`smoke.ui`, `update.ui`) also passes |
 | Live browser check (screens in §6) | PASS | 2026-12-24 | Claude, `:8124`, headless Chromium: every icon by mouse to its button and by keyboard at the three large sizes; tap to launch at the three phone sizes |
-| Local checkpoint commit (`feat(depth-view-preview): implemented`) | | | |
-| `/check-code <base-branch> plans/features/depth-view-preview` | | | |
+| Local checkpoint commit (`feat(depth-view-preview): implemented`) | Done | 2026-12-24 | `5b236b0` |
+| `/check-code 20261223` | PASS | 2026-12-24 | Reviewed 5b236b0, fixes verified at 45c2c78; fixed: M1, S1, S2, S3; listed: none |
 | `/check-ui plans/features/depth-view-preview <base-branch> <url>` | | | |
 
 ## Decision Log
