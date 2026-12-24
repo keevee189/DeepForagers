@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"*, including the four points in §2.8. §2.9 to §2.11 added the same day, agreed with Vijay |
+| Fix Spec | Implemented | 2026-12-23 | *"Spec approved"*, including the four points in §2.8. §2.9 to §2.11 added the same day, agreed with Vijay |
 | 2a — Build & Polish | Built | 2026-12-23 | *"Start implementation"*. Built by Opus |
 | 2b — Checkpoint & Review | PASS | 2026-12-24 | `4ccca9e`, `agents@60a282f`; review fixes up to `0d9f713`, `agents@ec2cf78`. Built by Opus |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-24 | *"Verified, archive it"*, to a question that also named the agents repo's `main` (`agents@ec2cf78`). Leftovers: `plans/fixes/findings/20261224-fix-findings-now/` |
 
 - **Track:** `Process / Tooling`
 - **Source:** `/ideate` with Vijay, 2026-12-23, after the bug runs `20261223-bugs-1` and `20261223-bugs-2`
@@ -49,7 +49,7 @@ The verdict becomes `PASS` only when no Must-Fix is open and every Should-Fix is
 | Episode, feature, tool | The session that built it, through `/verify-build` | The second reviewer, with `/check-feature`. It changes nothing; the builder answers its report (§2.11). `/verify-build` ends with the command to copy |
 | Bug fix (single, or in `bug-run`) | A new `bug-checker` that did not build it (§2.3) | The next checker; nobody else sees it before the merge, so this separation stays |
 | `/check-weekly` | The session that runs it, on its own branch `<YYYYMMDD>-weekly-fixes` | The second reviewer, `--review-only`, started by Vijay. **Then he approves the merge** |
-| `/check-micro-fixes` | As today, now with Should-Fixes too | As today |
+| Micro batch: `/check-micro-fixes` | As today, now with Should-Fixes too | As today |
 
 **Who can be the second reviewer:**
 - **Always a new session** that did not build or fix the work.
@@ -211,11 +211,11 @@ Added after the approval, 2026-12-23. It is how Vijay already works. The reviewe
 Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-fix-findings-now`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
-- [ ] **Who runs it:** every agent that runs a review: Claude (`vijay`), Antigravity (`vijay`, `vijay_oci`).
-- [ ] **What it can change:** new: reviews commit code on the branch they review, or on their own fix branch, and write `plans/fixes/findings/`. They never push, never merge a `-fixes` branch without Vijay's yes, and never touch `main`.
+- [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-fix-findings-now`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
+- [x] **Who runs it:** every agent that runs a review: Claude (`vijay`), Antigravity (`vijay`, `vijay_oci`).
+- [x] **What it can change:** new: reviews commit code on the branch they review, or on their own fix branch, and write `plans/fixes/findings/`. They never push, never merge a `-fixes` branch without Vijay's yes, and never touch `main`.
 - [x] **Trial:** §4.
-- [ ] **Undo:** `git revert` of the commit in each repo. Findings lists already written stay readable without the skills.
+- [x] **Undo:** `git revert` of the commit in each repo. Findings lists already written stay readable without the skills.
 
 ## 4. Trial
 Written before the build. In throwaway clones under `$AGENT_HOME/scratch/claude/<YYYYMMDD>-fix-findings-now/`, on Claude's port, by the builder; repeated by the reviewer. Real commits from 22 and 23 December are checked again with the new rules.
