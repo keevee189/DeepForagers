@@ -4,7 +4,7 @@ import { getDiverSpec } from '../divers.js';
 import { EPISODE_CATALOG } from '../episodes.js';
 import { diverSilhouetteSvg, iconHtml } from '../icons.js';
 import type { DocumentaryNarrator } from '../narrator.js';
-import { isLandscapePhone } from '../render/hudLayout.js';
+import { isCompactCanvas } from '../render/hudLayout.js';
 import type { OceanRenderer } from '../renderer.js';
 import { coerceHeroRouteMode } from '../routing.js';
 import type { DiveMode, DiverSpecies, RareEpisodeId, SimulationState } from '../types.js';
@@ -330,9 +330,10 @@ export function setCinemaMode(host: SettingsHost, enabled: boolean): void {
   host.syncLiveRouteUrl?.();
 }
 
-/** Opens or closes the compact landscape-phone dive-profile dropdown. */
+/** Opens or closes the dive menu, which replaces the pace buttons and Replay on phones. */
 export function setProfileDropdownOpen(host: SettingsHost, open: boolean): void {
-  const canOpen = open && isLandscapePhone(window.innerWidth, window.innerHeight) && host.state.episode === null;
+  const canOpen = open && isCompactCanvas(window.innerWidth, window.innerHeight) && host.state.episode === null;
+  if (!canOpen && host.dom.liveProfileSwitcher.contains(document.activeElement)) host.dom.btnLiveProfileChip?.focus();
   host.dom.liveProfileSwitcher.classList.toggle('is-open', canOpen);
   host.dom.btnLiveProfileChip?.setAttribute('aria-expanded', String(canOpen));
 }
@@ -351,6 +352,7 @@ export function syncProfileLabels(host: SettingsHost): void {
   }
   if (host.dom.btnLiveProfileChip) {
     host.dom.btnLiveProfileChip.title = labels[mode];
+    host.dom.btnLiveProfileChip.setAttribute('aria-label', `Dive menu: ${chipNames[mode]}`);
   }
   host.dom.liveProfileBtns.forEach((btn) => {
     const btnMode = (btn.dataset.mode as 'typical' | 'deep' | 'sleep' | undefined) ?? 'typical';
@@ -392,16 +394,19 @@ export function syncTopSwitcher(host: SettingsHost, episodeKind: RareEpisodeId |
   }
 }
 
-/** Synchronizes brand subtitle, depth ruler marker, profile tooltips, and sense labels for `diver`. */
+/** Synchronizes the top bar's icon, name and place, depth ruler marker, profile tooltips, and sense labels for `diver`. */
 export function applyDiverUI(host: SettingsHost, diver: DiverSpecies, episodeId?: RareEpisodeId): void {
   const spec = getDiverSpec(diver);
   host.dom.btnLiveReplay.setAttribute('aria-label', `Start a new ${spec.shortLabel} dive (R)`);
   host.dom.btnLiveReplay.title = `Start a fresh ${spec.shortLabel} dive (R)`;
 
-  host.dom.brandIcon.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-brand');
   const brand = buildBrandText(diver, episodeId);
   host.dom.brandTitle.textContent = brand.title;
   host.dom.brandSubtitle.textContent = brand.subtitle;
+  if (episodeId) host.dom.brandIcon.textContent = EPISODE_CATALOG[episodeId].emoji;
+  else host.dom.brandIcon.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-brand');
+  host.dom.btnExperienceCard.setAttribute('aria-label', `About ${brand.title}, ${brand.subtitle}`);
+  host.dom.btnExperienceCard.title = `About this ${episodeId ? 'story' : 'dive'}`;
   host.dom.whaleMarker.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-marker');
   host.dom.whaleMarkerMini.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-marker');
   host.dom.labelSense.innerHTML = `${iconHtml(spec.senseLabel.icon, 'icon-2xs')} ${brand.senseLabel}`;

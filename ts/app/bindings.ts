@@ -161,11 +161,18 @@ export function bindAppEvents(host: BindingsHost): void {
     }
   });
 
+  host.dom.btnExperienceCard.addEventListener('click', () => host.setProfileDropdownOpen(false));
+
   if (typeof window.matchMedia === 'function') {
+    // The dive menu exists on phones only (`isCompactCanvas`).
+    window
+      .matchMedia('(max-width: 640px), (orientation: landscape) and (max-height: 500px)')
+      .addEventListener('change', (ev) => {
+        if (!ev.matches) host.setProfileDropdownOpen(false);
+      });
     const mql = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
     const onLandscapeChange = (matches: boolean): void => {
       if (!matches) {
-        host.setProfileDropdownOpen(false);
         host.hud.hideChapterToast();
         return;
       }
@@ -195,6 +202,11 @@ export function bindAppEvents(host: BindingsHost): void {
         host.startNewTrip(mode);
       }
     });
+  });
+
+  host.dom.btnLiveProfileRestart.addEventListener('click', () => {
+    host.setProfileDropdownOpen(false);
+    host.replayCurrentExperience();
   });
 
   host.dom.chapterToast?.addEventListener('click', () => {

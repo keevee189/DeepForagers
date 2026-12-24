@@ -185,6 +185,10 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
     }
     return;
   }
+  // Any shortcut leaves the story's card; `Space` plays on, `Tab` and `Enter` work inside it.
+  if (e.key.length === 1 && e.code !== 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    host.overlays.experienceCard.close();
+  }
   if (host.passportWiring.handleGlobalKey(e, false)) return;
   if (e.key === 'Escape') {
     if (e.repeat || performance.now() < host.escLockUntilMs) return;
@@ -193,6 +197,8 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
       e.preventDefault();
       host.setProfileDropdownOpen(false);
       host.dom.btnLiveProfileChip?.focus();
+    } else if (host.overlays.experienceCard.isOpen()) {
+      host.overlays.experienceCard.close(true);
     } else if (host.isShortcutsOpen()) {
       // Shortcuts opens on top of Settings. The browser also closes a popover on `Esc`: stop it, or both close.
       e.preventDefault();

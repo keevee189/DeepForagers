@@ -14,6 +14,8 @@ export function cacheDOM(): DomRefs {
   return {
     appRoot: requireElement('app'),
     btnBrand: requireElement<HTMLButtonElement>('btn-brand'),
+    btnExperienceCard: requireElement<HTMLButtonElement>('btn-experience-card'),
+    experienceCard: requireElement('experience-card'),
     brandIcon: requireElement('brand-icon'),
     brandTitle: requireElement('brand-title'),
     brandSubtitle: requireElement('brand-subtitle'),
@@ -231,6 +233,7 @@ export function cacheDOM(): DomRefs {
     liveProfileChipLabel: requireElement<HTMLElement>('live-profile-chip-label'),
     liveProfileSwitcher: requireElement('live-profile-switcher'),
     liveProfileBtns: document.querySelectorAll<HTMLButtonElement>('.live-profile-btn'),
+    btnLiveProfileRestart: requireElement<HTMLButtonElement>('btn-live-profile-restart'),
     btnLiveReplay: requireElement<HTMLButtonElement>('btn-live-replay'),
     liveReplayIcon: requireElement('live-replay-icon'),
     atlasStage: requireElement('atlas-stage'),

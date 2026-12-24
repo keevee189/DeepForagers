@@ -179,6 +179,7 @@ export const IDENTITY_TOKENS: readonly IdentityToken[] = [
  * for every experience, so it may not carry any identity token.
  */
 export const INDEX_HTML_ALLOWED: readonly string[] = [
+  'id="brand-title"',
   'id="brand-subtitle"',
   'id="zone-name"',
   'id="glide-tooltip-title"',

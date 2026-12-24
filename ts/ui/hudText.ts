@@ -185,11 +185,14 @@ export interface BrandText {
   senseLabel: string;
 }
 
-/** Brand header line and the HUD sense label for `diver` (and the running episode, if any). */
+/** Name and place beside the icon in the top bar, and the HUD sense label, for `diver` (and the running episode, if any). */
 export function buildBrandText(diver: DiverSpecies, episodeId?: RareEpisodeId | null): BrandText {
   const spec = getDiverSpec(diver);
-  const subtitle = episodeId
-    ? `${EPISODE_CATALOG[episodeId].shortTitle} • ${EPISODE_CATALOG[episodeId].location.region}`
-    : spec.brandSubtitle;
-  return { title: 'Living Ocean Atlas', subtitle, senseLabel: spec.senseLabel.text };
+  const senseLabel = spec.senseLabel.text;
+  if (episodeId) {
+    const ep = EPISODE_CATALOG[episodeId];
+    return { title: ep.shortTitle, subtitle: ep.location.region, senseLabel };
+  }
+  const [title = '', subtitle = ''] = spec.brandSubtitle.split(' • ');
+  return { title, subtitle, senseLabel };
 }

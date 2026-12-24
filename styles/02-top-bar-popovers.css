@@ -16,95 +16,122 @@
   pointer-events: auto;
 }
 
+/* One see-through box for everything at the top left; its parts have no boxes of their own. */
 .brand-cluster {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.brand {
   position: relative;
   z-index: 55;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: stretch;
+  gap: 4px;
+  height: 52px;
+  padding: 6px;
+  flex-shrink: 1;
+  min-width: 0;
+  border-radius: 14px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow), var(--glass-highlight);
   backdrop-filter: blur(16px) saturate(135%);
-  padding: 7px 14px 7px 12px;
-  border-radius: 14px;
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+}
+
+.brand,
+.experience-btn,
+.live-profile-chip,
+.live-replay-btn {
+  appearance: none;
+  align-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-display);
   white-space: nowrap;
-  color: inherit;
-  font: inherit;
-  text-align: left;
   cursor: pointer;
-  transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.3s ease, background 0.25s ease;
+  transition: color 0.15s ease, background 0.15s ease;
 }
 
-.brand:hover {
-  border-color: rgba(110, 231, 255, 0.44);
-  background: rgba(14, 34, 62, 0.86);
-  transform: translateY(-1px);
+/* Thin lines between the parts */
+.experience-btn,
+.live-profile-chip,
+.live-profile-switcher,
+.live-replay-btn {
+  position: relative;
 }
 
-.brand[aria-expanded="true"] {
-  border-color: rgba(110, 231, 255, 0.56);
-  background: rgba(14, 38, 68, 0.92);
+.experience-btn::before,
+.live-profile-chip::before,
+.live-profile-switcher::before,
+.live-replay-btn::before {
+  content: '';
+  position: absolute;
+  left: -2.5px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--glass-border);
 }
 
-.brand:active {
-  transform: translateY(0);
+.brand:hover,
+.experience-btn:hover,
+.experience-btn[aria-expanded="true"],
+.live-profile-chip:hover,
+.live-profile-chip[aria-expanded="true"],
+.live-replay-btn:hover {
+  background: rgba(110, 231, 255, 0.12);
 }
 
-.brand:focus-visible {
+.brand:focus-visible,
+.experience-btn:focus-visible,
+.live-profile-chip:focus-visible,
+.live-replay-btn:focus-visible {
   outline: 2px solid rgba(110, 231, 255, 0.72);
-  outline-offset: 2px;
+  outline-offset: 1px;
+}
+
+.brand {
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  padding: 0;
+}
+
+.brand-back-icon {
+  width: 19px;
+  height: 19px;
 }
 
 .brand.is-complete-ready {
-  border-color: rgba(110, 231, 255, 0.82);
-  background: linear-gradient(135deg, rgba(16, 48, 82, 0.92), rgba(14, 34, 58, 0.92));
-  animation: brandCompletePulse 2.1s ease-in-out infinite;
-}
-
-.brand.is-complete-ready .brand-icon {
-  filter: drop-shadow(0 0 12px rgba(110, 231, 255, 0.9));
-}
-
-.brand.is-complete-ready .brand-title {
+  background: rgba(56, 232, 255, 0.24);
   color: #dff8ff;
-  text-shadow: 0 0 12px rgba(110, 231, 255, 0.55);
-}
-
-.brand.is-complete-ready .subtitle {
-  color: #a9e6ff;
+  animation: brandCompletePulse 2.1s ease-in-out infinite;
 }
 
 @keyframes brandCompletePulse {
   0%, 100% {
-    box-shadow:
-      0 0 0 1px rgba(110, 231, 255, 0.38),
-      0 0 18px rgba(56, 232, 255, 0.38),
-      var(--glass-shadow),
-      var(--glass-highlight);
+    box-shadow: 0 0 0 1px rgba(110, 231, 255, 0.38), 0 0 18px rgba(56, 232, 255, 0.38);
   }
   50% {
-    box-shadow:
-      0 0 0 3px rgba(110, 231, 255, 0.58),
-      0 0 30px rgba(56, 232, 255, 0.65),
-      0 0 42px rgba(245, 185, 66, 0.24),
-      var(--glass-shadow),
-      var(--glass-highlight);
+    box-shadow: 0 0 0 3px rgba(110, 231, 255, 0.58), 0 0 30px rgba(56, 232, 255, 0.65), 0 0 42px rgba(245, 185, 66, 0.24);
   }
+}
+
+.experience-btn {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 12px 0 10px;
+  text-align: left;
 }
 
 .brand-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: filter 0.3s ease;
+  flex-shrink: 0;
+  font-size: 1.4rem;
+  line-height: 1;
 }
 
 .brand-copy {
@@ -114,53 +141,40 @@
   min-width: 0;
 }
 
-.brand .brand-title,
-.brand h1 {
-  font-family: var(--font-display);
+.brand-title,
+.brand-copy .subtitle {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-title {
   font-size: 0.98rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: var(--text);
-  line-height: 1.15;
+  line-height: 1.2;
 }
 
-.brand-subtitle-slot {
-  position: relative;
-  display: block;
-  min-width: 112px;
-}
-
-.brand .subtitle {
-  display: block;
+.brand-copy .subtitle {
+  font-family: var(--font-body);
   font-size: 0.68rem;
-  color: var(--muted);
   font-weight: 600;
   letter-spacing: 0.02em;
-  transition: opacity 0.18s ease;
+  color: var(--muted);
 }
 
-.brand-home-cue {
-  position: absolute;
-  left: 0;
-  top: 0;
-  opacity: 0;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  color: var(--cyan);
-  white-space: nowrap;
-  pointer-events: none;
-  transition: opacity 0.18s ease;
+/* The map pin's card, for the running story or dive */
+.atlas-preview-card.experience-card {
+  top: calc(100% + 8px);
+  left: 48px;
+  width: min(320px, calc(100vw - 72px));
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+  white-space: normal;
 }
 
-.brand:not(.is-complete-ready):hover .subtitle,
-.brand:not(.is-complete-ready):focus-visible .subtitle {
-  opacity: 0;
-}
-
-.brand:not(.is-complete-ready):hover .brand-home-cue,
-.brand:not(.is-complete-ready):focus-visible .brand-home-cue {
-  opacity: 1;
+.experience-card:focus {
+  outline: none;
 }
 
 /* Integrated Segmented Diver Toggle */

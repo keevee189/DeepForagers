@@ -1,6 +1,8 @@
 export interface DomRefs {
   appRoot: HTMLElement;
   btnBrand: HTMLButtonElement;
+  btnExperienceCard: HTMLButtonElement;
+  experienceCard: HTMLElement;
   brandIcon: HTMLElement;
   brandTitle: HTMLElement;
   brandSubtitle: HTMLElement;
@@ -218,6 +220,7 @@ export interface DomRefs {
   btnCloseFact: HTMLButtonElement;
   liveProfileSwitcher: HTMLElement;
   liveProfileBtns: NodeListOf<HTMLButtonElement>;
+  btnLiveProfileRestart: HTMLButtonElement;
   btnLiveReplay: HTMLButtonElement;
   liveReplayIcon: HTMLElement;
   atlasStage: HTMLElement;

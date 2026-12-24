@@ -19,7 +19,7 @@ import { EPISODE_CATALOG } from '../../ts/episodes.js';
 import { SHELL_CACHE } from '../../ts/pwa.js';
 import { getEpisodeQuiz } from '../../ts/quizData.js';
 import { createAppServer, type InteractionStreamFn } from '../../ts/server.js';
-import { assertDepthColumnContract } from './depthColumnContract.js'; import { assertAtlasClusterTapContract } from './atlasClusterTapContract.js';
+import { assertTopBarContract } from './topBarContract.js'; import { assertDepthColumnContract } from './depthColumnContract.js'; import { assertAtlasClusterTapContract } from './atlasClusterTapContract.js';
 import { assertHudPanelsContract } from './hudPanelsContract.js'; import { assertKeyboardFocusContract } from './keyboardFocusContract.js';
 import { assertLiveCaptionsContract } from './liveCaptionsContract.js'; import { assertLandscapeVoicePanelContract, assertStoryPanelContract } from './storyPanelContract.js';
 
@@ -953,13 +953,13 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
           document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false
         );
         const diverState = await page.evaluate(() => ({
-          subtitle: document.getElementById('brand-subtitle')?.textContent ?? '',
+          name: document.getElementById('brand-title')?.textContent ?? '',
           xrayPressed: document.getElementById('btn-xray')?.getAttribute('aria-pressed'),
           activeStep: (
             document.querySelector('#phase-stepper .phase-step.active') as HTMLElement | null
           )?.dataset.step,
         }));
-        assert.match(diverState.subtitle, /Narwhal/i);
+        assert.match(diverState.name, /Narwhal/i);
         assert.equal(diverState.xrayPressed, 'false');
         assert.equal(diverState.activeStep, '1');
 
@@ -1614,9 +1614,9 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
       }
     });
   });
-
   it('[interaction] Story Panel switch: off, hold Kame, reload, on; landscape phone panel clears the side card', () => runSmokeCheck('interaction', 'story-panel-toggle', async () => { await assertStoryPanelContract(createTrackedSession, baseUrl); await assertLandscapeVoicePanelContract(createTrackedSession, baseUrl); }));
   it('[interaction] Live Captions (CC): default ON, Story Panel coupling, persistence & 2-line pieces; Esc order and Quick Tour focus', () => runSmokeCheck('interaction', 'live-captions', async () => { await assertLiveCaptionsContract(createTrackedSession, baseUrl); await assertKeyboardFocusContract(createTrackedSession, baseUrl); }));
+  it('[interaction] Top bar: back, story icon with its card, dive menu on phones', () => runSmokeCheck('interaction', 'top-bar', () => assertTopBarContract(createTrackedSession, baseUrl)));
   it('[interaction] Depth view: fit, hover, keyboard, search, touch and groups', () => runSmokeCheck('interaction', 'depth-column', () => assertDepthColumnContract(createTrackedSession, baseUrl)));
   it('[interaction] Atlas group touch tap zooms in without opening a dive', () => runSmokeCheck('interaction', 'atlas-cluster-tap', () => assertAtlasClusterTapContract(createTrackedSession, baseUrl)));
   it('[interaction] Quick Tour onboarding, ?test=true suppression, Settings replay & Episode Highlights title', async () => {

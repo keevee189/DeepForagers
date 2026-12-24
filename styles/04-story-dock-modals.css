@@ -1407,8 +1407,7 @@ dialog.overlay.complete-overlay:not([open]) {
   .exp-card,
   .card-launch,
   .brand,
-  .brand .subtitle,
-  .brand-home-cue,
+  .experience-btn,
   .complete-home-btn {
     transition: none;
   }

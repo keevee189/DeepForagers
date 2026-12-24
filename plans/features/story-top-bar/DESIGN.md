@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Yes, spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | In progress | 2026-12-24 | Vijay: *"once we merge quick fixes, we can start the implementation of the new title bar on episodes right after"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(story-top-bar): implemented`): |
 | Archived | Pending | | |
 
@@ -31,7 +31,7 @@ The top-left button shows "Living Ocean Atlas" and the silhouette of the last ch
 4. **Clicking it opens the card of the map pin**, without "Watch Story →" / "Launch Dive →". Same texts, filled by the same code. A second click, a click outside, or `Esc` closes it.
    - The story pauses while the card is open and goes on afterwards, unless it was already paused, as with the fact cards.
 5. **No title that appears for a few seconds.** "Living Ocean Atlas" stays on the start screen and as the page title.
-6. **Dive menu on phones**, upright and sideways. One button shows the current pace as a word (`Typical ▾`) and opens a small menu: Typical, Deep, Sleep (the current one ticked), a line, and **Start again**, which does what Replay does. It replaces the three pace buttons and Replay in dives. A choice, a tap outside or `Esc` closes it.
+6. **Dive menu on phones**, upright and sideways. One button shows the current pace as a word (`Typical ▾`) and opens a small menu: Typical, Deep, Sleep (the current one ticked), a line, and **Start again** (text only, no icon), which starts the dive again in the same pace; the button keeps its word. It replaces the three pace buttons and Replay in dives. A choice, a tap outside or `Esc` closes it.
    - Sideways phones already have such a button and menu (`#btn-live-profile-chip`, `#live-profile-switcher`): use them, and add "Start again".
    - Stories have no pace, so Replay stays a button of its own. Big screens keep all buttons in the box.
    - It fits everywhere: at `320×568` the menu button ends at 138 px and Pause starts at 230 px. Today Replay overlaps Pause there.
@@ -56,7 +56,7 @@ No scene, standard or fact changes: the card's texts are the map's.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 680 of 680 |
 | Live browser check (`1280×800`, `390×844`, `360×640`, `320×568`, `844×390`; `Esc`, Back) | | | No two buttons overlap, in a story and in a dive; the dive menu by touch and by keyboard |
 | Local checkpoint commit (`feat(story-top-bar): implemented`) | | | |
 | `/check-code <base-branch> plans/features/story-top-bar` | | | |
@@ -70,3 +70,5 @@ No scene, standard or fact changes: the card's texts are the map's.
 - 2026-12-24 · Ideation · One see-through box instead of three, all parts the same height · Vijay: *"can we make them all part of one transparent blue box? ... and the back icon should be the same height as the rest"*
 - 2026-12-24 · Ideation · Phones: pace and Replay go into one menu; its button shows the word · rejected: an icon alone, which is hard to understand · Vijay: *"yes much better. love it. lets keep the word as we now have more space and would be hard to know what the icon means here"*
 - 2026-12-24 · Fix Spec · Approved · Vijay: *"Yes, spec approved"*
+- 2026-12-24 · Build · On phones "Start again" has no redo icon, restarts in the current pace and keeps the word on the button; big screens stay as they are · Vijay: *"this should not show the redo icon in the new icon layout. It should just restart the episode in whatever mode it was (typical or deep or sleep) and keep the label so"*, *"in the big layout no changes. only in the phone layouts"*
+- 2026-12-24 · Build · "Phones" are screens up to 640 px wide and sideways phones, as in the rest of the app; the map card keeps its last line (chapters or oxygen)

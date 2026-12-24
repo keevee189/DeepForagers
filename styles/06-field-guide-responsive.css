@@ -348,10 +348,11 @@
 
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 1120px) {
-  .zone-light-label {
-    display: none;
+  .brand-cluster {
+    height: 44px;
+    padding: 4px;
   }
-  .brand .subtitle {
+  .zone-light-label {
     display: none;
   }
   .zone-pill {
@@ -421,6 +422,10 @@
 }
 
 @media (max-width: 768px) {
+  .top-bar {
+    left: 12px;
+    right: 12px;
+  }
   #app.is-rare-episode .mission-card,
   #app.is-rare-episode .expedition-globe-card {
     display: none;
@@ -443,49 +448,18 @@
   .diver-seg-btn {
     padding: 7px 9px;
   }
-  .brand .brand-title,
-  .brand h1 {
+  .brand-title {
     font-size: 0.88rem;
+  }
+  .live-replay-btn span:not(.live-replay-icon),
+  .live-replay-btn kbd {
+    display: none;
   }
 }
 
 @media (max-width: 560px) {
   .top-bar {
-    left: 8px;
-    right: 8px;
     gap: 4px;
-  }
-  .brand {
-    padding: 4px 6px;
-  }
-  .diver-svg-brand {
-    width: 24px;
-    height: 13px;
-  }
-  .brand-copy {
-    display: none;
-  }
-  .brand-cluster {
-    gap: 3px;
-    flex-shrink: 1;
-    min-width: 0;
-  }
-  .live-profile-switcher {
-    padding: 2px;
-    gap: 1px;
-  }
-  .live-profile-btn {
-    padding: 3px 4px;
-    font-size: 0.63rem;
-  }
-  .live-replay-btn {
-    padding: 0 5px;
-    height: 28px;
-    flex-shrink: 0;
-  }
-  .live-replay-btn span:not(.live-replay-icon),
-  .live-replay-btn kbd {
-    display: none;
   }
   .controls {
     gap: 3px;
@@ -541,21 +515,6 @@
 }
 
 @media (max-width: 420px) {
-  .brand {
-    padding: 4px 5px;
-  }
-  .diver-svg-brand {
-    width: 20px;
-    height: 11px;
-  }
-  .live-profile-btn {
-    padding: 3px 3px;
-    font-size: 0.59rem;
-  }
-  .live-replay-btn {
-    padding: 0 4px;
-    min-width: 26px;
-  }
   .controls {
     gap: 2px;
   }

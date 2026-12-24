@@ -20,35 +20,16 @@ import {
   type AtlasPreviewObstacle,
   type AtlasViewport,
 } from '../../atlasMap.js';
-import { DIVER_ORDER, DIVER_SPECS } from '../../divers.js';
-import { EPISODE_CATALOG } from '../../episodes.js';
 import { formatGeoCoordinates } from '../../geoMap.js';
 import { diverSilhouetteSvg } from '../../icons.js';
-import type { DepthRangeM, DiverSpecies, RareEpisodeId } from '../../types.js';
+import type { DiverSpecies, RareEpisodeId } from '../../types.js';
+import { buildAtlasCatalog, fillAtlasPreviewCard, type AtlasCatalogEntry } from '../atlasCatalog.js';
 import { DepthColumnController } from '../depthColumn.js';
 import type { DomRefs } from './domRefs.js';
 
 // ==================== IDEA 15: EXPEDITION ATLAS LANDING CONTROLLER ====================
 
 export type AtlasViewMode = 'atlas' | 'depth' | 'list';
-
-interface AtlasCatalogEntry {
-  readonly id: string;
-  readonly kind: 'diver' | 'episode';
-  readonly diverId?: DiverSpecies;
-  readonly episodeId?: RareEpisodeId;
-  readonly title: string;
-  readonly shortLabel: string;
-  readonly emoji: string;
-  readonly badge: string;
-  readonly tag: string;
-  readonly description: string;
-  readonly placeName: string;
-  readonly scientificName?: string;
-  readonly lat: number;
-  readonly lon: number;
-  readonly depthRangeM: DepthRangeM;
-}
 
 export interface ExpeditionAtlasCallbacks {
   onLaunchDiver(diver: DiverSpecies): void;
@@ -124,7 +105,7 @@ export class ExpeditionAtlasController {
     private readonly callbacks: ExpeditionAtlasCallbacks
   ) {
     this.ctx = this.dom.atlasCanvas.getContext('2d');
-    this.entries = this._buildCatalog();
+    this.entries = buildAtlasCatalog();
     for (const entry of this.entries) {
       this.entryMap.set(entry.id, entry);
       this.matchedIds.add(entry.id);
@@ -140,7 +121,7 @@ export class ExpeditionAtlasController {
     this.depth = new DepthColumnController(this.dom, {
       entries: this.entries,
       searchMatches: () => (this.hasActiveSearch() ? this.matchedIds : null),
-      fillPreviewCard: (entry, depthText) => this._fillPreviewCard(entry, depthText),
+      fillPreviewCard: (entry, depthText) => this._fillPreview(entry, depthText),
       renderIcon: (el, entry) => this._renderEntryIcon(el, entry),
       launch: (entry) => this._launchEntry(entry),
     });
@@ -162,48 +143,6 @@ export class ExpeditionAtlasController {
     const legendEps = document.getElementById('atlas-legend-episodes');
     if (legendEps) legendEps.textContent = `Deep-Sea Stories (${epCount})`;
     this.dom.atlasListView.setAttribute('aria-label', `All ${total} Ocean Expeditions`);
-  }
-
-  private _buildCatalog(): AtlasCatalogEntry[] {
-    const out: AtlasCatalogEntry[] = [];
-    for (const diverId of DIVER_ORDER) {
-      const spec = DIVER_SPECS[diverId];
-      out.push({
-        id: `diver:${diverId}`,
-        kind: 'diver',
-        diverId,
-        title: spec.chatLabel,
-        shortLabel: spec.shortLabel,
-        emoji: spec.bioCard.emoji,
-        badge: spec.bioCard.subtitle,
-        tag: spec.oxygenStores.pillLabel,
-        description: spec.bioCard.description,
-        placeName: spec.location.name,
-        scientificName: spec.bioCard.name,
-        lat: spec.location.lat,
-        lon: spec.location.lon,
-        depthRangeM: spec.depthRangeM,
-      });
-    }
-    for (const ep of Object.values(EPISODE_CATALOG)) {
-      out.push({
-        id: `episode:${ep.id}`,
-        kind: 'episode',
-        episodeId: ep.id,
-        title: ep.title,
-        shortLabel: ep.shortTitle,
-        emoji: ep.emoji,
-        badge: `${ep.depthLabel} • ${ep.durationLabel}`,
-        tag: `4 Chapters • ${ep.chapters[0]}`,
-        description: ep.scienceHook,
-        placeName: ep.location.name,
-        scientificName: ep.featureFact.name,
-        lat: ep.location.lat,
-        lon: ep.location.lon,
-        depthRangeM: ep.depthRangeM,
-      });
-    }
-    return out;
   }
 
   private _bindEvents(): void {
@@ -1235,55 +1174,13 @@ export class ExpeditionAtlasController {
     }
     this.previewTargetId = entry.id;
     this._setFocusedTarget(entry.id);
-    this._fillPreviewCard(entry, formatGeoCoordinates(entry.lat, entry.lon));
+    this._fillPreview(entry, formatGeoCoordinates(entry.lat, entry.lon));
     this._positionPreviewCard(pin.x, pin.y, 'pin', entry.id);
   }
 
   /** Shows `entry` in the shared preview card; `cornerText` is its coordinates or, in Depth view, its depth. */
-  private _fillPreviewCard(entry: AtlasCatalogEntry, cornerText: string): void {
-    const card = this.dom.atlasPreviewCard;
-    card.classList.remove('hidden', 'is-episode', 'is-diver');
-    card.classList.add(entry.kind === 'episode' ? 'is-episode' : 'is-diver');
-    card.textContent = '';
-
-    const top = document.createElement('div');
-    top.className = 'atlas-preview-top';
-    const badge = document.createElement('span');
-    badge.className = 'atlas-preview-badge';
-    badge.textContent = entry.kind === 'diver' ? 'Foraging Hero' : 'Deep-Sea Story';
-    const coords = document.createElement('span');
-    coords.className = 'atlas-preview-coords';
-    coords.textContent = cornerText;
-    top.append(badge, coords);
-
-    const title = document.createElement('div');
-    title.className = 'atlas-preview-title';
-    title.textContent = `${entry.emoji} ${entry.title}`;
-
-    const place = document.createElement('div');
-    place.className = 'atlas-preview-place';
-    place.textContent = `${entry.placeName} • ${entry.badge}`;
-
-    const desc = document.createElement('p');
-    desc.className = 'atlas-preview-desc';
-    desc.textContent = entry.description;
-
-    const footer = document.createElement('div');
-    footer.className = 'atlas-preview-footer';
-    const tag = document.createElement('span');
-    tag.className = 'atlas-preview-tag';
-    tag.textContent = entry.tag;
-    const cta = document.createElement('button');
-    cta.type = 'button';
-    cta.className = 'atlas-preview-cta';
-    cta.textContent = entry.kind === 'diver' ? 'Launch Dive →' : 'Watch Story →';
-    cta.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this._launchEntry(entry);
-    });
-    footer.append(tag, cta);
-
-    card.append(top, title, place, desc, footer);
+  private _fillPreview(entry: AtlasCatalogEntry, cornerText: string): void {
+    fillAtlasPreviewCard(this.dom.atlasPreviewCard, entry, cornerText, () => this._launchEntry(entry));
   }
 
   private _showClusterPreview(clusterId: AtlasClusterId): void {

@@ -15,16 +15,16 @@
   <link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles/01-base-shell.css?v=65" />
-  <link rel="stylesheet" href="styles/02-top-bar-popovers.css?v=65" />
-  <link rel="stylesheet" href="styles/03-hud-globe.css?v=65" />
-  <link rel="stylesheet" href="styles/04-story-dock-modals.css?v=65" />
-  <link rel="stylesheet" href="styles/05-fact-card-chat.css?v=65" />
-  <link rel="stylesheet" href="styles/06-field-guide-responsive.css?v=65" />
-  <link rel="stylesheet" href="styles/07-atlas.css?v=65" />
-  <link rel="stylesheet" href="styles/08-voice-landscape.css?v=65" />
-  <link rel="stylesheet" href="styles/09-passport-quiz.css?v=65" />
-  <link rel="stylesheet" href="styles/10-depth-column.css?v=65" />
+  <link rel="stylesheet" href="styles/01-base-shell.css?v=66" />
+  <link rel="stylesheet" href="styles/02-top-bar-popovers.css?v=66" />
+  <link rel="stylesheet" href="styles/03-hud-globe.css?v=66" />
+  <link rel="stylesheet" href="styles/04-story-dock-modals.css?v=66" />
+  <link rel="stylesheet" href="styles/05-fact-card-chat.css?v=66" />
+  <link rel="stylesheet" href="styles/06-field-guide-responsive.css?v=66" />
+  <link rel="stylesheet" href="styles/07-atlas.css?v=66" />
+  <link rel="stylesheet" href="styles/08-voice-landscape.css?v=66" />
+  <link rel="stylesheet" href="styles/09-passport-quiz.css?v=66" />
+  <link rel="stylesheet" href="styles/10-depth-column.css?v=66" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -94,13 +94,14 @@
     <header class="top-bar">
       <div class="brand-cluster">
         <button type="button" class="brand" id="btn-brand" aria-label="Return to Expedition Atlas" aria-expanded="false" title="Return to Expedition Atlas">
+          <svg class="brand-back-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+        </button>
+
+        <button type="button" class="experience-btn" id="btn-experience-card" aria-haspopup="dialog" aria-expanded="false" aria-controls="experience-card">
           <span class="brand-icon" id="brand-icon" aria-hidden="true"></span>
           <span class="brand-copy">
-            <span class="brand-title" id="brand-title">Living Ocean Atlas</span>
-            <span class="brand-subtitle-slot">
-              <span class="subtitle" id="brand-subtitle">Bull Sperm Whale • Southern Ocean</span>
-              <span class="brand-home-cue" aria-hidden="true">← Return to Atlas</span>
-            </span>
+            <span class="brand-title" id="brand-title">Bull Sperm Whale</span>
+            <span class="subtitle" id="brand-subtitle">Southern Ocean</span>
           </span>
         </button>
 
@@ -108,7 +109,6 @@
           type="button"
           class="live-profile-chip"
           id="btn-live-profile-chip"
-          aria-haspopup="listbox"
           aria-expanded="false"
           aria-controls="live-profile-switcher"
           title="Switch dive profile"
@@ -121,6 +121,7 @@
           <button type="button" class="live-profile-btn active" data-mode="typical" aria-pressed="true" title="Typical foraging dive">Typical</button>
           <button type="button" class="live-profile-btn" data-mode="deep" aria-pressed="false" title="Deep record dive">Deep</button>
           <button type="button" class="live-profile-btn" data-mode="sleep" aria-pressed="false" title="Sleep dive">Sleep 💤</button>
+          <button type="button" class="live-profile-restart" id="btn-live-profile-restart">Start again</button>
         </div>
 
         <button type="button" class="live-replay-btn" id="btn-live-replay" aria-label="Replay current experience (R)" title="Replay current experience (R)">
@@ -128,6 +129,7 @@
           <span>Replay</span>
           <kbd>R</kbd>
         </button>
+        <div class="atlas-preview-card experience-card hidden" id="experience-card" role="dialog" aria-modal="false" tabindex="-1"></div>
       </div>
 
       <!-- Unified Top-Center Ocean Zone Indicator -->

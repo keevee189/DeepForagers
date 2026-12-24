@@ -95,7 +95,7 @@ function collectFrame(lines: Set<string>, s: SimulationState): void {
   }
 
   const brand = buildBrandText(s.diver, s.episode?.kind ?? null);
-  add(lines, 'brand', brand.subtitle);
+  add(lines, 'brand', `${brand.title} • ${brand.subtitle}`);
   if (!s.episode) add(lines, 'hud.sense', brand.senseLabel);
 }
 

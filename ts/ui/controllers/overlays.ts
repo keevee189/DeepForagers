@@ -18,6 +18,7 @@ import {
   appendFormattedChatText, applyFactPopupAnchor, buildUnifiedQaCardDom,
   ChatHistoryDrawerHelper, findNextDeleteFocusTarget, updateQaCardQuestionLabel,
 } from '../chatHistoryUi.js';
+import { ExperienceCard } from '../experienceCard.js';
 import { buildChatSnapshot, resolveSceneZoneTheme, type FactPopupData } from '../sceneText.js';
 import type { DomRefs } from './domRefs.js';
 
@@ -82,6 +83,8 @@ export class OverlaysController {
   private starterChips: readonly string[] = [];
   private activeStarterChipIndex = 0;
   private askedStarterChipIndices = new Set<number>();
+  /** The story's or dive's card in the top bar. */
+  public readonly experienceCard: ExperienceCard;
   private readonly historyHelper: ChatHistoryDrawerHelper;
   private liveVoiceCard: {
     root: HTMLElement;
@@ -95,6 +98,10 @@ export class OverlaysController {
     private readonly dom: DomRefs,
     private readonly host: OverlaysHost
   ) {
+    this.experienceCard = new ExperienceCard(
+      { card: dom.experienceCard, button: dom.btnExperienceCard, playPause: dom.btnPlayPause },
+      host
+    );
     this.historyHelper = new ChatHistoryDrawerHelper(dom, host.chatHistory, {
       getExperienceKey: () => this.host.getExperienceKey(),
       isGeminiOpen: () => this.isGeminiOpen(),
@@ -194,10 +201,11 @@ export class OverlaysController {
   }
 
   public hasPauseOwnership(): boolean {
-    return this.pausedByFactPopup || this.pausedByGeminiDrawer;
+    return this.pausedByFactPopup || this.pausedByGeminiDrawer || this.experienceCard.hasPauseOwnership();
   }
 
   public clearPauseOwnership(): void {
+    this.experienceCard.release();
     this.pausedByFactPopup = false;
     this.pausedByGeminiDrawer = false;
   }
