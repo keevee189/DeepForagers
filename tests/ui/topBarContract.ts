@@ -100,6 +100,16 @@ export async function assertTopBarContract(createSession: () => Promise<Contract
     await icon.click();
     assert.ok((await page.evaluate(() => history.length)) <= historyLength + 2, 'the card adds nothing to the history');
 
+    // A fact card and the story's card replace each other
+    const factOpen = (): Promise<boolean> => page.locator('#fact-popup').isVisible();
+    await go('episode=hammerhead_breath_hold');
+    for (let i = 0; i < 40 && !(await factOpen()); i++) await page.mouse.click(420 + (i % 10) * 40, 280 + Math.floor(i / 10) * 40);
+    assert.equal(await factOpen(), true, 'an animal was clicked');
+    await icon.click();
+    assert.deepEqual([await factOpen(), await cardOpen(), await paused()], [false, true, true], 'the card replaces the fact card');
+    await icon.click();
+    assert.equal(await paused(), false);
+
     // Back within the same story closes the card too
     await page.evaluate(() => history.pushState(null, '', `${location.pathname}${location.search}`));
     await icon.click();

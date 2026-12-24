@@ -100,7 +100,8 @@ export class OverlaysController {
   ) {
     this.experienceCard = new ExperienceCard(
       { card: dom.experienceCard, button: dom.btnExperienceCard, playPause: dom.btnPlayPause },
-      host
+      host,
+      () => this.closeFactPopup()
     );
     this.historyHelper = new ChatHistoryDrawerHelper(dom, host.chatHistory, {
       getExperienceKey: () => this.host.getExperienceKey(),

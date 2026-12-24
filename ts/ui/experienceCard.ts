@@ -24,7 +24,9 @@ export class ExperienceCard {
 
   constructor(
     private readonly dom: ExperienceCardDom,
-    private readonly host: ExperienceCardHost
+    private readonly host: ExperienceCardHost,
+    /** Closes the fact card, so that the two never lie on top of each other. */
+    private readonly closeFactCard: () => void
   ) {
     dom.button.addEventListener('click', () => {
       if (this.isOpen()) this.close(true);
@@ -55,6 +57,7 @@ export class ExperienceCard {
     const id = s.episode ? `episode:${s.episode.kind}` : `diver:${s.diver}`;
     const entry = buildAtlasCatalog().find((e) => e.id === id);
     if (!entry) return;
+    this.closeFactCard();
     fillAtlasPreviewCard(this.dom.card, entry, formatGeoCoordinates(entry.lat, entry.lon));
     this.dom.card.setAttribute('aria-label', `About ${entry.title}`);
     this.dom.button.setAttribute('aria-expanded', 'true');

@@ -33,7 +33,7 @@ const saved = { document: globalThis.document, Node: globalThis.Node };
 function setup(start: { paused?: boolean; hover?: boolean; started?: boolean } = {}) {
   const page = new FakeNode();
   Object.assign(globalThis, { Node: FakeNode, document: Object.assign(page, { createElement: () => new FakeNode() }) });
-  const world = { paused: start.paused ?? start.hover ?? false, hover: start.hover ?? false };
+  const world = { paused: start.paused ?? start.hover ?? false, hover: start.hover ?? false, factCard: false };
   const [card, button, playPause] = [new FakeNode(), new FakeNode(), new FakeNode()];
   card.classList.add('hidden');
   const el = (n: FakeNode): HTMLElement => n as unknown as HTMLElement;
@@ -47,6 +47,11 @@ function setup(start: { paused?: boolean; hover?: boolean; started?: boolean } =
       isPausedByHeroHover: () => world.hover,
       setPausedByHeroHover: (flag) => { world.hover = flag; },
       setHeroInspectLatched: () => {},
+    },
+    () => {
+      if (!world.factCard) return;
+      world.factCard = false;
+      world.paused = false;
     }
   );
   return {
@@ -98,6 +103,15 @@ describe('the card behind the story icon', () => {
     u.click();
     u.pointerDown(new FakeNode());
     assert.deepEqual([u.sut.isOpen(), u.world.paused], [false, false]);
+  });
+
+  it('replaces an open fact card and takes over its pause', () => {
+    const t = setup({ paused: true });
+    t.world.factCard = true;
+    t.click();
+    assert.deepEqual([t.world.factCard, t.world.paused], [false, true]);
+    t.click();
+    assert.equal(t.world.paused, false);
   });
 
   it('stays closed on the start screen', () => {
