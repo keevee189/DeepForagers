@@ -30,6 +30,13 @@ import {
 import { NARRATION_CUES } from '../ts/narrator.js';
 
 describe('Episode Telemetry & Models (Episodes 7-9)', () => {
+  it('starts every story with no chapter announced', () => {
+    const announced = Object.values(EPISODE_CATALOG)
+      .filter((entry) => createEpisodeTripState(entry.id, 'weddell', { rng: () => 0.25 }).episode?.lastChapterAnnounced !== -1)
+      .map((entry) => entry.id);
+    assert.deepEqual(announced, []);
+  });
+
   it('computes accurate environmental telemetry snapshots across all 6 Rare Ocean Episodes', () => {
     const opts = { rng: () => 0.25 };
 
