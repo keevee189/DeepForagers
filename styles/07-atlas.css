@@ -1371,10 +1371,12 @@
 /* Mobile/touch GPU optimization: avoid stacked live backdrop-filter blur over the 60 Hz canvas */
 @media (hover: none) {
   .story-dock {
+    contain: layout;
+  }
+  .story-card {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: var(--glass-bg-modal);
-    contain: layout;
   }
   .atlas-preview-card,
   .overlay.complete-overlay,

@@ -117,6 +117,16 @@ export async function assertTopBarContract(createSession: () => Promise<Contract
     await page.waitForFunction(() => document.getElementById('experience-card')!.classList.contains('hidden'));
     assert.equal(await paused(), false, 'Back within the story goes on');
 
+    const touch = await context.browser()!.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    try {
+      const phone = await touch.newPage();
+      await phone.goto(`${baseUrl}/?diver=whale&test=true`, { waitUntil: 'domcontentloaded' });
+      const strip = await phone.evaluate(() => getComputedStyle(document.querySelector('.story-dock')!).backgroundColor);
+      assert.equal(strip, 'rgba(0, 0, 0, 0)', 'no dark strip behind the Story card on touch screens');
+    } finally {
+      await touch.close();
+    }
+
     // Dive menu on phones: by click, then by keyboard
     const menuOpen = (): Promise<boolean> => page.locator('#btn-live-profile-restart').isVisible();
     const chip = page.locator('#btn-live-profile-chip');
