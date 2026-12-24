@@ -1,5 +1,5 @@
 # Micro-Spec: Bubble-net story announces chapter 1 (`bubble-net-ch1-announce`)
-- **Status:** Exploring
+- **Status:** Implemented (2026-12-24), built and reviewed in [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md)
 - **Suitability:** local-ok — one value in one file, plus one table-style test
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/depth-column-explorer/DESIGN.md` `/check-ui` 2026-12-22 (seen in passing; the bug is on the day branch too). Vijay, 2026-12-22: "Looks like this should be a micro "fix"", "Write the card"
@@ -53,6 +53,6 @@ In `createBubbleNetEpisodeState()`, change `lastChapterAnnounced: 0` to `lastCha
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-fixes <batch>` | | | |
-| `/check-ui` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 680 of 680, as part of [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md) |
+| `/check-code 20261223` | PASS | 2026-12-24 | As part of [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md): reviewed 46c1fd8, fixes verified at 54fe401 |
+| `/check-ui plans/fixes/quick-fixes-20261224 20261223 http://localhost:8124` | PASS | 2026-12-24 | As part of [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md): reviewed 46c1fd8, fixes verified at 0cd5a8c |

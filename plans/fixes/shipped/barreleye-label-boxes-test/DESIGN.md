@@ -1,5 +1,5 @@
 # Micro-Spec: A direct test for the boxes along a tilted label (`barreleye-label-boxes-test`)
-- **Status:** Exploring
+- **Status:** Implemented (2026-12-24), built and reviewed in [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md)
 - **Suitability:** local model
 - **Track:** Test-only
 - **Source:** `barreleye-dome-label-clearance /check-code 2026-12-23 (Should-Fix S1)`, in the bug run `20261223-bugs-2`; caused by that fix, which added the function

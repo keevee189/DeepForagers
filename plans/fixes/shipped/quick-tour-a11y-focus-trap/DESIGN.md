@@ -1,5 +1,5 @@
 # Micro-Spec: Quick Tour modal focus trap (`quick-tour-a11y-focus-trap`)
-- **Status:** Exploring
+- **Status:** Implemented (2026-12-24), built and reviewed in [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md)
 - **Suitability:** needs bigger model — testing Tab order needs a DOM mock with no shared helper in `tests/helpers/` yet
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/quick-tour/DESIGN.md` `/check-code` 2026-12-20 (Should-Fix #4). The stage half (#3) moved to `quick-tour-stage-keyboard` on 2026-12-21; land that first, since it adds a Tab stop

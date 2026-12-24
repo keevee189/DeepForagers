@@ -10,7 +10,7 @@
 | F6 | Unused "kame" mode | Story card code | One mode of the Story card text is used only by tests | Read `resolveStoryDockBodyText` | Left over from item 9 |
 | F7 | Sailfish badge at a fixed height | Sailfish, chapter 3 | Badge ignores the measured height of the readout bar | `390×844` · `/?episode=sailfish_invisible_sword&chapter=3` | `topBadgeY` is 122 or 106 |
 | F8 | Waiting line lost when captions go off | Any story, voice just switched on | The next chapter's line is never spoken | Voice off, wait until the next line waits, voice on, captions off | `setLiveCaptionsEnabled` drops the waiting line |
-| F9 | Tuna's chapter name says "24/7" too | Tuna, first 6 s, phone | "KUROSHIO CURRENT • 24/7 RAM SWIM" repeats the gill label or the card | `390×844` · `/?diver=bluefin_tuna&xray=1` · from the start | The chapter name's text, `ts/divers.ts` |
+| F9 | Tuna's chapter name says "24/7" too | Tuna, first 6 s, phone | "KUROSHIO CURRENT • 24/7 RAM SWIM" repeats the gill label or the card. The sleep dive: "24/7 FLOW" | `390×844` · `/?diver=bluefin_tuna&xray=1` · from the start | The chapter name's text, `ts/divers.ts` |
 
 - **F1:** `quick-fixes-20261224` /check-ui S1, was there before
 - **F2:** `quick-fixes-20261224` /check-ui S2, was there before → dropped: fixed, bf1741a (seen by the re-check)

@@ -6,10 +6,10 @@
 | Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(xray-labels-across-voice-panel): approved` |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(xray-labels-across-voice-panel): implemented`): |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-24 | Built and reviewed in [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md) |
 
 - **Track:** Track B — Visual / Simulation / Retrofit
-- **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2 rules 1 and 3, [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) §4
+- **Governing standards:** [`canvas-callouts-spec.md`](../../../../rules/standards/canvas-callouts-spec.md) §2 rules 1 and 3, [`x-ray-spec.md`](../../../../rules/standards/x-ray-spec.md) §4
 - **Source:** `gannet-landscape-telemetry-overlap` `/check-ui` 2026-12-22 (Should-Fix S2)
 - **Player impact:** looks wrong · unusual steps · stays · some players
 

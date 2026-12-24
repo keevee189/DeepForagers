@@ -5,14 +5,14 @@ One list, built in this order, one commit per item. Everything here was decided 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Built, tests pass | 2026-12-24 | Vijay: *"start implementation"* |
+| Fix Spec | Implemented | 2026-12-24 | Vijay: *"Spec approved"* |
+| 2a — Build & Polish | Approved | 2026-12-24 | Vijay: *"start implementation"* |
 | Vijay's look | OK | 2026-12-24 | Vijay: *"yes...look much better. clutter is gone"*. Was: **stop here** after 2b passes and before the merge into the day branch, because the captions change in every story. Goes on with his OK |
-| 2b — Checkpoint & Review | In progress | 2026-12-24 | Built by Opus 5.6. Commit (`fix(quick-fixes-20261224): implemented`): |
-| Archived | Pending | | |
+| 2b — Checkpoint & Review | PASS | 2026-12-24 | Built by Opus 5.6. Commit (`fix(quick-fixes-20261224): implemented`): 46c1fd8 |
+| Archived | Implemented | 2026-12-24 | "start implementation" covers it; the 14 cards of §1 are in `shipped/` too |
 
 - **Track:** `Both`
-- **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
+- **Governing standards:** [`canvas-callouts-spec.md`](../../../../rules/standards/canvas-callouts-spec.md), [`x-ray-spec.md`](../../../../rules/standards/x-ray-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../../rules/standards/episode-pacing-and-continuity-spec.md)
 - **Source:** triage of the open cards with Vijay, 2026-12-23 and 2026-12-24
 - **Player impact:** blocked · on opening · stays · everyone
 - **Build order:** before `phone-view`, which uses these captions. `depth-view-preview` is independent
@@ -111,11 +111,11 @@ One list, built in this order, one commit per item. Everything here was decided 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 679 of 679 |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back) | PASS | 2026-12-24 | Playwright, own files, no shared server: `smoke.ui` 53 of 53, `update.ui` 8 of 8; the must-run pictures. Barreleye chapter 3: the badge does jump sides with X-Ray on, as before this change (found by `/check-ui`): listed as F1 |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 680 of 680 |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back) | PASS | 2026-12-24 | Playwright, own files, no shared server: `smoke.ui` 53 of 53 (again at 5ab6b8e), `update.ui` 8 of 8; the must-run pictures. Barreleye chapter 3: the badge does jump sides with X-Ray on, as before this change (found by `/check-ui`): listed as F1 |
 | Local checkpoint commit (`fix(quick-fixes-20261224): implemented`) | 46c1fd8 | 2026-12-24 | |
-| `/check-code 20261223` | PASS AFTER FIXES | 2026-12-24 | Reviewed 46c1fd8, tests added at 0e2e103; fixed: M1, M2, M3, S1, S2, S3; listed: N1, N2, N3 (F5 to F7) |
-| `/check-ui plans/fixes/quick-fixes-20261224 20261223 http://localhost:8124` | PASS AFTER FIXES | 2026-12-24 | short check; Reviewed 46c1fd8 (built from 46c1fd8); fixed: M1; listed: S1, S2, N1, N2 (F1 to F4); already carded: S3 (`spotlight-badge-covers-cards-other-episodes`), S4 (`manta-telemetry-under-story-card`); simulated input; blocked: T21 (real phone and microphone) |
+| `/check-code 20261223` | PASS | 2026-12-24 | Reviewed 46c1fd8, fixes verified at 54fe401; fixed: M1, M2, M3, S1, S2, S3, S4; listed: N1, N2, N3, N4 (F5 to F8) |
+| `/check-ui plans/fixes/quick-fixes-20261224 20261223 http://localhost:8124` | PASS | 2026-12-24 | short check; Reviewed 46c1fd8, fixes verified at 0cd5a8c; fixed: M1, S2, S5; listed: S1, N1, N2, N3 (F1, F3, F4, F9); already carded: S3 (`spotlight-badge-covers-cards-other-episodes`), S4 (`manta-telemetry-under-story-card`); simulated input; real phone and microphone (T21): for Vijay |
 
 ## Decision Log
 - 2026-12-24 · Triage · Captions: two lines, headline hidden · rejected: one line, because it cuts sentences · Vijay: *"caption is important. two lines would be my preference. so hide the title then"*

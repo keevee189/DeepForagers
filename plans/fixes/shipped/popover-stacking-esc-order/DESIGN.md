@@ -8,7 +8,7 @@
 | Fix Spec | Exploring | 2026-12-21 | Carded from `/check-ui` T4 on `split-hotties-followup` (Vijay: *"Ok. lets raise them as 'fix' issues for investigation"*) |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(popover-stacking-esc-order): implemented`): |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-24 | Built and reviewed in [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md) |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Player impact:** looks wrong · using a feature · stays · everyone

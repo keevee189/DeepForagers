@@ -1,5 +1,5 @@
 # Micro-Spec: Sync `#story-text` during Kame voice mode (`live-captions-voice-exit-sync`)
-- **Status:** Exploring
+- **Status:** Implemented (2026-12-24), built and reviewed in [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md)
 - **Suitability:** local-ok — 1 source file + 1 test file, ~20 lines
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/live-captions/DESIGN.md` `/check-code 2026-12-22` (Should-Fix #2)

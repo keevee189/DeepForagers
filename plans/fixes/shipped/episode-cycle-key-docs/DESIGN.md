@@ -1,5 +1,5 @@
 # Micro-Spec: Drop the removed `E` key from the episode standard (`episode-cycle-key-docs`)
-- **Status:** Approved (2026-12-21, Vijay: "Spec approved")
+- **Status:** Implemented (2026-12-24), built and reviewed in [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md)
 - **Suitability:** local-ok — three one-line doc edits plus one text test
 - **Track:** A (UI / Routing / State)
 - **Source:** `plans/features/shipped/story-panel-toggle/DESIGN.md` review, 2026-12-21. Vijay: "lets add it as a spec. seems like a good micro spec for me"

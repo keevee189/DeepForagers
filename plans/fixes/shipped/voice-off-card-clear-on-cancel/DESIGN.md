@@ -1,5 +1,5 @@
 # Micro-Spec: Clear `#voice-off-card` on cancel or trip reset (`voice-off-card-clear-on-cancel`)
-- **Status:** Approved (2026-12-22, Vijay: "spec approved")
+- **Status:** Implemented (2026-12-24), built and reviewed in [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md)
 - **Suitability:** local-ok — small cleanup helper in `VoiceDockController` plus one harness test
 - **Track:** A (UI / Routing / State)
 - **Source:** `/check-feature plans/features/shipped/story-panel-toggle` (2026-12-21, Should-Fix #3)

@@ -1,5 +1,5 @@
 # Micro-Spec: Sync Episode Preview & Template for Shrinking HUD Panels (`hud-panels-preview-template-sync`)
-- **Status:** Exploring
+- **Status:** Implemented (2026-12-24), built and reviewed in [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md)
 - **Suitability:** local-ok — doc/template notes only
 - **Track:** Test-only
 - **Source:** `plans/features/shipped/hud-shrink-panels/DESIGN.md` `/check-code 2026-12-21`

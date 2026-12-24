@@ -1,5 +1,5 @@
 # Micro-Spec: The "475nm" label is cut off at the edge of the Emerald Lens picture (`barreleye-475nm-label-clipped`)
-- **Status:** Exploring
+- **Status:** Implemented (2026-12-24), built and reviewed in [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md)
 - **Suitability:** needs bigger model — the result needs a look on screen
 - **Track:** B (Visual)
 - **Source:** found while preparing `barreleye-lens-compact`, 2026-12-23, and seen again in its `/check-ui` (not counted), in the bug run `20261223-bugs-2`; was there before, not caused by that fix
@@ -16,6 +16,6 @@
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-code <base-branch> plans/fixes/micro/barreleye-475nm-label-clipped` | | | |
-| `/check-ui` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 680 of 680, as part of [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md) |
+| `/check-code 20261223` | PASS | 2026-12-24 | As part of [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md): reviewed 46c1fd8, fixes verified at 54fe401 |
+| `/check-ui plans/fixes/quick-fixes-20261224 20261223 http://localhost:8124` | PASS | 2026-12-24 | As part of [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md): reviewed 46c1fd8, fixes verified at 0cd5a8c |
