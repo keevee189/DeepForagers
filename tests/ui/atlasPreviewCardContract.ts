@@ -35,6 +35,8 @@ interface CardReport {
   height: number;
   /** The button is completely inside the card and the map. */
   buttonInside: boolean;
+  /** Before any scrolling, the text fades out exactly when more of it follows. */
+  fadeRight: boolean;
   /** Pixels between the last line and the button, once scrolled to the end. */
   endGap: number;
 }
@@ -55,6 +57,7 @@ const measureCards = (page: Page, view: View, extraText = ''): Promise<CardRepor
         const w = wrap.getBoundingClientRect();
         const b = card.querySelector('.atlas-preview-cta')!.getBoundingClientRect();
         const body = card.querySelector('.atlas-preview-body');
+        const fadeRight = !!body && (getComputedStyle(body).maskImage !== 'none') === body.scrollHeight > body.clientHeight + 2;
         if (body) body.scrollTop = body.scrollHeight;
         const text = document.createRange();
         text.selectNodeContents(card.querySelector('.atlas-preview-tag')!);
@@ -63,6 +66,7 @@ const measureCards = (page: Page, view: View, extraText = ''): Promise<CardRepor
           width: Math.round(c.width),
           height: Math.round(c.height),
           buttonInside: b.width > 0 && b.top > c.top && b.bottom < Math.min(c.bottom, w.bottom) && b.left > c.left && b.right < c.right,
+          fadeRight,
           endGap: b.top - text.getBoundingClientRect().bottom,
         };
       });
@@ -85,6 +89,7 @@ async function assertAllCards(
         assert.equal(cards.length, 32);
         assert.deepEqual(cards.filter((c) => !c.buttonInside).map((c) => c.id), [], `${label}: cut-off buttons`);
         assert.deepEqual([...new Set(cards.map((c) => c.width))], [size.cardWidth], `${label}: card width`);
+        assert.deepEqual(cards.filter((c) => !c.fadeRight).map((c) => c.id), [], `${label}: only a card with more text fades`);
         if (!size.phone) continue;
         assert.ok(Math.max(...cards.map((c) => c.height)) <= 200, `${label}: card height`);
         assert.deepEqual(cards.filter((c) => c.endGap < 12).map((c) => c.id), [], `${label}: last line too close to the button`);
@@ -130,14 +135,12 @@ async function assertPhoneFlow(browser: Browser, baseUrl: string): Promise<void>
     // Turning the phone keeps the button
     await page.setViewportSize({ width: 915, height: 412 });
     await page.waitForTimeout(400);
-    if (await page.locator(CARD).isVisible()) {
-      const inside = await page.locator(CARD).evaluate((card) => {
-        const c = card.getBoundingClientRect();
-        const b = card.querySelector('.atlas-preview-cta')!.getBoundingClientRect();
-        return b.bottom < c.bottom && b.top > c.top;
-      });
-      assert.ok(inside, 'The button stays inside the card after turning the phone');
-    }
+    const inside = await page.locator(CARD).evaluate((card) => {
+      const c = card.getBoundingClientRect();
+      const b = card.querySelector('.atlas-preview-cta')!.getBoundingClientRect();
+      return b.height > 0 && b.bottom < c.bottom && b.top > c.top;
+    });
+    assert.ok(inside, 'The card stays open and its button inside after turning the phone');
     await page.setViewportSize({ width: 412, height: 915 });
     await page.waitForTimeout(400);
 
