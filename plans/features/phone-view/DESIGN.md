@@ -62,6 +62,25 @@ Item 1 applies to every story and dive, items 2 to 4 to the manta only.
 ## 4. Step 3: side cards of the other stories
 They follow the manta: a small numbers card, or a picture that becomes an icon. For each story, first write down which numbers stay and when a card opens, and show Vijay that table. Until then these cards stay as they are, apart from what step 2 does on sideways phones.
 
+**Proposal, 2026-12-24, waits for Vijay.** Every card starts small at the top right, a tap opens today's full card, nothing opens by itself:
+
+| Story | Stays in the small card | Only in the full card |
+| :--- | :--- | :--- |
+| Cape Gannet | Altitude or Depth, Speed, Impact | height gauge, Heart, Airbags |
+| Cuttlefish | Cuttlebone, 3 Hearts; chapter 3: Harpoon, Club Speed | skin strip, 3D Papillae, status |
+| Mantis Shrimp | Club Speed, Impact Force, Cavitation | strain curve, Saddle Load, replay status |
+| Electric Ray | Voltage, Battery Charge | scope, Pulse Rate, Prey Bio-Signal |
+| Marine Iguana | Body, Water | thermometer with "turn back" line |
+| Swordfish | Eye, Water | both thermometers, vision, snapshots |
+| Sailfish | the chapter's main number | second line, status, dots |
+| Octopus | Meals and the chapter's first row | the other row |
+| Humboldt Squid | Oxygen, Lanternfish | Depth Band (Depth is in the readouts) |
+| Giant Larvacean | Flow | Depth, Water (both are in the readouts) |
+| Coral Spawning | Lunar window, Ascent speed | Spring water, phase |
+| Dolphin | Mullet Caught, Ring Size | Bank Depth, Pod Role |
+
+Not in the table: Hammerhead and Orca show no card on upright phones; Barreleye's lens already shows only with X-Ray on.
+
 ## 5. Attached bugs
 Built together with this feature. **Attached does not mean solved:** each one is checked in the finished app beside its old picture, with Vijay for the five on hold. Whatever is still there becomes a normal bug again.
 
@@ -140,3 +159,4 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568�
 - 2026-12-24 · Build, step 2 · The land ice in the wave scene is worked out again too; on phones it stays 290 px right of the centre, about 10 % of a screen 844 px wide
 - 2026-12-24 · Build, step 2 · "Side card" means the cards with numbers. Picture cards (orca side view, barreleye and manta close-ups, sailfish and hammerhead views from above) stay without X-Ray, as does the Bluefin Tuna's card, which phones hide while X-Ray is on
 - 2026-12-24 · Build, step 2 · Only the heart label is hidden (Cape Gannet, Cuttlefish): no side card shows the lungs, so no lung icon
+- 2026-12-24 · Build, step 2 · Checked: turned and opened pictures match in all 24 stories; `barreleye-off-centre-after-turning`, `manta-spotlight-stays-after-turning` and `voice-panel-narrow-phone-readouts` look solved, `story-panel-off-landscape-guard` is built. `xray-labels-tight-landscape` is better, not solved: 13 label jumps in 20 s at `844×390` (16 before), 9 at `667×375` (17 before)
