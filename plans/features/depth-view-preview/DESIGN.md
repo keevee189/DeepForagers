@@ -38,7 +38,11 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
    - It takes no keyboard focus. Closing it keeps it closed for that visit. If a search or filter hides the animal, none opens.
 7. **The way to the card:** it can now be far from its icon. The card stays while the mouse moves towards it, even across other icons, and closes soon after the mouse stops elsewhere. Today it closes after 180 ms.
 
-**Phones** keep their layout and their ruler. The starting animal, or the one just left, is only highlighted; no card opens.
+**Phones** (up to 640 px wide, or sideways and up to 500 px high: `isCompactCanvas()`, the same rule as in `phone-view`) keep today's layout and ruler, upright and sideways.
+- The starting animal, or the one just left, is only highlighted; no card opens.
+- A tap opens the card as today, beside the icon, and a tap on open water closes it. On a sideways phone it covers 6 to 9 other icons (measured 2026-12-24 with one icon each at `844×390`, `667×375` and `568×320`). Accepted: the player asked for it, and the window is too low for a free spot.
+
+**Everything else gets the new layout.** Today the code picks the compact layout by the column's own width, under 700 px. An upright tablet (`768×1024`) falls just below that, so the new layout must ask "is this a phone?" instead.
 
 ## 3. Attached bug
 `depth-preview-card-coverage`. After the build, count the covered icons again, worst case over **all** 32: 0 at `1280×800` and `834×1194`, at most 6 at `768×1024` (counted for a card at the top right before the icons moved). Then close it.
@@ -61,7 +65,8 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
 - `tests/atlasDepth.test.ts`: same order and same rows as before; the same place on every call; no icon under the card's box at `1280×800` and `834×1194`; the starting animal: sperm whale with nothing saved, with a broken saved value and with storage blocked; never the same twice in a row, also after a reload.
 - `tests/ui/depthColumnContract.ts`: start a dive from the Depth view, go Back: that animal is open. The same with `Esc` and the home button.
 - `1280×800`, `834×1194`, `768×1024`: open every icon by mouse and reach its launch button. By keyboard: all icons, card and `Esc`.
-- `390×844`: layout as before, one icon highlighted.
+- `390×844`, `844×390`, `568×320`: layout as before, one icon highlighted, no card until a tap; the card's launch button can be reached.
+- Turning `390×844` ↔ `844×390`: no card opens by itself.
 
 ## 7. Open question
 - **Q1. Short tablets and small windows** (width 700 to 800 px): if the icons do not fit left of the card, *suggestion: keep the card at the top right and let it cover up to 6 icons, rather than shrink the icons.*
@@ -84,3 +89,4 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
 - 2026-12-24 · Ideation · Slim ruler, icons to the left, one animal open · Vijay: *"much better and more informative from the get go"*
 - 2026-12-24 · Spec review · Last starting animal saved on the device; coming back opens the animal just left · Vijay: *"there were some valid points"*
 - 2026-12-24 · Ideation · Depth pill · Vijay: *"just cross the line , but still left titled"*
+- 2026-12-24 · Spec review · "Phone" means the same as in `phone-view`; on a sideways phone a tap opens the card as today · rejected: the fixed card there, because the window is too low
