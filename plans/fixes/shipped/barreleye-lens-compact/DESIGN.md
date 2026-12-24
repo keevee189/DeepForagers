@@ -1,5 +1,5 @@
 # Micro-Spec: The "Emerald Lens" picture covers the barreleye on upright phones (`barreleye-lens-compact`)
-- **Status:** Approved (Vijay, 2026-12-23: "Approve both")
+- **Status:** Implemented (approved by Vijay, 2026-12-23: "Approve both"; archived 2026-12-23 in the bug run `20261223-bugs-2`)
 - **Suitability:** needs bigger model — the result needs a look on screen
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §1 and §2 (side pictures never lie on the animal; on phones they may shrink, but their text may not)
 - **Source:** [`plans/weekly_checks/20261207/report.md`](../../../weekly_checks/20261207/report.md) Must-Fix 3 (second half)
@@ -76,6 +76,6 @@ The picture lies on the fish or a label at `390×844` or `360×640` with the num
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-code <base-branch> plans/fixes/micro/barreleye-lens-compact` | | | |
-| `/check-ui plans/fixes/micro/barreleye-lens-compact <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-23 | 652/652 at c68e300 |
+| `/check-code 20261223-bugs-2 plans/fixes/micro/barreleye-lens-compact` | PASS | 2026-12-23 | Reviewed c68e300; Must-Fix: 0; deferred: S1 (no test of the opacity condition), N1 (nice-to-have: a comment); Should-Fix → `barreleye-lens-opacity-test`. Built by Sonnet, reviewed by Opus |
+| `/check-ui plans/fixes/micro/barreleye-lens-compact 20261223-bugs-2 http://localhost:8124` | PASS | 2026-12-23 | Reviewed c68e300 (built from c68e300), Claude's server `:8124`; Must-Fix: 0; deferred: none; `Found` → `barreleye-dome-label-clearance` (badges on the picture), `barreleye-475nm-label-clipped`; blocked: T16 (real phone, manual check) |
