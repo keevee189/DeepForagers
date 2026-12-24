@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"*, including the four points in §2.8. §2.9 to §2.11 added the same day, agreed with Vijay |
 | 2a — Build & Polish | Built | 2026-12-23 | *"Start implementation"*. Built by Opus |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(fix-findings-now): implemented`): |
+| 2b — Checkpoint & Review | In review | 2026-12-24 | `4ccca9e`, `agents@60a282f`. Built by Opus |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -278,6 +278,6 @@ All with Vijay, 2026-12-23, in `/ideate`.
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | Builder: passed | 2026-12-23 | 653 pass; agents repo tools 249 pass |
 | Tool tests in the agents repo | | | |
-| Trial | Builder: matched | 2026-12-23 | Nine of nine; agents `47a4162`. See *Trial results* in section 4 |
+| Trial | Builder: matched | 2026-12-23 | Nine of nine; `4ccca9e`, `agents@60a282f` (squashed from `47a4162`, same files). See *Trial results* in section 4 |
 | `/check-code <base-branch> plans/fixes/fix-findings-now` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
