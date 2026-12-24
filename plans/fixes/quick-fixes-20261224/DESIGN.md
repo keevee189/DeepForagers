@@ -8,7 +8,7 @@ One list, built in this order, one commit per item. Everything here was decided 
 | Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Built, tests pass | 2026-12-24 | Vijay: *"start implementation"* |
 | Vijay's look | Pending | | **Stop here** after 2b passes and before the merge into the day branch, because the captions change in every story. Goes on with his OK |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(quick-fixes-20261224): implemented`): |
+| 2b — Checkpoint & Review | In progress | 2026-12-24 | Built by Opus 5.6. Commit (`fix(quick-fixes-20261224): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Both`
@@ -107,7 +107,7 @@ One list, built in this order, one commit per item. Everything here was decided 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 666 of 666 |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 667 of 667 |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back) | PASS | 2026-12-24 | Playwright, own files, no shared server: `smoke.ui` 53 of 53, `update.ui` 8 of 8; the must-run pictures. Barreleye chapter 3: the badge did not jump sides at `1280×800` or `844×390` |
 | Local checkpoint commit (`fix(quick-fixes-20261224): implemented`) | | | |
 | `/check-code <base-branch> plans/fixes/quick-fixes-20261224` | | | |
