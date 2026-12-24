@@ -319,3 +319,149 @@ export function nextDepthTarget(
     .filter((t) => horizontal || Math.abs(t.y - current.y) <= rowDistance + SAME_ROW_PX)
     .reduce((best, t) => (Math.abs(t.x - current.x) < Math.abs(best.x - current.x) ? t : best)).id;
 }
+
+export interface DepthSpreadOptions {
+  /** Preferred center of the leftmost icon, and how far left it may move when a row needs the room. */
+  readonly left: number;
+  readonly minLeft: number;
+  /** Center of the rightmost icon that still clears the preview card. */
+  readonly right: number;
+  /** Rows from this height down lie below the card, so a long one may run past `right`. */
+  readonly belowCardY: number;
+  /** Smallest center-to-center spacing. */
+  readonly pitchX: number;
+}
+
+/** Below this column width the fixed preview card uses its tablet size. */
+export const DEPTH_TABLET_WIDTH_PX = 1000;
+/** Must match `--ruler-w` and the card widths of `.has-fixed-card` in styles/10-depth-column.css. */
+export const DEPTH_SLIM_RULER_PX = 36;
+export const DEPTH_CARD_MARGIN_PX = 10;
+/** Room kept for the card's height, whichever animal it shows. */
+export const DEPTH_CARD_COLUMN_PX = 360;
+export const DEPTH_ICON_RADIUS_PX = 22;
+
+/** Left edge of the preview card at the top right of a column. */
+export function depthCardLeft(columnWidth: number): number {
+  return columnWidth - DEPTH_CARD_MARGIN_PX - (columnWidth < DEPTH_TABLET_WIDTH_PX ? 280 : 320);
+}
+
+/** Where the icons may sit on tablets and desktop: between the slim ruler and the card. */
+export function depthSpreadOptions(columnWidth: number, pitchX: number): DepthSpreadOptions {
+  return {
+    // The depth pill crosses the ruler's line, so icons start a little further right when there is room
+    left: DEPTH_SLIM_RULER_PX + 40,
+    minLeft: DEPTH_SLIM_RULER_PX + DEPTH_ICON_RADIUS_PX + 1,
+    right: depthCardLeft(columnWidth) - DEPTH_ICON_RADIUS_PX - 6,
+    belowCardY: DEPTH_CARD_MARGIN_PX + DEPTH_CARD_COLUMN_PX + DEPTH_ICON_RADIUS_PX,
+    pitchX,
+  };
+}
+
+/** Largest extra gap between two icons, as a fraction of the pitch. */
+const MAX_EXTRA_GAP = 0.6;
+
+/** A fixed `0..1` value for a text, so that an icon is in the same place on every visit. */
+function seededFraction(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * Moves the icons of each row left of the preview card, with slightly uneven gaps. Rows, their order and their
+ * heights stay as they are. A row that does not fit keeps the smallest spacing and runs on to the right.
+ */
+export function spreadDepthRows(rows: readonly DepthRow[], opts: DepthSpreadOptions): readonly DepthRow[] {
+  return rows.map((row) => {
+    const icons = row.cluster ? [row.cluster] : row.markers;
+    const gaps = icons.length - 1;
+    const need = gaps * opts.pitchX;
+    const left = row.y >= opts.belowCardY ? opts.left : Math.max(opts.minLeft, Math.min(opts.left, opts.right - need));
+    const slack = Math.max(0, opts.right - left - need);
+    const maxExtra = gaps > 0 ? Math.min(slack / gaps, opts.pitchX * MAX_EXTRA_GAP) : 0;
+    const extras = icons.slice(1).map((m) => maxExtra * (0.2 + 0.8 * seededFraction(m.id)));
+    const spare = slack - extras.reduce((sum, e) => sum + e, 0);
+    // At most half of what is left over, so that rows lean to the left
+    let x = left + spare * 0.5 * seededFraction(`row:${icons[0]!.id}`);
+    const xs = [x, ...extras.map((extra) => (x += opts.pitchX + extra))];
+    return {
+      y: row.y,
+      markers: row.markers.map((m, i) => ({ ...m, x: xs[i]! })),
+      cluster: row.cluster && { ...row.cluster, x: xs[0]! },
+    };
+  });
+}
+
+export interface DepthRect {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/** True when moving from `from` through `to` leads to `rect`, or passes it by less than `pad`. */
+export function isHeadingToRect(
+  from: { readonly x: number; readonly y: number },
+  to: { readonly x: number; readonly y: number },
+  rect: DepthRect,
+  pad: number
+): boolean {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if (Math.hypot(dx, dy) < 2) return false;
+  let near = 0;
+  let far = Number.POSITIVE_INFINITY;
+  for (const [start, d, lo, hi] of [
+    [from.x, dx, rect.left - pad, rect.right + pad],
+    [from.y, dy, rect.top - pad, rect.bottom + pad],
+  ] as const) {
+    if (d === 0) {
+      if (start < lo || start > hi) return false;
+      continue;
+    }
+    const a = (lo - start) / d;
+    const b = (hi - start) / d;
+    near = Math.max(near, Math.min(a, b));
+    far = Math.min(far, Math.max(a, b));
+  }
+  return near <= far;
+}
+
+/** Animals that can be open when the Depth view appears. The first one greets a first visit. */
+export const DEPTH_START_IDS = [
+  'diver:whale',
+  'episode:cuttlefish_hypnosis',
+  'episode:humboldt_squid_double_life',
+  'episode:gannet_plunge_dive',
+  'diver:beaked_whale',
+] as const;
+
+export const DEPTH_START_STORAGE_KEY = 'deepforagers.depthStart';
+
+/** The last starting animal, or `null` when nothing valid is saved or storage is blocked. */
+export function loadDepthStart(getStorage: () => Pick<Storage, 'getItem'>): string | null {
+  try {
+    const saved = getStorage().getItem(DEPTH_START_STORAGE_KEY);
+    return (DEPTH_START_IDS as readonly (string | null)[]).includes(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveDepthStart(id: string, getStorage: () => Pick<Storage, 'setItem'>): void {
+  try {
+    getStorage().setItem(DEPTH_START_STORAGE_KEY, id);
+  } catch {
+    // Storage blocked or full: the next visit counts as the first one
+  }
+}
+
+/** The animal to open next: the sperm whale after `null`, otherwise a random one other than the last. */
+export function pickDepthStart(lastId: string | null, random: () => number): string {
+  if (lastId === null) return DEPTH_START_IDS[0];
+  const others = DEPTH_START_IDS.filter((id) => id !== lastId);
+  return others[Math.min(others.length - 1, Math.floor(random() * others.length))]!;
+}

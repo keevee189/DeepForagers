@@ -1,12 +1,25 @@
 import { computeAtlasPreviewCardPosition, type AtlasNavDirection, type AtlasPreviewObstacle } from '../atlasMap.js';
 import {
+  DEPTH_CARD_COLUMN_PX,
+  DEPTH_CARD_MARGIN_PX,
+  DEPTH_ICON_RADIUS_PX,
+  DEPTH_SLIM_RULER_PX,
+  DEPTH_START_IDS,
+  DEPTH_TABLET_WIDTH_PX,
   computeDepthBands,
   computeDepthLayout,
   depthBandAt,
+  depthCardLeft,
+  depthSpreadOptions,
   anchorDepthM,
   formatDepthM,
   formatDepthRange,
+  isHeadingToRect,
+  loadDepthStart,
   nextDepthTarget,
+  pickDepthStart,
+  saveDepthStart,
+  spreadDepthRows,
   visibleClusterMembers,
   yFractionToDepth,
   type DepthBand,
@@ -15,6 +28,7 @@ import {
   type PlacedDepthCluster,
   type PlacedDepthMarker,
 } from '../atlasDepth.js';
+import { isCompactCanvas } from '../render/hudLayout.js';
 import type { DomRefs } from './controllers/domRefs.js';
 
 export interface DepthColumnEntry extends DepthEntry {
@@ -31,9 +45,17 @@ export interface DepthColumnHost<E extends DepthColumnEntry> {
   launch(entry: E): void;
 }
 
-/** Below this column width the ruler, captions and markers use their compact sizes. */
+/** Below this column width a phone uses its compact sizes, and any column is tall enough to give each icon a place. */
 const NARROW_WIDTH_PX = 700;
 const PREVIEW_CLOSE_DELAY_MS = 180;
+/** With the fixed card, both count from the mouse's last movement. */
+const FIXED_CARD_CLOSE_DELAY_MS = 320;
+const PASSING_ICON_DELAY_MS = 110;
+/** The mouse's direction is measured over about this long. */
+const TRAIL_MS = 60;
+const HEADING_PAD_PX = 24;
+/** Gap between a dotted line and the zone name under it. */
+const ZONE_NAME_DROP_PX = 3;
 /** Same pause as the map before arrow keys open a preview card, so passing over icons does not flicker. */
 const KEYBOARD_PREVIEW_DWELL_MS = 1000;
 const MINOR_TICKS_PER_BAND = 5;
@@ -45,10 +67,13 @@ const MINOR_TICKS_PER_BAND = 5;
 export class DepthColumnController<E extends DepthColumnEntry> {
   private readonly entryMap: ReadonlyMap<string, E>;
   private readonly bands: readonly DepthBand[];
+  private readonly zoneNames: { el: HTMLElement; band: DepthBand }[] = [];
   private rows: readonly DepthRow[] = [];
   private width = 0;
   private height = 0;
   private active = false;
+  /** Tablets and desktop: the card has its own place at the top right. Phones open it beside the icon. */
+  private fixedCard = false;
 
   /** Entry whose preview card and ruler depth are showing. */
   private selectedId: string | null = null;
@@ -59,6 +84,11 @@ export class DepthColumnController<E extends DepthColumnEntry> {
   private closeTimer: number | null = null;
   private keyboardPreviewTimer: number | null = null;
   private quietFocus = false;
+  /** Phones: the starting animal, highlighted without a card. */
+  private highlightedId: string | null = null;
+  /** The icon the mouse is crossing on its way to the card. */
+  private passingTimer: number | null = null;
+  private trail: { x: number; y: number; t: number }[] = [];
 
   constructor(
     private readonly dom: DomRefs,
@@ -69,26 +99,49 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     this._renderScale();
     this._bindEvents();
     new ResizeObserver(() => this.syncLayout(false)).observe(this.dom.atlasDepthWrap);
+    // A window can become a phone's by height alone, which leaves the column's own size as it was
+    window.addEventListener('resize', () => this.syncLayout(false));
   }
 
   public setActive(active: boolean): void {
-    this.active = active;
     this.clearSelection();
     this.closeCluster(false);
-    if (active) this.syncLayout(true);
+    this.active = active;
+    if (!active) return;
+    this.syncLayout(true);
+    this._openStartingAnimal();
+  }
+
+  /** Back from a dive or story: opens the animal just left. */
+  public showReturn(entryId: string): void {
+    if (!this.active) return;
+    this.syncLayout(true);
+    this._openInitial(entryId);
   }
 
   /** Recomputes marker positions when the column size changed (or always when `force` is set). */
   public syncLayout(force: boolean): void {
     if (!this.active) return;
-    const w = this.dom.atlasDepthWrap.clientWidth;
-    const h = this.dom.atlasDepthWrap.clientHeight;
-    if (w < 40 || h < 40 || (!force && w === this.width && h === this.height)) return;
+    const wrap = this.dom.atlasDepthWrap;
+    const fixedCard = !isCompactCanvas(window.innerWidth, window.innerHeight);
+    const w = wrap.clientWidth;
+    if (w < 40) return;
+    // Decides the height, so it comes before measuring it
+    const narrow = w < NARROW_WIDTH_PX;
+    wrap.classList.toggle('is-tall', narrow);
+    const h = wrap.clientHeight;
+    if (h < 40) return;
+    if (!force && w === this.width && h === this.height && fixedCard === this.fixedCard) return;
+    const openId = this.openCluster ? null : this.selectedId;
+    const wasTapped = this.tappedId !== null;
+    const highlightedId = this.highlightedId;
     this.width = w;
     this.height = h;
-    const narrow = w < NARROW_WIDTH_PX;
-    this.dom.atlasDepthWrap.classList.toggle('is-narrow', narrow);
-    this.rows = computeDepthLayout(this.host.entries, this.bands, {
+    this.fixedCard = fixedCard;
+    wrap.classList.toggle('is-narrow', narrow && !fixedCard);
+    wrap.classList.toggle('has-fixed-card', fixedCard);
+    wrap.classList.toggle('is-tablet', fixedCard && w < DEPTH_TABLET_WIDTH_PX);
+    const rows = computeDepthLayout(this.host.entries, this.bands, {
       width: w,
       height: h,
       leftInset: narrow ? 58 : 104,
@@ -97,16 +150,28 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       pitchY: 44,
       splitWideRows: !narrow,
     });
+    this.rows = fixedCard
+      ? spreadDepthRows(rows, depthSpreadOptions(w, narrow ? 46 : 54))
+      : rows;
     this.clearSelection();
     this.closeCluster(false);
     this._renderMarkers();
+    this._placeZoneNames();
+    const openEntry = this.entryMap.get(openId ?? '');
+    if (openEntry) {
+      this._select(openEntry);
+      if (wasTapped) this.tappedId = this.selectedId;
+      // The new size put it into a group
+      if (!this.selectedId) this._highlight(openEntry.id);
+    } else if (highlightedId) this._highlight(highlightedId);
   }
 
   /** Applies the current search: dims misses in place and updates cluster counts. */
   public syncSearch(): void {
     if (!this.active) return;
     const matches = this.host.searchMatches();
-    if (this.selectedId && matches && !matches.has(this.selectedId)) this.clearSelection();
+    const shownId = this.selectedId ?? this.highlightedId;
+    if (shownId && matches && !matches.has(shownId)) this.clearSelection();
     if (this.openCluster) {
       if (visibleClusterMembers(this.openCluster.memberIds, matches).length === 0) this.closeCluster(false);
       else this._renderClusterPanel(this.openCluster);
@@ -181,6 +246,7 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     this.keyboardPreviewTimer = null;
     this.selectedId = null;
     this.tappedId = null;
+    this.highlightedId = null;
     if (!this.active) return;
     this.dom.atlasPreviewCard.classList.add('hidden');
     this.dom.atlasDepthCursor.classList.add('hidden');
@@ -207,16 +273,28 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       if (ev.pointerType === 'touch') return;
       const target = ev.target as HTMLElement;
       const marker = target.closest<HTMLElement>('.depth-marker');
+      const heading = this._isHeadingToCard(ev);
+      this._cancelPassing();
       if (marker) {
         // Hover starts from real movement: `mouseenter` also fires when the view opens under a resting pointer
         const entry = this.entryMap.get(marker.dataset.entryId ?? '');
         if (entry) {
-          this.tappedId = null;
-          wrap.classList.add('is-mouse-preview');
-          this._select(entry);
+          const preview = (): void => {
+            this.tappedId = null;
+            wrap.classList.add('is-mouse-preview');
+            // The way to a new icon says nothing about the way to its card
+            if (entry.id !== this.selectedId) this.trail = this.trail.slice(-1);
+            this._select(entry);
+          };
+          if (heading && entry.id !== this.selectedId) {
+            this._cancelClose();
+            this.passingTimer = window.setTimeout(preview, PASSING_ICON_DELAY_MS);
+          } else preview();
         }
         return;
       }
+      // A pending close waits until the mouse stops
+      if (this.closeTimer !== null && this._usesFixedPlace()) this._scheduleClose();
       if (this.selectedId || this.openCluster) return;
       const y = ev.clientY - wrap.getBoundingClientRect().top;
       const depth = yFractionToDepth(y / this.height, this.bands);
@@ -232,6 +310,8 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       if (marker && !marker.classList.contains('is-selected') && (ev.key === 'Enter' || ev.key === ' ')) ev.preventDefault();
     }, true);
     wrap.addEventListener('pointerleave', () => {
+      this.trail = [];
+      this._cancelPassing();
       if (!this.selectedId) this.dom.atlasDepthCursor.classList.add('hidden');
     });
     // A click on open water closes the preview, then the cluster panel
@@ -267,13 +347,18 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     for (const band of this.bands) {
       wrap.style.setProperty(`--depth-${band.id}-top`, `${(band.top * 100).toFixed(2)}%`);
       const isTrench = band.id === 'trench';
-      add('depth-tick-label', band.top, band.id === 'sky' ? '+50 m' : `${band.fromM.toLocaleString('en-US')} m${isTrench ? '+' : ''}`)
-        .classList.toggle('is-first', band.id === 'sky');
+      const tick = add('depth-tick-label', band.top, band.id === 'sky' ? '+50' : band.fromM.toLocaleString('en-US'));
+      tick.classList.toggle('is-first', band.id === 'sky');
+      const unit = document.createElement('span');
+      unit.className = 'depth-tick-unit';
+      unit.textContent = ' m';
+      tick.append(unit, isTrench ? '+' : '');
       if (band.id !== 'sky') {
         for (let i = 1; i < MINOR_TICKS_PER_BAND && !isTrench; i++) {
           add('depth-tick-minor', band.top + ((band.bottom - band.top) * i) / MINOR_TICKS_PER_BAND);
         }
         if (band.id !== 'sunlight') add(`depth-divider${isTrench ? ' is-break' : ''}`, band.top, isTrench ? '≈' : '');
+        if (isTrench) add('depth-scale-break', band.top, '≈');
       }
       const caption = add(`depth-zone-caption is-${band.id}`, (band.top + band.bottom) / 2);
       const range = document.createElement('span');
@@ -282,9 +367,45 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       if (band.id === 'sky') caption.textContent = 'Sky';
       else if (isTrench) {
         caption.append(range);
-        caption.title = 'Abyssal & Hadal trenches — deeper expeditions coming soon';
       } else caption.append(band.title, range);
+
+      const name = add(`depth-zone-name is-${band.id}`, band.top, band.title);
+      this.zoneNames.push({ el: name, band });
+      if (isTrench) caption.title = name.title = 'Abyssal & Hadal trenches — deeper expeditions coming soon';
     }
+  }
+
+  /**
+   * Puts each zone name just under the zone's upper line, or just above its lower one, as far right as neither the
+   * card nor an icon covers it.
+   */
+  private _placeZoneNames(): void {
+    if (!this.fixedCard) return;
+    const icons = this.rows.flatMap((r) => (r.cluster ? [r.cluster] : r.markers));
+    const reach = DEPTH_ICON_RADIUS_PX + 4;
+    const edge = DEPTH_CARD_MARGIN_PX + 4;
+    for (const { el, band } of this.zoneNames) {
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      const drop = h / 2 + ZONE_NAME_DROP_PX;
+      const freeLeft = (y: number): number => {
+        let right = y - h / 2 < DEPTH_CARD_COLUMN_PX ? depthCardLeft(this.width) - edge : this.width - edge;
+        const near = icons.filter((m) => Math.abs(m.y - y) < reach + h / 2).sort((a, b) => b.x - a.x);
+        for (const m of near) if (m.x + reach > right - w) right = Math.min(right, m.x - reach);
+        return right - w;
+      };
+      const spots = [band.top * this.height + drop, band.bottom * this.height - drop].map((y) => ({ y, x: freeLeft(y) }));
+      const spot = spots.find(({ x }) => x >= DEPTH_SLIM_RULER_PX + 24);
+      el.style.visibility = spot ? '' : 'hidden';
+      if (!spot) continue;
+      el.style.left = `${spot.x.toFixed(1)}px`;
+      el.style.top = `${spot.y.toFixed(1)}px`;
+    }
+  }
+
+  /** An open group keeps its card below it, on every screen. */
+  private _usesFixedPlace(): boolean {
+    return this.fixedCard && !this.openCluster;
   }
 
   private _createMarker(entry: E): HTMLButtonElement {
@@ -413,6 +534,38 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     panel.classList.remove('hidden');
   }
 
+  /** Opens one animal when the view appears. Test mode always shows the same one and saves nothing. */
+  private _openStartingAnimal(): void {
+    if (new URLSearchParams(window.location.search).get('test') === 'true') {
+      this._openInitial(DEPTH_START_IDS[0]);
+      return;
+    }
+    const storage = (): Storage => window.localStorage;
+    const id = pickDepthStart(loadDepthStart(storage), Math.random);
+    if (this._openInitial(id)) saveDepthStart(id, storage);
+  }
+
+  /** Opens an animal without a click: with its card, or only highlighted on phones and inside a group. */
+  private _openInitial(entryId: string): boolean {
+    const entry = this.entryMap.get(entryId);
+    if (!entry) return false;
+    if (this.fixedCard && this._markerEl(entryId)) {
+      this._select(entry);
+      return this.selectedId === entryId;
+    }
+    return this._highlight(entryId);
+  }
+
+  private _highlight(entryId: string): boolean {
+    const cluster = this.rows.find((r) => r.cluster?.memberIds.includes(entryId))?.cluster;
+    const el = cluster ? this._clusterEl(cluster.id) : this._markerEl(entryId);
+    const matches = this.host.searchMatches();
+    if (!el || (matches && !matches.has(entryId))) return false;
+    el.classList.add('is-selected');
+    this.highlightedId = entryId;
+    return true;
+  }
+
   private _select(entry: E): void {
     if (!this.active) return;
     const el = this._markerEl(entry.id);
@@ -457,6 +610,11 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       const below = panel.offsetTop + panel.offsetHeight + 8;
       card.style.left = `${((this.width - card.offsetWidth) / 2).toFixed(1)}px`;
       card.style.top = `${Math.max(12, Math.min(this.height - card.offsetHeight - 12, below)).toFixed(1)}px`;
+      return;
+    }
+    if (this.fixedCard) {
+      card.style.left = `${depthCardLeft(this.width)}px`;
+      card.style.top = `${DEPTH_CARD_MARGIN_PX}px`;
       return;
     }
     const wrapRect = this.dom.atlasDepthWrap.getBoundingClientRect();
@@ -506,11 +664,32 @@ export class DepthColumnController<E extends DepthColumnEntry> {
   private _cancelClose(): void {
     if (this.closeTimer !== null) window.clearTimeout(this.closeTimer);
     this.closeTimer = null;
+    this._cancelPassing();
+  }
+
+  private _cancelPassing(): void {
+    if (this.passingTimer !== null) window.clearTimeout(this.passingTimer);
+    this.passingTimer = null;
+  }
+
+  /** Records the mouse's way and tells whether it leads to the open card. */
+  private _isHeadingToCard(ev: PointerEvent): boolean {
+    const now = performance.now();
+    const point = { x: ev.clientX, y: ev.clientY, t: now };
+    // Keep one point from before the window: the place where the mouse last rested
+    while (this.trail.length > 1 && this.trail[1]!.t <= now - TRAIL_MS) this.trail.shift();
+    const from = this.trail[0];
+    this.trail.push(point);
+    if (!from || !this.selectedId || !this._usesFixedPlace()) return false;
+    return isHeadingToRect(from, point, this.dom.atlasPreviewCard.getBoundingClientRect(), HEADING_PAD_PX);
   }
 
   private _scheduleClose(): void {
     if (!this.active || this.tappedId || !this.selectedId) return;
     this._cancelClose();
-    this.closeTimer = window.setTimeout(() => this.clearSelection(), PREVIEW_CLOSE_DELAY_MS);
+    this.closeTimer = window.setTimeout(
+      () => this.clearSelection(),
+      this._usesFixedPlace() ? FIXED_CARD_CLOSE_DELAY_MS : PREVIEW_CLOSE_DELAY_MS
+    );
   }
 }

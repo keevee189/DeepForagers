@@ -7,6 +7,8 @@ interface ContractSession {
   assertClean: (contextLabel: string) => void;
 }
 
+type CreateSession = (viewport?: { width: number; height: number }) => Promise<ContractSession>;
+
 const WHALE = '#atlas-depth-markers [data-entry-id="diver:whale"]';
 
 async function openDepthView(page: Page, baseUrl: string): Promise<void> {
@@ -17,9 +19,250 @@ async function openDepthView(page: Page, baseUrl: string): Promise<void> {
 
 const isOpen = (page: Page, id: string): Promise<boolean> => page.locator(`#${id}`).isVisible();
 
+const cardTitle = async (page: Page): Promise<string> =>
+  (await isOpen(page, 'atlas-preview-card'))
+    ? ((await page.locator('#atlas-preview-card .atlas-preview-title').textContent()) ?? '')
+    : '';
+
+const highlighted = (page: Page): Promise<(string | undefined)[]> =>
+  page.locator('#atlas-depth-markers .is-selected').evaluateAll((els) =>
+    els.map((el) => (el as HTMLElement).dataset.entryId ?? (el as HTMLElement).dataset.clusterId)
+  );
+
+const GANNET = 'episode:gannet_plunge_dive';
+
+async function launchFromDepth(page: Page, id: string): Promise<void> {
+  await page.locator(`#atlas-depth-markers [data-entry-id="${id}"]`).focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.getElementById('welcome-overlay')!.classList.contains('hidden'));
+}
+
+type Box = { left: number; top: number; right: number; bottom: number };
+const boxOf = (page: Page, selector: string): Promise<Box> =>
+  page.locator(selector).evaluate((el) => {
+    const { left, top, right, bottom } = el.getBoundingClientRect();
+    return { left, top, right, bottom };
+  });
+
+/** Zone names on screen that the card or an icon overlaps. */
+const hiddenZoneNames = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const names = [...document.querySelectorAll<HTMLElement>('.depth-zone-name')].filter((el) => el.style.visibility !== 'hidden');
+    if (names.length < 4) return [`only ${names.length} names on screen`];
+    const covers = [...document.querySelectorAll('#atlas-depth-markers .depth-marker-disc, #atlas-preview-card')].map((el) => el.getBoundingClientRect());
+    return names
+      .filter((el) => {
+        const n = el.getBoundingClientRect();
+        return covers.some((c) => c.right > n.left && c.left < n.right && c.bottom > n.top && c.top < n.bottom);
+      })
+      .map((el) => el.textContent!);
+  });
+
+/** The 32 icons are shared between this many pages, which run side by side. */
+const SWEEP_PAGES = 4;
+
+/** Every icon: the card opens in one place, covers next to nothing, and the mouse reaches it across other icons. */
+export async function assertCardReachedFromEveryIcon(
+  createSession: CreateSession,
+  baseUrl: string,
+  viewport: { width: number; height: number },
+  mayCover: number
+): Promise<void> {
+  const sweep = async (part: number): Promise<void> => {
+    const { context, page } = await createSession(viewport);
+    try {
+      // The app's timers run on a clock that only the mouse steps move on, so a busy machine changes nothing
+      await page.clock.install();
+      await openDepthView(page, baseUrl);
+      await page.waitForFunction(() => document.getElementById('atlas-depth-wrap')!.getAnimations().length === 0);
+      await page.locator('#atlas-depth-wrap').evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+      await page.clock.pauseAt(Date.now() + 60_000);
+      const wrap = await boxOf(page, '#atlas-depth-wrap');
+      const ids = await page.locator('#atlas-depth-markers [data-entry-id]').evaluateAll((els) =>
+        els.map((el) => (el as HTMLElement).dataset.entryId!)
+      );
+      assert.equal(ids.length, 32);
+      // The break mark sits on the ruler's line, inside the column, and clear of the 3,000 m number
+      const mark = await boxOf(page, '.depth-scale-break');
+      const last = await boxOf(page, '.depth-tick-label >> nth=-1');
+      assert.ok(Math.abs((mark.left + mark.right) / 2 - wrap.left - 37) <= 1.5, 'the break mark is on the ruler line');
+      assert.ok(mark.top >= last.top + 6 && mark.bottom <= wrap.bottom, 'the break mark is under the last number');
+      for (const id of ids.filter((_, i) => i % SWEEP_PAGES === part)) {
+        const icon = await boxOf(page, `#atlas-depth-markers [data-entry-id="${id}"]`);
+        const from = { x: (icon.left + icon.right) / 2, y: (icon.top + icon.bottom) / 2 };
+        await page.mouse.move(2, 2);
+        await page.clock.fastForward(500);
+        await page.mouse.move(from.x, from.y);
+        await page.clock.fastForward(200);
+        assert.deepEqual(await highlighted(page), [id]);
+        const card = await boxOf(page, '#atlas-preview-card');
+        assert.ok(Math.abs(card.top - wrap.top - 11) <= 1 && Math.abs(wrap.right - card.right - 11) <= 1, `${id}: the card is at the top right`);
+        const covered = await page.locator('#atlas-depth-markers .depth-marker-disc').evaluateAll(
+          (els, c) => els.filter((el) => el.getBoundingClientRect().right > c.left && el.getBoundingClientRect().top < c.bottom).length,
+          card
+        );
+        assert.ok(covered <= mayCover, `${id}: the card covers ${covered} icons`);
+        assert.deepEqual(await hiddenZoneNames(page), [], `${id}: zone names under the card or an icon`);
+        const cta = await boxOf(page, '#atlas-preview-card .atlas-preview-cta');
+        const to = { x: (cta.left + cta.right) / 2, y: (cta.top + cta.bottom) / 2 };
+        for (let i = 1; i <= 10; i++) {
+          await page.mouse.move(from.x + ((to.x - from.x) * i) / 10, from.y + ((to.y - from.y) * i) / 10);
+          await page.clock.fastForward(16);
+        }
+        assert.deepEqual(await highlighted(page), [id], `${id}: its card must survive the way to the button`);
+        assert.ok(await page.locator('#atlas-preview-card .atlas-preview-cta').evaluate((el) => el.matches(':hover')), `${id}: button reached`);
+      }
+    } finally {
+      await context.close();
+    }
+  };
+  await Promise.all(Array.from({ length: SWEEP_PAGES }, (_, part) => sweep(part)));
+}
+
+/** The card's fixed place, the starting animal, the way back from a dive, and the mouse's way to the card. */
+export async function assertDepthPreviewContract(
+  createSession: CreateSession,
+  baseUrl: string
+): Promise<void> {
+  await Promise.all([
+    assertCardReachedFromEveryIcon(createSession, baseUrl, { width: 834, height: 1194 }, 0),
+    assertStartAndReturn(createSession, baseUrl),
+    assertStartingAnimalVaries(createSession, baseUrl),
+    assertPhoneOnlyHighlights(createSession, baseUrl),
+  ]);
+}
+
+async function assertStartAndReturn(createSession: CreateSession, baseUrl: string): Promise<void> {
+  const tablet = await createSession({ width: 834, height: 1194 });
+  try {
+    const { page } = tablet;
+    await page.goto(`${baseUrl}/?test=true`, { waitUntil: 'domcontentloaded' });
+    const entriesBefore = await page.evaluate(() => history.length);
+    await page.locator('#btn-view-depth').click();
+    await page.locator('#atlas-preview-card').waitFor({ state: 'visible' });
+    assert.match(await cardTitle(page), /Sperm Whale/);
+    assert.deepEqual(await highlighted(page), ['diver:whale']);
+    assert.equal(await page.locator('#atlas-depth-cursor').textContent(), '2,150 m');
+    assert.equal(await page.evaluate(() => history.length), entriesBefore, 'The starting animal adds no history entry');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'btn-view-depth', 'It takes no focus');
+    assert.equal(await page.evaluate(() => localStorage.getItem('deepforagers.depthStart')), null, 'Test mode saves nothing');
+
+    // Resizing keeps the open animal; closing it is final for this visit
+    await page.setViewportSize({ width: 1000, height: 1000 });
+    await page.waitForTimeout(200);
+    assert.match(await cardTitle(page), /Sperm Whale/);
+    await page.setViewportSize({ width: 834, height: 1194 });
+    await page.waitForTimeout(450);
+    await page.keyboard.press('Escape');
+    assert.equal(await cardTitle(page), '');
+    await page.locator('#btn-view-depth').click();
+    assert.equal(await cardTitle(page), '', 'Choosing Depth again opens nothing new');
+
+    const wrap = await boxOf(page, '#atlas-depth-wrap');
+    // Stopping on another icon opens that one; stopping on open water closes the card
+    const whale = await boxOf(page, WHALE);
+    const mid = (b: { left: number; top: number; right: number; bottom: number }): [number, number] => [(b.left + b.right) / 2, (b.top + b.bottom) / 2];
+    await page.mouse.move(...mid(whale));
+    await page.waitForTimeout(150);
+    await page.mouse.move(...mid(await boxOf(page, '[data-entry-id="diver:beaked_whale"]')), { steps: 8 });
+    await page.waitForTimeout(200);
+    assert.notDeepEqual(await highlighted(page), ['diver:whale'], 'The mouse stopped on another icon');
+    await page.mouse.move(wrap.left + 60, wrap.bottom - 12, { steps: 8 });
+    await page.waitForTimeout(500);
+    assert.equal(await cardTitle(page), '', 'The card closes soon after the mouse stops elsewhere');
+
+    // Back, Esc and the home button all return to the animal just left
+    const ways: Record<string, () => Promise<unknown>> = {
+      Back: () => page.goBack(),
+      Esc: () => page.keyboard.press('Escape'),
+      home: () => page.locator('#btn-brand').click(),
+    };
+    for (const [name, leave] of Object.entries(ways)) {
+      await page.waitForTimeout(420);
+      await launchFromDepth(page, GANNET);
+      await page.waitForTimeout(420);
+      await leave();
+      await page.locator('#welcome-overlay:not(.hidden)').waitFor();
+      assert.deepEqual(await highlighted(page), [GANNET], `${name}: the animal just left is highlighted`);
+      assert.match(await cardTitle(page), /Gannet/, `${name}: its card is open`);
+    }
+
+    // The map keeps no card of the Depth view
+    await page.locator('#btn-view-atlas').click();
+    assert.equal(await isOpen(page, 'atlas-preview-card'), false);
+    tablet.assertClean('[interaction] depth-preview tablet');
+  } finally {
+    await tablet.context.close();
+  }
+}
+
+/** Outside test mode: the sperm whale first, then never the same animal twice in a row. */
+async function assertStartingAnimalVaries(createSession: CreateSession, baseUrl: string): Promise<void> {
+  const visitor = await createSession({ width: 1280, height: 800 });
+  try {
+    const { page } = visitor;
+    await page.addInitScript(() => localStorage.setItem('deepforagers.quickTourSeen', '1'));
+    let last = '';
+    for (let visit = 0; visit < 4; visit++) {
+      await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+      await page.locator('#btn-view-depth').click();
+      const [id = ''] = await highlighted(page);
+      if (visit === 0) assert.equal(id, 'diver:whale');
+      assert.ok(id && id !== last, `Visit ${visit}: ${id} after ${last}`);
+      assert.equal(await page.evaluate(() => localStorage.getItem('deepforagers.depthStart')), id);
+      last = id;
+    }
+    // A search that hides every starting animal opens none
+    await page.locator('#btn-view-atlas').click();
+    await page.locator('#atlas-search-input').fill('narwhal');
+    await page.locator('#btn-view-depth').click();
+    assert.equal(await cardTitle(page), '');
+    assert.equal(await page.evaluate(() => localStorage.getItem('deepforagers.depthStart')), last);
+  } finally {
+    await visitor.context.close();
+  }
+}
+
+/** Phones: one icon highlighted, no card until a tap, also after turning the phone. */
+async function assertPhoneOnlyHighlights(createSession: CreateSession, baseUrl: string): Promise<void> {
+  const phone = await createSession({ width: 390, height: 844 });
+  try {
+    const { page } = phone;
+    await openDepthView(page, baseUrl);
+    for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      await page.waitForTimeout(250);
+      assert.equal(await cardTitle(page), '', `No card opens by itself at ${size.width}x${size.height}`);
+      assert.deepEqual(await highlighted(page), ['diver:whale']);
+    }
+    // A window made phone-sized: the open animal's group takes over the highlight
+    await page.setViewportSize({ width: 834, height: 1194 });
+    await page.locator('#atlas-depth-markers [data-entry-id="episode:dolphin_mud_ring"]').focus();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(250);
+    assert.deepEqual(await highlighted(page), [await page.locator('.depth-marker.is-cluster').first().getAttribute('data-cluster-id')]);
+
+    // An animal inside a group: the group's icon is highlighted
+    await page.goto(`${baseUrl}/?episode=dolphin_mud_ring&test=true`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#btn-brand').click();
+    await page.locator('#btn-view-depth').click();
+    const badge = page.locator('.depth-marker.is-cluster').first();
+    await badge.click();
+    await page.locator('#atlas-depth-panel .depth-marker').first().click();
+    await page.waitForFunction(() => document.getElementById('welcome-overlay')!.classList.contains('hidden'));
+    await page.goBack();
+    await page.locator('#welcome-overlay:not(.hidden)').waitFor();
+    assert.deepEqual(await highlighted(page), [await badge.getAttribute('data-cluster-id')]);
+    assert.equal(await cardTitle(page), '');
+    phone.assertClean('[interaction] depth-preview phone');
+  } finally {
+    await phone.context.close();
+  }
+}
+
 /** Contract test for the Atlas `Depth` view: fit, mouse, keyboard, search, touch, clusters and launching. */
 export async function assertDepthColumnContract(
-  createSession: (viewport?: { width: number; height: number }) => Promise<ContractSession>,
+  createSession: CreateSession,
   baseUrl: string
 ): Promise<void> {
   const desktop = await createSession({ width: 1280, height: 720 });
@@ -43,7 +286,7 @@ export async function assertDepthColumnContract(
     await page.locator('#btn-view-depth').click();
     assert.equal(await page.locator('#atlas-depth-markers [data-entry-id]').count(), 32);
 
-    // A pointer resting where an icon appears must not open its card
+    // The sperm whale is open at the start. A pointer resting where an icon appears must not replace it
     const gannet = await page.locator('#atlas-depth-markers [data-entry-id="episode:gannet_plunge_dive"]').boundingBox();
     assert.ok(gannet);
     await page.mouse.move(gannet.x + 20, gannet.y + 20);
@@ -52,7 +295,7 @@ export async function assertDepthColumnContract(
       document.getElementById('btn-view-depth')!.click();
     });
     await page.waitForTimeout(250);
-    assert.equal(await isOpen(page, 'atlas-preview-card'), false, 'Opening the view must not select an icon');
+    assert.match(await cardTitle(page), /Sperm Whale/, 'Opening the view must not select the icon under the pointer');
 
     // The sliding highlight settles exactly on the chosen button
     for (const view of ['atlas', 'list', 'depth']) {

@@ -2,14 +2,23 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  DEPTH_START_IDS,
+  DEPTH_START_STORAGE_KEY,
   anchorDepthM,
   computeDepthBands,
   computeDepthLayout,
   depthBandAt,
+  depthCardLeft,
+  depthSpreadOptions,
   depthToYFraction,
   formatDepthM,
   formatDepthRange,
+  isHeadingToRect,
+  loadDepthStart,
   nextDepthTarget,
+  pickDepthStart,
+  saveDepthStart,
+  spreadDepthRows,
   validateDepthRange,
   visibleClusterMembers,
   yFractionToDepth,
@@ -210,5 +219,93 @@ describe('Atlas Depth view layout', () => {
     assert.deepEqual(visibleClusterMembers(['a', 'b', 'c'], new Set(['b'])), ['b']);
     assert.deepEqual(visibleClusterMembers(['a', 'b'], new Set(['z'])), []);
     assert.deepEqual(visibleClusterMembers(['a', 'b'], null), ['a', 'b']);
+  });
+});
+
+describe('Atlas Depth view beside the fixed preview card', () => {
+  /** Column sizes measured in the app, with the tallest card any expedition has there. */
+  const SCREENS = [
+    { name: '1280x800', width: 1160, height: 526, cardHeight: 321, pitchX: 54, mayCover: 0 },
+    { name: '834x1194', width: 762, height: 376, cardHeight: 353, pitchX: 54, mayCover: 0 },
+    { name: '768x1024', width: 701, height: 452, cardHeight: 353, pitchX: 54, mayCover: 6 },
+    { name: '641x900', width: 581, height: 618, cardHeight: 353, pitchX: 46, mayCover: 6 },
+  ] as const;
+
+  for (const { name, width, height, cardHeight, pitchX, mayCover } of SCREENS) {
+    const base = width < 700 ? PHONE : DESKTOP;
+    const before = computeDepthLayout(CATALOG, BANDS, { ...base, width, height });
+    const spread = (): typeof before => spreadDepthRows(before, depthSpreadOptions(width, pitchX));
+
+    it(`keeps rows, order and tap spacing, always in the same place (${name})`, () => {
+      const rows = spread();
+      const shape = (r: typeof before): unknown => r.map(({ y, markers, cluster }) => [y, markers.map((m) => [m.id, m.y]), cluster?.id]);
+      assert.deepEqual(shape(rows), shape(before));
+      assert.deepEqual(spread(), rows);
+      for (const { markers } of rows) {
+        markers.slice(1).forEach((m, i) => assert.ok(m.x - markers[i]!.x >= pitchX - 1e-6, `${m.id} is too close`));
+        assert.ok(markers.every((m) => m.x - 21 > 36 && m.x + 21 < width), 'an icon is clipped');
+      }
+    });
+
+    it(`covers at most ${mayCover} icons with the card (${name})`, () => {
+      const covered = spread().flatMap((r) => r.markers).filter((m) => m.x + 21 > depthCardLeft(width) && m.y - 21 < 10 + cardHeight);
+      assert.ok(covered.length <= mayCover, `covers ${covered.map((m) => m.id).join(', ')}`);
+    });
+  }
+
+  it('knows when the mouse is on its way to the card', () => {
+    const card = { left: 800, top: 10, right: 1100, bottom: 330 };
+    const from = { x: 300, y: 450 };
+    assert.ok(isHeadingToRect(from, { x: 330, y: 435 }, card, 0));
+    assert.ok(!isHeadingToRect(from, { x: 270, y: 465 }, card, 0), 'away from it');
+    assert.ok(!isHeadingToRect(from, { x: 300, y: 420 }, card, 0), 'straight up');
+    assert.ok(!isHeadingToRect(from, { x: 330, y: 450 }, card, 0), 'passes below it');
+    assert.ok(!isHeadingToRect(from, from, card, 0), 'not moving');
+    assert.ok(isHeadingToRect({ x: 300, y: 100 }, { x: 330, y: 100 }, card, 0));
+  });
+});
+
+describe('Atlas Depth view starting animal', () => {
+  const WHALE = 'diver:whale';
+  const storage = (initial: string | null): { getItem: () => string | null; setItem: (key: string, value: string) => void } => {
+    let value = initial;
+    return {
+      getItem: () => value,
+      setItem: (key, next) => {
+        assert.equal(key, DEPTH_START_STORAGE_KEY);
+        value = next;
+      },
+    };
+  };
+
+  it('offers five expeditions that exist', () => {
+    assert.equal(DEPTH_START_IDS.length, 5);
+    for (const id of DEPTH_START_IDS) assert.ok(CATALOG.some((e) => e.id === id), id);
+  });
+
+  it('starts with the sperm whale when nothing usable is saved', () => {
+    const blocked = (): never => {
+      throw new Error('storage blocked');
+    };
+    for (const saved of [null, '', 'diver:unicorn', '{"broken"']) {
+      assert.equal(pickDepthStart(loadDepthStart(() => storage(saved)), () => 0.99), WHALE);
+    }
+    assert.equal(pickDepthStart(loadDepthStart(blocked), () => 0.99), WHALE);
+    assert.doesNotThrow(() => saveDepthStart(WHALE, blocked));
+  });
+
+  it('never shows the same animal twice in a row, also after a reload', () => {
+    const device = storage(null);
+    const seen = new Set<string>();
+    let last = '';
+    for (let i = 0; i < 200; i++) {
+      // Reading the saved value each time is what a reload does
+      const id = pickDepthStart(loadDepthStart(() => device), () => (i * 0.618034) % 1);
+      assert.notEqual(id, last);
+      saveDepthStart(id, () => device);
+      seen.add(id);
+      last = id;
+    }
+    assert.equal(seen.size, 5);
   });
 });
