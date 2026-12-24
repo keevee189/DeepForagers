@@ -397,6 +397,7 @@ export class VoiceDockController {
     this.holdTriggered = false;
     this.clearHoldGesture();
     this.clearKKeyHold();
+    this.hideVoiceOffCard();
     this.client.cancelPendingStart();
     if (this.phase !== 'idle') {
       this.client.stopEarly();
@@ -623,12 +624,15 @@ export class VoiceDockController {
 
   /** Reminds the visitor for 3 s that voice must be unlocked in Settings; pressing again restarts the 3 s. */
   private showVoiceOffCard(): void {
-    if (this.voiceOffTimer !== null) window.clearTimeout(this.voiceOffTimer);
+    this.hideVoiceOffCard();
     this.dom.voiceOffCard.classList.add('is-visible');
-    this.voiceOffTimer = window.setTimeout(() => {
-      this.voiceOffTimer = null;
-      this.dom.voiceOffCard.classList.remove('is-visible');
-    }, VOICE_OFF_CARD_MS);
+    this.voiceOffTimer = window.setTimeout(() => this.hideVoiceOffCard(), VOICE_OFF_CARD_MS);
+  }
+
+  private hideVoiceOffCard(): void {
+    if (this.voiceOffTimer !== null) window.clearTimeout(this.voiceOffTimer);
+    this.voiceOffTimer = null;
+    this.dom.voiceOffCard.classList.remove('is-visible');
   }
 
   private clearKKeyHold(): void {

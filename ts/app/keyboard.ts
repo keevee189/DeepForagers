@@ -193,10 +193,13 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
       e.preventDefault();
       host.setProfileDropdownOpen(false);
       host.dom.btnLiveProfileChip?.focus();
+    } else if (host.isShortcutsOpen()) {
+      // Shortcuts opens on top of Settings. The browser also closes a popover on `Esc`: stop it, or both close.
+      e.preventDefault();
+      host.setShortcutsOpen(false);
+      if (host.isSettingsOpen()) host.dom.btnShortcuts.focus();
     } else if (host.isSettingsOpen()) {
       host.setSettingsOpen(false, { restoreFocus: true });
-    } else if (host.isShortcutsOpen()) {
-      host.setShortcutsOpen(false);
     } else if (host.overlays.isGuideOpen()) {
       host.dom.btnCloseGuide.click();
     } else if (host.isCompleteOpen()) {

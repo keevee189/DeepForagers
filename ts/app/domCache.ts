@@ -100,6 +100,7 @@ export function cacheDOM(): DomRefs {
     storyPhase: requireElement('story-phase'),
     storyTitle: requireElement('story-title'),
     storyText: requireElement('story-text'),
+    storyCaptionFull: requireElement('story-caption-full'),
     btnStoryArchive: requireElement<HTMLButtonElement>('btn-story-archive'),
     storyArchiveIcon: requireElement('story-archive-icon'),
     storyArchiveCount: requireElement('story-archive-count'),

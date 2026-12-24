@@ -332,7 +332,6 @@ export function updateEpisode(
     if (res.deflectEvent) {
       events.push({ kind: 'sound', sound: 'nematocyst_deflect' });
       emitSparkles(s, pxPerMeter, ep.fishX + 28, ep.fishDepthM - 8, '#f472b6', 18, rng);
-      addPopup(s, ep.fishX + 28, ep.fishDepthM - 10, 'NEMATOCYST STINGS DEFLECTED! 🛡️⚡', '#f472b6');
     }
 
     s.sonarLabel = ep.phaseLabel;

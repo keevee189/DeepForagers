@@ -347,7 +347,18 @@
   color: var(--text-secondary);
 }
 
-/* Live Captions (CC) reuse the Story Dock body slot with a strict 2-line rolling cap. */
+/* Screen readers get the whole passage from here once; the pieces in .story-text are hidden from them. */
+.story-caption-full {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Live Captions (CC) reuse the Story Dock body slot, two lines at a time. */
 .story-text.is-live-caption {
   max-height: calc(1.62em * 2);
   overflow: hidden;

@@ -793,7 +793,7 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
       const { at, disc, boxes } = draw(w, h);
       assert.deepEqual(disc, [cx, cy, 74], `${w}x${h}: disc`);
       assert.deepEqual(at('THROUGH THE EMERALD LENS'), [cx, cy + 92], `${w}x${h}: caption`);
-      assert.deepEqual([at('475nm'), at('FILTER')], [[cx - 54, cy + 52], [cx + 10, cy + 52]], `${w}x${h}: labels`);
+      assert.deepEqual([at('475nm'), at('FILTER')], [[cx - 47, cy + 52], [cx + 10, cy + 52]], `${w}x${h}: labels`);
       assert.deepEqual(boxes.at(-1), barreleyeLensGeometry(w, h).rect, `${w}x${h}: box`);
     }
   });

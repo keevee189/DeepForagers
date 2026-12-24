@@ -564,7 +564,7 @@ export function drawBarreleyeEpisode(
 
     ctx.font = '700 11.5px "Outfit", "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = '#e0f2fe';
-    ctx.fillText('475nm', cx - (upright ? 41 : 54), cy + (upright ? 37 : 52));
+    ctx.fillText('475nm', cx - (upright ? 41 : 47), cy + (upright ? 37 : 52));
     ctx.fillStyle = '#a7f3d0';
     ctx.fillText('FILTER', cx + (upright ? 4 : 10), cy + (upright ? 37 : 52));
     ctx.restore();

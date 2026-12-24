@@ -265,6 +265,25 @@ describe('Shift+K: talk to Kame', () => {
       assert.equal(taps, 0, 'does not open the chat');
     });
   });
+
+  it('takes the reminder away at once on leaving the screen and on a new trip', () => {
+    for (const leave of ['cancelActiveTurn', 'resetTrip'] as const) {
+      withVoiceDockHarness({ initialStorage: [] }, ({ ctrl, dom, advance }) => {
+        const shown = (): boolean => dom.voiceOffCard.classList.contains('is-visible');
+        ctrl.handleKeyDown(key('K', true));
+        ctrl.handleKeyUp(key('K', true));
+        assert.equal(shown(), true);
+        advance(2000);
+        ctrl[leave]();
+        assert.equal(shown(), false, leave);
+        ctrl.handleKeyDown(key('K', true)); // the old timer is gone too: the new reminder gets its full 3 s
+        advance(2000);
+        assert.equal(shown(), true);
+        advance(1000);
+        assert.equal(shown(), false);
+      });
+    }
+  });
 });
 
 describe('Shift+K when talking is not possible', () => {

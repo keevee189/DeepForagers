@@ -239,24 +239,22 @@ export interface NarrationCaption {
 }
 
 export const SILENT_CAPTION_MIN_SEC = 4.0;
-export const SILENT_CAPTION_MAX_SEC = 9.0;
 export const SILENT_CAPTION_SEC_PER_WORD = 0.36;
 export const SILENT_CAPTION_PADDING_SEC = 1.5;
+/** Characters a browser voice speaks per second at rate 1; only used until it reports a position. */
+const SPEECH_CHARS_PER_SEC = 13.5;
 
 /**
  * Pure reading-window duration for silent captions (Commentary OFF, CC ON):
- * prefers the clip's known duration when available, else uses a word-count
- * estimate clamped to `[4.0, 9.0]` seconds.
+ * prefers the clip's known duration when available, else a word-count estimate of at least 4 s.
+ * The estimate has no upper limit, so the last caption piece is never cut off; it is shorter than the clip for every cue.
  */
 export function computeSilentCaptionDurationSec(text: string, knownDurationSec?: number): number {
   if (typeof knownDurationSec === 'number' && Number.isFinite(knownDurationSec) && knownDurationSec > 0) {
     return knownDurationSec;
   }
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-  return Math.min(
-    SILENT_CAPTION_MAX_SEC,
-    Math.max(SILENT_CAPTION_MIN_SEC, words * SILENT_CAPTION_SEC_PER_WORD + SILENT_CAPTION_PADDING_SEC)
-  );
+  return Math.max(SILENT_CAPTION_MIN_SEC, words * SILENT_CAPTION_SEC_PER_WORD + SILENT_CAPTION_PADDING_SEC);
 }
 
 export interface DocumentaryNarratorOptions {
@@ -301,6 +299,12 @@ export class DocumentaryNarrator {
   private silentCaptionTimer: unknown = null;
   private silentCaptionStartMs = 0;
   private silentCaptionDurationSec = 0;
+  /** Reading time of the whole passage (longer than the window above after a pause). */
+  private silentCaptionTotalSec = 0;
+  /** Browser voice: when it started or last reported a word, and the share of the text spoken by then. */
+  private speechMark: { atMs: number; share: number; totalSec: number } | null = null;
+  /** `captionProgress` while no line runs: where the last one stopped, 1 when it finished. */
+  private heldCaptionProgress = 0;
   /**
    * Latest line interrupted by a pause or by 2× fast-forward (or a chapter line skipped while paused or at 2×),
    * replayed by `resumeInterrupted` once playback continues at normal speed.
@@ -331,6 +335,27 @@ export class DocumentaryNarrator {
       this.pendingToken !== null ||
       this.deferredMajorCue !== null
     );
+  }
+
+  /** Share (0..1) of the current passage already spoken, or read in silence. Keeps its value while no line runs. */
+  public get captionProgress(): number {
+    let share = this.heldCaptionProgress;
+    const buffer = this.activeSource?.buffer;
+    const ctx = this.getAudioContext();
+    if (this.isSilentCaptionActive) {
+      const leftSec = this.silentCaptionDurationSec - (this.nowMs() - this.silentCaptionStartMs) / 1000;
+      share = 1 - leftSec / this.silentCaptionTotalSec;
+    } else if (buffer && ctx) {
+      share = this._clipPlayedSec(ctx) / buffer.duration;
+    } else if (this.speechMark) {
+      share = this.speechMark.share + (this.nowMs() - this.speechMark.atMs) / 1000 / this.speechMark.totalSec;
+    }
+    return Math.max(0, Math.min(1, share));
+  }
+
+  /** Seconds of the active clip already played. */
+  private _clipPlayedSec(ctx: AudioContext): number {
+    return this.activeStartOffsetSec + (ctx.currentTime - this.activeStartCtxTime) * this.activePlaybackRate;
   }
 
   /** Enables or disables voiceover narration, halting active audio when muted. */
@@ -393,7 +418,7 @@ export class DocumentaryNarrator {
       const ctx = this.getAudioContext();
       const buffer = this.activeSource?.buffer ?? null;
       if (reason === 'pause' && ctx && buffer) {
-        const played = this.activeStartOffsetSec + (ctx.currentTime - this.activeStartCtxTime) * this.activePlaybackRate;
+        const played = this._clipPlayedSec(ctx);
         offsetSec = Math.max(0, played - 0.25);
         if (played >= buffer.duration - 0.3) {
           offsetSec = -1; // Line had essentially finished: nothing to resume
@@ -451,6 +476,8 @@ export class DocumentaryNarrator {
 
   /** Smoothly fades out any playing Web Audio clip and cancels pending Web Speech synthesis. */
   public stop(): void {
+    this.heldCaptionProgress = this.captionProgress;
+    this.speechMark = null;
     this.playToken += 1;
     this.pendingToken = null;
     this.deferredMajorCue = null;
@@ -602,10 +629,11 @@ export class DocumentaryNarrator {
   /** Starts a silent caption reading window (zero audio, keeps `isBusy === true` for timing parity). */
   private _startSilentCaption(cue: NarrationCue, token: number, durationOverrideSec?: number): void {
     const knownDuration = this.clipCache.get(cue.clipPath)?.duration;
-    const durationSec =
-      typeof durationOverrideSec === 'number' && Number.isFinite(durationOverrideSec) && durationOverrideSec > 0
-        ? durationOverrideSec
-        : computeSilentCaptionDurationSec(cue.text, knownDuration);
+    const hasOverride =
+      typeof durationOverrideSec === 'number' && Number.isFinite(durationOverrideSec) && durationOverrideSec > 0;
+    // After a pause the window is what was left of the total the line started with.
+    if (!hasOverride) this.silentCaptionTotalSec = computeSilentCaptionDurationSec(cue.text, knownDuration);
+    const durationSec = hasOverride ? durationOverrideSec : this.silentCaptionTotalSec;
     this._clearSilentCaptionTimer();
     this.isSilentCaptionActive = true;
     this.silentCaptionStartMs = this.nowMs();
@@ -615,6 +643,7 @@ export class DocumentaryNarrator {
       if (token !== this.playToken) return;
       this.silentCaptionTimer = null;
       this.isSilentCaptionActive = false;
+      this.heldCaptionProgress = 1;
       this.currentCue = null;
       this._setCaption(null);
       this._flushDeferredMajorCue();
@@ -720,6 +749,9 @@ export class DocumentaryNarrator {
 
     this.activeSource = src;
     this.activeGain = gain;
+    this.activeStartCtxTime = now;
+    this.activeStartOffsetSec = startOffset;
+    this.activePlaybackRate = rate;
     this._setSpeaking(true);
     this._setCaption({ id: cue.id, text: cue.text });
 
@@ -727,15 +759,13 @@ export class DocumentaryNarrator {
       if (token !== this.playToken) return;
       this.activeSource = null;
       this.activeGain = null;
+      this.heldCaptionProgress = 1;
       this.currentCue = null;
       this._setSpeaking(false);
       this._setCaption(null);
       this._flushDeferredMajorCue();
     };
 
-    this.activeStartCtxTime = now;
-    this.activeStartOffsetSec = startOffset;
-    this.activePlaybackRate = rate;
     src.start(now, startOffset);
   }
 
@@ -765,14 +795,23 @@ export class DocumentaryNarrator {
       utterance.pitch = 0.94;
       utterance.volume = 0.95;
 
+      // Many voices report each word as they reach it; for the others the position is estimated.
+      const totalSec = cue.text.length / (SPEECH_CHARS_PER_SEC * utterance.rate);
+      utterance.onboundary = (e) => {
+        if (token !== this.playToken || !this.speechMark) return;
+        this.speechMark = { atMs: this.nowMs(), share: e.charIndex / cue.text.length, totalSec };
+      };
       utterance.onstart = () => {
         if (token !== this.playToken) return;
+        this.speechMark = { atMs: this.nowMs(), share: 0, totalSec };
         if (this.pendingToken === token) this.pendingToken = null;
         this._setSpeaking(true);
         this._setCaption({ id: cue.id, text: cue.text });
       };
       utterance.onend = () => {
         if (token !== this.playToken) return;
+        this.speechMark = null;
+        this.heldCaptionProgress = 1;
         if (this.pendingToken === token) this.pendingToken = null;
         this.currentCue = null;
         this._setSpeaking(false);
@@ -781,6 +820,8 @@ export class DocumentaryNarrator {
       };
       utterance.onerror = () => {
         if (token !== this.playToken) return;
+        this.speechMark = null;
+        this.heldCaptionProgress = 1;
         if (this.pendingToken === token) this.pendingToken = null;
         this.currentCue = null;
         this._setSpeaking(false);

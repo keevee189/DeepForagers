@@ -13,7 +13,7 @@ interface ContractSession {
  * - Toggling OFF/ON updates `aria-checked` and persists across reload
  * - Turning Story Panel OFF disables `Live Captions (CC)` with "Needs Story Panel" note
  *   without overwriting the saved choice, and re-enables it when Story Panel turns back ON
- * - Live caption mode caps `#story-text` to 2 lines without growing `.story-card` at 1280×800 or 390×844
+ * - Live caption mode shows whole pieces of at most 2 lines in `#story-text` without growing `.story-card` at 1280×800 or 390×844
  */
 export async function assertLiveCaptionsContract(
   createSession: () => Promise<ContractSession>,
@@ -119,6 +119,30 @@ export async function assertLiveCaptionsContract(
 
     await measureCaptionBox({ width: 1280, height: 800 });
     await measureCaptionBox({ width: 390, height: 844 });
+
+    // Every piece of every passage fits two lines in the real font, at each phone and desktop width.
+    for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 1280, height: 800 }]) {
+      await page.setViewportSize(viewport);
+      await page.waitForTimeout(80);
+      const cut = await page.evaluate(async () => {
+        const load = (path: string): Promise<any> => import(path);
+        const { NARRATION_CUES } = await load('/dist/narrator.js');
+        const { splitCaption } = await load('/dist/ui/captionPieces.js');
+        const { measureCaptionSpace } = await load('/dist/ui/controllers/hud.js');
+        const text = document.getElementById('story-text')!;
+        const shown = text.textContent;
+        const cutPieces: string[] = [];
+        for (const cue of Object.values(NARRATION_CUES) as { text: string }[]) {
+          for (const piece of splitCaption(cue.text, measureCaptionSpace(text))) {
+            text.textContent = piece.text.trimEnd();
+            if (text.scrollHeight > text.clientHeight + 1) cutPieces.push(piece.text);
+          }
+        }
+        text.textContent = shown;
+        return cutPieces;
+      });
+      assert.deepEqual(cut, [], `Caption pieces cut off at ${viewport.width}x${viewport.height}`);
+    }
 
     session.assertClean('[interaction] live-captions');
   } finally {

@@ -917,6 +917,14 @@
     margin: 0 0 2px;
     -webkit-line-clamp: 1;
   }
+  .story-body.is-caption-running .story-title {
+    display: none;
+  }
+  .story-body.has-live-caption .story-phase {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .story-body.has-live-caption .story-text.is-live-caption {
     display: block;
     font-size: 0.76rem;

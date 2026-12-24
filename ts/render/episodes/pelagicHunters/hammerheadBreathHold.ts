@@ -22,7 +22,7 @@ import {
   drawEpisodeWaterColumn25d,
   type EpisodeWaterColumnPreset,
 } from "../../depth25d.js";
-import { type HudRect } from "../../hudLayout.js";
+import { replayPillTopY, type HudRect } from "../../hudLayout.js";
 import {
   computeBurstPlumePuffs,
   computeWakeTrailPoints,
@@ -962,13 +962,14 @@ export function drawHammerheadBreathHoldEpisode(
   }
 
   // Tier 3 Transient Kinetic Badges
+  const badgeY = Math.max(112, replayPillTopY(rctx.hudLayout, w, h) + 11);
   const badgeCenterX = Math.min(w * 0.44, (w - (w >= 700 && h >= 620 ? 314 : 168)) * 0.5);
   if (storyT >= 27.5 && storyT < 33.5) {
-    drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, 112, 'GILLS SEALED • THERMOS LOCKED', '#ffd166', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, badgeY, 'GILLS SEALED • THERMOS LOCKED', '#ffd166', w, h);
   } else if (storyT >= 56.0 && storyT < 62.5) {
-    drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, 112, '< 1 m ELECTRO-LOCK', '#38e8ff', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, badgeY, '< 1 m ELECTRO-LOCK', '#38e8ff', w, h);
   } else if (isChill && storyT >= 81.5 && storyT < 87.5) {
-    drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, 112, '290 m ASCENT CHILL: -2.8°C!', '#38bdf8', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, badgeY, '290 m ASCENT CHILL: -2.8°C!', '#38bdf8', w, h);
   }
 
   // Tier 4 Stacked Right-Edge Column (Thermos + Synchronized Top-Down Dorsal Inset)
