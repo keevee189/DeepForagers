@@ -115,11 +115,14 @@ export function clearBrandCompleteGlow(host: RoutingHost): void {
 
 /** Stops active narration/overlays, resets simulation to the calm surface ocean, and opens Landing Home. */
 export function returnToLandingHome(host: RoutingHost): void {
+  const { episode, diver } = host.state;
+  const leftEntryId = !host.started ? null : episode ? `episode:${episode.kind}` : `diver:${diver}`;
   resetToLandingState(host);
   host.dom.welcomeOverlay.scrollTop = 0;
   host.atlas.clearSearch(true);
   host.atlas.resumeCarousel();
   host.atlas.zoomToWorld(true, false);
+  if (leftEntryId) host.atlas.showReturn(leftEntryId);
   syncUrl(host, 'push');
   host.markDirty(true);
 }

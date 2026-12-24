@@ -378,6 +378,8 @@ export class ExpeditionAtlasController {
 
   /** Switches between the Equal-Earth map, the ocean depth column and the scrollable index. */
   public setViewMode(mode: AtlasViewMode): void {
+    // Choosing `Depth` again keeps its open animal
+    if (mode === 'depth' && this.viewMode === 'depth') return;
     this.hidePreview();
     this.viewMode = mode;
     const views = [
@@ -447,7 +449,7 @@ export class ExpeditionAtlasController {
     }
     this.activeClusterId = null;
     this.focusedTargetId = null;
-    this.hidePreview();
+    this._hideMapPreview();
     this._startCameraTransition(0, 0, 1, immediate || this.callbacks.isReducedMotion());
     this._syncToolbarState();
     if (notify && changed) {
@@ -463,7 +465,7 @@ export class ExpeditionAtlasController {
     if (this.returnClusterFocusId !== clusterId) {
       this.focusedTargetId = null;
     }
-    this.hidePreview();
+    this._hideMapPreview();
     this._startCameraTransition(def.zoomLat, def.zoomLon, atlasRegionZoom(def, this.pinInputs, this._mapCssWidth(), this._mapCssHeight()), immediate || this.callbacks.isReducedMotion());
     this._syncToolbarState();
     if (notify && changed) {
@@ -1141,6 +1143,16 @@ export class ExpeditionAtlasController {
     this.previewPinnedByTap = false;
     this.dom.atlasPreviewCard.classList.add('hidden');
     this.depth.clearSelection();
+  }
+
+  /** The map can zoom behind the Depth view, which keeps its own card open. */
+  private _hideMapPreview(): void {
+    if (this.viewMode !== 'depth') this.hidePreview();
+  }
+
+  /** Back on the landing page after a dive or story: the Depth view opens the animal just left. */
+  public showReturn(entryId: string): void {
+    this.depth.showReturn(entryId);
   }
 
   /** True while `Esc` has a preview card (or an open depth group) to close. */

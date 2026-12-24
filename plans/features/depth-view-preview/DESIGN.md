@@ -6,7 +6,7 @@ The preview card gets its own place at the top right, the icons move left, and o
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"641 px and onward sounds good. spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | In progress | 2026-12-24 | Vijay: `/build depth-view-preview` |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(depth-view-preview): implemented`): |
 | Archived | Pending | | |
 
@@ -48,7 +48,7 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
 `depth-preview-card-coverage`. After the build, count the covered icons again, worst case over **all** 32: 0 at `1280×800` and `834×1194`, at most 6 at `768×1024` (counted for a card at the top right before the icons moved) and at `641×900`, the narrowest window with the new layout (not counted yet, see Q1). Then close it.
 
 ## 4. Files
-`ts/atlasDepth.ts` (layout), `ts/ui/depthColumn.ts`, `styles/10-depth-column.css`, `tests/atlasDepth.test.ts`, `tests/ui/depthColumnContract.ts`, `REQUIREMENTS.md`.
+`ts/atlasDepth.ts` (layout), `ts/ui/depthColumn.ts`, `styles/10-depth-column.css`, `tests/atlasDepth.test.ts`, `tests/ui/depthColumnContract.ts`, `REQUIREMENTS.md`. Added in the build: `ts/ui/controllers/expeditionAtlas.ts` and `ts/app/routing.ts` (the way back to the animal just left), `tests/ui/smoke.ui.ts` (runs the new case).
 
 ## 5. Track Checklists
 
@@ -78,8 +78,8 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
 ## 8. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (screens in §6) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 699 tests; browser suite (`smoke.ui`, `update.ui`) also passes |
+| Live browser check (screens in §6) | PASS | 2026-12-24 | Claude, `:8124`, headless Chromium: every icon by mouse to its button and by keyboard at the three large sizes; tap to launch at the three phone sizes |
 | Local checkpoint commit (`feat(depth-view-preview): implemented`) | | | |
 | `/check-code <base-branch> plans/features/depth-view-preview` | | | |
 | `/check-ui plans/features/depth-view-preview <base-branch> <url>` | | | |
@@ -91,3 +91,8 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
 - 2026-12-24 · Ideation · Depth pill · Vijay: *"just cross the line , but still left titled"*
 - 2026-12-24 · Spec review · "Phone" means the same as in `phone-view`; on a sideways phone a tap opens the card as today · rejected: the fixed card there, because the window is too low
 - 2026-12-24 · Feature Spec · Q1: from 641 px up to 800 px the card stays at the top right and may cover up to 6 icons · rejected: shrinking the icons (harder to tap); starting the rule at 700 px, which left 641 to 699 px undecided · Vijay: *"641 px and onward sounds good. spec approved"*
+- 2026-12-24 · Build · Three files added to §4: the Depth view cannot know which animal was just left without `ts/app/routing.ts` and `ts/ui/controllers/expeditionAtlas.ts`, and `tests/ui/smoke.ui.ts` runs the new browser case
+- 2026-12-24 · Build · Ruler 36 px, so that `3,000+` fits. A zone name with no free spot under its own dotted line sits just above the next one (Sunlight Zone on desktop)
+- 2026-12-24 · Build · Columns under 700 px that are not phones keep today's 620 px height, and with it today's rows and 46 px spacing; at the map's height they would fold into groups
+- 2026-12-24 · Build · Covered icons, worst case over all 32: 0 at `1280×800`, `834×1194` and `768×1024`, 5 at `641×900`
+- 2026-12-24 · Build · At `768×1024` the name "Sunlight Zone" is left out: icons fill both places along its lines

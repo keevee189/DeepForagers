@@ -44,8 +44,8 @@
   display: none;
 }
 
-/* Phones: the map's 300 px would fold nearly every icon into a group, so the column grows downward */
-.atlas-depth-wrap.is-narrow {
+/* Narrow columns: the map's height would fold nearly every icon into a group, so the column grows downward */
+.atlas-depth-wrap.is-tall {
   min-height: 620px;
 }
 
@@ -202,6 +202,58 @@
   display: none;
 }
 
+/* Tablets and desktop: slim ruler without units, zone names along the dotted lines, card at the top right */
+.depth-zone-name {
+  display: none;
+}
+
+.has-fixed-card .atlas-depth-scale {
+  --ruler-w: 36px;
+}
+
+.has-fixed-card .depth-tick-unit,
+.has-fixed-card .depth-zone-caption {
+  display: none;
+}
+
+.has-fixed-card .depth-tick-label {
+  width: calc(var(--ruler-w) - 5px);
+  font-size: 0.6rem;
+  letter-spacing: -0.02em;
+}
+
+.has-fixed-card .depth-tick-label::after {
+  right: -5px;
+  width: 3px;
+}
+
+.has-fixed-card .depth-zone-name {
+  display: block;
+  position: absolute;
+  transform: translateY(-50%);
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: rgba(214, 240, 255, 0.8);
+}
+
+.has-fixed-card .depth-zone-name.is-sky {
+  color: #14445f;
+}
+
+.atlas-depth-wrap.has-fixed-card .atlas-preview-card {
+  width: 320px;
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+}
+
+.atlas-depth-wrap.has-fixed-card.is-tablet .atlas-preview-card {
+  width: 280px;
+}
+
 /* Depth of the selected marker, or of the mouse pointer */
 .atlas-depth-cursor {
   position: absolute;
@@ -225,6 +277,13 @@
   left: 3px;
   padding: 2px 6px;
   font-size: 0.7rem;
+}
+
+/* Crosses the ruler's line, but sits mostly left of it */
+.has-fixed-card .atlas-depth-cursor {
+  left: 1px;
+  padding: 2px 5px;
+  font-size: 0.68rem;
 }
 
 /* Markers: icon only. Heroes are larger with a thick ring, stories smaller with a thin one */
