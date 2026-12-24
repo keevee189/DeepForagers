@@ -82,6 +82,11 @@ export async function assertCardReachedFromEveryIcon(
         els.map((el) => (el as HTMLElement).dataset.entryId!)
       );
       assert.equal(ids.length, 32);
+      // The break mark sits on the ruler's line, inside the column, and clear of the 3,000 m number
+      const mark = await boxOf(page, '.depth-scale-break');
+      const last = await boxOf(page, '.depth-tick-label >> nth=-1');
+      assert.ok(Math.abs((mark.left + mark.right) / 2 - wrap.left - 37) <= 1.5, 'the break mark is on the ruler line');
+      assert.ok(mark.top >= last.top + 6 && mark.bottom <= wrap.bottom, 'the break mark is under the last number');
       for (const id of ids.filter((_, i) => i % SWEEP_PAGES === part)) {
         const icon = await boxOf(page, `#atlas-depth-markers [data-entry-id="${id}"]`);
         const from = { x: (icon.left + icon.right) / 2, y: (icon.top + icon.bottom) / 2 };
