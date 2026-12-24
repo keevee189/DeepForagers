@@ -1,4 +1,4 @@
-# Fix Spec: Map card is too big on phones and hides its start button (`map-card-button-cut-off-phone`)
+# Fix Spec: Atlas card (map and Depth view) is too big on phones and hides its start button (`map-card-button-cut-off-phone`)
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -65,18 +65,24 @@ Measured 2026-12-24 with the app's own card placement, all 32 pins:
 
 The price: every card scrolls on phones, about 125 px on average and 195 px at most.
 
-Phones use the new size in the `Depth` view too. On tablets and desktop, `Depth` keeps the sizes of `depth-view-preview`.
+**`Depth` view, phones:** the same bug, so the same treatment: floating button, scrolling text, fade, and the `240×200` card beside the icon.
+
+**`Depth` view, tablets and desktop:** keeps the place and the 280 and 320 px widths of `depth-view-preview`. No button is cut off there (all 32 cards, ten window sizes from `641×900` to `1440×900`, measured 2026-12-24 on `259010b`).
+
+**Safety on larger screens, map and `Depth`:** the tallest card fits an `800×520` window with only 2 px to spare. If a card ever gets too tall, its text scrolls under the button there too; the button is never what gets cut. This replaces the `overflow-y: auto` on the whole card in `styles/10-depth-column.css`, which would scroll the button away.
 
 Apart from the tablet width, the card looks as it does today on tablets and desktop. The experience card in the top bar has no button and does not change on any screen.
 
 **Region cards** (`Zoom In →`) do not open on a phone tap, which zooms straight in. They can still open in a phone-sized window with a mouse or keyboard, so they get the same layout there, and their list loses its own scrolling: no scroll area inside another.
 
-**Files:** `ts/ui/atlasCatalog.ts` (`fillAtlasPreviewCard`: scrolling part and button), `ts/ui/controllers/expeditionAtlas.ts` (region card), `styles/07-atlas.css`, `tests/ui/atlasPreviewCardContract.ts` (new, called from `tests/ui/smoke.ui.ts`), `REQUIREMENTS.md`. `ts/ui/depthColumn.ts` only if the card's placement needs it.
+**Files:** `ts/ui/atlasCatalog.ts` (`fillAtlasPreviewCard`: scrolling part and button), `ts/ui/controllers/expeditionAtlas.ts` (region card), `styles/07-atlas.css`, `styles/10-depth-column.css`, `tests/ui/atlasPreviewCardContract.ts` (new, called from `tests/ui/smoke.ui.ts`), `REQUIREMENTS.md`. `ts/ui/depthColumn.ts` only if the card's placement needs it.
 
 ## Must-run tests
 - `tests/ui/atlasPreviewCardContract.ts` (new; fails before the fix): for all 32 cards at `412×915` and `360×740` with touch, in the `Atlas` map and the `Depth` view, the button is fully inside the card; scrolled to the end, the last line is at least 12 px above the button.
 - Same file: the card is at most `240×200` px on both phone sizes, 280 px wide at `834×1194`, 320 px at `1280×800`.
 - `412×915`, touch: open `Indo-Pacific & Australia`, tap Coral Spawning, then Mantis Shrimp. The button shows at once, the text scrolls under the fade, the second card starts at the top, and the button starts the story.
+- Same file: at `800×520` and `834×1194` every button is fully inside its card, in the map and in `Depth`, also with an extra long description.
+- `412×915`, touch, `Depth`: tap an icon near the top and one near the bottom. The small card opens beside the icon with its button showing, and its text scrolls.
 - `667×375`, touch: the same with one card in the `Atlas` map and one in `Depth`.
 - `1280×800` and `768×1024`: a pin card and a region card look as before, apart from the 280 px width on the tablet; so does the experience card in the top bar, also at `412×915`.
 
@@ -108,3 +114,4 @@ N/A — no canvas, episode or copy changes.
 - 2026-12-24 · Ideation · Floating button, scrolling text, smaller card on phones · rejected: description cut to three lines (loses text) · Vijay: *"make the action button floatable and the content underneath scrollable"*
 - 2026-12-24 · Ideation · Claude's additions, shown in the mock-up: a fade behind the button that goes away at the end of the scroll
 - 2026-12-24 · Ideation · Card sizes: phones 240 px wide and at most 200 px high, tablets 280 px, desktop 320 px · rejected on phones: 200 to 230 px wide (4-line titles, or less text for little gain), 180 px high (one line of text less), 320×220 (hides the tapped pin on 26 of 32) · Vijay left the choice to Claude: *"Find the ideal width for the info panel for each of 1. desktop/laptop (as is might be good) 2. tablet 3. phones (really important here)"*
+- 2026-12-24 · Ideation · The `Depth` view gets the same treatment · Vijay: *"make sure depth view gets the same treatment too"*
