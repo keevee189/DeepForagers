@@ -56,7 +56,7 @@ Items 1 to 3 apply to every story and dive, items 4 to 6 to the manta only.
 ## 3. Step 2: sideways phone
 
 1. **Sideways phone (height up to 500 px, as today):**
-   - The top bar stays as it is: home, pace, replay, pause, X-Ray, user icon.
+   - The top bar stays: its left side as in [`story-top-bar`](../story-top-bar/DESIGN.md), then pause, X-Ray, user icon.
    - Kame shrinks at the right edge, with a tap area of about 44 px.
    - The dive readouts are hidden, and so is the heart rate.
    - The story's side card shows only with X-Ray on.
