@@ -117,6 +117,82 @@ const badgeAndCornerOnOneLine = (page: Page): Promise<boolean> =>
     })
   );
 
+/** The open card as a visitor sees it, then scrolled to its end. */
+const readOpenCard = (page: Page): Promise<{ title: string; width: number; height: number; startTop: number; buttonInside: boolean; endGap: number }> =>
+  page.locator(CARD).evaluate((card) => {
+    const c = card.getBoundingClientRect();
+    const w = card.parentElement!.getBoundingClientRect();
+    const b = card.querySelector('.atlas-preview-cta')!.getBoundingClientRect();
+    const body = card.querySelector('.atlas-preview-body') ?? card;
+    const startTop = body.scrollTop;
+    body.scrollTop = body.scrollHeight;
+    const text = document.createRange();
+    text.selectNodeContents(card.querySelector('.atlas-preview-tag')!);
+    return {
+      title: card.querySelector('.atlas-preview-title')!.textContent ?? '',
+      width: Math.round(c.width),
+      height: Math.round(c.height),
+      startTop,
+      buttonInside: b.width > 0 && b.top > c.top && b.left > c.left && b.right < Math.min(c.right, w.right) && b.bottom < Math.min(c.bottom, w.bottom),
+      endGap: b.top - text.getBoundingClientRect().bottom,
+    };
+  });
+
+/** Opens all 32 cards the way a finger does, through their regions and groups, at the place the app gives them. */
+async function assertTappedCards(browser: Browser, baseUrl: string, width: number, height: number, view: View): Promise<void> {
+  const { context, page, errors } = await openTouchPage(browser, baseUrl, width, height);
+  const label = `${width}x${height} ${view}, tapped`;
+  const seen = new Set<string>();
+  const problems: string[] = [];
+  /** `Esc` is ignored for 380 ms after the last one. */
+  const escape = async (): Promise<void> => {
+    await page.waitForTimeout(400);
+    await page.keyboard.press('Escape');
+  };
+  const tapAll = async (layer: string, attribute: string): Promise<void> => {
+    const ids = await page.locator(`${layer} [${attribute}]`).evaluateAll((els, name) => els.map((el) => el.getAttribute(name)!), attribute);
+    for (const id of ids) {
+      if (await page.locator(CARD).isVisible()) await escape();
+      await page.locator(`${layer} [${attribute}="${id}"]`).tap();
+      await page.locator(CTA).waitFor({ state: 'visible' });
+      const card = await readOpenCard(page);
+      seen.add(card.title);
+      if (!card.buttonInside || card.endGap < 12 || card.width !== 240 || card.height > 200 || card.startTop !== 0) problems.push(`${id}: ${JSON.stringify(card)}`);
+      if (view === 'depth' && !(await badgeAndCornerOnOneLine(page))) problems.push(`${id}: badge and depth on two lines`);
+    }
+    if (ids.length > 0) await escape();
+  };
+  try {
+    await openView(page, view);
+    await page.waitForTimeout(500);
+    const markers = view === 'depth' ? '#atlas-depth-markers' : '#atlas-marker-layer';
+    const pinAttribute = view === 'depth' ? 'data-entry-id' : 'data-pin-id';
+    const groupIds = (): Promise<string[]> =>
+      page.locator(`${markers} [data-cluster-id]`).evaluateAll((els) => els.map((el) => el.getAttribute('data-cluster-id')!));
+    await tapAll(markers, pinAttribute);
+    // Some map regions hold smaller groups of their own
+    const paths = (await groupIds()).map((id) => [id]);
+    for (let path = paths.shift(); path; path = paths.shift()) {
+      for (const id of path) {
+        await page.locator(`${markers} [data-cluster-id="${id}"]`).tap();
+        await page.waitForTimeout(800);
+      }
+      if (view === 'atlas') paths.push(...(await groupIds()).map((id) => [...path!, id]));
+      await tapAll(view === 'depth' ? '#atlas-depth-panel' : markers, pinAttribute);
+      for (let i = 0; i < path.length; i++) {
+        if (view === 'atlas' && !(await page.locator('#btn-atlas-back').isVisible())) break;
+        await escape();
+        await page.waitForTimeout(800);
+      }
+    }
+    assert.deepEqual(problems, [], label);
+    assert.equal(seen.size, 32, `${label}: every card opened`);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+}
+
 /** A finger on a phone: tap a pin, read on by scrolling, open another pin, start its story. */
 async function assertPhoneFlow(browser: Browser, baseUrl: string): Promise<void> {
   const { context, page, errors } = await openTouchPage(browser, baseUrl, 412, 915);
@@ -227,6 +303,9 @@ export async function assertAtlasPreviewCardContract(createSession: CreateSessio
       assertDepthTopLine(browser, baseUrl),
       assertRegionCard(createSession, baseUrl),
     ]);
+    await Promise.all(
+      phones.slice(0, 2).flatMap(({ width, height }) => (['atlas', 'depth'] as const).map((view) => assertTappedCards(browser, baseUrl, width, height, view)))
+    );
   } finally {
     await host.context.close();
   }

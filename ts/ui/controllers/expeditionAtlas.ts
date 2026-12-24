@@ -884,6 +884,7 @@ export class ExpeditionAtlasController {
       btn.appendChild(label);
 
       btn.addEventListener('mouseenter', () => {
+        if (this.lastPointerType === 'touch') return;
         if (this.hasActiveSearch() && !this.matchedIds.has(entry.id)) return;
         if (!this.previewPinnedByTap && !this.hoverSuppressedUntilMove && this.animT >= 1) {
           this._setFocusedTarget(entry.id);
@@ -891,6 +892,7 @@ export class ExpeditionAtlasController {
         }
       });
       btn.addEventListener('focus', () => {
+        if (this.lastPointerType === 'touch' && !btn.matches(':focus-visible')) return;
         if (this.hasActiveSearch() && !this.matchedIds.has(entry.id)) return;
         this._setFocusedTarget(entry.id);
         if (!this.suppressNextFocusPreview) {
@@ -902,25 +904,16 @@ export class ExpeditionAtlasController {
           this._schedulePreviewClose();
         }
       });
-      btn.addEventListener('pointerdown', (ev: PointerEvent) => {
-        if (this.hasActiveSearch() && !this.matchedIds.has(entry.id)) return;
-        if (ev.pointerType === 'touch') {
-          this._setFocusedTarget(entry.id);
-          if (this.previewTargetId === entry.id && this.previewPinnedByTap) {
-            this._launchEntry(entry);
-          } else {
-            ev.preventDefault();
-            this.previewPinnedByTap = true;
-            this._showPinPreview(entry);
-          }
-        }
-      });
       btn.addEventListener('click', (ev: MouseEvent) => {
         if (this.hasActiveSearch() && !this.matchedIds.has(entry.id)) return;
-        // Touch launches via the preview card CTA or second tap; desktop mouse/keyboard launches directly
-        if (ev.detail === 0 || !this.previewPinnedByTap) {
-          this._launchEntry(entry);
+        // The first tap previews. Only on `click`: a card opened on `pointerdown` would get this tap's click on its button
+        const isTap = ev.detail !== 0 && this.lastPointerType === 'touch';
+        if (isTap && !(this.previewTargetId === entry.id && this.previewPinnedByTap)) {
+          this._showPinPreview(entry);
+          this.previewPinnedByTap = true;
+          return;
         }
+        this._launchEntry(entry);
       });
 
       this.dom.atlasMarkerLayer.appendChild(btn);
