@@ -1,4 +1,4 @@
-import { drawSideCard } from "../../sideCards.js";
+import { drawSideCard, shownCanvasExclusions } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -10,7 +10,6 @@ import {
   evaluateTentacleStrike,
   getEpisodeStoryTime,
   humboldtCardRect,
-  getEpisodeCanvasExclusions,
 } from "../../../episodes.js";
 import {
   computeEpisodeActorDepth,
@@ -1288,7 +1287,7 @@ export function drawHumboldtSquidEpisode(
 
   // Layer 5: 4 Upright Museum-Diagram Organ Pills (<= 32 chars, HUD-safe via layoutXrayOrganPills)
   if (xrayAlpha > 0.04) {
-    const exclusions: HudRect[] = [...getEpisodeCanvasExclusions(ep, w, h), ...envLabelRects];
+    const exclusions: HudRect[] = [...shownCanvasExclusions(ep, w, h), ...envLabelRects];
     drawXrayOrganPills(
       ctx,
       rctx,

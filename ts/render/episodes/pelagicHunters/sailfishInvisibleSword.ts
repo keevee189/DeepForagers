@@ -1,4 +1,4 @@
-import { drawSideCard } from "../../sideCards.js";
+import { drawSideCard, shownCanvasExclusions } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -13,7 +13,6 @@ import {
   computeSailfishActorScreenCoords,
   evaluateSailfishSlash,
   SAILFISH_PACK_SIDES,
-  getEpisodeCanvasExclusions,
   sailfishHuntCardAlpha,
   sailfishHuntCardRect,
   sailfishTopViewRect,
@@ -1190,7 +1189,7 @@ export function drawSailfishInvisibleSwordEpisode(
 
   // Tier 2 Environmental Callouts (DESIGN.md §9), clear of the Hunt Card / Top-View Inset rects
   // Same rects the spotlight badges avoid (Hunt Card while visible, Top-View Inset while visible)
-  const calloutExclusions: HudRect[] = getEpisodeCanvasExclusions(ep, w, h);
+  const calloutExclusions: HudRect[] = shownCanvasExclusions(ep, w, h);
   // Tier 2 label boxes become pill exclusions so X-Ray organ pills never land on them
   const envLabelRects: HudRect[] = [];
   if (ep.chapter === 0) {

@@ -22,7 +22,7 @@ import {
 import type { HeroInspectTransform } from './data.js';
 export { depthToScreenY } from './data.js';
 import { DIVER_SPECS } from './divers.js';
-import { getEpisodeCanvasExclusions } from './episodes.js';
+import { shownCanvasExclusions } from './render/sideCards.js';
 import {
   bluefinEngineCardRects,
   drawBeakedWhale,
@@ -1682,7 +1682,7 @@ export class OceanRenderer {
     const badgeH = 24;
     const sideCard = sideCardAlpha(state.xrayMode ? 1 : 0, width, height) > 0;
     const spotlightExclusions = [
-      ...getEpisodeCanvasExclusions(state.episode, width, height, sideCard),
+      ...shownCanvasExclusions(state.episode, width, height, sideCard),
       ...(state.episode?.kind === 'manta_ricochet' ? mantaSpotlightExclusions(state.episode, width, height, sideCard) : []),
       ...(!state.episode && state.diver === 'bluefin_tuna' ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode) : []),
       ...this._placedXrayPillRects,

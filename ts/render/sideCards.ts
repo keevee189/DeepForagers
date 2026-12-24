@@ -1,9 +1,10 @@
+import { getEpisodeCanvasExclusions } from '../episodes/canvasExclusions.js';
 import { coralSpawningCardRect } from '../episodes/coralSpawning.js';
 import { dolphinHuntCardRect } from '../episodes/dolphinMudRing.js';
 import { humboldtCardRect } from '../episodes/humboldtSquidDoubleLife.js';
 import { larvaceanCardRect } from '../episodes/larvaceanMucusPalace.js';
 import { octopusBroodCardRect } from '../episodes/octopusLongWatch.js';
-import { sailfishHuntCardRect } from '../episodes/sailfishInvisibleSword.js';
+import { sailfishHuntCardRect, sailfishTopViewRect } from '../episodes/sailfishInvisibleSword.js';
 import type { EpisodeState } from '../types.js';
 import {
   cuttlefishTelemetryCardRect,
@@ -154,6 +155,13 @@ export function sideCardRect(ep: SideCardEpisode, w: number, h: number): HudRect
   // One row still gives a finger 44 px
   const height = Math.max(44, 10.5 + small.rows.length * ROW_STEP_PX);
   return { x: w - small.w - 14, y: UPRIGHT_PHONE_PANEL_TOP_PX, w: small.w, h: height };
+}
+
+/** Boxes that badges and callouts keep clear of: `getEpisodeCanvasExclusions`, with the side card as it shows now. */
+export function shownCanvasExclusions(ep: EpisodeState | null, w: number, h: number, sideCard = true): HudRect[] {
+  if (!hasSideCard(ep) || !isUprightPhone(w, h)) return getEpisodeCanvasExclusions(ep, w, h, sideCard);
+  const card = sideCardRect(ep, w, h);
+  return ep.kind === 'sailfish_invisible_sword' && ep.topViewAlpha > 0.05 ? [card, sailfishTopViewRect(w, h)] : [card];
 }
 
 /** Draws a story's side card as this screen shows it: the small one, or the full one through `drawFull`. */

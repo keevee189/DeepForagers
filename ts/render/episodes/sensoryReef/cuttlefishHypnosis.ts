@@ -307,7 +307,7 @@ export function cuttlefishXrayPillInputs(
   };
 
   if (isCompactCanvas(w, h)) {
-    const card = sideCardRect(ep, w, h);
+    const card = cuttlefishTelemetryCardRect(w, h); // also while the card is small: the labels keep their places
     const bandTop = HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD;
     const bandBottom = h - hudFallbackBottomInset(w, h) - HUD_PILL_PAD;
     const o0 = toScreen(-0.12, -0.11); // Cuttlebone
