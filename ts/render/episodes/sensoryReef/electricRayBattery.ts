@@ -1,3 +1,4 @@
+import { drawSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -10,7 +11,6 @@ import {
   SLOW_MO_PILL_STYLE,
   electricRayTelemetryCardRect,
   type XrayOrganPillInput,
-  drawSideCard,
 } from "../../episodesShared.js";
 import {
   computeElectricRayActorScreenCoords,
@@ -1021,7 +1021,7 @@ export function drawElectricRayBatteryEpisode(
         text: `Stomach • ${Math.round(ep.stomachFill * 100)}%`,
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [electricRayTelemetryCardRect(w, h)], onHero: true });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [sideCardRect(ep, w, h)], onHero: true });
   }
 
   // Subtle radial vignette during 25x Slow-Mo Instant Replay
@@ -1112,5 +1112,5 @@ export function drawElectricRayBatteryEpisode(
   }
 
   // Tier 4 Persistent Right-Edge Bioelectric Oscilloscope Card
-  drawSideCard(ctx, xa, w, h, () => drawElectricRayTelemetryCard(ctx, rctx, ep, time, w, h));
+  drawSideCard(ctx, rctx, ep, xa, w, h, () => drawElectricRayTelemetryCard(ctx, rctx, ep, time, w, h));
 }

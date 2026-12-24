@@ -1,3 +1,4 @@
+import { drawSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -10,7 +11,6 @@ import {
   SLOW_MO_PILL_STYLE,
   gannetTelemetryCardRect,
   type XrayOrganPillInput,
-  drawSideCard,
 } from "../../episodesShared.js";
 import {
   computeBubbleExpansionRadius,
@@ -954,7 +954,7 @@ export function drawGannetPlungeEpisode(
       });
     }
     drawXrayOrganPills(ctx, rctx, pills, width, height, xa, {
-      exclusions: [gannetTelemetryCardRect(width, height)],
+      exclusions: [sideCardRect(ep, width, height)],
       onHero: true,
     });
   }
@@ -1004,7 +1004,7 @@ export function drawGannetPlungeEpisode(
   }
 
   // 8. Tier 4 Right-Edge Ballistic Telemetry Card
-  drawSideCard(ctx, xa, width, height, () => gnDrawBallisticTelemetryCard(ctx, rctx, ep, width, height));
+  drawSideCard(ctx, rctx, ep, xa, width, height, () => gnDrawBallisticTelemetryCard(ctx, rctx, ep, width, height));
 
   // 9. Interactive Hover Highlight Ring
   if (hoveredTarget?.kind === 'episode_feature') {

@@ -1,4 +1,4 @@
-import { isLandscapePhone, landscapePhoneRightCardY } from '../render/hudLayout.js';
+import { isLandscapePhone, landscapePhoneRightCardY, topRightOnUprightPhone } from '../render/hudLayout.js';
 import { sfClamp, sfLerp, sfSmooth } from './shared.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { SailfishCh3Beat, SailfishInvisibleSwordState } from '../types.js';
@@ -289,12 +289,12 @@ export function sailfishHuntCardRect(
   }
   const mob = w < 700;
   const cw = mob ? 96 : 128;
-  return {
+  return topRightOnUprightPhone({
     x: w - cw - (mob ? 12 : 16),
     y: mob ? 116 : 264,
     w: cw,
     h: mob ? 118 : 148,
-  };
+  }, w, h);
 }
 
 export interface SailfishTopViewLayout {

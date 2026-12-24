@@ -109,6 +109,29 @@ html, body {
   outline-offset: 3px;
 }
 
+/* A story's side card glows for 4 s when the story starts: it can be tapped */
+.scene-panel-btn.is-hinting {
+  animation: scene-panel-hint 1.33s ease-in-out 3;
+}
+
+@keyframes scene-panel-hint {
+  50% {
+    box-shadow: 0 0 0 1.5px rgba(110, 231, 224, 0.9), 0 0 18px 4px rgba(56, 232, 255, 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-panel-btn.is-hinting {
+    animation: scene-panel-hint-still 4s step-end;
+  }
+}
+
+@keyframes scene-panel-hint-still {
+  from {
+    box-shadow: 0 0 0 1.5px rgba(110, 231, 224, 0.9);
+  }
+}
+
 /* ==================== EPISODE & DIVE BOTTOM TIMELINE RAIL ==================== */
 .episode-progress-rail {
   position: fixed;

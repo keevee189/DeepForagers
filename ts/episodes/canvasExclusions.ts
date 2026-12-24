@@ -1,3 +1,5 @@
+import { isUprightPhone } from '../render/hudLayout.js';
+import { hasSideCard, sideCardRect } from '../render/sideCards.js';
 import type { EpisodeState } from '../types.js';
 import {
   sailfishHuntCardRect,
@@ -22,6 +24,10 @@ export function getEpisodeCanvasExclusions(
   sideCard = true
 ): { x: number; y: number; w: number; h: number }[] {
   if (!ep || (!sideCard && ep.kind !== 'sailfish_invisible_sword')) return [];
+  if (isUprightPhone(w, h) && hasSideCard(ep)) {
+    const card = sideCardRect(ep, w, h);
+    return ep.kind === 'sailfish_invisible_sword' && ep.topViewAlpha > 0.05 ? [card, sailfishTopViewRect(w, h)] : [card];
+  }
   if (ep.kind === 'octopus_long_watch') return [octopusBroodCardRect(w, h)];
   if (ep.kind === 'larvacean_mucus_palace') return [larvaceanCardRect(w, h)];
   if (ep.kind === 'coral_spawning') return [coralSpawningCardRect(w, h)];

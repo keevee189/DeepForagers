@@ -734,3 +734,15 @@ export function placePopupCallouts(
 
   return placed;
 }
+
+/** First free line under the dive readouts of an upright phone, which end at 104 px. */
+export const UPRIGHT_PHONE_PANEL_TOP_PX = 112;
+
+export function isUprightPhone(w: number, h: number): boolean {
+  return isCompactCanvas(w, h) && !isLandscapePhone(w, h);
+}
+
+/** Upright phones show every full side card at the top right, where its small one was; other screens keep `rect`. */
+export function topRightOnUprightPhone(rect: HudRect, w: number, h: number): HudRect {
+  return isUprightPhone(w, h) ? { ...rect, x: w - rect.w - 14, y: UPRIGHT_PHONE_PANEL_TOP_PX } : rect;
+}

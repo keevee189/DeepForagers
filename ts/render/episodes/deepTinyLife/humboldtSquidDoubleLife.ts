@@ -1,9 +1,9 @@
+import { drawSideCard } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
   endHeroInspect,
   drawXrayOrganPills,
-  drawSideCard,
 } from "../../episodesShared.js";
 import {
   computeHumboldtActorScreenCoords,
@@ -1284,7 +1284,7 @@ export function drawHumboldtSquidEpisode(
   }
 
   // Tier 4 Squid Card (right edge)
-  drawSideCard(ctx, xrayAlpha, w, h, () => drawHumboldtSquidCard(ctx, rctx, ep, w, h));
+  drawSideCard(ctx, rctx, ep, xrayAlpha, w, h, () => drawHumboldtSquidCard(ctx, rctx, ep, w, h));
 
   // Layer 5: 4 Upright Museum-Diagram Organ Pills (<= 32 chars, HUD-safe via layoutXrayOrganPills)
   if (xrayAlpha > 0.04) {

@@ -1,3 +1,4 @@
+import { drawSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -8,9 +9,7 @@ import {
   drawReplayPill,
   REWIND_PILL_STYLE,
   SLOW_MO_PILL_STYLE,
-  mantisTelemetryCardRect,
   type XrayOrganPillInput,
-  drawSideCard,
 } from "../../episodesShared.js";
 import {
   computeMantisActorScreenCoords,
@@ -1347,7 +1346,7 @@ export function drawMantisShrimpStrikeEpisode(
         text: 'Pleopod Gills • 26°C',
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [mantisTelemetryCardRect(w, h)], onHero: true });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [sideCardRect(ep, w, h)], onHero: true });
   }
 
   // Subtle cinematic edge vignette during 500x Slow-Mo Instant Replay
@@ -1460,5 +1459,5 @@ export function drawMantisShrimpStrikeEpisode(
   }
 
   // Tier 4 Persistent Right-Edge Strike & Strain Telemetry Card
-  drawSideCard(ctx, xa, w, h, () => drawMantisTelemetryCard(ctx, rctx, ep, storyT, w, h));
+  drawSideCard(ctx, rctx, ep, xa, w, h, () => drawMantisTelemetryCard(ctx, rctx, ep, storyT, w, h));
 }

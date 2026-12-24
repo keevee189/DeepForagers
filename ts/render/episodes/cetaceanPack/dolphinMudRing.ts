@@ -1,4 +1,5 @@
-import { sideCardAlpha } from "../../hudLayout.js";
+import { drawSideCard, sideCardRect } from "../../sideCards.js";
+import { } from "../../hudLayout.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -753,7 +754,7 @@ export function drawDolphinMudRingEpisode(
   });
 
   // Tier 1 X-Ray Organ Pills (exclude HUD card + top-center spotlight/replay band so mobile/desktop never collide)
-  const cardRect = dolphinHuntCardRect(w, h);
+  const cardRect = sideCardRect(ep, w, h);
   const topBadgeBand = { x: Math.round(w * 0.5 - 140), y: 96, w: 280, h: 72 };
   if (xa > 0.08 && pillInputs.length > 0) {
     drawXrayOrganPills(ctx, rctx, pillInputs, w, h, xa, {
@@ -822,11 +823,20 @@ export function drawDolphinMudRingEpisode(
     ctx.restore();
   }
 
-  // Tier 4 MUD-RING HUNT Telemetry Card
-  const cardAlpha = sideCardAlpha(xa, w, h);
-  if (cardAlpha <= 0.02) return;
+  drawSideCard(ctx, rctx, ep, xa, w, h, () => drawDolphinHuntCard(ctx, rctx, ep, w, h, layout.mob));
+}
+
+/** Tier 4 MUD-RING HUNT card. */
+function drawDolphinHuntCard(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: DolphinMudRingState,
+  w: number,
+  h: number,
+  mob: boolean
+): void {
+  const cardRect = dolphinHuntCardRect(w, h);
   ctx.save();
-  ctx.globalAlpha *= cardAlpha;
   ctx.fillStyle = 'rgba(10, 26, 46, 0.84)';
   ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
   ctx.lineWidth = 1.2;
@@ -845,14 +855,14 @@ export function drawDolphinMudRingEpisode(
     ['Pod Role', ep.podRoleLabel],
     ['Mullet Caught', `${ep.mulletCaught}`],
   ];
-  const rowStep = layout.mob ? 26 : 28;
-  let ty = cardRect.y + (layout.mob ? 34 : 38);
+  const rowStep = mob ? 26 : 28;
+  let ty = cardRect.y + (mob ? 34 : 38);
   for (const [k, v] of tRows) {
     ctx.fillStyle = '#94a3b8';
     ctx.font = '700 9.5px Nunito, sans-serif';
     ctx.fillText(k, cardRect.x + 10, ty);
     ctx.fillStyle = '#f8fafc';
-    ctx.font = layout.mob ? '800 9.5px Nunito, sans-serif' : '800 10px Nunito, sans-serif';
+    ctx.font = mob ? '800 9.5px Nunito, sans-serif' : '800 10px Nunito, sans-serif';
     ctx.fillText(v, cardRect.x + 10, ty + 12);
     ty += rowStep;
   }

@@ -1,3 +1,4 @@
+import { drawSideCard } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -8,7 +9,6 @@ import {
   drawCuttlefishKineticBadge,
   hammerheadTelemetryCardRect,
   hammerheadTopDownInsetRect,
-  drawSideCard,
 } from "../../episodesShared.js";
 import {
   computeHammerheadActorScreenCoords,
@@ -975,7 +975,7 @@ export function drawHammerheadBreathHoldEpisode(
   }
 
   // Tier 4 Stacked Right-Edge Column (Thermos + Synchronized Top-Down Dorsal Inset)
-  drawSideCard(ctx, xrayAlpha, w, h, () => drawHammerheadTelemetryCard(ctx, ep, w, h));
+  drawSideCard(ctx, rctx, ep, xrayAlpha, w, h, () => drawHammerheadTelemetryCard(ctx, ep, w, h));
   // The top-down inset fades while the hero is magnified (Decision 4).
   const insetFade = 1 - heroInspectT(rctx);
   if (insetFade > 0.02) {

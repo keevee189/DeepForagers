@@ -1,4 +1,4 @@
-import { isLandscapePhone, landscapePhoneRightCardY } from '../render/hudLayout.js';
+import { isLandscapePhone, landscapePhoneRightCardY, topRightOnUprightPhone } from '../render/hudLayout.js';
 import { sfClamp, sfSmooth } from './shared.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { OctopusLongWatchState, OctopusScene } from '../types.js';
@@ -144,7 +144,7 @@ export function octopusBroodCardRect(w: number, h: number): OctopusRect {
   }
   const mob = w < 700;
   const cw = mob ? 104 : 136;
-  return { x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 132 : 150 };
+  return topRightOnUprightPhone({ x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 132 : 150 }, w, h);
 }
 
 /** Fallback HUD insets (canvas-callouts-spec.md §2) used by the pure layout so sim, hit tests and renderer agree. */

@@ -9,7 +9,7 @@ import {
   HUD_PILL_PAD,
   isCompactCanvas,
   isLandscapePhone,
-  sideCardAlpha,
+  topRightOnUprightPhone,
   landscapePhoneRightCardY,
   layoutXrayOrganPills,
   replayPillTopY,
@@ -128,17 +128,6 @@ export function heroInspectFor(
 /** Inspect zoom progress `0…1` (used to fade fixed insets while the hero is magnified, Decision 4). */
 export function heroInspectT(rctx: EpisodeRenderContext): number {
   return rctx.heroInspect?.t ?? 0;
-}
-
-
-/** Draws a story's side card at the opacity it has on this screen (`sideCardAlpha`). */
-export function drawSideCard(ctx: CanvasRenderingContext2D, xrayAlpha: number, w: number, h: number, draw: () => void): void {
-  const alpha = sideCardAlpha(xrayAlpha, w, h);
-  if (alpha <= 0.02) return;
-  ctx.save();
-  ctx.globalAlpha *= alpha;
-  draw();
-  ctx.restore();
 }
 
 
@@ -427,7 +416,7 @@ export function iguanaThermometerRect(width: number, height: number): HudRect {
     : compact
       ? 118
       : Math.max(250, Math.min(height - h - 150, height * 0.34));
-  return { x, y, w, h };
+  return topRightOnUprightPhone({ x, y, w, h }, width, height);
 }
 
 export function sfLerp(a: number, b: number, t: number): number {
@@ -485,7 +474,7 @@ export function swordfishTempPanelRect(width: number, height: number): HudRect {
     : compact
       ? 100
       : Math.max(250, Math.min(height - h - 150, height * 0.34));
-  return { x, y, w, h };
+  return topRightOnUprightPhone({ x, y, w, h }, width, height);
 }
 
 
@@ -501,7 +490,7 @@ export function gannetTelemetryCardRect(width: number, height: number): HudRect 
     : compact
       ? 100
       : Math.max(230, Math.min(height - h - 148, height * 0.34));
-  return { x, y, w, h };
+  return topRightOnUprightPhone({ x, y, w, h }, width, height);
 }
 
 
@@ -567,7 +556,7 @@ export function cuttlefishTelemetryCardRect(w: number, h: number): HudRect {
     : compact
       ? HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD
       : Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5));
-  return { x, y, w: boxW, h: boxH };
+  return topRightOnUprightPhone({ x, y, w: boxW, h: boxH }, w, h);
 }
 
 
@@ -615,7 +604,7 @@ export function mantisTelemetryCardRect(w: number, h: number): HudRect {
   const y = isLandscapePhone(w, h)
     ? landscapePhoneRightCardY(h, boxH)
     : Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5));
-  return { x: w - boxW - 14, y, w: boxW, h: boxH };
+  return topRightOnUprightPhone({ x: w - boxW - 14, y, w: boxW, h: boxH }, w, h);
 }
 
 
@@ -664,7 +653,7 @@ export function electricRayTelemetryCardRect(w: number, h: number): HudRect {
   const y = isLandscapePhone(w, h)
     ? landscapePhoneRightCardY(h, boxH)
     : Math.max(96, Math.min(h - 142 - boxH, h * 0.48 - boxH * 0.5));
-  return { x: w - boxW - 14, y, w: boxW, h: boxH };
+  return topRightOnUprightPhone({ x: w - boxW - 14, y, w: boxW, h: boxH }, w, h);
 }
 
 

@@ -73,6 +73,27 @@ export async function assertPhoneViewContract(
     await ready();
     assert.equal(await isOff(), true);
 
+    // Another story: its small card glows at first, a tap opens the full one, and Esc shrinks it.
+    await page.goto(`${baseUrl}/?episode=mantis_shrimp_strike&test=true`, { waitUntil: 'domcontentloaded' });
+    await ready();
+    await card.waitFor({ state: 'visible' });
+    const glow = (): Promise<string> => card.evaluate((el) => getComputedStyle(el).animationName);
+    assert.equal(await glow(), 'scene-panel-hint', 'The card glows when the story starts');
+    const small = await card.boundingBox();
+    assert.ok(small && small.y === 112 && small.height >= 44 && small.x + small.width === 390 - 14, `Small card: ${JSON.stringify(small)}`);
+    await card.click();
+    await expanded('true');
+    assert.equal(await glow(), 'none', 'The first tap ends the glow');
+    const full = await card.boundingBox();
+    assert.ok(full && full.y === 112 && full.height > small.height && full.x + full.width === 390 - 14, `Full card: ${JSON.stringify(full)}`);
+    await page.setViewportSize({ width: 844, height: 390 });
+    assert.equal(await card.isVisible(), false);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expanded('true');
+    assert.equal(await glow(), 'none', 'No second glow after turning the phone');
+    await page.keyboard.press('Escape');
+    await expanded('false');
+
     // Sideways: no dive readouts, a smaller Kame, and the side card only with X-Ray on.
     await page.setViewportSize({ width: 844, height: 390 });
     await page.goto(`${baseUrl}/?episode=gannet_plunge_dive&xray=0&test=true`, { waitUntil: 'domcontentloaded' });
@@ -107,7 +128,7 @@ export async function assertPhoneViewContract(
     await page.setViewportSize({ width: 390, height: 844 });
     assert.equal(await page.locator('#mobile-telemetry-bar').isVisible(), true, 'Upright phones keep the readouts');
 
-    // Other stories, and the map, have no such buttons.
+    // Stories without a side card, and the map, have no such buttons.
     await page.goto(`${baseUrl}/?episode=brinicle&test=true`, { waitUntil: 'domcontentloaded' });
     await ready();
     assert.deepEqual([await card.isVisible(), await lens.isVisible()], [false, false]);

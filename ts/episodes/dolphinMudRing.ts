@@ -1,4 +1,4 @@
-import { isLandscapePhone, landscapePhoneRightCardY } from '../render/hudLayout.js';
+import { isLandscapePhone, landscapePhoneRightCardY, topRightOnUprightPhone } from '../render/hudLayout.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { DolphinMudRingCh3Beat, DolphinMudRingState } from '../types.js';
 
@@ -270,7 +270,7 @@ export function dolphinHuntCardRect(w: number, h: number): DolphinHuntRect {
   }
   const mob = w < 700;
   const cw = mob ? 112 : 148;
-  return { x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 148 : 156 };
+  return topRightOnUprightPhone({ x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 148 : 156 }, w, h);
 }
 
 export interface DolphinMudRingActorScreenCoords {

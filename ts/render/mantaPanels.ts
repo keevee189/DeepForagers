@@ -1,5 +1,5 @@
 import { mantaLensShown } from '../episodes/mantaRicochet.js';
-import { HudRect, isCompactCanvas, isLandscapePhone, landscapePhoneRightCardY } from './hudLayout.js';
+import { HudRect, isCompactCanvas, isLandscapePhone, isUprightPhone, landscapePhoneRightCardY, UPRIGHT_PHONE_PANEL_TOP_PX } from './hudLayout.js';
 import type { MantaRicochetState } from '../types.js';
 
 /** What the manta story shows beside the animal: phone sizes and places, and the full ones everywhere else. */
@@ -22,19 +22,13 @@ export type MantaPanelState = Pick<MantaRicochetState, 'ricochetLensAlpha' | 'ph
 
 /** Below this a fading panel is neither drawn nor avoided. */
 const HIDDEN_ALPHA = 0.02;
-/** First free line under the dive readouts, which end at 104 px. */
-const PHONE_PANEL_TOP_PX = 112;
-
-export function isUprightPhone(w: number, h: number): boolean {
-  return isCompactCanvas(w, h) && !isLandscapePhone(w, h);
-}
 
 /** Screen rect of the full Manta Hanifaru telemetry card (Tier 4). */
 export function mantaTelemetryCardRect(w: number, h: number): HudRect {
   const cardW = 152;
   const cardH = 224;
   const x = w - cardW - 14;
-  if (isUprightPhone(w, h)) return { x, y: PHONE_PANEL_TOP_PX, w: cardW, h: cardH };
+  if (isUprightPhone(w, h)) return { x, y: UPRIGHT_PHONE_PANEL_TOP_PX, w: cardW, h: cardH };
   const y = isLandscapePhone(w, h)
     ? landscapePhoneRightCardY(h, cardH)
     : Math.max(324, Math.min(h - cardH - 144, h * 0.46));
@@ -48,7 +42,7 @@ export function mantaRicochetLensRect(w: number, h: number): HudRect {
     // Moves up on short screens (a browser's own bars showing), to stay above the dive readouts at h − 109
     return { x: 18, y: Math.max(52, Math.min(72, h - 109 - 8 - 168)), w: boxW, h: 168 };
   }
-  if (isCompactCanvas(w, h)) return { x: 18, y: PHONE_PANEL_TOP_PX, w: boxW, h: 168 };
+  if (isCompactCanvas(w, h)) return { x: 18, y: UPRIGHT_PHONE_PANEL_TOP_PX, w: boxW, h: 168 };
   const boxH = 186;
   return { x: 18, y: Math.max(356, Math.min(h - boxH - 144, h * 0.48)), w: boxW, h: boxH };
 }
@@ -67,10 +61,10 @@ export function mantaPanels(ep: MantaPanelState, w: number, h: number): MantaPan
   const lens = mantaLensShown(ep);
   const cardOpen = ep.phonePanel === 'card';
   return {
-    numbers: box({ x: w - 124 - 14, y: PHONE_PANEL_TOP_PX, w: 124, h: 66 }, cardOpen ? 0 : 1 - lens),
+    numbers: box({ x: w - 124 - 14, y: UPRIGHT_PHONE_PANEL_TOP_PX, w: 124, h: 66 }, cardOpen ? 0 : 1 - lens),
     card: box(cardRect, cardOpen ? 1 : 0),
     lens: box(lensRect, lens),
-    icon: box({ x: 18, y: PHONE_PANEL_TOP_PX, w: 44, h: 44 }, ep.lensSeen ? 1 - lens : 0),
+    icon: box({ x: 18, y: UPRIGHT_PHONE_PANEL_TOP_PX, w: 44, h: 44 }, ep.lensSeen ? 1 - lens : 0),
   };
 }
 

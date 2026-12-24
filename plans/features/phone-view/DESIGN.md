@@ -62,7 +62,7 @@ Item 1 applies to every story and dive, items 2 to 4 to the manta only.
 ## 4. Step 3: side cards of the other stories
 They follow the manta: a small numbers card, or a picture that becomes an icon. For each story, first write down which numbers stay and when a card opens, and show Vijay that table. Until then these cards stay as they are, apart from what step 2 does on sideways phones.
 
-**Proposal, 2026-12-24, waits for Vijay.** Every card starts small at the top right, a tap opens today's full card, nothing opens by itself:
+**Agreed with Vijay, 2026-12-24.** Every card starts small at the top right, a tap opens today's full card and another tap shrinks it, nothing opens by itself. The small card glows for about 4 s when the story starts, once per story and only until the first tap (reduced motion: a brighter edge, no pulse); the manta's small card too:
 
 | Story | Stays in the small card | Only in the full card |
 | :--- | :--- | :--- |
@@ -75,8 +75,8 @@ They follow the manta: a small numbers card, or a picture that becomes an icon. 
 | Sailfish | the chapter's main number | second line, status, dots |
 | Octopus | Meals and the chapter's first row | the other row |
 | Humboldt Squid | Oxygen, Lanternfish | Depth Band (Depth is in the readouts) |
-| Giant Larvacean | Flow | Depth, Water (both are in the readouts) |
-| Coral Spawning | Lunar window, Ascent speed | Spring water, phase |
+| Giant Larvacean | Flow; first chapter: title only (no value yet); while the house sinks: Sinks | Depth, Water (both are in the readouts), the other rows |
+| Coral Spawning | Lunar window, phase | Spring water, Ascent speed |
 | Dolphin | Mullet Caught, Ring Size | Bank Depth, Pod Role |
 
 Not in the table: Hammerhead and Orca show no card on upright phones; Barreleye's lens already shows only with X-Ray on.
@@ -160,3 +160,6 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568�
 - 2026-12-24 · Build, step 2 · "Side card" means the cards with numbers. Picture cards (orca side view, barreleye and manta close-ups, sailfish and hammerhead views from above) stay without X-Ray, as does the Bluefin Tuna's card, which phones hide while X-Ray is on
 - 2026-12-24 · Build, step 2 · Only the heart label is hidden (Cape Gannet, Cuttlefish): no side card shows the lungs, so no lung icon
 - 2026-12-24 · Build, step 2 · Checked: turned and opened pictures match in all 24 stories; `barreleye-off-centre-after-turning`, `manta-spotlight-stays-after-turning` and `voice-panel-narrow-phone-readouts` look solved, `story-panel-off-landscape-guard` is built. `xray-labels-tight-landscape` is better, not solved: 13 label jumps in 20 s at `844×390` (16 before), 9 at `667×375` (17 before)
+- 2026-12-24 · Step 3 · Table agreed, with the Larvacean and Coral Spawning changes · Vijay: *"i am good with your rec. they seem reasonable"*
+- 2026-12-24 · Step 3 · No card opens by itself; a short glow shows that it can be tapped · Vijay: *"we can make them have a glowing animation to indicate that they are clickable for a few seconds. But tap they grow and tap they shrink"*. Length, once per story, reduced motion and the manta card are the builder's details, told to Vijay before building
+- 2026-12-24 · Step 3 · Extra: the "≈" in the Depth view moves onto the ruler line on phones too · Vijay: *"that is where it should clearly indicating a break in the height ruler"*

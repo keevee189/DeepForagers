@@ -1132,13 +1132,18 @@ export interface BlueWhaleGulpState {
 /** Marine iguana body pose used by the Episode 12 renderer. */
 export type IguanaPose = 'bask' | 'walk' | 'swim' | 'grip';
 
+/** Upright phones: whether the player opened the story's full side card (`ts/render/sideCards.ts`). */
+export interface SideCardState {
+  sideCardOpen?: boolean;
+}
+
 /**
  * Episode 12: Galápagos Marine Iguana — "The Sun-Powered Cold-Current Diver"
  * (Punta Espinoza, Fernandina Island, 0–5 m). A close-up split-waterline scene: the iguana is placed in
  * scene pixels (`x`) and real metres (`depthM`), drawn at `scenePxPerM` px per metre instead of the global
  * 4.5 px/m. Every field is a pure function of `elapsed` so the chapter jumper and replay stay deterministic.
  */
-export interface IguanaColdDiveState {
+export interface IguanaColdDiveState extends SideCardState {
   kind: 'iguana_cold_dive';
   elapsed: number;
   /** Storyboard time (s): `elapsed` mapped through EPISODE_STORY_CLOCKS (chapters stretched to fit narration). */
@@ -1229,7 +1234,7 @@ export interface SwordfishSquidSample {
  * surface to ~500 m, drawn at `scenePxPerM` px per real metre. The Ch 3 slow-motion is a fixed
  * elapsed → scene-time mapping (`sceneTimeSec`), so every field stays a pure function of `elapsed`.
  */
-export interface SwordfishBulletTimeState {
+export interface SwordfishBulletTimeState extends SideCardState {
   kind: 'swordfish_bullet_time';
   elapsed: number;
   duration: number;
@@ -1310,7 +1315,7 @@ export type GannetCh2Beat = 'plunge' | 'real_speed' | 'rewind' | 'slow_mo' | 'li
  * trailing bubble cone, underwater wing-propelled flight into the dolphin-herded sardine baitball,
  * underwater swallow, and buoyant sky launch.
  */
-export interface GannetPlungeState {
+export interface GannetPlungeState extends SideCardState {
   kind: 'gannet_plunge_dive';
   elapsed: number;
   duration: number;
@@ -1393,7 +1398,7 @@ export type CuttlefishCh3Beat = 'real_speed' | 'rewind' | 'slow_mo' | 'live_afte
  * ink pseudomorph decoy, and DeepForagers' first invertebrate radiographic X-Ray
  * (cuttlebone + 3 hearts + blue copper blood).
  */
-export interface CuttlefishHypnosisState {
+export interface CuttlefishHypnosisState extends SideCardState {
   kind: 'cuttlefish_hypnosis';
   elapsed: number;
   duration: number;
@@ -1485,7 +1490,7 @@ export interface CuttlefishHypnosisState {
 
 export type MantisCh3Beat = 'real_speed' | 'rewind' | 'slow_mo' | 'live_after';
 
-export interface MantisShrimpStrikeState {
+export interface MantisShrimpStrikeState extends SideCardState {
   kind: 'mantis_shrimp_strike';
   elapsed: number;
   duration: number;
@@ -1632,7 +1637,7 @@ export interface MantaRicochetState {
 
 export type ElectricRayCh3Beat = 'real_speed' | 'rewind' | 'slow_mo' | 'live_after';
 
-export interface ElectricRayBatteryState {
+export interface ElectricRayBatteryState extends SideCardState {
   kind: 'electric_ray_battery';
   elapsed: number;
   duration: number;
@@ -1762,7 +1767,7 @@ export interface HammerheadBreathHoldState {
 
 export type SailfishCh3Beat = 'none' | 'real_speed' | 'rewind' | 'slow_mo' | 'live_settle';
 
-export interface SailfishInvisibleSwordState {
+export interface SailfishInvisibleSwordState extends SideCardState {
   kind: 'sailfish_invisible_sword';
   elapsed: number;
   duration: number;
@@ -1823,7 +1828,7 @@ export interface SailfishInvisibleSwordState {
 /** Ep 21 scene per chapter: Ch 1 night reef, Ch 2–3 den cutaway, Ch 4 moonlit water column above the den. */
 export type OctopusScene = 'reef' | 'den' | 'release';
 
-export interface OctopusLongWatchState {
+export interface OctopusLongWatchState extends SideCardState {
   kind: 'octopus_long_watch';
   elapsed: number;
   duration: number;
@@ -1884,7 +1889,7 @@ export interface OctopusLongWatchState {
 export type HumboldtCh3Beat = 'none' | 'real_speed' | 'rewind' | 'slow_mo' | 'live_settle';
 
 /** Ep 10 Giant Larvacean (DESIGN.md §2, §9): one 132 s storyboard, no story clock. */
-export interface LarvaceanState {
+export interface LarvaceanState extends SideCardState {
   kind: 'larvacean_mucus_palace';
   elapsed: number;
   duration: number;
@@ -1935,7 +1940,7 @@ export interface LarvaceanState {
   phaseLabel: string;
 }
 
-export interface HumboldtSquidState {
+export interface HumboldtSquidState extends SideCardState {
   kind: 'humboldt_squid_double_life';
   elapsed: number;
   duration: number;
@@ -1993,7 +1998,7 @@ export interface HumboldtSquidState {
   phaseLabel: string;
 }
 
-export interface CoralSpawningState {
+export interface CoralSpawningState extends SideCardState {
   kind: 'coral_spawning';
   elapsed: number;
   duration: number;
@@ -2039,7 +2044,7 @@ export interface CoralSpawningState {
 
 export type DolphinMudRingCh3Beat = 'none' | 'real_speed' | 'rewind' | 'slow_mo' | 'live_settle';
 
-export interface DolphinMudRingState {
+export interface DolphinMudRingState extends SideCardState {
   kind: 'dolphin_mud_ring';
   elapsed: number;
   duration: number;

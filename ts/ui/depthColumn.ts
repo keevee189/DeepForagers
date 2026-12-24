@@ -357,7 +357,7 @@ export class DepthColumnController<E extends DepthColumnEntry> {
         for (let i = 1; i < MINOR_TICKS_PER_BAND && !isTrench; i++) {
           add('depth-tick-minor', band.top + ((band.bottom - band.top) * i) / MINOR_TICKS_PER_BAND);
         }
-        if (band.id !== 'sunlight') add(`depth-divider${isTrench ? ' is-break' : ''}`, band.top, isTrench ? '≈' : '');
+        if (band.id !== 'sunlight') add('depth-divider', band.top);
         if (isTrench) add('depth-scale-break', band.top, '≈');
       }
       const caption = add(`depth-zone-caption is-${band.id}`, (band.top + band.bottom) / 2);

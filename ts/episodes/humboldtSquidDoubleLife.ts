@@ -1,4 +1,4 @@
-import { isLandscapePhone, landscapePhoneRightCardY } from '../render/hudLayout.js';
+import { isLandscapePhone, landscapePhoneRightCardY, topRightOnUprightPhone } from '../render/hudLayout.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { HumboldtCh3Beat, HumboldtSquidState } from '../types.js';
 
@@ -59,12 +59,12 @@ export function humboldtCardRect(
   }
   const mob = w < 700;
   if (mob) {
-    return {
+    return topRightOnUprightPhone({
       x: 12,
       y: 106,
       w: 96,
       h: 122,
-    };
+    }, w, h);
   }
   const cw = 128;
   return {

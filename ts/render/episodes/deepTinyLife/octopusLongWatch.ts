@@ -1,10 +1,10 @@
+import { drawSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
   endHeroInspect,
   drawXrayOrganPills,
   drawIconicXrayHeart,
-  drawSideCard,
 } from "../../episodesShared.js";
 import {
   computeOctopusActorScreenCoords,
@@ -890,7 +890,7 @@ export function drawOctopusLongWatchEpisode(
   const layout = computeOctopusActorScreenCoords(ep, w, h);
   const s = layout.s;
   const storyT = getEpisodeStoryTime(ep);
-  const exclusions: HudRect[] = [octopusBroodCardRect(w, h)];
+  const exclusions: HudRect[] = [sideCardRect(ep, w, h)];
   if (ep.scene === 'reef') {
     // Ch 1: keep labels, badges and X-Ray pills off the crab so the web pounce stays visible (esp. on phones).
     const cr = s * 0.26;
@@ -1141,7 +1141,7 @@ export function drawOctopusLongWatchEpisode(
   for (const b of badges) if (b) labelRects.push(b);
 
   // Tier 4 Brood Card
-  drawSideCard(ctx, xa, w, h, () => drawOctopusBroodCard(ctx, rctx, ep, w, h));
+  drawSideCard(ctx, rctx, ep, xa, w, h, () => drawOctopusBroodCard(ctx, rctx, ep, w, h));
 
   // Layer 5: upright museum pills (DESIGN.md §8), HUD-safe via layoutXrayOrganPills
   if (xa > 0.04) {

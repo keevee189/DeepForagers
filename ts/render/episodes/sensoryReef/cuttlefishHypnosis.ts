@@ -1,3 +1,4 @@
+import { drawSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -11,7 +12,6 @@ import {
   cuttlefishTelemetryCardRect,
   cuttlefishCardLayout,
   type XrayOrganPillInput,
-  drawSideCard,
 } from "../../episodesShared.js";
 import {
   getEpisodeStoryTime,
@@ -307,7 +307,7 @@ export function cuttlefishXrayPillInputs(
   };
 
   if (isCompactCanvas(w, h)) {
-    const card = cuttlefishTelemetryCardRect(w, h);
+    const card = sideCardRect(ep, w, h);
     const bandTop = HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD;
     const bandBottom = h - hudFallbackBottomInset(w, h) - HUD_PILL_PAD;
     const o0 = toScreen(-0.12, -0.11); // Cuttlebone
@@ -1400,7 +1400,7 @@ export function drawCuttlefishHypnosisEpisode(
   // Layer 5: Museum-diagram X-Ray Organ Pills (Tier 4 card passed as a rect exclusion)
   if (xa > 0.08) {
     const pills = cuttlefishXrayPillInputs(ep, w, h, shakeX, shakeY);
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [cuttlefishTelemetryCardRect(w, h)], onHero: true });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [sideCardRect(ep, w, h)], onHero: true });
   }
 
   // Subtle dark slow-mo vignette during Beat 3c 50x Slow-Mo Replay
@@ -1456,5 +1456,5 @@ export function drawCuttlefishHypnosisEpisode(
   }
 
   // Tier 4 Persistent Right-Edge Skin & Buoyancy Telemetry Card
-  drawSideCard(ctx, xa, w, h, () => drawCuttlefishTelemetryCard(ctx, rctx, ep, t, w, h));
+  drawSideCard(ctx, rctx, ep, xa, w, h, () => drawCuttlefishTelemetryCard(ctx, rctx, ep, t, w, h));
 }

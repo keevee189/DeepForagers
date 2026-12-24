@@ -5,10 +5,11 @@ import {
   endHeroInspect,
   drawXrayOrganPills,
   type XrayOrganPillInput,
-  drawSideCard,
 } from "../../episodesShared.js";
 import type { HudRect } from "../../hudLayout.js";
-import { isUprightPhone, mantaPanels, mantaXrayLabelExclusions, type ScenePanelBox } from "../../mantaPanels.js";
+import { isUprightPhone } from "../../hudLayout.js";
+import { drawCornerMark, drawSideCard } from "../../sideCards.js";
+import { mantaPanels, mantaXrayLabelExclusions, type ScenePanelBox } from "../../mantaPanels.js";
 import {
   computeMantaActorScreenCoords,
 } from "../../../episodes.js";
@@ -568,32 +569,6 @@ function drawMantaTelemetryCard(
 }
 
 
-/** Small round mark on a panel's corner: arrows pointing apart open it, arrows pointing together shrink it. */
-function drawCornerMark(ctx: CanvasRenderingContext2D, x: number, y: number, open: boolean): void {
-  ctx.save();
-  ctx.fillStyle = '#0b2740';
-  ctx.strokeStyle = 'rgba(56, 232, 255, 0.75)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.arc(x, y, 8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = '#e6f6ff';
-  ctx.lineWidth = 1.5;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  for (const side of [1, -1]) {
-    const tip = open ? 1.2 : 4.2;
-    const back = open ? 4.2 : 1.2;
-    ctx.moveTo(x + side * back, y - side * tip);
-    ctx.lineTo(x + side * tip, y - side * tip);
-    ctx.lineTo(x + side * tip, y - side * back);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
-
-
 /** Upright phones: `Speed`, `Caught` and `Clog`, the same values as in the full card. */
 function drawMantaNumbers(
   ctx: CanvasRenderingContext2D,
@@ -1067,7 +1042,7 @@ export function drawMantaRicochetEpisode(
   // 7. Tier 4 Right-Edge Hanifaru Telemetry Card; upright phones start with its three most important numbers
   if (panels.card) {
     const { rect } = panels.card;
-    drawSideCard(ctx, xa, w, h, () => drawMantaTelemetryCard(ctx, rctx, ep, rect));
+    drawSideCard(ctx, rctx, ep, xa, w, h, () => drawMantaTelemetryCard(ctx, rctx, ep, rect));
     if (isUprightPhone(w, h)) drawCornerMark(ctx, panels.card.rect.x, panels.card.rect.y + panels.card.rect.h, true);
   }
   if (panels.numbers) drawMantaNumbers(ctx, rctx, ep, panels.numbers);
