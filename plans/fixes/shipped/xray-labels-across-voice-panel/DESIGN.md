@@ -47,8 +47,6 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
-| Local checkpoint commit (`fix(xray-labels-across-voice-panel): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/xray-labels-across-voice-panel` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/xray-labels-across-voice-panel <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 680 of 680, as part of [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md) |
+| `/check-code 20261223` | PASS | 2026-12-24 | As part of [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md): reviewed 46c1fd8, fixes verified at 54fe401 |
+| `/check-ui plans/fixes/quick-fixes-20261224 20261223 http://localhost:8124` | PASS | 2026-12-24 | As part of [`quick-fixes-20261224`](../quick-fixes-20261224/DESIGN.md): reviewed 46c1fd8, fixes verified at 0cd5a8c |
