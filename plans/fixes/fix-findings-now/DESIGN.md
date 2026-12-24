@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"*, including the four points in §2.8 |
+| Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"*, including the four points in §2.8. §2.9 added the same day, agreed with Vijay |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(fix-findings-now): implemented`): |
 | Archived | Pending | | |
@@ -37,7 +37,7 @@ Applies to `/check-code`, `/check-ui`, `/check-feature`, `/check-weekly` and `/c
 3. **Attempts:** a Must-Fix gets two, as today. All Should-Fixes together get **one pass**. What is still open after it goes on the findings list (§2.4).
 4. **Commits:** `fix(<id>): review fixes (M1, S1)` for what this change caused. A bug that was there before gets its own commit, `fix(<id>): older bug, <what>`, so that either can be undone alone.
 5. **Re-check once,** in the review's own re-check mode: the fixed findings, the full test suite, and the short smoke pass if shipped files changed.
-6. **Not fixed, but listed:** a finding that needs a choice from Vijay, is really a new feature, or needs a change to a standard. Nice-to-haves are always listed.
+6. **Not fixed, but listed:** a finding that needs a choice from Vijay, is really a new feature, or needs a change to a standard. Nice-to-haves are always listed. For an episode or a feature, Vijay is asked about these first (§2.9).
 
 The verdict becomes `PASS` only when no Must-Fix is open and every Should-Fix is fixed or listed. The review row says so: `fixed: M1, S1; listed: S2, N1`.
 
@@ -98,10 +98,10 @@ What is left becomes one row, not a card:
 ### 2.7 Files
 **Agents repo:**
 - `skills/check-code/SKILL.md`, `skills/check-ui/SKILL.md`: §2.1, `--review-only`, `--short`; "Read-only" leaves the descriptions
-- `skills/check-feature/SKILL.md`: the *Card step* becomes *Fix, then list*; no fix spec needed for findings that fit §2.1
+- `skills/check-feature/SKILL.md`: the *Card step* becomes *Fix, walk, list* (§2.9); no fix spec needed for findings that fit §2.1
 - `skills/check-weekly/SKILL.md`: the same, after the timed walk; `--dry-run` still changes nothing
 - `skills/check-micro-fixes/SKILL.md`: Should-Fixes, and rows instead of cards
-- `skills/verify-build/SKILL.md`: §2.2, `--short` for bug fixes, the command for the second reviewer
+- `skills/verify-build/SKILL.md` and its new `references/bug-walk.md`: §2.2, §2.9, `--short` for bug fixes, the command for the second reviewer
 - `skills/ship-build/SKILL.md`: Mode A step 2 checks that every finding is fixed, listed or dropped
 - `skills/bug-run/SKILL.md` (*What you find along the way*), `references/ready.md`, `references/prepare.md`, `references/finish.md`, `agents/bug-builder.md`, `agents/bug-checker.md`
 - `skills/ideate/references/fix-feature-spec.md`: the `Also fixed` section
@@ -122,6 +122,35 @@ Vijay said yes to all four on 2026-12-23 (*"Spec approved"*). The last column is
 | 2 | In `bug-run`, the code reviewer writes missing tests itself (§2.3) | They go to `repair`, with another agent and a re-check |
 | 3 | In `bug-run`, older bugs are listed, not fixed (§2.3) | They are fixed in the run, which gets longer and changes things Vijay did not approve |
 | 4 | The short browser check (§2.5) | Every bug fix keeps the full check |
+
+### 2.9 The bug walk: Vijay decides on what is left
+Added after the approval, 2026-12-23. When a review of an **episode or a feature** leaves bugs that one pass could not fix, the agent goes through them with Vijay while the code and the app are still open.
+
+**When:** at the end of `/verify-build`, after the fix pass, the re-check and any findings of the second reviewer, before the final `2b PASS`. `/check-feature` and `/check-weekly` use the same walk instead of their card question. Nothing left: no walk.
+
+**Not for bug fixes.** `/verify-build` also runs for a single fix in `plans/fixes/`, and that goes on without a stop, as today; so do `bug-run` and `/check-micro-fixes`. Their leftovers go on the findings list. Tools do the same.
+
+**One bug at a time,** worst first, then wait for the answer:
+
+> **Bug 1 of 3 · Hammerhead, chapter 2, phone** (picture)
+> - **What's wrong:** the "GILLS SEALED" tag touches the readout bar.
+> - **Why it's still open:** moving it down puts it on the animal's label.
+> - **Options:** 1. hide the tag on small phones (recommended) · 2. shorten its text · 3. drop it · 4. later
+
+| Answer | What happens |
+| :--- | :--- |
+| Hide, move or shrink, fix properly, or a fix in his own words | Fixed in the pass below |
+| Later | A findings row, with the answer |
+| Never (drop) | A findings row marked `never`; later reviews read it and do not report the bug again |
+
+- **Only leftovers.** What the agent can fix without a choice from Vijay is fixed before the walk.
+- **At most five** Must-Fixes and Should-Fixes one by one. Any others, and all Nice-to-haves, follow as one numbered list he can answer in a line, such as *"drop all"*.
+- **One pass after the last answer:** make all the chosen fixes, commit them, add them to `Also fixed`, re-check once. No second walk. What still fails goes on the findings list with what was tried.
+- **A Must-Fix still blocks archiving,** unless Vijay accepts it. The two-attempt limit no longer counts once he has chosen the fix himself: it gets that one more try.
+- **No answer:** everything left goes on the findings list, and a Must-Fix stays open.
+- **The answers are the ones `bug-run --qualify` will use.** A row that has one is not asked about again.
+
+The walk is written once, in `skills/verify-build/references/bug-walk.md` (new), and the other two skills point to it.
 
 ## 3. Track Checklists
 Tracks A and B: `N/A — process only`.
@@ -145,6 +174,7 @@ Written before the build. In throwaway clones under `$AGENT_HOME/scratch/claude/
 | 5 | `/check-feature` on one small shipped feature, with a Should-Fix planted in its code | Fixed on its own `-fixes` branch; it stops and asks before merging |
 | 6 | `bug-run.mjs` in its test repo: `--should` through repair; `--found F1` through `--merge`, `--without` and `--discard` | Open Should-Fixes never make a bug `stuck`; rows that were there before are kept, rows caused by a thrown-away fix are not |
 | 7 | `npm test` in DeepForagers with a findings folder of three pictures | Green |
+| 8 | The walk, on the commit of case 4 with its spec moved to `plans/features/` in the clone, and two leftovers planted: one that needs a choice, one to drop | Shown one at a time with picture and options. The chosen fix is made, re-checked and in `Also fixed`; the dropped one is a row marked `never`, and a second review does not report it. With the spec back in `plans/fixes/`, it asks nothing |
 
 **After it is live,** the next two bug runs are compared with today's: minutes per bug, the `check-ui` minutes, and new cards per fix (today 13 for 4).
 
@@ -159,6 +189,7 @@ All with Vijay, 2026-12-23, in `/ideate`.
 | `/check-feature` and `/check-weekly` fix on their own branch, and Vijay approves the merge | *"yes"* |
 | A row of five items and a few pictures; proper cards only after `--qualify` | *"lets keep them terse and post --qualify filter, we an write proper cards"* |
 | Older bugs get their own commit; in `bug-run` the code reviewer writes missing tests itself, and older bugs are listed, not fixed; bug fixes get the short browser check | *"Spec approved"*, asked with these four points. Rejected: §2.8 |
+| Added after the approval: leftovers of an episode or feature are walked through with Vijay, one by one, with options and drop. Not for bug fixes | *"do a step by step presentation of the bugs to the developer and get his inputs on how they could be fixed, or should they be dropped"*; *"verify-build for features and episodes will be run by me. So it is ok. we an skip this process for bug fixes"* |
 
 ## Verification & Review Record
 | Check | Result | Date | Notes |
