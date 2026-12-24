@@ -1,0 +1,81 @@
+# Feature Spec: Depth view with a fixed preview (`depth-view-preview`)
+
+The preview card gets its own place at the top right, the icons move left, and one animal is already open when the player arrives.
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(depth-view-preview): approved` |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`feat(depth-view-preview): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Track A — UI / Routing / State`
+- **Source:** `depth-preview-card-coverage` and Vijay's ideas, 2026-12-24
+- **Builds on:** [`depth-column-explorer`](../shipped/depth-column-explorer/DESIGN.md)
+
+## 1. Why
+In the Atlas `Depth` view, the preview card opens beside the icon and covers others: up to 26 of 32 on an upright tablet (`834×1194`), up to 13 at `1280×800`. In the mock-up it covers **none** on either screen.
+
+![Mock-up, upright tablet](shots/tablet.webp)
+*Mock-up `834×1194`. The ruler will be narrower than shown.*
+
+![Mock-up, desktop](shots/desktop.webp)
+*Mock-up `1280×800`.*
+
+## 2. What changes (tablet and desktop)
+1. **Card:** always at the top right, 10 px from the edges; 280 px wide on tablets, 320 px on desktop. `_positionCard` (`ts/ui/depthColumn.ts`) no longer searches for a spot. The Atlas map keeps its own placement. An open group keeps its card below the group.
+2. **Icons:** left of the card, more of them to the left. Same rows and same order as today. The gaps vary a little, but from a fixed seed, so an icon is always in the same place. Never closer than today's tap spacing, and more spread out on desktop.
+3. **Ruler:** about 34 px wide (88 today), numbers without "m".
+4. **Depth pill:** crosses the ruler's line a little and sits mostly left of it. It keeps its "m". Long texts such as `Shallow den` may reach further right.
+5. **Zone names:** small, along the dotted lines, where neither the card nor an icon covers them.
+6. **One animal is open at the start:** highlighted, with its card and depth.
+   - A random one of sperm whale, cuttlefish, Humboldt squid, Cape gannet and Cuvier's beaked whale, picked each time the view opens.
+   - The first visit always shows the sperm whale, and never the same animal twice in a row. Test mode always shows the sperm whale.
+   - It takes no keyboard focus. Closing it keeps it closed for that visit. If a search or filter hides the animal, none opens.
+7. **The way to the card:** it can now be far from its icon. The card stays while the mouse moves towards it, even across other icons, and closes soon after the mouse stops elsewhere. Today it closes after 180 ms.
+
+**Phones** keep their layout and their ruler. The starting animal is only highlighted; no card opens.
+
+## 3. Attached bug
+`depth-preview-card-coverage`. After the build, count the covered icons again, worst case over **all** 32: 0 at `1280×800` and `834×1194`, at most 6 at `768×1024` (counted for a card at the top right before the icons moved). Then close it.
+
+## 4. Files
+`ts/atlasDepth.ts` (layout), `ts/ui/depthColumn.ts`, `styles/10-depth-column.css`, `tests/atlasDepth.test.ts`, `tests/ui/depthColumnContract.ts`, `REQUIREMENTS.md`.
+
+## 5. Track Checklists
+
+### Track A — UI, Routing & State Edge Cases
+- [ ] **Omitted vs. Explicit Inputs:** a link that names an animal opens that one, not a random one.
+- [ ] **Idempotency & Re-Entry:** choosing `Depth` again while it is open does not pick a new animal. Resizing keeps the open one.
+- [ ] **History & Focus Hygiene:** the starting animal adds no history entry and takes no focus; `Esc` closes the card first.
+- [ ] **Panel-Swap Consistency:** changing between `Atlas` and `Depth` leaves no card behind in the wrong place.
+
+### Track B — Visual, Simulation & Standards Retrofit
+`N/A — no simulation, episode or X-Ray change.` The depths themselves do not change.
+
+## 6. Tests and screens
+- `tests/atlasDepth.test.ts`: same order and same rows as before; the same place on every call; no icon under the card's box at `1280×800` and `834×1194`; the starting animal is never the same twice in a row.
+- `1280×800`, `834×1194`, `768×1024`: open every icon by mouse and reach its launch button. By keyboard: all icons, card and `Esc`.
+- `390×844`: layout as before, one icon highlighted.
+
+## 7. Open question
+- **Q1. Short tablets and small windows** (width 700 to 800 px): if the icons do not fit left of the card, *suggestion: keep the card at the top right and let it cover up to 6 icons, rather than shrink the icons.*
+
+## Also fixed
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## 8. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (screens in §6) | | | |
+| Local checkpoint commit (`feat(depth-view-preview): implemented`) | | | |
+| `/check-code <base-branch> plans/features/depth-view-preview` | | | |
+| `/check-ui plans/features/depth-view-preview <base-branch> <url>` | | | |
+
+## Decision Log
+- 2026-12-24 · Ideation · Card always at the top right · rejected: smaller card, docking it lower, accepting it · Vijay: *"make the preview open on the top right for all the pins"*
+- 2026-12-24 · Ideation · Slim ruler, icons to the left, one animal open · Vijay: *"much better and more informative from the get go"*
+- 2026-12-24 · Ideation · Depth pill · Vijay: *"just cross the line , but still left titled"*

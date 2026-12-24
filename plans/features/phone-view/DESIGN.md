@@ -1,0 +1,129 @@
+# Feature Spec: Phone view (`phone-view`)
+
+**Small by default. Tap for more. Tap again to shrink.** On a phone the ocean gets the screen, and everything else is one tap away. Desktop stays as it is, except for the chapter numbers.
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(phone-view): approved` |
+| 2a — Step 1: manta, upright phone | Pending | | Trigger: *"Start implementation"*; stops for Vijay's look before step 2 |
+| 2a — Step 2: sideways phone, other stories | Pending | | |
+| 2b — Checkpoint & Review | Pending | | Commit (`feat(phone-view): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Both`
+- **Governing standards:** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) §1.1, [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) §4
+- **Source:** triage of the layout bugs with Vijay, 2026-12-24
+- **Build after:** `quick-fixes-20261224` item 2, whose caption pieces are used here
+
+## 1. Why
+A phone shows the same cards, labels, captions and panels as a desktop, so they cover each other and the animal. Fixing each overlap moves it somewhere else. Showing less by default removes most of them.
+
+**What counts as a bug afterwards:** an overlap in the small view. Whatever overlaps after the player tapped something open was their choice, as long as its own text can be read.
+
+## 2. Step 1: upright phone, manta as pilot
+
+![Manta today, manta with the Story Panel hidden, tuna with it hidden](shots/panel-hidden.webp)
+*`390×844`. Left: today. Middle and right: Story Panel hidden, everything else unchanged.*
+
+1. **The Story Panel starts hidden on phones.** Kame stays in the corner with the number for new messages; a short label names each new chapter. `B` and the switch in Settings work as before.
+   - The app saves all settings together, so an old saved "on" does not mean the player chose it. The phone therefore gets its **own saved choice**, empty until the switch is used on a phone. Desktop and tablet keep theirs.
+2. **Captions without the panel.** With captions on, two lines appear at the bottom beside Kame, in the pieces from `quick-fixes-20261224`. Today captions stop when the panel is hidden, and the setting is locked ("Needs Story Panel"); on phones both end.
+3. **Chapter numbers** (all screens).
+
+   ![1 and 2 blue, 3 white, 4 hollow](shots/chapter-numbers.webp)
+   *Mock-up. Top: phone. Bottom: upright tablet.*
+
+   - `1 — 2 — 3 — 4`: blue is done, white is now, a hollow gray circle is still to come. About 16 px, at least 6 px inside the card's top edge; the tap area stays larger.
+   - The yellow line shows only the chapter's name, without the animal and "Ch 3/4".
+   - Upright tablets show numbers only. Desktop shows the number with the name beside it.
+   - Dives use the same four steps (Surface, Descent, Hunt or Sleep, Ascent).
+4. **Manta numbers card, small:** `Speed`, `Caught`, `Clog`, without bars, at the top right under the dive readouts. A tap opens today's full card, another tap shrinks it.
+5. **Filter close-up:** opens by itself in chapter 3 as today, then shrinks into a **pulsing plankton icon** at the edge.
+   - The icon pulses three or four times, then rests; it stays still with reduced motion. It appears only after the close-up has been shown.
+   - A tap opens the close-up in any later chapter, another tap shrinks it.
+   - While the close-up is open, the numbers card hides. Only one big card is open at a time.
+6. **Real buttons.** The cards are painted on the canvas, so each gets an invisible button on top: that gives a tap area of at least 44 px, keyboard and screen reader access, and keeps a tap on the card from also opening the animal's fact card. A small corner mark shows that it opens.
+
+**Then stop:** Vijay looks at the manta on a real phone before step 2 begins.
+
+## 3. Step 2: sideways phone and the other stories
+
+1. **Sideways phone (height up to 500 px, as today):**
+   - The top bar stays as it is: home, pace, replay, pause, X-Ray, user icon.
+   - Kame shrinks at the right edge, with a tap area of about 44 px.
+   - The dive readouts are hidden, and so is the heart rate.
+   - The story's side card shows only with X-Ray on.
+   - Captions, if on, are one line at the bottom.
+2. **X-Ray labels:** below 480 px height, labels for vitals that the side card shows (heart, lungs) are hidden. The special organs keep theirs, and the drawn heart keeps beating. A small heart and lung icon marks those rows in the side card. Update `x-ray-spec.md`, which asks for 3 to 5 labels.
+3. **Turning the phone:** the story is placed as if it had been opened that way.
+   - **Cause, measured 2026-12-24:** a story fixes its centre once, at `max(260, 56 % of the width)` (`ts/app.ts`, `anchorX`). Turning from 390 to 844 px leaves it 213 px too far left. The cards suspected `cameraX`, but that is always 0 in stories.
+   - **Fix to try first:** on a resize, set `cameraX` to the old centre minus the new one. Check drawing, spotlights and taps, since a few stories may ignore `cameraX`.
+   - Vijay has also seen the **depth** look change after turning. I could not see it in Barreleye, Electric Ray, Gannet or Tuna. Look for it in the other stories, also while paused.
+4. **Gannet chapter 1:** on a sideways phone the bird is above the top edge (seen at about 9 s, also without turning). It has to be in view.
+5. **Other stories' side cards** follow the manta: small numbers card, or a picture that becomes an icon. For each story, first write down which numbers stay and when a card opens, and show Vijay that table.
+
+## 4. Attached bugs
+Built together with this feature. **Attached does not mean solved:** each one is checked in the finished app beside its old picture, with Vijay for the five on hold. Whatever is still there becomes a normal bug again.
+
+| Card | Solved by | Step |
+| :--- | :--- | :-: |
+| `manta-telemetry-covers-head-other-chapters` | small numbers card | 1 |
+| `manta-telemetry-under-story-card` | small numbers card, hidden panel | 1 |
+| `story-card-caption-overflow-phone` | caption pieces, one-line chapter name | 1 |
+| `story-stepper-over-heading-tablet` | chapter numbers | 1 |
+| `barreleye-off-centre-after-turning` | turning the phone | 2 |
+| `manta-spotlight-stays-after-turning` | turning the phone | 2 |
+| `xray-labels-tight-landscape` | fewer labels; count the hops again | 2 |
+| `voice-panel-narrow-phone-readouts` *(on hold)* | no readouts sideways | 2 |
+| `story-panel-off-landscape-guard` *(on hold)* | probably pointless afterwards | 2 |
+| `spotlight-badge-covers-cards-other-episodes` *(on hold)* | side card only with X-Ray | 2 |
+| `gannet-airbags-badge-fit` *(on hold)* | side card only with X-Ray; may remain | 2 |
+| `orca-scale-bar-dock` *(on hold)* | sideways part only; the desktop part remains | 2 |
+
+## 5. Files
+`ts/app/settings.ts`, `ts/chatContext.ts` (saved settings), `ts/ui/controllers/hud.ts`, `ts/ui/controllers/hudLayout.ts`, `ts/render/episodesShared.ts`, `ts/render/episodes/sensoryReef/mantaRicochet.ts`, `ts/render/hudLayout.ts`, `ts/app/bindings.ts`, `ts/app.ts`, `index.html`, `styles/04-story-dock-modals.css`, `styles/06-field-guide-responsive.css`, `styles/08-voice-landscape.css`; tests `story-panel-toggle`, `liveCaptions`, `sim-hud-xray`, `tests/ui/storyPanelContract.ts`; docs `REQUIREMENTS.md`, `README.md`, the two standards, `plans/episodes/DESIGN_TEMPLATE.md`, `plans/episodes/preview-base.html`.
+
+## 6. Track Checklists
+
+### Track A — UI, Routing & State Edge Cases
+- [ ] **Omitted vs. Explicit Inputs:** no phone choice saved means hidden; a saved choice always wins; the desktop choice is never changed by a phone.
+- [ ] **Idempotency & Re-Entry:** reopening the running story keeps open cards and chapter. A new trip starts small.
+- [ ] **History & Focus Hygiene:** opening a card adds no history entry; `Esc` shrinks an open card before it does anything else; focus stays on its button.
+- [ ] **Panel-Swap Consistency:** the numbers card and the close-up never show together.
+
+### Track B — Visual, Simulation & Standards Retrofit
+- [ ] **Applicable invariants:** label clearance uses the size a card has right now; animations run on `state.time`; pausing freezes the icon's pulse.
+- [ ] **Factual claims:** `Speed`, `Caught` and `Clog` show the same values as the full card.
+
+## 7. Screens to check
+Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568×320`; tablet `768×1024`; desktop `1280×800`. Voice on and off, captions on and off, X-Ray on and off.
+
+## 8. Open questions
+- **Q1. Sound and captions both off:** then no story text is on screen, only the chapter label and Kame's number. *Suggestion: accept it, since captions are on by default.*
+- **Q2. Desktop numbers with names beside them:** agreed in words, not seen yet. *Suggestion: show a picture during step 1.*
+
+## Also fixed
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## 9. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (screens in §7) | | | |
+| Real phone, by Vijay (step 1, step 2) | | | |
+| Attached bugs checked against their pictures | | | |
+| Local checkpoint commit (`feat(phone-view): implemented`) | | | |
+| `/check-code <base-branch> plans/features/phone-view` | | | |
+| `/check-ui plans/features/phone-view <base-branch> <url>` | | | |
+
+## Decision Log
+- 2026-12-24 · Ideation · Sideways phones keep the top bar and lose most other things · rejected: full Cinema Mode · Vijay: *"or we an just keep the top panel with x-ray , pause and the user icon"*
+- 2026-12-24 · Ideation · Kame stays, small, at the right · Vijay: *"lets shrink kame to the right and keep him there"*
+- 2026-12-24 · Ideation · Story Panel hidden at the start on phones · Vijay: *"Can we by default start kame with the story board hidden on mobile"*
+- 2026-12-24 · Ideation · Crowding after opening the panel is accepted · Vijay: *"if someone brings up the story panel, they can expect things to get a bit crowded"*
+- 2026-12-24 · Ideation · Small manta card, numbers only, tap to expand · Vijay: *"just the essentials … only show the numbers in the mobile view"*
+- 2026-12-24 · Ideation · Close-up becomes an icon · Vijay: *"we can shrink the pin to a pulsating plankton icon or something"*
+- 2026-12-24 · Ideation · Numbers instead of dots and "Ch 3/4" · Vijay: *"blue for done, white for active and gray hollow circle for future chapters"*
+- 2026-12-24 · Ideation · Bugs are attached to the feature · Vijay: *"attach these bugs to those features so that they can be resolved when those features are fully built"*
