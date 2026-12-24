@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Yes, spec approved"* |
+| Fix Spec | Implemented | 2026-12-24 | Vijay: *"Yes, spec approved"* |
 | 2a — Build & Polish | Approved | 2026-12-24 | Vijay: *"Ready for review"*. Started on: *"once we merge quick fixes, we can start the implementation of the new title bar on episodes right after"* |
 | 2b — Checkpoint & Review | PASS | 2026-12-24 | Built by Opus 5.6. Commit (`feat(story-top-bar): implemented`): `adc33fd`. Bug walk, captions at 2×: *"Just say Close captioning not available at 2X speed currently."* |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-24 | Vijay: *"Verified, archive it"* |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** Vijay, 2026-12-24, while the quick fixes were being built
