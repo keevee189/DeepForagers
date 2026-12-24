@@ -8,7 +8,7 @@
 | Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"do not worry about the chapter thing. It is a follow up. we will do it next week. You can go ahead and fix based on your spec"* |
 | 2a — Step 1: manta, upright phone | Built | 2026-12-24 | Started on the same words. Built. Vijay, before looking: *"pls implement what is in your spec"* |
 | 2a — Step 2: sideways phone, turning | Built | 2026-12-24 | Built. Can ship without step 3 |
-| 2a — Step 3: side cards of the other stories | Built | 2026-12-24 | Table agreed with Vijay. 749 unit and 62 browser tests pass. His look on a real phone is open for all three steps |
+| 2a — Step 3: side cards of the other stories | Built | 2026-12-24 | Table agreed with Vijay. 749 unit and 62 browser tests pass. Vijay checked all three steps on his Pixel |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(phone-view): implemented`): |
 | Archived | Pending | | |
 
@@ -167,4 +167,4 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568�
 - 2026-12-24 · Step 3 · Paused before "run all tests" (compute slot) · Vijay: *"may be before the tests"*. Left to do: (1) `sim-episodes-late` P.ui2: the open Squid card at the right touches the hero's X-Ray circle in chapter 4; (2) done; (3) a unit test that every small value also stands in the full card; (4) full unit and browser suites; (5) look at all twelve cards at `360×640` and `390×844`, and at the ruler. Then 2a ends; do not start 2b
 - 2026-12-24 · Step 3 · Finished the list above. Also: the replay signs of Cuttlefish, Mantis Shrimp, Electric Ray and Cape Gannet go below the side card on upright phones (`hudBelowSideCard`), because they ran under it; the open Cuttlefish card keeps its sign beside it, as before. Merged `20261223` for the faster browser suite, which now runs whole (62 tests; before, parts picked by name had left tests out)
 - 2026-12-24 · 2a stops here. 2b starts only when Vijay says so, after reading the `verify-build` skill again (its rules changed)
-
+- 2026-12-24 · 2a · Real-phone check of all three steps (hidden panel, small cards, glow, replay signs, ruler, sideways, turning) · Vijay: *"checked all of them on my pixel. they look good."*
