@@ -7,7 +7,7 @@ The preview card gets its own place at the top right, the icons move left, and o
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"641 px and onward sounds good. spec approved"* |
 | 2a — Build & Polish | Approved | 2026-12-24 | Vijay: `/build depth-view-preview`, then `/verify-build depth-view-preview` |
-| 2b — Checkpoint & Review | In progress | 2026-12-24 | Commit (`feat(depth-view-preview): implemented`): `5b236b0`; built by Opus 5.6 (low) |
+| 2b — Checkpoint & Review | In progress | 2026-12-24 | Commit (`feat(depth-view-preview): implemented`): `5b236b0`; built by Opus 5.6 |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
