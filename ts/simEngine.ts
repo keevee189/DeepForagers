@@ -623,3 +623,4 @@ export function stepSimulation(
 
   return events;
 }
+export { episodeAnchorX, refitEpisodeToWidth } from './sim/refitEpisode.js';

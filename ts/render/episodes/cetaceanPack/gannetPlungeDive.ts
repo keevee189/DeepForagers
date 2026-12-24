@@ -14,6 +14,7 @@ import {
 import {
   computeBubbleExpansionRadius,
   gannetAltToWorldDepth,
+  setGannetSceneHeight,
   getEpisodeStoryTime,
 } from "../../../episodes.js";
 import { drawEpisodeWaterColumn25d } from "../../depth25d.js";
@@ -101,6 +102,7 @@ export function drawGannetPlungeEpisode(
   height: number,
   xrayAlpha: number
 ): void {
+  setGannetSceneHeight(ep, height);
   const t = getEpisodeStoryTime(ep);
   // Drive all continuous living/ambient motion from `state.time` so boundary holds never freeze the ocean
   const liveT = Number.isFinite(time) && time > 0 ? time : t;

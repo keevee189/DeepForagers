@@ -112,8 +112,12 @@ export function blueWhaleLocalToWorld(
  * Initializes Episode 11: Blue Whale ("The Biggest Gulp on Earth") in the Santa Barbara Channel.
  * `bodyLengthPx` is clamped from the anchor so the whale fills roughly half the viewport.
  */
+export function computeBlueWhaleBodyLengthPx(anchorX: number): number {
+  return Math.round(Math.max(380, Math.min(600, anchorX * 0.88)));
+}
+
 export function createBlueWhaleGulpState(anchorX: number, krillDepthM = BLUE_WHALE_KRILL_DEPTH_M): BlueWhaleGulpState {
-  const bodyLengthPx = Math.round(Math.max(380, Math.min(600, anchorX * 0.88)));
+  const bodyLengthPx = computeBlueWhaleBodyLengthPx(anchorX);
   const state: BlueWhaleGulpState = {
     kind: 'blue_whale_gulp',
     elapsed: 0,

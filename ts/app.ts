@@ -77,7 +77,7 @@ import {
   getDiverPhaseStepIndex,
   resetSimRuntime,
   seekDiverToStep,
-  seekEpisodeToChapter,
+  episodeAnchorX, seekEpisodeToChapter,
   seekEpisodeToSec,
   stepSimulation,
   stepSpotlight,
@@ -926,7 +926,7 @@ export class DeepForagersApp {
     this.bindingsHostObj = {
       dom: this.dom,
       canvas: this.canvas,
-      renderer: this.renderer,
+      renderer: this.renderer, simRuntime: this.simRuntime,
       audio: this.audio,
       narrator: this.narrator,
       hud: this.hud,
@@ -1075,7 +1075,7 @@ export class DeepForagersApp {
     const ep = this.state.episode;
     let events: SimEvent[];
     if (ep) {
-      const anchorX = Math.max(260, this.renderer.width * 0.56);
+      const anchorX = episodeAnchorX(this.renderer.width);
       const creatures = this._spawnEpisodeWildlife(ep.kind, anchorX);
       events = seekEpisodeToChapter(
         this.state,
@@ -1416,7 +1416,7 @@ export class DeepForagersApp {
     this.heroInspectLatched = false;
     this.pausedByHeroHover = false;
 
-    const anchorX = Math.max(260, this.renderer.width * 0.56);
+    const anchorX = episodeAnchorX(this.renderer.width);
     const creatures = this._spawnEpisodeWildlife(episodeId, anchorX);
     const fresh = createEpisodeTripState(episodeId, this.selectedDiver, {
       viewportWidth: this.renderer.width,

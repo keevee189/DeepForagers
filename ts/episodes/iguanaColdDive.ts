@@ -232,10 +232,14 @@ export function iguanaSceneDepthToWorld(depthM: number, pxPerMeter = 4.5, sceneP
  * Initializes Episode 12 at Punta Espinoza. The scene spans the viewport (`viewportWidth`, or `anchorX / 0.56`)
  * and the iguana is drawn ~2.5–3× life size so kids can read its claws, teeth and salt gland.
  */
+export function computeIguanaBodyLengthPx(sceneWidthPx: number): number {
+  return Math.round(Math.max(96, Math.min(200, sceneWidthPx * 0.2)));
+}
+
 export function createIguanaColdDiveState(anchorX: number, viewportWidth?: number): IguanaColdDiveState {
   // The scene spans the viewport; without an explicit width, recover it from the anchor (anchorX ≈ 0.56 W).
   const sceneWidthPx = Math.round(Math.max(320, viewportWidth ?? anchorX / 0.56));
-  const bodyLengthPx = Math.round(Math.max(96, Math.min(200, sceneWidthPx * 0.2)));
+  const bodyLengthPx = computeIguanaBodyLengthPx(sceneWidthPx);
   const state: IguanaColdDiveState = {
     kind: 'iguana_cold_dive',
     elapsed: 0,

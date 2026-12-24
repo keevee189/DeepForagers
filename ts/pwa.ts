@@ -173,6 +173,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/sim/heroForaging.js',
   '/dist/sim/heroSurface.js',
   '/dist/sim/runtime.js',
+  '/dist/sim/refitEpisode.js',
   '/dist/sim/tripState.js',
   '/dist/sim/wildlife.js',
   '/dist/soundscape.js',

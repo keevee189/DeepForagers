@@ -1320,6 +1320,8 @@ export interface GannetPlungeState {
   lastChapterAnnounced: number;
   /** Width of the close-up scene (px, ≈ viewport width). */
   sceneWidthPx: number;
+  /** Height of the window (px), set by the renderer: low screens move the camera up with the bird. */
+  sceneHeightPx: number;
   /** Close-up vertical zoom: on-screen pixels per real meter (sky & sea). */
   scenePxPerM: number;
   /** Altitude (m) at the vertical anchor line (+ above water, - underwater). */

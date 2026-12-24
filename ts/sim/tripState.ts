@@ -1,3 +1,4 @@
+import { episodeAnchorX } from './refitEpisode.js';
 import {
   PREY_CATALOG,
   computeForagingDuration,
@@ -209,7 +210,7 @@ export function createEpisodeTripState(
           : preferredDiver === 'whale' || preferredDiver === 'seal'
             ? preferredDiver
             : 'seal';
-  const anchorX = Math.max(260, viewportWidth * 0.56);
+  const anchorX = episodeAnchorX(viewportWidth);
 
   const makeHero = (overrides: Partial<HeroState> & { x: number; depth: number; scale: number; swimFreq: number; lungVolume: number; oxygen: number; bpm: number }): HeroState => ({
     angle: 0,

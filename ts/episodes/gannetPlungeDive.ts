@@ -403,6 +403,25 @@ export function gannetAltToWorldDepth(
   return 10 - ((altM - cameraAltM) * scenePxPerM) / safePxPerM;
 }
 
+/** Highest place of the bird over the middle line (44 % down) on a sideways phone: clear of the top bar, wings included. */
+const GANNET_SHORT_SCREEN_MAX_H = 500;
+const GANNET_TOP_CLEARANCE_PX = 100;
+
+/** On a sideways phone the camera follows the bird up, or it would fly above the top edge in chapters 1 and 2. */
+export function gannetCameraAltM(cameraAltM: number, altM: number, scenePxPerM: number, sceneHeightPx: number): number {
+  if (sceneHeightPx > GANNET_SHORT_SCREEN_MAX_H) return cameraAltM;
+  const roomPx = Math.max(30, sceneHeightPx * 0.44 - GANNET_TOP_CLEARANCE_PX);
+  return Math.max(cameraAltM, altM - roomPx / scenePxPerM);
+}
+
+/** Tells the story how high the window is; a change takes effect at once, also while paused. */
+export function setGannetSceneHeight(ep: GannetPlungeState, sceneHeightPx: number): void {
+  if (ep.sceneHeightPx === sceneHeightPx) return;
+  ep.sceneHeightPx = sceneHeightPx;
+  const k = computeGannetPlungeKinematics(getEpisodeStoryTime(ep));
+  ep.cameraAltM = gannetCameraAltM(k.cameraAltM, k.altM, k.scenePxPerM, sceneHeightPx);
+}
+
 export function createGannetPlungeState(
   anchorX: number,
   sceneWidthPx = 1280,
@@ -418,6 +437,7 @@ export function createGannetPlungeState(
     anchorX,
     lastChapterAnnounced: -1,
     sceneWidthPx: Math.max(320, sceneWidthPx),
+    sceneHeightPx: viewportHeight,
     scenePxPerM: k.scenePxPerM,
     cameraAltM: k.cameraAltM,
     altM: k.altM,
@@ -480,7 +500,7 @@ export function stepGannetPlungeEpisode(
   const k = computeGannetPlungeKinematics(storyT, viewportHeight);
 
   ep.chapter = k.chapter;
-  ep.cameraAltM = k.cameraAltM;
+  ep.cameraAltM = gannetCameraAltM(k.cameraAltM, k.altM, k.scenePxPerM, ep.sceneHeightPx);
   ep.scenePxPerM = k.scenePxPerM;
   ep.altM = k.altM;
   ep.birdOffsetX = k.xNorm * ep.sceneWidthPx;
