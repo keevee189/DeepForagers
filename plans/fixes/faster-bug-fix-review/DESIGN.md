@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(faster-bug-fix-review): approved` |
+| Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(faster-bug-fix-review): implemented`): |
 | Archived | Pending | | |
@@ -97,3 +97,4 @@ For bug fixes (`plans/fixes/`, not tools), in a single build and in `bug-run`. F
 - 2026-12-24 · Spec · The builder writes missing tests, not the reviewer. Rejected: as now, because every added test starts another full run. The price: who missed a test also writes it, so the re-check looks at it. Proposed by Claude; Vijay: *"Write the spec"*
 - 2026-12-24 · Spec · The suite runs its tests side by side itself. Rejected: parts by name pattern, because 35 tests were left out that way
 - 2026-12-24 · Spec · Live only for the next fix, after the running session. Vijay: *"the next fix should have your fast rules"*
+- 2026-12-24 · Spec approved · Told before he approved: in `bug-run`, a missing test now uses the one repair round, so a few more bugs may end up stuck; the merge into `agents` needs its own OK. Vijay: *"Spec approved"*
