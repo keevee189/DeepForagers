@@ -10,6 +10,7 @@ On upright tablets, the Story card's heading can be read whole beside the chapte
 
 ## Background & evidence
 - Seen in the manta story, chapter 3, at `768×1024` (`/?episode=manta_ricochet&chapter=3&test=true`): the stepper lies on the heading text.
+- Seen again in the barreleye story, chapter 3, at `768×1024`, while fixing `barreleye-dome-label-clearance` (2026-12-23): the card is overfull there. The four chapter names stick out above it, and the caption's second line below it. The caption on phones is `story-card-caption-overflow-phone`.
 - No picture yet. **To check first:** other chapters and episodes, whose headings are shorter or longer.
 - The stepper is `.phase-stepper` (`styles/04-story-dock-modals.css`). The cause is not looked into.
 

@@ -662,6 +662,29 @@ export function barreleyeLensGeometry(
   return { cx, cy, r, upright, rect: { x: cx - 90, y: cy - r, w: 180, h: r * 2 + 22 } };
 }
 
+/**
+ * Boxes along a line of text centred on `cx, cy` and turned by `angleRad`. In the chain the boxes hug the
+ * letters; one box around a tilted label would also block the empty corners.
+ */
+export function tiltedLabelRects(
+  cx: number,
+  cy: number,
+  textW: number,
+  textH: number,
+  angleRad: number
+): HudRect[] {
+  const cos = Math.cos(angleRad);
+  const sin = Math.sin(angleRad);
+  const n = Math.abs(sin) < 0.02 ? 1 : Math.max(1, Math.ceil(textW / 24));
+  const pieceW = textW / n;
+  const w = pieceW * Math.abs(cos) + textH * Math.abs(sin);
+  const h = pieceW * Math.abs(sin) + textH * Math.abs(cos);
+  return Array.from({ length: n }, (_, i) => {
+    const d = (i + 0.5) * pieceW - textW / 2;
+    return { x: cx + d * cos - w / 2, y: cy + d * sin - h / 2, w, h };
+  });
+}
+
 
 /** Screen rect of the Electric Ray Bioelectric Scope card (Tier 4). */
 export function electricRayTelemetryCardRect(w: number, h: number): HudRect {

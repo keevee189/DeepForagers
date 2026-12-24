@@ -1,5 +1,5 @@
 # Micro-Spec: Badges and pop-ups cover the barreleye's "Fluid Shield Dome" label (`barreleye-dome-label-clearance`)
-- **Status:** Approved (Vijay, 2026-12-23: "Approve both")
+- **Status:** Implemented (approved by Vijay, 2026-12-23: "Approve both"; archived 2026-12-23 in the bug run `20261223-bugs-2`)
 - **Suitability:** needs bigger model — three source files, one shared by every episode, and the result needs a look on screen
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §1 and §2 (badges and pop-ups never lie on X-Ray labels or side pictures)
 - **Source:** [`plans/weekly_checks/20261207/report.md`](../../../weekly_checks/20261207/report.md) Must-Fix 3 (first half)
@@ -87,12 +87,14 @@ This also fails with steps 1 to 3 done and steps 4 and 5 missing.
 - The labels' tilt and place, and the see-through spotlight ring that lies on them.
 - The other episodes' cards: `spotlight-badge-covers-cards-other-episodes`.
 
+- **Found:** at `768×1024`, barreleye chapter 3, the story card is overfull: the four chapter names stick out above it and the caption's second line below it (DOM, not the canvas); was there before.
+
 ## Stop-and-ask triggers
 `barreleyeLensGeometry` does not exist (then `barreleye-lens-compact` is not in yet), or a badge is left out at one of the sizes above.
 
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-code <base-branch> plans/fixes/micro/barreleye-dome-label-clearance` | | | |
-| `/check-ui plans/fixes/micro/barreleye-dome-label-clearance <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-23 | 653/653 at 9289592 |
+| `/check-code 20261223-bugs-2 plans/fixes/micro/barreleye-dome-label-clearance` | PASS | 2026-12-23 | Reviewed 9289592; Must-Fix: 0; deferred: S1 (no direct test of the label boxes), N1 (nice-to-have: the test does not compare pop-up and badge); Should-Fix → `barreleye-label-boxes-test`. Built by Sonnet, reviewed by Opus |
+| `/check-ui plans/fixes/micro/barreleye-dome-label-clearance 20261223-bugs-2 http://localhost:8124` | PASS | 2026-12-23 | Reviewed 9289592 (built from 9289592), Claude's server `:8124`; Must-Fix: 0; deferred: none; `Found` → `story-stepper-over-heading-tablet` (open already, evidence added); seen, there before → `hammerhead-tag-touches-readouts-phone`; blocked: T15 (real phone, manual check) |
