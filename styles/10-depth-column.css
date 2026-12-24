@@ -277,6 +277,11 @@
   width: 280px;
 }
 
+/* A tapped card scrolls into view with a little room to the edge of the screen */
+.atlas-depth-wrap:not(.has-fixed-card) .atlas-preview-card {
+  scroll-margin: 8px;
+}
+
 /* Depth of the selected marker, or of the mouse pointer */
 .atlas-depth-cursor {
   position: absolute;

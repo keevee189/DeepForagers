@@ -430,6 +430,7 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       if (isTap && this.tappedId !== entry.id) {
         this._select(entry);
         this.tappedId = entry.id;
+        this._scrollCardIntoView();
         return;
       }
       this.host.launch(entry);
@@ -606,6 +607,12 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     cursor.textContent = text;
     cursor.style.top = `${Math.max(12, Math.min(this.height - 12, y)).toFixed(1)}px`;
     cursor.classList.remove('hidden');
+  }
+
+  /** A tapped icon near the edge of the screen: the page moves just far enough to show the whole card. */
+  private _scrollCardIntoView(): void {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.dom.atlasPreviewCard.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
   }
 
   private _positionCard(anchor: HTMLElement): void {

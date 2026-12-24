@@ -287,6 +287,66 @@ async function assertDepthTopLine(browser: Browser, baseUrl: string): Promise<vo
   }
 }
 
+/** Depth on a phone: wherever the page is scrolled to, a tapped icon's whole card ends up on the screen. */
+async function assertDepthCardOnScreen(browser: Browser, baseUrl: string, width: number, height: number): Promise<void> {
+  const { context, page, errors } = await openTouchPage(browser, baseUrl, width, height);
+  try {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openView(page, 'depth');
+    await page.waitForTimeout(400);
+    const offScreen = await page.evaluate(async () => {
+      const card = document.getElementById('atlas-preview-card')!;
+      const wrap = document.getElementById('atlas-depth-wrap')!;
+      let scroller: HTMLElement | null = wrap.parentElement;
+      while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+      const page = scroller ?? (document.scrollingElement as HTMLElement);
+      const frame = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => done()));
+      const bad: string[] = [];
+      let taps = 0;
+      for (let from = 0; ; from += 90) {
+        page.scrollTop = from;
+        const start = page.scrollTop;
+        const groups = [...document.querySelectorAll<HTMLElement>('#atlas-depth-markers [data-cluster-id]')].map((el) => el.dataset.clusterId!);
+        const targets = [...document.querySelectorAll<HTMLElement>('#atlas-depth-markers [data-entry-id]')].map((el) => ({ id: el.dataset.entryId!, group: '' }));
+        for (const group of groups) {
+          document.querySelector<HTMLElement>(`#atlas-depth-markers [data-cluster-id="${group}"]`)!.click();
+          await frame();
+          for (const el of document.querySelectorAll<HTMLElement>('#atlas-depth-panel [data-entry-id]')) targets.push({ id: el.dataset.entryId!, group });
+          wrap.click();
+        }
+        for (const { id, group } of targets) {
+          if (group) document.querySelector<HTMLElement>(`#atlas-depth-markers [data-cluster-id="${group}"]`)!.click();
+          page.scrollTop = start;
+          await frame();
+          const icon = document.querySelector<HTMLElement>(`#atlas-depth-${group ? 'panel' : 'markers'} [data-entry-id="${id}"]`)!;
+          const at = icon.getBoundingClientRect();
+          // Only what a finger can reach
+          if (at.top < 0 || at.bottom > innerHeight) {
+            wrap.click();
+            continue;
+          }
+          const touch = { pointerType: 'touch', bubbles: true, cancelable: true };
+          icon.dispatchEvent(new PointerEvent('pointerdown', touch));
+          icon.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+          await frame();
+          taps++;
+          const c = card.getBoundingClientRect();
+          if (c.height === 0 || c.top < 0 || c.bottom > innerHeight) bad.push(`${id}${group ? ' in a group' : ''} from ${start}: ${Math.round(c.top)} to ${Math.round(c.bottom)}`);
+          wrap.click();
+          wrap.click();
+        }
+        if (start < from) break;
+      }
+      return { bad, taps };
+    });
+    assert.ok(offScreen.taps > 20, `${width}x${height}: only ${offScreen.taps} icons tapped`);
+    assert.deepEqual(offScreen.bad, [], `${width}x${height}: Depth cards that leave the screen, of ${offScreen.taps} taps`);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+}
+
 /** Region cards on a phone-sized window with a mouse: one scroll area, the button always in view. */
 async function assertRegionCard(createSession: CreateSession, baseUrl: string): Promise<void> {
   const { context, page, assertClean } = await createSession({ width: 390, height: 844 });
@@ -324,6 +384,7 @@ export async function assertAtlasPreviewCardContract(createSession: CreateSessio
       assertSecondTapStarts(browser, baseUrl),
       assertDepthTopLine(browser, baseUrl),
       assertRegionCard(createSession, baseUrl),
+      ...[[412, 915], [390, 844], [667, 375], [568, 320]].map(([width, height]) => assertDepthCardOnScreen(browser, baseUrl, width!, height!)),
     ]);
     await Promise.all(
       phones.slice(0, 2).flatMap(({ width, height }) => (['atlas', 'depth'] as const).map((view) => assertTappedCards(browser, baseUrl, width, height, view)))
