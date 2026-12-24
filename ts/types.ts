@@ -1608,6 +1608,12 @@ export interface MantaRicochetState {
   closeUpBlend: number;
   /** 0..1 Ch 3 Micro-Scale Ricochet Cross-Section Lens visibility. */
   ricochetLensAlpha: number;
+  /** Upright phones: the panel the player opened, whether they shrank the close-up, and whether it was shown yet. */
+  phonePanel?: 'card' | 'lens' | null;
+  lensShrunk?: boolean;
+  lensSeen?: boolean;
+  /** Seconds the plankton icon has been on screen (it pulses only at first; pausing freezes it). */
+  lensIconSec?: number;
   /** 0..1 Ch 4 six-companion feeding cyclone visibility. */
   companionAlpha: number;
   /** 0..1 cyclone herding wall blend (traps plankton into rising column). */

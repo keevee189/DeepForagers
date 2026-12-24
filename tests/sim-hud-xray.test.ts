@@ -20,6 +20,7 @@ import {
   mantisTelemetryCardRect,
   swordfishTempPanelRect,
 } from '../ts/render/episodes.js';
+import { mantaPanels } from '../ts/render/mantaPanels.js';
 import { realSpeedBadgeY, tiltedLabelRects } from '../ts/render/episodesShared.js';
 import {
   HUD_FALLBACK_TOP_INSET,
@@ -313,8 +314,11 @@ describe('Callout Layout & Species Guards', () => {
     for (const [w, h] of sizes) {
       const card = mantaTelemetryCardRect(w, h);
       const lens = mantaRicochetLensRect(w, h);
-      assert.deepEqual(mantaSpotlightExclusions(w, h, 0), [card]);
-      assert.deepEqual(mantaSpotlightExclusions(w, h, 1), [card, lens]);
+      const upright = h > w;
+      const hidden = mantaSpotlightExclusions({ ricochetLensAlpha: 0 }, w, h);
+      const shown = mantaSpotlightExclusions({ ricochetLensAlpha: 1 }, w, h);
+      if (!upright) assert.deepEqual([hidden, shown], [[card], [card, lens]]);
+      else assert.deepEqual([hidden, shown], [[mantaPanels({ ricochetLensAlpha: 0 }, w, h).numbers!.rect], [lens]]);
       for (let i = 0; i <= 15; i++) {
         const c = 0.3 + i * 0.02;
         for (const badgeW of [145, 158, 196]) {
@@ -326,12 +330,12 @@ describe('Callout Layout & Species Guards', () => {
             viewportWidth: w,
             viewportHeight: h,
             hud: measuredHud(w, h),
-            exclusions: mantaSpotlightExclusions(w, h, 1),
+            exclusions: shown,
           });
           const where = `${w}x${h} c=${c.toFixed(2)} badge ${badgeW}`;
           assert.ok(placed.fits, `badge fits at ${where}`);
-          for (const box of [card, lens]) {
-            assert.ok(!pillHitsRect(placed.badgeCx, placed.badgeCy, badgeW, 24, box, 0), `badge clear of both boxes at ${where}`);
+          for (const box of shown) {
+            assert.ok(!pillHitsRect(placed.badgeCx, placed.badgeCy, badgeW, 24, box, 0), `badge clear of every open panel at ${where}`);
           }
         }
       }
@@ -340,7 +344,7 @@ describe('Callout Layout & Species Guards', () => {
     const labels = [
       [26, 422, 160], [168, 288, 182], [13, 312, 149], [39, 288, 161], [10, 376, 147],
     ].map(([x, y, w]) => ({ x: x!, y: y!, w: w!, h: 20 }));
-    const boxes = [...mantaSpotlightExclusions(360, 640, 1), ...labels];
+    const boxes = [{ x: 194, y: 324, w: 152, h: 224 }, mantaRicochetLensRect(360, 640), ...labels];
     const place = (anchorX: number, anchorY: number, radius: number, badgeW: number) =>
       placeSpotlightBadge({
         anchorX,
@@ -674,7 +678,9 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
       [844, 340], [740, 330], [667, 331], // landscape phones with the browser's own bars showing
     ] as const) {
       const lens = mantaRicochetLensRect(w, h);
-      const card = mantaTelemetryCardRect(w, h);
+      const open = mantaPanels({ ricochetLensAlpha: 1, lensSeen: true }, w, h);
+      if (h > w) assert.deepEqual([open.card, open.numbers, open.icon], [null, null, null], `${w}x${h}: only the close-up is open`);
+      const card = open.card?.rect ?? { x: w, y: 0, w: 0, h: 0 };
       const overlaps = lens.x < card.x + card.w && lens.x + lens.w > card.x && lens.y < card.y + card.h && lens.y + lens.h > card.y;
       assert.equal(overlaps, false, `${w}x${h}: the close-up overlaps the telemetry card`);
       assert.ok(lens.x >= 0 && lens.x + lens.w <= w, `${w}x${h}: the close-up leaves the screen sideways`);
@@ -689,30 +695,18 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
     assert.deepEqual(mantaRicochetLensRect(1280, 800), { x: 18, y: 384, w: 340, h: 186 });
   });
 
-  it("keeps the manta's head clear of the telemetry card in chapter 3 on upright phones (manta-telemetry-covers-head-phone)", () => {
-    const at = (w: number, h: number, storyT: number) => {
+  it("keeps the manta's head on screen in chapter 3 on upright phones, and clear of the small numbers card (phone-view)", () => {
+    for (const [w, h] of [[320, 568], [360, 640], [390, 844], [430, 932], [600, 960]] as const) {
       const ep = createMantaRicochetState(0, w, h);
+      const numbers = mantaPanels({ ricochetLensAlpha: 0 }, w, h).numbers!.rect;
       // Chapter 3 of the story clock: elapsed 62..95 s plays story time 48..72 s
-      ep.elapsed = 62 + ((storyT - 48) * 33) / 24;
-      stepMantaRicochetEpisode(ep, 0);
-      return computeMantaActorScreenCoords(ep, w, h);
-    };
-    const upright = [[320, 568], [360, 640], [390, 844], [430, 932], [600, 960]] as const;
-    for (const [w, h] of upright) {
-      const card = mantaTelemetryCardRect(w, h);
       for (let storyT = 52; storyT <= 68; storyT += 0.5) {
-        const { cx, scale } = at(w, h, storyT);
-        const hornTip = cx + 114 * scale;
-        assert.ok(hornTip <= card.x - 7.9, `${w}x${h} at ${storyT}s: horns reach ${hornTip.toFixed(1)}, card starts at ${card.x}`);
+        ep.elapsed = 62 + ((storyT - 48) * 33) / 24;
+        stepMantaRicochetEpisode(ep, 0);
+        const { cx, cy, scale } = computeMantaActorScreenCoords(ep, w, h);
+        assert.ok(cx + 114 * scale <= w - 8, `${w}x${h} at ${storyT}s: the horns leave the screen`);
+        assert.ok(cy - 60 * scale > numbers.y + numbers.h, `${w}x${h} at ${storyT}s: the wing reaches the numbers`);
       }
-      for (const seam of [48, 72]) {
-        const jump = Math.abs(at(w, h, seam + 0.02).cx - at(w, h, seam - 0.02).cx);
-        assert.ok(jump < 0.5, `${w}x${h}: the manta jumps ${jump.toFixed(2)} px at ${seam}s`);
-      }
-    }
-    // Every other screen keeps its place
-    for (const [w, h] of [[844, 390], [667, 375], [768, 1024], [1280, 800]] as const) {
-      assert.ok(Math.abs(at(w, h, 60).cx - 0.58 * w) < 0.01, `${w}x${h}: the manta moved`);
     }
   });
 
@@ -747,12 +741,12 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
 
   it('Manta X-Ray labels make room for the close-up only on phones with space for them (manta-lens-mobile-telemetry-overlap)', () => {
     for (const [w, h] of [[390, 844], [360, 640], [844, 390], [667, 375], [640, 360]] as const) {
-      assert.deepEqual(mantaXrayLabelExclusions(w, h, 1), [mantaTelemetryCardRect(w, h), mantaRicochetLensRect(w, h)], `${w}x${h}`);
-      assert.deepEqual(mantaXrayLabelExclusions(w, h, 0), [mantaTelemetryCardRect(w, h)], `${w}x${h}, close-up hidden`);
+      assert.deepEqual(mantaXrayLabelExclusions({ ricochetLensAlpha: 1 }, w, h), h > w ? [mantaRicochetLensRect(w, h)] : [mantaTelemetryCardRect(w, h), mantaRicochetLensRect(w, h)], `${w}x${h}`);
+      assert.deepEqual(mantaXrayLabelExclusions({ ricochetLensAlpha: 0 }, w, h), [h > w ? mantaPanels({ ricochetLensAlpha: 0 }, w, h).numbers!.rect : mantaTelemetryCardRect(w, h)], `${w}x${h}, close-up hidden`);
     }
     // No label fits between the close-up and the card at 568×320 (they piled up); wide screens keep their labels as they were
     for (const [w, h] of [[568, 320], [768, 1024], [1280, 800]] as const) {
-      assert.deepEqual(mantaXrayLabelExclusions(w, h, 1), [mantaTelemetryCardRect(w, h)], `${w}x${h}`);
+      assert.deepEqual(mantaXrayLabelExclusions({ ricochetLensAlpha: 1 }, w, h), [mantaTelemetryCardRect(w, h)], `${w}x${h}`);
     }
   });
 

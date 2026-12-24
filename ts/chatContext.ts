@@ -1728,7 +1728,7 @@ export interface UserSettings {
   narrator: boolean;
   liveCaptions: boolean;
   xray: boolean;
-  storyPanel: boolean;
+  storyPanel: boolean; storyPanelPhone?: boolean; // phones have their own choice, absent until one is made
 }
 
 export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = {
@@ -1772,7 +1772,7 @@ export function parseUserSettings(raw: string | null | undefined): UserSettings 
     narrator: typeof obj.narrator === 'boolean' ? obj.narrator : defaults.narrator,
     liveCaptions: typeof obj.liveCaptions === 'boolean' ? obj.liveCaptions : defaults.liveCaptions,
     xray: typeof obj.xray === 'boolean' ? obj.xray : defaults.xray,
-    storyPanel: typeof obj.storyPanel === 'boolean' ? obj.storyPanel : defaults.storyPanel,
+    storyPanel: typeof obj.storyPanel === 'boolean' ? obj.storyPanel : defaults.storyPanel, ...(typeof obj.storyPanelPhone === 'boolean' && { storyPanelPhone: obj.storyPanelPhone }),
   };
 }
 

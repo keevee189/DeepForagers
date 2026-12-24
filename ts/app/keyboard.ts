@@ -43,6 +43,8 @@ export interface KeyboardHost {
   closeExperienceModals(): void;
   setCinemaMode(enabled: boolean): void;
   returnToLandingHome(): void;
+  /** Shrinks a panel the player opened in the scene; `false` when none is open. */
+  shrinkScenePanel(): boolean;
   moveSettingsRowFocus(delta: 1 | -1): void;
   setSpeed(speed: number, persist?: boolean): void;
   replayCurrentExperience(): void;
@@ -218,6 +220,8 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
       host.overlays.closeFactPopup(true);
     } else if (host.overlays.isGeminiOpen()) {
       host.overlays.closeGeminiDrawer(true);
+    } else if (host.shrinkScenePanel()) {
+      e.preventDefault();
     } else if (host.voiceDock.isActive()) {
       host.voiceDock.cancelActiveTurn();
     } else if (host.cinemaMode) {

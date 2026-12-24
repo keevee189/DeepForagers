@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { handleGlobalKeyDown, type KeyboardHost } from '../ts/app/keyboard.js';
-import { applyStoryPanel, persistUserSettings, type SettingsHost } from '../ts/app/settings.js';
+import { applyStoryPanel, initSavedSettings, persistUserSettings, syncStoryPanelToScreen, type SettingsHost } from '../ts/app/settings.js';
 import { USER_SETTINGS_STORAGE_KEY, parseUserSettings } from '../ts/chatContext.js';
 import { HudController } from '../ts/ui/controllers/hud.js';
 import { measureHudLayout } from '../ts/ui/controllers/hudLayout.js';
@@ -392,5 +392,58 @@ describe('Story Panel switch', () => {
     assert.equal(els.btnSettings.classList.contains('has-custom-state'), false);
     assert.equal(parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanel, true);
     assert.equal(notified, 2);
+  });
+
+  /** A page load on the current screen; `saved()` reads back what is stored. */
+  const load = (): SettingsHost => {
+    const el = new Proxy({}, { get: (t: Record<string, MockEl>, k: string) => (t[k] ??= makeEl()) });
+    const host = {
+      dom: Object.assign(el, { speedSegBtns: [] }),
+      audio: { enabled: true, setEnabled: () => {} },
+      narrator: { enabled: true, setEnabled: () => {}, setLiveCaptionsEnabled: () => {} },
+      state: { xrayMode: true },
+      speeds: [0.5, 1, 1.5, 2],
+      speedMultiplier: 1,
+      storyPanel: true,
+      markDirty: () => {},
+    } as unknown as SettingsHost;
+    initSavedSettings(host);
+    return host;
+  };
+  const gearDot = (host: SettingsHost): boolean => host.dom.btnSettings.classList.contains('has-custom-state');
+
+  it('starts hidden on phones, also with an old saved "on", and on everywhere else (phone-view)', () => {
+    for (const old of [null, JSON.stringify({ storyPanel: true }), '{broken']) {
+      if (old) storage.set(USER_SETTINGS_STORAGE_KEY, old);
+      for (const [w, h, on] of [[390, 844, false], [844, 390, false], [768, 1024, true], [1280, 800, true]] as const) {
+        setViewport(w, h);
+        const host = load();
+        assert.equal(host.storyPanel, on, `${w}x${h}, saved ${old}`);
+        assert.equal(gearDot(host), false, `${w}x${h}: the start is no custom setting`);
+      }
+    }
+  });
+
+  it('keeps one choice for phones and one for larger screens, also when the window changes size (phone-view)', () => {
+    setViewport(390, 844);
+    const host = load();
+    persistUserSettings(host);
+    assert.deepEqual([parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanel, parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanelPhone], [true, undefined], 'saving another setting makes no choice');
+
+    applyStoryPanel(host, true, true);
+    assert.equal(gearDot(host), true);
+    setViewport(844, 390);
+    syncStoryPanelToScreen(host);
+    assert.equal(host.storyPanel, true, 'turning the phone keeps the phone choice');
+
+    setViewport(1280, 800);
+    syncStoryPanelToScreen(host);
+    applyStoryPanel(host, false, true);
+    setViewport(390, 844);
+    syncStoryPanelToScreen(host);
+    assert.equal(host.storyPanel, true, 'the desktop choice does not change the phone');
+    assert.equal(load().storyPanel, true, 'the phone choice survives a reload');
+    setViewport(1280, 800);
+    assert.equal(load().storyPanel, false, 'and so does the desktop one');
   });
 });

@@ -48,6 +48,7 @@ export interface BindingsHost extends KeyboardHost {
   syncGlobeCanvasSize(): void;
   syncGlobeDom(settled: boolean): void;
   syncHudPanelsViewport(): void;
+  syncStoryPanelToScreen(): void;
   setHudPanelHover(panel: HudPanelId, hovered: boolean): void;
   engageHudPanel(panel: HudPanelId): void;
   toggleHudPanel(panel: HudPanelId): void;
@@ -108,6 +109,7 @@ export function bindAppEvents(host: BindingsHost): void {
     }
     host.syncGlobeCanvasSize();
     host.syncHudPanelsViewport();
+    host.syncStoryPanelToScreen();
     if (!host.dom.welcomeOverlay.classList.contains('hidden')) {
       host.atlas.syncLayout(false);
     }

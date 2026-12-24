@@ -4,12 +4,10 @@ import {
   heroInspectT,
   endHeroInspect,
   drawXrayOrganPills,
-  mantaRicochetLensRect,
-  mantaTelemetryCardRect,
-  mantaXrayLabelExclusions,
   type XrayOrganPillInput,
 } from "../../episodesShared.js";
-import { isCompactCanvas, isLandscapePhone } from "../../hudLayout.js";
+import type { HudRect } from "../../hudLayout.js";
+import { isUprightPhone, mantaPanels, mantaXrayLabelExclusions, type ScenePanelBox } from "../../mantaPanels.js";
 import {
   computeMantaActorScreenCoords,
 } from "../../../episodes.js";
@@ -367,7 +365,7 @@ function drawReefMantaActor(
 function drawMantaRicochetLens(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
-  ep: MantaRicochetState,
+  { rect: { x: lx, y: ly, w: boxW, h: boxH }, alpha: a }: ScenePanelBox,
   mouthX: number,
   mouthY: number,
   time: number,
@@ -375,11 +373,8 @@ function drawMantaRicochetLens(
   h: number
 ): void {
   const baseAlpha = ctx.globalAlpha; // callers fade insets during the 2× Inspect Zoom
-  if (ep.ricochetLensAlpha <= 0.02) return;
-  const a = ep.ricochetLensAlpha;
-  const { x: lx, y: ly, w: boxW, h: boxH } = mantaRicochetLensRect(w, h);
   // On upright phones the lens sits above the manta, so the leader meets its bottom edge
-  const lensAbove = isCompactCanvas(w, h) && !isLandscapePhone(w, h);
+  const lensAbove = isUprightPhone(w, h);
 
   ctx.save();
   ctx.globalAlpha = baseAlpha * a;
@@ -510,6 +505,7 @@ function drawMantaRicochetLens(
   ctx.font = '700 9.5px Nunito, sans-serif';
   ctx.fillStyle = '#a9cbe0';
   ctx.fillText('0.5 mm gaps catch 0.2 mm prey via inertia bounce', lx + 12, ly + boxH - 9);
+  if (lensAbove) drawCornerMark(ctx, lx + boxW, ly + boxH, true);
   ctx.restore();
 }
 
@@ -518,10 +514,8 @@ function drawMantaTelemetryCard(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
   ep: MantaRicochetState,
-  w: number,
-  h: number
+  { x, y, w: cardW, h: cardH }: HudRect
 ): void {
-  const { x, y, w: cardW, h: cardH } = mantaTelemetryCardRect(w, h);
 
   ctx.save();
   rctx.roundRect(ctx, x, y, cardW, cardH, 14);
@@ -570,6 +564,126 @@ function drawMantaTelemetryCard(
   });
 
   ctx.restore();
+}
+
+
+/** Small round mark on a panel's corner: arrows pointing apart open it, arrows pointing together shrink it. */
+function drawCornerMark(ctx: CanvasRenderingContext2D, x: number, y: number, open: boolean): void {
+  ctx.save();
+  ctx.fillStyle = '#0b2740';
+  ctx.strokeStyle = 'rgba(56, 232, 255, 0.75)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(x, y, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = '#e6f6ff';
+  ctx.lineWidth = 1.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (const side of [1, -1]) {
+    const tip = open ? 1.2 : 4.2;
+    const back = open ? 4.2 : 1.2;
+    ctx.moveTo(x + side * back, y - side * tip);
+    ctx.lineTo(x + side * tip, y - side * tip);
+    ctx.lineTo(x + side * tip, y - side * back);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+
+/** Upright phones: `Speed`, `Caught` and `Clog`, the same values as in the full card. */
+function drawMantaNumbers(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: MantaRicochetState,
+  { rect: { x, y, w, h }, alpha }: ScenePanelBox
+): void {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  rctx.roundRect(ctx, x, y, w, h, 12);
+  ctx.fillStyle = 'rgba(4, 12, 28, 0.72)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(110, 231, 224, 0.30)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.textBaseline = 'alphabetic';
+  const rows = [
+    ['Speed', `${ep.ramSpeedMps.toFixed(2)} m/s`, '#38e8ff'],
+    ['Caught', `${ep.capturePct}%`, '#ffd166'],
+    ['Clog', '0.0%', '#4ade80'],
+  ] as const;
+  rows.forEach(([label, value, color], i) => {
+    const rowY = y + 19 + i * 18.5;
+    ctx.textAlign = 'left';
+    ctx.font = '700 11.5px Nunito, sans-serif';
+    ctx.fillStyle = '#a9cbe0';
+    ctx.fillText(label, x + 12, rowY);
+    ctx.textAlign = 'right';
+    ctx.font = '800 12px Nunito, sans-serif';
+    ctx.fillStyle = color;
+    ctx.fillText(value, x + w - 12, rowY);
+  });
+  drawCornerMark(ctx, x, y + h, false);
+  ctx.restore();
+}
+
+
+const ICON_PULSES = 4;
+const ICON_PULSE_SEC = 1.1;
+
+/** Upright phones: opens the filter close-up again. Its ring pulses four times, then rests. */
+function drawPlanktonIcon(
+  ctx: CanvasRenderingContext2D,
+  { rect, alpha }: ScenePanelBox,
+  shownSec: number,
+  still: boolean
+): void {
+  const r = rect.w / 2;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(rect.x + r, rect.y + r);
+  if (!still && shownSec < ICON_PULSES * ICON_PULSE_SEC) {
+    const u = (shownSec / ICON_PULSE_SEC) % 1;
+    ctx.strokeStyle = `rgba(255, 209, 102, ${0.85 * (1 - u)})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + u * 12, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(4, 15, 28, 0.88)';
+  ctx.strokeStyle = 'rgba(56, 232, 255, 0.65)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, r - 1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // A copepod: drop-shaped body, two long antennae, a forked tail
+  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = 1.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, -8);
+  ctx.quadraticCurveTo(-9, -11, -13, -2);
+  ctx.moveTo(0, -8);
+  ctx.quadraticCurveTo(9, -11, 13, -2);
+  ctx.moveTo(0, 7);
+  ctx.lineTo(-3.5, 13);
+  ctx.moveTo(0, 7);
+  ctx.lineTo(3.5, 13);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath();
+  ctx.ellipse(0, -1, 4.6, 8.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#7a3b00';
+  ctx.beginPath();
+  ctx.arc(0, -6, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  drawCornerMark(ctx, rect.x + rect.w - 5, rect.y + rect.h - 5, false);
 }
 
 
@@ -891,10 +1005,11 @@ export function drawMantaRicochetEpisode(
 
   // 5. Chapter 3 Micro-Scale Ricochet Cross-Section Lens (an inset: fades while the hero is magnified)
   const lensFade = 1 - heroInspectT(rctx);
-  if (lensFade > 0.02) {
+  const panels = mantaPanels(ep, w, h);
+  if (lensFade > 0.02 && panels.lens) {
     ctx.save();
     ctx.globalAlpha *= lensFade;
-    drawMantaRicochetLens(ctx, rctx, ep, layout.mouthX, layout.mouthY, time, w, h);
+    drawMantaRicochetLens(ctx, rctx, panels.lens, layout.mouthX, layout.mouthY, time, w, h);
     ctx.restore();
   }
 
@@ -944,10 +1059,15 @@ export function drawMantaRicochetEpisode(
         color: '#4ade80',
       },
     ];
-    const exclusions = mantaXrayLabelExclusions(w, h, ep.ricochetLensAlpha);
+    const exclusions = mantaXrayLabelExclusions(ep, w, h);
     drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions, onHero: true });
   }
 
-  // 7. Tier 4 Right-Edge Hanifaru Telemetry Card
-  drawMantaTelemetryCard(ctx, rctx, ep, w, h);
+  // 7. Tier 4 Right-Edge Hanifaru Telemetry Card; upright phones start with its three most important numbers
+  if (panels.card) {
+    drawMantaTelemetryCard(ctx, rctx, ep, panels.card.rect);
+    if (isUprightPhone(w, h)) drawCornerMark(ctx, panels.card.rect.x, panels.card.rect.y + panels.card.rect.h, true);
+  }
+  if (panels.numbers) drawMantaNumbers(ctx, rctx, ep, panels.numbers);
+  if (panels.icon) drawPlanktonIcon(ctx, panels.icon, ep.lensIconSec ?? 0, rctx.reducedMotion === true);
 }

@@ -119,6 +119,7 @@ export async function assertTopBarContract(createSession: () => Promise<Contract
 
     const touch = await context.browser()!.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     try {
+      await touch.addInitScript(() => localStorage.setItem('deepforagers.settings', JSON.stringify({ storyPanelPhone: true })));
       const phone = await touch.newPage();
       await phone.goto(`${baseUrl}/?diver=whale&test=true`, { waitUntil: 'domcontentloaded' });
       const strip = await phone.evaluate(() => getComputedStyle(document.querySelector('.story-dock')!).backgroundColor);

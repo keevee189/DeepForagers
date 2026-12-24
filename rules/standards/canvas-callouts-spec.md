@@ -41,7 +41,7 @@ flowchart TB
 
 - The UI layer (`measureHudLayout()` / `HudLayoutObserver` in `ts/ui/controllers.ts`, wired in `ts/app.ts`) measures the **visible** HUD into a plain `HudLayout` (`topInset`, `bottomInset`, `obstacles`, `viewportW/H`; see `ts/render/hudLayout.ts`) on resize, HUD element resize, `#app` state-class changes (cinema, Gemini drawer, rare episode, onboarding, and `globe-compact` / `mission-compact` / `depth-compact` / `vitals-compact` for shrinking HUD panels) and once transitions settle (`420 ms`, keeping the strict union throughout so pills move at most once per `280 ms` shrink/expand). Elements faded to `opacity ≤ 0.05` (cinema mode) no longer count.
 - The renderer exposes it as `rctx.hudLayout` on both the Diver and Episode render contexts; no DOM is read in the 60 FPS loop.
-- **Story Panel off** (`#app.story-panel-off`, all sizes except landscape phones, which already work this way): `bottomInset = 24`; Kame (`#btn-story-archive`), a visible `#chapter-toast` and an open `#voice-qa-panel` become obstacles instead of `.story-card`. Tier 4 cards must not sit under Kame.
+- **Story Panel off** (`#app.story-panel-off`, how phones start; all sizes except landscape phones, which already work this way): `bottomInset = 24`; Kame (`#btn-story-archive`), a visible `#chapter-toast` and an open `#voice-qa-panel` become obstacles instead of `.story-card`. Tier 4 cards must not sit under Kame.
 - **Fallback** (no layout yet, or measured at a different viewport size): `topInset = 104`, `bottomInset = 190` when `W > 768`, `380` when `W ≤ 768`.
 
 ### Mandatory Layout Rules

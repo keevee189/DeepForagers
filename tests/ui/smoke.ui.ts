@@ -21,7 +21,7 @@ import { getEpisodeQuiz } from '../../ts/quizData.js';
 import { createAppServer, type InteractionStreamFn } from '../../ts/server.js';
 import { assertTopBarContract } from './topBarContract.js'; import { assertDepthColumnContract, assertDepthPreviewContract } from './depthColumnContract.js'; import { assertAtlasClusterTapContract } from './atlasClusterTapContract.js'; import { assertAtlasPreviewCardContract } from './atlasPreviewCardContract.js';
 import { assertHudPanelsContract } from './hudPanelsContract.js'; import { assertKeyboardFocusContract } from './keyboardFocusContract.js';
-import { assertLiveCaptionsContract } from './liveCaptionsContract.js'; import { assertLandscapeVoicePanelContract, assertStoryPanelContract } from './storyPanelContract.js';
+import { assertLiveCaptionsContract } from './liveCaptionsContract.js'; import { assertLandscapeVoicePanelContract, assertStoryPanelContract } from './storyPanelContract.js'; import { assertPhoneViewContract } from './phoneViewContract.js';
 
 type SmokeTag = 'systemic' | 'crash' | 'interaction' | 'layout';
 
@@ -1095,7 +1095,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         const session = await createTrackedSession(vp.size);
         try {
           const { page } = session;
-          await session.context.addInitScript(() => window.localStorage.setItem('deepforagers.settings', JSON.stringify({ liveCaptions: false }))); await page.goto(`${baseUrl}/?diver=penguin&mode=typical`, { waitUntil: 'domcontentloaded' });
+          await session.context.addInitScript(() => window.localStorage.setItem('deepforagers.settings', JSON.stringify({ liveCaptions: false, storyPanelPhone: true }))); await page.goto(`${baseUrl}/?diver=penguin&mode=typical`, { waitUntil: 'domcontentloaded' });
           await page.waitForFunction(() => {
             const welcome = document.getElementById('welcome-overlay');
             const title = document.getElementById('story-title');
@@ -1614,7 +1614,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
       }
     });
   });
-  it('[interaction] Story Panel switch: off, hold Kame, reload, on; landscape phone panel clears the side card', () => runSmokeCheck('interaction', 'story-panel-toggle', async () => { await assertStoryPanelContract(createTrackedSession, baseUrl); await assertLandscapeVoicePanelContract(createTrackedSession, baseUrl); }));
+  it('[interaction] Story Panel switch: off, hold Kame, reload, on; landscape phone panel clears the side card', () => runSmokeCheck('interaction', 'story-panel-toggle', async () => { await assertStoryPanelContract(createTrackedSession, baseUrl); await assertLandscapeVoicePanelContract(createTrackedSession, baseUrl); await assertPhoneViewContract(createTrackedSession, baseUrl); }));
   it('[interaction] Live Captions (CC): default ON, Story Panel coupling, persistence & 2-line pieces; Esc order and Quick Tour focus', () => runSmokeCheck('interaction', 'live-captions', async () => { await assertLiveCaptionsContract(createTrackedSession, baseUrl); await assertKeyboardFocusContract(createTrackedSession, baseUrl); }));
   it('[interaction] Top bar: back, story icon with its card, dive menu on phones', () => runSmokeCheck('interaction', 'top-bar', () => assertTopBarContract(createTrackedSession, baseUrl)));
   it('[interaction] Depth view: fit, hover, keyboard, search, touch, groups, fixed card and starting animal', () => runSmokeCheck('interaction', 'depth-column', async () => { await assertDepthColumnContract(createTrackedSession, baseUrl); await assertDepthPreviewContract(createTrackedSession, baseUrl); }));

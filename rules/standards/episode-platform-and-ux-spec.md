@@ -22,7 +22,7 @@
 - The pin MUST be registered in `EPISODE_CATALOG[id].location` and `ts/atlasMap.ts` with valid cluster membership / standalone pin parity in `tests/sim-*.test.ts` and fly-to globe support (`flyGeoGlobeTo`).
 
 ### 1.4 Bottom Story Dock & Clickable Story Archive → Gemini Debrief
-- Every chapter's narration text and live beat updates MUST display in the bottom Story Dock (`hud.setStory(...)`) while the **Story Panel** setting is on (default), and MUST always be saved to the story log. With the setting off (`#app.story-panel-off`), only Kame stays at the bottom right, each chapter title shows beside Kame for `4 s`, and Kame pulses instead of the ghost-pill glide.
+- Every chapter's narration text and live beat updates MUST display in the bottom Story Dock (`hud.setStory(...)`) while the **Story Panel** setting is on (default; phones start with it off and keep their own choice), and MUST always be saved to the story log. With the setting off (`#app.story-panel-off`), only Kame stays at the bottom right, each chapter title shows beside Kame for `4 s`, and Kame pulses instead of the ghost-pill glide.
 - Whenever a new story beat replaces the current one (excluding transient spotlight restores and duplicate adjacent beats), the previous beat MUST be archived into the warm-gold Story Archive counter box (`#btn-story-archive` / `storyArchive`) at the bottom-right of the Story Dock with the ghost-pill glide animation.
 - Clicking `#btn-story-archive` MUST open the Dive Story Log inside the Gemini drawer (`openStoryLogDrawer`), passing the full chronological `storyLog` as the default conversation context to `buildSystemInstruction(snapshot, storyLog)` and `/api/chat`.
 

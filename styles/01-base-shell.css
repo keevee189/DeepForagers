@@ -87,6 +87,28 @@ html, body {
   cursor: pointer;
 }
 
+/* Invisible buttons over panels that are painted on the canvas (ts/ui/scenePanels.ts) */
+.scene-panel-btn {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.scene-panel-btn[hidden],
+#app.is-onboarding .scene-panel-btn {
+  display: none;
+}
+
+.scene-panel-btn:focus-visible {
+  outline: 2px solid var(--cyan, #38e8ff);
+  outline-offset: 3px;
+}
+
 /* ==================== EPISODE & DIVE BOTTOM TIMELINE RAIL ==================== */
 .episode-progress-rail {
   position: fixed;

@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"do not worry about the chapter thing. It is a follow up. we will do it next week. You can go ahead and fix based on your spec"* |
-| 2a — Step 1: manta, upright phone | In progress | 2026-12-24 | Started on the same words; stops for Vijay's look before step 2 |
+| 2a — Step 1: manta, upright phone | In progress | 2026-12-24 | Started on the same words. Built, waits for Vijay's look on a real phone before step 2 |
 | 2a — Step 2: sideways phone, turning | Pending | | Can ship without step 3 |
 | 2a — Step 3: side cards of the other stories | Pending | | Starts with a table for Vijay |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(phone-view): implemented`): |
@@ -81,7 +81,7 @@ Built together with this feature. **Attached does not mean solved:** each one is
 | `orca-scale-bar-dock` *(on hold)* | sideways part only; the desktop part remains | 2 |
 
 ## 6. Files
-`ts/app/settings.ts`, `ts/chatContext.ts` (saved settings), `ts/ui/controllers/hud.ts`, `ts/ui/controllers/hudLayout.ts`, `ts/render/episodesShared.ts`, `ts/render/episodes/sensoryReef/mantaRicochet.ts`, `ts/render/hudLayout.ts`, `ts/app/bindings.ts`, `ts/app.ts`, `index.html`, `styles/04-story-dock-modals.css`, `styles/06-field-guide-responsive.css`, `styles/08-voice-landscape.css`; tests `story-panel-toggle`, `liveCaptions`, `sim-hud-xray`, `tests/ui/storyPanelContract.ts`; docs `REQUIREMENTS.md`, `README.md`, the two standards, `plans/episodes/DESIGN_TEMPLATE.md`, `plans/episodes/preview-base.html`.
+`ts/app/settings.ts`, `ts/chatContext.ts` (saved settings), `ts/ui/controllers/hud.ts`, `ts/ui/controllers/hudLayout.ts`, `ts/render/episodesShared.ts`, `ts/render/mantaPanels.ts` and `ts/ui/scenePanels.ts` (new), `ts/render/episodes/sensoryReef/mantaRicochet.ts`, `ts/render/hudLayout.ts`, `ts/app/bindings.ts`, `ts/app.ts`, `index.html`, `styles/04-story-dock-modals.css`, `styles/06-field-guide-responsive.css`, `styles/08-voice-landscape.css`; tests `story-panel-toggle`, `liveCaptions`, `sim-hud-xray`, `tests/ui/storyPanelContract.ts`; docs `REQUIREMENTS.md`, `README.md`, the two standards, `plans/episodes/DESIGN_TEMPLATE.md`, `plans/episodes/preview-base.html`.
 
 ## 7. Track Checklists
 
@@ -130,3 +130,7 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568�
 - 2026-12-24 · Ideation · Bugs are attached to the feature · Vijay: *"attach these bugs to those features so that they can be resolved when those features are fully built"*
 - 2026-12-24 · Ideation · No captions while the Story Panel is hidden · rejected: captions beside Kame, one-line captions on sideways phones · Vijay: *"we do not show captions if the story board is hidden"*
 - 2026-12-24 · Before the build · Everything about chapters moves to next week, replacing "Numbers instead of dots" above; the newer draft with the circle is adjusted to this build afterwards · Vijay: *"It is a follow up. we will do it next week … I will change that spec based on your final form"*
+- 2026-12-24 · Build, step 1 · The full manta card opens at the top right, where the small one is, not at its old place lower down: it no longer has to leave room for the close-up, since only one of them is open
+- 2026-12-24 · Build, step 1 · The manta stays in the middle in chapter 3 on upright phones; it moved left only to make room for the big card
+- 2026-12-24 · Build, step 1 · `Esc` first closes a menu or window lying on top, then shrinks an open card, then ends a talk or leaves the story
+- 2026-12-24 · Build, step 1 · Today's chapter name beside Kame stays: it already shows for 4 s when the panel is hidden

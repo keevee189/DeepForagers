@@ -6,6 +6,7 @@
 
 import type { RareEpisodeId } from '../types.js';
 
+export { mantaTelemetryCardRect, mantaRicochetLensRect, mantaXrayLabelExclusions, mantaSpotlightExclusions } from './mantaPanels.js';
 export {
   layoutXrayOrganPills,
   computeBubbleNetLeadPose,
@@ -18,10 +19,6 @@ export {
   cuttlefishTelemetryCardRect,
   cuttlefishCardLayout,
   mantisTelemetryCardRect,
-  mantaTelemetryCardRect,
-  mantaRicochetLensRect,
-  mantaXrayLabelExclusions,
-  mantaSpotlightExclusions,
   barreleyeLensGeometry,
   electricRayTelemetryCardRect,
   hammerheadTelemetryCardRect,

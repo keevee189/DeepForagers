@@ -273,6 +273,7 @@ export class OceanRenderer {
       get dpr(): number {
         return self.dpr;
       },
+      reducedMotion: this.prefersReducedMotion,
       get depthSnow(): readonly DepthSnowParticle[] {
         return self.depthSnow;
       },
@@ -1681,7 +1682,7 @@ export class OceanRenderer {
     const badgeH = 24;
     const spotlightExclusions = [
       ...getEpisodeCanvasExclusions(state.episode, width, height),
-      ...(state.episode?.kind === 'manta_ricochet' ? mantaSpotlightExclusions(width, height, state.episode.ricochetLensAlpha) : []),
+      ...(state.episode?.kind === 'manta_ricochet' ? mantaSpotlightExclusions(state.episode, width, height) : []),
       ...(!state.episode && state.diver === 'bluefin_tuna' ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode) : []),
       ...this._placedXrayPillRects,
     ];
