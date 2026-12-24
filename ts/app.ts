@@ -1129,7 +1129,7 @@ export class DeepForagersApp {
       storyPanel: true, liveCaptions: true,
       onStoryPanelChange: () => { this.hud.syncStoryPanel(); this.voiceDock.syncStoryPanel(); },
       onLiveCaptionsChange: () => { this.hud?.setLiveCaptionsEnabled(this._settingsHost().liveCaptions); },
-      onFastForward: () => { this.hud?.clearNarrationCaption(); },
+      onFastForwardChange: (on) => { this.hud?.setFastForward(on); },
       get paused() { return self.paused; },
       get selectedDiver() { return self.selectedDiver; },
       get selectedMode() { return self.selectedMode; },

@@ -123,6 +123,11 @@ export async function assertTopBarContract(createSession: () => Promise<Contract
       await phone.goto(`${baseUrl}/?diver=whale&test=true`, { waitUntil: 'domcontentloaded' });
       const strip = await phone.evaluate(() => getComputedStyle(document.querySelector('.story-dock')!).backgroundColor);
       assert.equal(strip, 'rgba(0, 0, 0, 0)', 'no dark strip behind the Story card on touch screens');
+      // At 2× speed a line says that there are no captions; it fits on the smallest phone
+      await phone.setViewportSize({ width: 320, height: 568 });
+      await phone.goto(`${baseUrl}/?episode=hammerhead_breath_hold&speed=2&test=true`, { waitUntil: 'domcontentloaded' });
+      await phone.waitForFunction(() => document.getElementById('story-text')!.textContent === 'Closed captioning not available at 2× speed');
+      assert.equal(await phone.locator('#story-text').evaluate((el) => el.scrollHeight <= el.clientHeight + 1), true);
     } finally {
       await touch.close();
     }

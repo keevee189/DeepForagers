@@ -23,7 +23,7 @@ import {
   type NarrationCaption,
 } from '../ts/narrator.js';
 import { captionPieceAt, splitCaption, type CaptionSpace } from '../ts/ui/captionPieces.js';
-import { resolveStoryDockBodyText, storyCardPhase } from '../ts/ui/controllers/hud.js';
+import { CAPTIONS_FAST_FORWARD_TEXT, resolveStoryDockBodyText, storyCardPhase } from '../ts/ui/controllers/hud.js';
 import { repoRoot } from './helpers/repo.js';
 
 interface FakeTimer {
@@ -293,10 +293,18 @@ describe('HudController strict either/or CC behavior', () => {
     assert.equal(dom.btnStoryArchive.classList.contains('is-cc-active'), false);
     assert.equal(dom.captionIndicator.classList.contains('hidden'), true);
 
-    // Turning CC back ON restores held caption; clearNarrationCaption clears it.
+    // Turning CC back ON restores held caption; 2× replaces it with a notice, and 1× does not bring it back.
     hud.setLiveCaptionsEnabled(true);
     assert.equal(dom.storyText.textContent, 'Spoken line one.');
+    hud.setFastForward(true);
+    assert.equal(dom.storyText.textContent, CAPTIONS_FAST_FORWARD_TEXT);
+    hud.setStory('🧊', 'CH 2', 'Second Title', 'Static summary 2.');
     hud.clearNarrationCaption();
+    assert.equal(dom.storyText.textContent, CAPTIONS_FAST_FORWARD_TEXT, 'a story beat and a new dive keep it');
+    hud.setLiveCaptionsEnabled(false);
+    assert.equal(dom.storyText.textContent, 'Static summary 2.', 'captions off: the summary, also at 2×');
+    hud.setLiveCaptionsEnabled(true);
+    hud.setFastForward(false);
     assert.equal(dom.storyText.textContent, '');
 
     // A long passage follows the voice piece by piece; screen readers get the whole of it.

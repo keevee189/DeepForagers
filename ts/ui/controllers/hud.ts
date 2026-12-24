@@ -96,12 +96,17 @@ export function computeStoryGhostKeyframes(
 
 export type StoryDockBodyMode = 'kame' | 'caption' | 'summary';
 
+/** Shown in place of captions at 2× speed, where the narration is skipped. */
+export const CAPTIONS_FAST_FORWARD_TEXT = 'Closed captioning not available at 2× speed';
+
 export interface StoryDockBodyInput {
   kameTalkActive: boolean;
   kameTranscript?: string;
   liveCaptionsEnabled: boolean;
   storyPanelVisible: boolean;
   activeNarrationCaption: string | null;
+  /** At 2× speed. */
+  fastForward?: boolean;
   chapterSummary: string;
 }
 
@@ -113,7 +118,8 @@ export interface ResolvedStoryDockBody {
 /**
  * Pure either/or precedence for the Story Dock body slot:
  * 1. Kame Talk Live transcript (highest priority)
- * 2. When CC is ON and Story Panel is visible: voice commentary caption only (held until replaced; never falls back to summary)
+ * 2. When CC is ON and Story Panel is visible: voice commentary caption only (held until replaced; never falls back to summary),
+ *    or at 2× speed a line that says there are none
  * 3. When CC is OFF (or Story Panel is hidden): static chapter summary
  */
 export function resolveStoryDockBodyText(input: StoryDockBodyInput): ResolvedStoryDockBody {
@@ -121,7 +127,7 @@ export function resolveStoryDockBodyText(input: StoryDockBodyInput): ResolvedSto
     return { mode: 'kame', text: input.kameTranscript ?? '' };
   }
   if (input.liveCaptionsEnabled && input.storyPanelVisible) {
-    return { mode: 'caption', text: input.activeNarrationCaption?.trim() ?? '' };
+    return { mode: 'caption', text: input.fastForward ? CAPTIONS_FAST_FORWARD_TEXT : (input.activeNarrationCaption?.trim() ?? '') };
   }
   return { mode: 'summary', text: input.chapterSummary };
 }
@@ -163,6 +169,7 @@ export class HudController {
   private chapterSummaryText = '';
   private liveCaptionsEnabled = true;
   private activeNarrationCaption: string | null = null;
+  private fastForward = false;
   /** Share of the current passage already spoken. */
   private captionProgress = 0;
   private captionPieces: readonly CaptionPiece[] | null = null;
@@ -270,9 +277,16 @@ export class HudController {
     return captionPieceAt(this.captionPieces, this.captionProgress);
   }
 
-  /** Clears the held caption immediately (new trip, reset, or 2× fast-forward). */
+  /** Clears the held caption immediately (new trip). */
   public clearNarrationCaption(): void {
     this.activeNarrationCaption = null;
+    this._syncStoryBodyText();
+  }
+
+  /** At 2× speed the held caption goes, and a line says that there are no captions. */
+  public setFastForward(on: boolean): void {
+    if (on) this.activeNarrationCaption = null;
+    this.fastForward = on;
     this._syncStoryBodyText();
   }
 
@@ -390,15 +404,17 @@ export class HudController {
       liveCaptionsEnabled: this.liveCaptionsEnabled,
       storyPanelVisible: !this._isStoryPanelHidden(),
       activeNarrationCaption: this.activeNarrationCaption,
+      fastForward: this.fastForward,
       chapterSummary: this.chapterSummaryText,
     });
 
     const isCaption = resolved.mode === 'caption';
+    const hasPassage = isCaption && !this.fastForward && resolved.text !== '';
     // First the classes: the caption's font and width depend on them.
     storyTextEl.classList.toggle('is-live-caption', isCaption);
     storyBodyEl.classList.toggle('has-live-caption', isCaption);
-    storyBodyEl.classList.toggle('is-caption-running', isCaption && resolved.text !== '' && this.captionProgress < 1);
-    const text = isCaption && resolved.text !== '' ? this._currentCaptionPiece(resolved.text) : resolved.text;
+    storyBodyEl.classList.toggle('is-caption-running', hasPassage && this.captionProgress < 1);
+    const text = hasPassage ? this._currentCaptionPiece(resolved.text) : resolved.text;
     const changed = this.lastRenderedBodyMode !== resolved.mode || this.lastRenderedBodyText !== text;
     this.lastRenderedBodyMode = resolved.mode;
     this.lastRenderedBodyText = text;

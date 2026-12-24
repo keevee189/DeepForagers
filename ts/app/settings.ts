@@ -29,7 +29,7 @@ export interface SettingsHost {
   syncLiveRouteUrl?(): void;
   onStoryPanelChange?(): void;
   onLiveCaptionsChange?(): void;
-  onFastForward?(): void;
+  onFastForwardChange?(on: boolean): void;
   markDirty(hud?: boolean): void;
 }
 
@@ -283,10 +283,10 @@ export function setSpeed(host: SettingsHost, speed: number, persist = true): voi
   // Narration is muted at 2×: remember the interrupted line and replay it once the user slows down again
   if (host.speedMultiplier >= 2 && prevSpeed < 2) {
     host.narrator.suspend('fast_forward');
-    host.onFastForward?.();
   } else if (host.speedMultiplier < 2 && prevSpeed >= 2) {
     host.narrator.resumeInterrupted(host.paused, host.speedMultiplier);
   }
+  host.onFastForwardChange?.(host.speedMultiplier >= 2);
   syncSettingsBadge(host);
   if (persist) {
     persistUserSettings(host);
