@@ -49,6 +49,8 @@ import {
   stepMantaRicochetEpisode,
 } from '../ts/episodes/mantaRicochet.js';
 import { drawMantaRicochetEpisode } from '../ts/render/episodes/sensoryReef/mantaRicochet.js';
+import { drawBarreleyeEpisode } from '../ts/render/episodes/sensoryReef/barreleyeThief.js';
+import { createBarreleyeState } from '../ts/episodes/barreleyeThief.js';
 import type { EpisodeRenderContext } from '../ts/render/episodesShared.js';
 
 describe('Radiographic X-Ray Organ Pill Layout (rules/standards/x-ray-spec.md)', () => {
@@ -748,6 +750,50 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
     // No label fits between the close-up and the card at 568×320 (they piled up); wide screens keep their labels as they were
     for (const [w, h] of [[568, 320], [768, 1024], [1280, 800]] as const) {
       assert.deepEqual(mantaXrayLabelExclusions(w, h, 1), [mantaTelemetryCardRect(w, h)], `${w}x${h}`);
+    }
+  });
+
+  it('keeps the Emerald Lens inset off the barreleye on upright phones (barreleye-lens-compact)', () => {
+    const draw = (w: number, h: number) => {
+      const texts: Array<{ text: string; x: number; y: number }> = [];
+      const arcs: number[][] = [];
+      const boxes: Array<{ x: number; y: number; w: number; h: number }> = [];
+      const gradient = { addColorStop() {} };
+      const known: Record<string, unknown> = {
+        globalAlpha: 1,
+        measureText: () => ({ width: 60 }),
+        createLinearGradient: () => gradient,
+        createRadialGradient: () => gradient,
+        arc: (x: number, y: number, r: number) => arcs.push([x, y, r]),
+        fillText: (text: string, x: number, y: number) => texts.push({ text, x, y }),
+      };
+      const ctx = new Proxy(known, { get: (t, k) => (k in t ? t[k as string] : () => {}) }) as unknown as CanvasRenderingContext2D;
+      const rctx = {
+        hudLayout: null, depthToY: () => 0, drawGlowSprite: () => {}, roundRect: () => {}, getCachedGradient: (_k: string, make: () => CanvasGradient) => make(),
+        recordXrayPillRect: (r: { x: number; y: number; w: number; h: number }) => boxes.push(r),
+      } as unknown as EpisodeRenderContext;
+      drawBarreleyeEpisode(ctx, rctx, createBarreleyeState(0), null, 0, 0, 1, 0, w, h, 1);
+      const at = (text: string) => {
+        const t = texts.find((e) => e.text === text);
+        return t ? [t.x, t.y] : null;
+      };
+      // The disc is the arc whose radius is the inset's own (74 wide, 60 upright)
+      const disc = arcs.find((a) => a[2] === 60 || a[2] === 74) ?? null;
+      return { at, disc, boxes };
+    };
+    for (const [w, h] of [[320, 568], [360, 640], [390, 844], [430, 932], [600, 960]] as const) {
+      const { at, disc, boxes } = draw(w, h);
+      assert.deepEqual(disc, [74, 172, 60], `${w}x${h}: disc`);
+      assert.deepEqual([at('THROUGH THE'), at('EMERALD LENS')], [[74, 249], [74, 263]], `${w}x${h}: caption`);
+      assert.deepEqual([at('475nm'), at('FILTER')], [[33, 209], [78, 209]], `${w}x${h}: labels`);
+      assert.deepEqual(boxes, [{ x: 14, y: 112, w: 120, h: 156 }], `${w}x${h}: box`);
+    }
+    for (const [w, h, cx, cy] of [[568, 320, 466, 145], [667, 375, 565, 200], [844, 390, 742, 215], [768, 1024, 666, 336], [1280, 800, 1178, 336]] as const) {
+      const { at, disc, boxes } = draw(w, h);
+      assert.deepEqual(disc, [cx, cy, 74], `${w}x${h}: disc`);
+      assert.deepEqual(at('THROUGH THE EMERALD LENS'), [cx, cy + 92], `${w}x${h}: caption`);
+      assert.deepEqual([at('475nm'), at('FILTER')], [[cx - 54, cy + 52], [cx + 10, cy + 52]], `${w}x${h}: labels`);
+      assert.deepEqual(boxes, [], `${w}x${h}: box`);
     }
   });
 
