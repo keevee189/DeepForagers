@@ -1,5 +1,5 @@
 # Micro-Spec: Badges and pop-ups cover the barreleye's "Fluid Shield Dome" label (`barreleye-dome-label-clearance`)
-- **Status:** Exploring
+- **Status:** Approved (Vijay, 2026-12-23: "Approve both")
 - **Suitability:** needs bigger model — three source files, one shared by every episode, and the result needs a look on screen
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §1 and §2 (badges and pop-ups never lie on X-Ray labels or side pictures)
 - **Source:** [`plans/weekly_checks/20261207/report.md`](../../../weekly_checks/20261207/report.md) Must-Fix 3 (first half)
