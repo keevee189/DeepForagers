@@ -5,14 +5,14 @@ The preview card gets its own place at the top right, the icons move left, and o
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(depth-view-preview): approved` |
+| Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"641 px and onward sounds good. spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(depth-view-preview): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `depth-preview-card-coverage` and Vijay's ideas, 2026-12-24
-- **Build order:** independent; before or after `phone-view`
+- **Build order:** before `phone-view` (Vijay, 2026-12-24)
 - **Builds on:** [`depth-column-explorer`](../shipped/depth-column-explorer/DESIGN.md)
 
 ## 1. Why
@@ -45,7 +45,7 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
 **Everything else gets the new layout.** Today the code picks the compact layout by the column's own width, under 700 px. An upright tablet (`768×1024`) falls just below that, so the new layout must ask "is this a phone?" instead.
 
 ## 3. Attached bug
-`depth-preview-card-coverage`. After the build, count the covered icons again, worst case over **all** 32: 0 at `1280×800` and `834×1194`, at most 6 at `768×1024` (counted for a card at the top right before the icons moved). Then close it.
+`depth-preview-card-coverage`. After the build, count the covered icons again, worst case over **all** 32: 0 at `1280×800` and `834×1194`, at most 6 at `768×1024` (counted for a card at the top right before the icons moved) and at `641×900`, the narrowest window with the new layout (not counted yet, see Q1). Then close it.
 
 ## 4. Files
 `ts/atlasDepth.ts` (layout), `ts/ui/depthColumn.ts`, `styles/10-depth-column.css`, `tests/atlasDepth.test.ts`, `tests/ui/depthColumnContract.ts`, `REQUIREMENTS.md`.
@@ -68,8 +68,8 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
 - `390×844`, `844×390`, `568×320`: layout as before, one icon highlighted, no card until a tap; the card's launch button can be reached.
 - Turning `390×844` ↔ `844×390`: no card opens by itself.
 
-## 7. Open question
-- **Q1. Short tablets and small windows** (width 700 to 800 px): if the icons do not fit left of the card, *suggestion: keep the card at the top right and let it cover up to 6 icons, rather than shrink the icons.*
+## 7. Settled question
+- **Q1. Short tablets and small windows** (641 to 800 px wide, not a phone): if the icons do not fit left of the card, the card stays at the top right and may cover up to 6 icons. The icons do not shrink. The 6 was counted at `768×1024` only; if a narrower window needs more, stop and ask Vijay.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -90,3 +90,4 @@ In the Atlas `Depth` view, the preview card opens beside the icon and covers oth
 - 2026-12-24 · Spec review · Last starting animal saved on the device; coming back opens the animal just left · Vijay: *"there were some valid points"*
 - 2026-12-24 · Ideation · Depth pill · Vijay: *"just cross the line , but still left titled"*
 - 2026-12-24 · Spec review · "Phone" means the same as in `phone-view`; on a sideways phone a tap opens the card as today · rejected: the fixed card there, because the window is too low
+- 2026-12-24 · Feature Spec · Q1: from 641 px up to 800 px the card stays at the top right and may cover up to 6 icons · rejected: shrinking the icons (harder to tap); starting the rule at 700 px, which left 641 to 699 px undecided · Vijay: *"641 px and onward sounds good. spec approved"*
