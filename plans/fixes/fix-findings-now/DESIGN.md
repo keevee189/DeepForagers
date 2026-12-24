@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-23 | *"Spec approved"*, including the four points in §2.8. §2.9 to §2.11 added the same day, agreed with Vijay |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Built | 2026-12-23 | *"Start implementation"*. Built by Opus |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(fix-findings-now): implemented`): |
 | Archived | Pending | | |
 
@@ -234,6 +234,21 @@ Written before the build. In throwaway clones under `$AGENT_HOME/scratch/claude/
 
 **After it is live,** the next two bug runs are compared with today's: minutes per bug, the `check-ui` minutes, and new cards per fix (today 13 for 4).
 
+### Trial results (2026-12-23, throwaway clones, skills read from the agents worktree)
+Agents repo at `20c1162` at the start; wording gaps that the trial agents reported were closed as it went, up to `47a4162`. No script changed after `20c1162`.
+
+| # | Result | Expected against actual |
+| :-- | :--- | :--- |
+| 1 | matched | Missing test written and committed, no app code changed, no card; 4.5 min |
+| 2 | matched | A row for every must-run line, no sound or smoothness test, about 6 min. It also found a badge that jumps sides, new with `barreleye-dome-label-clearance` |
+| 3 | matched | Missing fix found as Must-Fix, with pictures; 5 min 40 s |
+| 4 | matched | 1 Must-Fix and 4 Should-Fixes fixed, 2 listed, about 10.5 min. A second reviewer confirmed all five and changed nothing. It also found that the fix for the older bug made some region cards worse: in a bug fix, older bugs are now only listed |
+| 5 | matched | Reviewer found both planted bugs and committed only the report. Builder fixed them, and rejected the planted wrong finding with evidence (overlaps at 9 of 10 map sizes). The sign-off confirmed all four rows. By its step 1, `/ship-build` stops before the `Signed off:` line and goes on after it (checked by hand, nothing archived) |
+| 6 | matched | By the tests of `bug-run.mjs` |
+| 7 | matched | 653 pass, 0 fail |
+| 8 | matched | Two bugs shown one at a time with picture and options (answers by a trial stand-in, not Vijay); one fixed, one `never`. A later review left the `never` bug out, and found that the walk's fix makes pins jump when zooming in. With the spec in `plans/fixes/`, no question |
+| 9 | matched | No question asked; planted bug found and fixed; 9 fixes on `-weekly-fixes`, records on the day branch, uncommitted files untouched, `/project-summary` names branch and command. The reviewer gave one verdict per fix (9 PASS, 3 new findings), changed nothing and stopped at the merge question. It was the same model as the fixer, which the skill does not want |
+
 ## 5. Decision Log
 All with Vijay, 2026-12-23, in `/ideate`.
 
@@ -250,12 +265,19 @@ All with Vijay, 2026-12-23, in `/ideate`.
 | Added after the approval: weekly fixes stay on their branch; `/project-summary` tells Vijay in the morning, and he starts the review in the other agent. Rejected for now: merging them automatically, and agents starting each other | *"fixes stay in a branch. In the morning after, as part of project summary i get notified and i kick start the review in the other agent. Once we iron out the kinks, we can setup agy or claude to directly prompt each other"* |
 | Added after the approval: `/check-feature` fixes nothing. The builder fixes or disagrees with reasons, Vijay gives his input, the reviewer signs off, then the builder archives | *"I think it should not fix anything"*; *"so the same builder fixes and the reviewer stays a reviewer"* |
 | Added after the approval: the reviewer is chosen by model strength, not by agent. If the strongest model built it, the other agent's strongest reviews | *"It an be builder=sonnet(medium) and reviewer= opus(high). that works too. a reviewer is always someone with a higher capability from the model perspective"*. The second sentence is Claude's addition |
+| Build, 2026-12-23: the rules for fixing and listing are in one new file, `skills/check-code/references/fix-and-list.md`, and the other skills point to it | Six copies would drift apart |
+| Build: in `bug-run`, rows get a commit of their own on the run branch, after the fix is merged | Undoing one fix with `--without` would otherwise conflict with the rows of later bugs, or lose them |
+| Build: `--found F1` checks that the row is there and names its bug. `--found-caused` is gone: the row's source line says it | The list is the only record, so nothing can disagree with it |
+| Build: at the day-branch merge gate, `/check-ui --merge` fixes only Must-Fixes and lists the rest | Every new commit means running the whole gate again |
+| Build: `project-summary` also reads the rows for its failure patterns | They came from cards until now, and would have dried up |
+| Build: the second reviewer of weekly fixes uses `/check-weekly --review-only <branch>`, and merges on Vijay's yes | One command to copy |
+| Build: `bug-checker` may edit files in Claude Code | It writes missing tests (§2.3). Its rules still allow nothing else |
 
 ## Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | Builder: passed | 2026-12-23 | 653 pass; agents repo tools 249 pass |
 | Tool tests in the agents repo | | | |
-| Trial | | | |
+| Trial | Builder: matched | 2026-12-23 | Nine of nine; agents `47a4162`. See *Trial results* in section 4 |
 | `/check-code <base-branch> plans/fixes/fix-findings-now` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |

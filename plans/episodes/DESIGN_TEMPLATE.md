@@ -225,6 +225,11 @@ Any standard added to `rules/standards/` after this template was last updated mu
 | Shipped narration/callouts/telemetry match §4 claims table, and any `Cut`/`Refuted` phrases are added to `BANNED_CLAIMS` in `tests/fixtures/text-guard.ts` | | | |
 | All §11 checkboxes ticked (or `N/A` with reason) | | | |
 
+## Also fixed
+*(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
 ## 13. Post-Implementation Findings
 | Finding | Source (audit / grill / user) | Resolution | Status |
 | :--- | :--- | :--- | :--- |

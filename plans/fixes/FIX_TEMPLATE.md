@@ -50,6 +50,11 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 - [ ] **Trial:** the exact command, the real data it runs on, and the expected result, written before the build (or `N/A — wording only`).
 - [ ] **Undo:** how to go back once it is live.
 
+## Also fixed
+*(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
