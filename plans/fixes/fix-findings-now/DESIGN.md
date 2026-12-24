@@ -46,10 +46,16 @@ The verdict becomes `PASS` only when no Must-Fix is open and every Should-Fix is
 ### 2.2 Who checks whom
 | Work | Reviews and fixes | Looks at it afterwards |
 | :--- | :--- | :--- |
-| Episode, feature, tool | The session that built it, through `/verify-build` | The other agent, with `/check-feature`. It changes nothing; the builder answers its report (§2.11). `/verify-build` ends with the command to copy |
+| Episode, feature, tool | The session that built it, through `/verify-build` | The second reviewer, with `/check-feature`. It changes nothing; the builder answers its report (§2.11). `/verify-build` ends with the command to copy |
 | Bug fix (single, or in `bug-run`) | A new `bug-checker` that did not build it (§2.3) | The next checker; nobody else sees it before the merge, so this separation stays |
-| `/check-weekly` | The session that runs it, on its own branch `<YYYYMMDD>-weekly-fixes` | The other agent (Claude's fixes: Antigravity, and the reverse), `--review-only`, started by Vijay. **Then he approves the merge** |
+| `/check-weekly` | The session that runs it, on its own branch `<YYYYMMDD>-weekly-fixes` | The second reviewer, `--review-only`, started by Vijay. **Then he approves the merge** |
 | `/check-micro-fixes` | As today, now with Should-Fixes too | As today |
+
+**Who can be the second reviewer:**
+- **Always a new session** that did not build or fix the work.
+- **A stronger model than the builder's,** in the same agent or another: Sonnet (medium) builds, Opus (high) reviews.
+- **If the strongest model built it,** nobody ranks above it. Then the strongest model of the other agent reviews: Opus and Antigravity's Neon check each other. **Never a weaker one.**
+- **The builder notes its model and effort** in the `2b` row, or in the weekly report. The reviewer notes its own in its report, and says so first if it is the weaker one or can't tell.
 
 **"Also fixed":** whoever fixes something beyond the spec adds it to that spec's `DESIGN.md`, and the next reviewer checks every row:
 
@@ -166,8 +172,8 @@ Added after the approval, 2026-12-23. It will probably be started at night by a 
 - **Fixes start after the timed walk,** so they never shorten it. Each finding gets the attempts of §2.1. A Must-Fix still open after two attempts goes on the list too, marked `Must-Fix` and shown first in the report.
 - **The report, the ledger row and the findings list** go into the day branch by themselves, as today. If that branch is busy, they stay on `<YYYYMMDD>-weekly` and the report says so.
 - **The fixes do not.** They wait on `<YYYYMMDD>-weekly-fixes`. The report shows each one with its commit, before and after pictures and how it was checked (the `Also fixed` table), and ends with the review command to copy.
-- **The next morning,** `/project-summary` lists them under what needs a decision, until the branch is merged or gone: *"3 weekly fixes wait on `<branch>`, made by Claude. Review them in Antigravity:"* and the command. Vijay starts it there.
-- **The other agent reviews** the branch with `--review-only`: the code, and on screen (`--short`) each fix that can be seen. It gives **one verdict per fix**. The report stands in for the spec.
+- **The next morning,** `/project-summary` lists them under what needs a decision, until the branch is merged or gone: *"3 weekly fixes wait on `<branch>`, made by Opus (high). Review them with Antigravity's strongest model:"* and the command. Vijay starts it there.
+- **The second reviewer (§2.2) checks** the branch with `--review-only`: the code, and on screen (`--short`) each fix that can be seen. It gives **one verdict per fix**. The report stands in for the spec.
 - **Then Vijay merges** the branch into the day branch of that moment. A fix that did not pass is first taken out with `git revert` and goes on the findings list, with the reason. No second round.
 - **It never** pushes, touches `main`, or starts while a `bug-run` or micro batch is open: then it ends and says why.
 
@@ -179,13 +185,13 @@ Added after the approval, 2026-12-23. It is how Vijay already works. The reviewe
 | Step | Who | What |
 | :-- | :--- | :--- |
 | 1 | Builder | Builds and verifies (`/verify-build`), up to `2b PASS`. Ends with the `/check-feature` command to copy |
-| 2 | Reviewer, the other agent | `/check-feature`: writes the report. Changes nothing else |
+| 2 | Second reviewer (§2.2) | `/check-feature`: writes the report. Changes nothing else |
 | 3 | Builder | `/verify-build --answer <report>`: fixes what it agrees with, says why where it disagrees, and walks Vijay through those and through what it could not fix (§2.9) |
 | 4 | Reviewer | `/check-feature --sign-off <report>`: checks each fix and each reason, then signs off or says what is still open |
 | 5 | Vijay | Tells the builder that the feature is signed off and can be archived |
 | 6 | Builder | `/ship-build`: reads the sign-off in the report, then archives |
 
-**Everything is in one file,** the report in `plans/code_reviews/<YYYYMMDD>_<slug>_feature_check/report.md`, on the feature's branch. Vijay carries a path from one agent to the other, never a text. It gets one new table, and each agent writes only its own columns:
+**Everything is in one file,** the report in `plans/code_reviews/<YYYYMMDD>_<slug>_feature_check/report.md`, on the feature's branch. Vijay carries a path from one session to the other, never a text. It gets one new table, and each agent writes only its own columns:
 
 | Finding | Builder: answer | Builder: commit or reason | Vijay | Reviewer: sign-off |
 | :--- | :--- | :--- | :--- | :--- |
@@ -243,6 +249,7 @@ All with Vijay, 2026-12-23, in `/ideate`.
 | Added after the approval: `/check-weekly` never stops for Vijay; what it cannot fix goes on the list for `--qualify`. *(`/check-feature` with the walk: replaced below)* | *"check-weekly can run without stopping for me, as it probably would be run as an automated skill or sript at night"*; *"check-feature for me is something i would drive. So we can do the same here as verify-build"* |
 | Added after the approval: weekly fixes stay on their branch; `/project-summary` tells Vijay in the morning, and he starts the review in the other agent. Rejected for now: merging them automatically, and agents starting each other | *"fixes stay in a branch. In the morning after, as part of project summary i get notified and i kick start the review in the other agent. Once we iron out the kinks, we can setup agy or claude to directly prompt each other"* |
 | Added after the approval: `/check-feature` fixes nothing. The builder fixes or disagrees with reasons, Vijay gives his input, the reviewer signs off, then the builder archives | *"I think it should not fix anything"*; *"so the same builder fixes and the reviewer stays a reviewer"* |
+| Added after the approval: the reviewer is chosen by model strength, not by agent. If the strongest model built it, the other agent's strongest reviews | *"It an be builder=sonnet(medium) and reviewer= opus(high). that works too. a reviewer is always someone with a higher capability from the model perspective"*. The second sentence is Claude's addition |
 
 ## Verification & Review Record
 | Check | Result | Date | Notes |
