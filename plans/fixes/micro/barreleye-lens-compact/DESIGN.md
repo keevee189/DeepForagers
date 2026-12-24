@@ -1,5 +1,5 @@
 # Micro-Spec: The "Emerald Lens" picture covers the barreleye on upright phones (`barreleye-lens-compact`)
-- **Status:** Exploring
+- **Status:** Approved (Vijay, 2026-12-23: "Approve both")
 - **Suitability:** needs bigger model — the result needs a look on screen
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §1 and §2 (side pictures never lie on the animal; on phones they may shrink, but their text may not)
 - **Source:** [`plans/weekly_checks/20261207/report.md`](../../../weekly_checks/20261207/report.md) Must-Fix 3 (second half)
