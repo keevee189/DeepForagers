@@ -6,7 +6,7 @@ One list, built in this order, one commit per item. Everything here was decided 
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Built, tests pass | 2026-12-24 | Vijay: *"start implementation"* |
 | Vijay's look | Pending | | **Stop here** after 2b passes and before the merge into the day branch, because the captions change in every story. Goes on with his OK |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(quick-fixes-20261224): implemented`): |
 | Archived | Pending | | |
@@ -91,14 +91,14 @@ One list, built in this order, one commit per item. Everything here was decided 
 ## 4. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs:** N/A — no new options or links.
-- [ ] **Idempotency & Re-Entry:** a chapter jump during a caption starts the new passage at its first piece.
-- [ ] **History & Focus Hygiene:** after closing Shortcuts with `Esc`, focus is on its button in Settings.
-- [ ] **Panel-Swap Consistency:** N/A — no panel is swapped.
+- [x] **Omitted vs. Explicit Inputs:** N/A — no new options or links.
+- [x] **Idempotency & Re-Entry:** a chapter jump during a caption starts the new passage at its first piece.
+- [x] **History & Focus Hygiene:** after closing Shortcuts with `Esc`, focus is on its button in Settings.
+- [x] **Panel-Swap Consistency:** N/A — no panel is swapped.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable invariants:** label clearance (`canvas-callouts-spec.md` §2), narration headroom unchanged.
-- [ ] **Factual claims:** the tuna's three heart states match its Science Claims.
+- [x] **Applicable invariants:** label clearance (`canvas-callouts-spec.md` §2), narration headroom unchanged.
+- [x] **Factual claims:** the tuna's three heart states match its Science Claims.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -107,8 +107,8 @@ One list, built in this order, one commit per item. Everything here was decided 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 666 of 666 |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back) | PASS | 2026-12-24 | Playwright, own files, no shared server: `smoke.ui` 53 of 53, `update.ui` 8 of 8; the must-run pictures. Barreleye chapter 3: the badge did not jump sides at `1280×800` or `844×390` |
 | Local checkpoint commit (`fix(quick-fixes-20261224): implemented`) | | | |
 | `/check-code <base-branch> plans/fixes/quick-fixes-20261224` | | | |
 | `/check-ui plans/fixes/quick-fixes-20261224 <base-branch> <url>` | | | |
@@ -121,3 +121,7 @@ One list, built in this order, one commit per item. Everything here was decided 
 - 2026-12-24 · Fix Spec · Approved with the tuna's heart label kept · rejected: dropping it, which would lose the heart's temperature · Vijay: *"Spec approved"*
 - 2026-12-24 · After approval, from the review of the specs · Tests added for items 8, 9 and 10; one stop for Vijay before the merge; pieces are cut for any number of lines; build order written down · Vijay: *"there were some valid points"*
 - 2026-12-24 · After approval, found while checking the review · The tuna's heart words follow `REQUIREMENTS.md` (`ambient cold`, `rewarming`, `ram-fed`) instead of the new ones first written here, and the weekly trial's fix is reused
+- 2026-12-24 · Build · The cuttlefish card named the wrong cause: on sideways phones both labels always sit at the far right, about 450 px from the animal, also without the voice panel. As agreed, they hide only while the panel is open
+- 2026-12-24 · Build · On phones the chapter's name is cut with "…" to keep one line; the headline comes back when the voice finishes, while the last piece stays
+- 2026-12-24 · Build · Caption styles are in `styles/04-story-dock-modals.css` and `styles/08-voice-landscape.css`, not in the 06 file named in §2
+- 2026-12-24 · Build · Items are bundled in WIP commits instead of one commit each
