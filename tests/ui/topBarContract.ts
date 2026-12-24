@@ -100,6 +100,13 @@ export async function assertTopBarContract(createSession: () => Promise<Contract
     await icon.click();
     assert.ok((await page.evaluate(() => history.length)) <= historyLength + 2, 'the card adds nothing to the history');
 
+    // Back within the same story closes the card too
+    await page.evaluate(() => history.pushState(null, '', `${location.pathname}${location.search}`));
+    await icon.click();
+    await page.evaluate(() => history.back());
+    await page.waitForFunction(() => document.getElementById('experience-card')!.classList.contains('hidden'));
+    assert.equal(await paused(), false, 'Back within the story goes on');
+
     // Dive menu on phones: by click, then by keyboard
     const menuOpen = (): Promise<boolean> => page.locator('#btn-live-profile-restart').isVisible();
     const chip = page.locator('#btn-live-profile-chip');

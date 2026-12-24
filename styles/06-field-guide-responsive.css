@@ -451,10 +451,6 @@
   .brand-title {
     font-size: 0.88rem;
   }
-  .live-replay-btn span:not(.live-replay-icon),
-  .live-replay-btn kbd {
-    display: none;
-  }
 }
 
 @media (max-width: 560px) {

@@ -491,6 +491,7 @@ export function applyRoute(host: RoutingHost, route: AppRoute, isInitial: boolea
       activeEl.blur();
     }
 
+    host.overlays.experienceCard.close();
     const sameExperience = isSameRouteExperience(buildCurrentRoute(host), route);
 
     if (route.kind === 'landing') {
