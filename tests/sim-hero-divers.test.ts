@@ -596,6 +596,7 @@ describe('Bluefin tuna says each fact once (quick-fixes-20261224)', () => {
     const env = { viewportWidth: 390, pxPerMeter: 4.5, rng };
     const catches = new Map<number, string[]>();
     let badgesOnPhones = 0;
+    const shown = new Set<string>();
     let caughtAt = -Infinity;
     let caught = 0;
     const seen = new Set<object>();
@@ -610,6 +611,7 @@ describe('Bluefin tuna says each fact once (quick-fixes-20261224)', () => {
       for (const popup of state.popups) {
         if (seen.has(popup) || popup.hideOnPhones) continue;
         seen.add(popup);
+        shown.add(popup.text);
         // The way up has its own message later ("Heart Rewarmed").
         if (i / 60 - caughtAt < 5) catches.set(caught, [...(catches.get(caught) ?? []), popup.text]);
       }
@@ -620,5 +622,6 @@ describe('Bluefin tuna says each fact once (quick-fixes-20261224)', () => {
       assert.equal(texts.length, 1, `catch ${n}: ${texts.join(' | ')}`);
     }
     assert.equal(badgesOnPhones, 0);
+    assert.ok(![...shown].some((text) => text.includes('24/7')), 'the label and the card say "24/7" already');
   });
 });

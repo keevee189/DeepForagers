@@ -125,7 +125,9 @@ export function updateBreathing(
         w.x - 20,
         w.depth - 22,
         s.breathCount === 2 ? '1st Dorsal Folding • Diving' : '24/7 Ram Ventilation',
-        '#5bf5c8'
+        '#5bf5c8',
+        // On a phone the label or the card already says "24/7".
+        s.breathCount !== 2
       );
     }
   } else {

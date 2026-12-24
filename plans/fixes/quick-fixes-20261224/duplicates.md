@@ -52,7 +52,7 @@ Only a list; nothing here is fixed (`quick-fixes-20261224`, item 14).
 | Emperor penguin | step 1: air sacs 45 %, air-coat (label, pop-up) · two messages at a catch |
 | Leatherback | step 3: spiky throat (label, message); jellies eaten and "Caught … (1/3)" |
 | Beaked whale | collapsed lungs, piston tongue (label, badge); two messages at a catch |
-| Bluefin tuna | cleaned up here on phones; "24/7" ram swimming still shows as label and badge at the start |
+| Bluefin tuna | cleaned up here on phones; on desktop as before |
 
 ## Fixed heights at the top (from item 7)
 `sailfish_invisible_sword` still places its badge at a fixed height (`sailfishInvisibleSword.ts:1209`, 122 or 106 px). The other stories measure the bar.

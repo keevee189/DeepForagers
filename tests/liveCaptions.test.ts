@@ -449,6 +449,51 @@ describe('DocumentaryNarrator silent captions', () => {
     assert.deepEqual(seen[seen.length - 1], null);
   });
 
+  it('finishes a silent caption when the voice is switched on during it', () => {
+    const clock = createFakeClock();
+    const narrator = new DocumentaryNarrator({ setTimer: clock.setTimer, clearTimer: clock.clearTimer, nowMs: clock.nowMs });
+    narrator.setEnabled(false);
+    narrator.setLiveCaptionsEnabled(true);
+    narrator.speak(cueId, false, 1);
+    clock.advanceBy(2_000);
+    narrator.setEnabled(true);
+    assert.equal(narrator.isBusy, true);
+    clock.advanceBy(60_000);
+    assert.equal(narrator.captionProgress, 1);
+    assert.equal(narrator.isBusy, false);
+  });
+
+  it('goes on in silence from the same place when the voice is switched off during a line', () => {
+    const clock = createFakeClock();
+    const narrator = new DocumentaryNarrator({ setTimer: clock.setTimer, clearTimer: clock.clearTimer, nowMs: clock.nowMs });
+    narrator.setLiveCaptionsEnabled(true);
+    // A browser voice that has spoken 40 % of the line
+    const inside = narrator as unknown as { currentCue: unknown; isSpeaking: boolean; speechMark: unknown };
+    inside.currentCue = NARRATION_CUES[cueId];
+    inside.isSpeaking = true;
+    inside.speechMark = { atMs: clock.nowMs(), share: 0.4, totalSec: 20 };
+    narrator.setEnabled(false);
+    assert.equal(narrator.isSpeaking, false);
+    assert.ok(Math.abs(narrator.captionProgress - 0.4) < 1e-6);
+    const totalMs = computeSilentCaptionDurationSec(cueText) * 1000;
+    clock.advanceBy(Math.round(totalMs * 0.3));
+    assert.ok(Math.abs(narrator.captionProgress - 0.7) < 0.01, `${narrator.captionProgress}`);
+    clock.advanceBy(60_000);
+    assert.equal(narrator.captionProgress, 1);
+    assert.equal(narrator.isBusy, false);
+  });
+
+  it('ends the caption when a line is stopped for good', () => {
+    const clock = createFakeClock();
+    const narrator = new DocumentaryNarrator({ setTimer: clock.setTimer, clearTimer: clock.clearTimer, nowMs: clock.nowMs });
+    narrator.setEnabled(false);
+    narrator.setLiveCaptionsEnabled(true);
+    narrator.speak(cueId, false, 1);
+    clock.advanceBy(2_000);
+    narrator.stop();
+    assert.equal(narrator.captionProgress, 1);
+  });
+
   it('freezes remaining silent reading time on pause and resumes cleanly', () => {
     const clock = createFakeClock();
     const seen: (NarrationCaption | null)[] = [];
