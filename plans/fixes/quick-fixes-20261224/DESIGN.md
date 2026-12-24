@@ -7,7 +7,7 @@ One list, built in this order, one commit per item. Everything here was decided 
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Built, tests pass | 2026-12-24 | Vijay: *"start implementation"* |
-| Vijay's look | Pending | | **Stop here** after 2b passes and before the merge into the day branch, because the captions change in every story. Goes on with his OK |
+| Vijay's look | OK | 2026-12-24 | Vijay: *"yes...look much better. clutter is gone"*. Was: **stop here** after 2b passes and before the merge into the day branch, because the captions change in every story. Goes on with his OK |
 | 2b — Checkpoint & Review | In progress | 2026-12-24 | Built by Opus 5.6. Commit (`fix(quick-fixes-20261224): implemented`): |
 | Archived | Pending | | |
 
@@ -105,12 +105,13 @@ One list, built in this order, one commit per item. Everything here was decided 
 | :--- | :--- | :--- | :--- |
 | `/check-code` M1: caption stuck when the voice is switched during a line | new | bf1741a | Tests in `liveCaptions.test.ts`; browser at `390×844`, both directions |
 | `/check-code` M2, M3, S2, S3: missing tests | new | 0e2e103 | Each fails without its fix |
-| `/check-code` S1, `/check-ui` M1: tuna says "24/7" twice on phones | old | bf1741a | `sim-hero-divers.test.ts` |
+| `/check-code` S1, `/check-ui` M1: tuna says "24/7" and "chilling" twice on phones | old | bf1741a, 5ab6b8e | `sim-hero-divers.test.ts`, all three kinds of dive |
+| `/check-code` S4, `/check-ui` S5: caption starts over when the voice is switched off during a pause | new | 5ab6b8e | `liveCaptions.test.ts` |
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 667 of 667 |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 679 of 679 |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back) | PASS | 2026-12-24 | Playwright, own files, no shared server: `smoke.ui` 53 of 53, `update.ui` 8 of 8; the must-run pictures. Barreleye chapter 3: the badge does jump sides with X-Ray on, as before this change (found by `/check-ui`): listed as F1 |
 | Local checkpoint commit (`fix(quick-fixes-20261224): implemented`) | 46c1fd8 | 2026-12-24 | |
 | `/check-code 20261223` | PASS AFTER FIXES | 2026-12-24 | Reviewed 46c1fd8, tests added at 0e2e103; fixed: M1, M2, M3, S1, S2, S3; listed: N1, N2, N3 (F5 to F7) |
@@ -130,3 +131,4 @@ One list, built in this order, one commit per item. Everything here was decided 
 - 2026-12-24 · Build · Items are bundled in WIP commits instead of one commit each
 - 2026-12-24 · Added during the build · The Story card shows only the chapter's name in every story and on every screen; the log keeps the full line. In stories the name beside the dots goes, because it would now stand there twice · Vijay: *"why can't we universally just show the chapter title. Everyone knows the title name already. and dots will let people know what chapter they are on"*
 - 2026-12-24 · Set apart for its own spec · Top bar: a back icon to the map and the episode's icon, which opens the card of the map pin without its start button · rejected: a title that drops in for some seconds · Vijay: *"yes the same ones we show when we click on the pin in the map view"*, *"we should hide the start story button inside the story"*
+- 2026-12-24 · Vijay's look · OK for the merge, on the before and after pictures · Vijay: *"yes...look much better. clutter is gone"*
