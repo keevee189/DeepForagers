@@ -5,7 +5,7 @@ One circle with two large arrows replaces the four small chapter dots, and the S
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(chapter-circle): approved` |
+| Feature Spec | Implementation Ready | 2026-12-25 | Vijay: *"approve it. looks good"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(chapter-circle): implemented`): |
 | Archived | Pending | | |
@@ -63,13 +63,13 @@ After the build, close the card `plans/fixes/micro/story-stepper-over-heading-ta
 ## 7. Screens to check
 Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `568×320`; tablet `768×1024`; desktop `1280×800`. Panel on and off, a story, a dive, first and last chapter, voice question open.
 
-## 8. Open questions
-- **Q1. Desktop:** is the look below right? In the mock-up the panel grows from 125 to 131 px; the build keeps it at 125.
+## 8. Settled questions
+- **Q1. Desktop:** the look below. In the mock-up the panel grows from 125 to 131 px; the build keeps it at 125.
 
 ![Desktop with the panel on, then hidden](shots/desktop.webp)
 *Mock-up, `1280×800`. Top: panel on. Bottom: panel hidden.*
 
-- **Q2. Previous in the middle of a chapter:** the start of this chapter, as in a music player, or the chapter before? *Suggestion: always the chapter before, like the key `[`.*
+- **Q2. Previous in the middle of a chapter:** always the chapter before, like the key `[`.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -94,3 +94,4 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `568×320`; table
 - 2026-12-24 · No captions while the panel is hidden · Vijay: *"we do not show captions if the story board is hidden"*
 - 2026-12-24 · Straight from the white dots to the circle, no numbered dots in between · Vijay: *"that will be awesome"*
 - 2026-12-24 · Moved out of `phone-view` to a follow-up (told to that session)
+- 2026-12-25 · Spec approved · Desktop look, and "previous" always goes to the chapter before · rejected: restarting the chapter first, as in a music player · Vijay: *"approve it. looks good"*
