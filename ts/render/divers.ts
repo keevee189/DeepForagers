@@ -25,6 +25,7 @@ import {
   spineQuadTo,
   type DiverSpine,
 } from './spine25d.js';
+import type { SceneLabelRequest } from './sceneLabels.js';
 import {
   isCompactCanvas,
   isLandscapePhone,
@@ -47,6 +48,10 @@ export interface DiverRenderContext {
   divePhonePanelRect?: HudRect | null;
   /** Optional per-frame collector for placed Tier 1 pill rects so transient popups keep clear. */
   recordXrayPillRect?(rect: HudRect): void;
+  /** Optional per-frame collector for the centralized 4-slot SceneLabelManager. */
+  enqueueSceneLabel?(req: SceneLabelRequest, alpha: number, exclusions?: ReadonlyArray<HudRect>): void;
+  /** Active species key for X-Ray label priority ordering. */
+  readonly speciesKey?: string | null;
   /** Optional proximity bioluminescence bounce intensity (`0..1`) from nearby deep-sea prey. */
   biolumBounce?: number;
   /** Whether the strongest nearby bioluminescent prey lies below the diver. */
@@ -212,6 +217,27 @@ function renderLabelPills(
   const allExclusions = rctx.divePhonePanelRect
     ? [...(exclusions ?? []), rctx.divePhonePanelRect]
     : exclusions;
+  // Centralized 4-slot manager path (`plans/features/text-labels`).
+  if (rctx.enqueueSceneLabel) {
+    const labelAlpha = Math.max(0, Math.min(1, rctx.xrayPillOpacity ?? 1)) * Math.max(0, Math.min(1, rctx.xrayAlpha));
+    for (const lbl of measured) {
+      rctx.enqueueSceneLabel(
+        {
+          id: `xray:${rctx.speciesKey ?? 'diver'}:${lbl.text.split(/[•·(:]/)[0]!.trim().toLowerCase()}`,
+          text: lbl.text,
+          color: lbl.color,
+          kind: 'xray',
+          anchor: lbl.organ,
+          bw: lbl.bw,
+          bh: metrics.height,
+        },
+        labelAlpha,
+        allExclusions
+      );
+    }
+    ctx.restore();
+    return;
+  }
   const placed = layoutXrayOrganPills(measured, rctx.width, rctx.height, { hud: rctx.hudLayout, exclusions: allExclusions });
   for (const lbl of placed) {
     const { lx, ly, bw, bh } = lbl;

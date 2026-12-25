@@ -1,3 +1,5 @@
+import { segmentCrossesRect } from './sceneLabels.js';
+
 /**
  * Live HUD clearance contract for on-canvas Tier 1–3 pills
  * (`rules/standards/canvas-callouts-spec.md` §2, fix spec `plans/fixed/pill-clamp-hud-clearance`).
@@ -360,10 +362,9 @@ export function layoutXrayOrganPills(
   return panel ? placed.filter((p) => !isAcrossPanel(p, panel)) : placed;
 }
 
-/** True when the pill sits beside `panel` on the side away from its organ, so its line would run underneath. */
+/** True when the leader segment crosses the voice panel horizontally AND vertically (fixes F5). */
 function isAcrossPanel(p: MutablePill, panel: HudRect): boolean {
-  const organIsLeft = p.organ.x < panel.x + panel.w / 2;
-  return organIsLeft ? p.lx - p.bw / 2 >= panel.x + panel.w : p.lx + p.bw / 2 <= panel.x;
+  return segmentCrossesRect(p.organ.x, p.organ.y, p.lx, p.ly, panel);
 }
 
 /** Horizontal gap kept between two pills that sit side by side. */

@@ -28,6 +28,7 @@ import type {
   BubbleNetState,
 } from "../types.js";
 import type { DepthSnowParticle } from "./depth25d.js";
+import type { SceneLabelRequest } from "./sceneLabels.js";
 
 
 
@@ -64,6 +65,10 @@ export interface EpisodeRenderContext {
   readonly heroInspectBadge?: HudRect | null;
   /** Optional per-frame collector for placed Tier 1 pill rects so transient popups keep clear. */
   recordXrayPillRect?(rect: HudRect): void;
+  /** Optional per-frame collector for the centralized 4-slot SceneLabelManager. */
+  enqueueSceneLabel?(req: SceneLabelRequest, alpha: number, exclusions?: ReadonlyArray<HudRect>): void;
+  /** Active species / episode key for X-Ray label priority ordering. */
+  readonly speciesKey?: string | null;
   /** The visitor asked their device for less motion. */
   readonly reducedMotion?: boolean;
   /** Shared deterministic 3D snow/particle field for 2.5D episode water columns. */
@@ -227,10 +232,35 @@ export function drawXrayOrganPills(
     bw: ctx.measureText(p.text).width + metrics.padX,
   }));
   const badge = onHero ? rctx.heroInspectBadge ?? null : null;
+  const allExclusions = badge ? [...(layoutOpts.exclusions ?? []), badge] : layoutOpts.exclusions;
+
+  // Centralized 4-slot manager path (`plans/features/text-labels`):
+  // enqueue into the frame collector so X-Ray pills, spotlights, and scene labels share 4 fixed slots.
+  if (rctx.enqueueSceneLabel) {
+    const labelAlpha = Math.max(0, Math.min(1, xrayAlpha));
+    for (const p of measured) {
+      rctx.enqueueSceneLabel(
+        {
+          id: `xray:${rctx.speciesKey ?? 'ep'}:${p.text.split(/[•·(:]/)[0]!.trim().toLowerCase()}`,
+          text: p.text,
+          color: p.color,
+          kind: 'xray',
+          anchor: p.organ,
+          bw: p.bw,
+          bh: metrics.height,
+        },
+        labelAlpha,
+        allExclusions
+      );
+    }
+    ctx.restore();
+    return;
+  }
+
   const placed = layoutXrayOrganPills(measured, width, height, {
     hud: rctx.hudLayout,
     ...layoutOpts,
-    ...(badge ? { exclusions: [...(layoutOpts.exclusions ?? []), badge] } : {}),
+    ...(allExclusions ? { exclusions: allExclusions } : {}),
   });
 
   for (const p of placed) {

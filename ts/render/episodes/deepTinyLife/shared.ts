@@ -63,6 +63,23 @@ export function drawOctopusEnvLabel(
   ctx.font = '700 11px Nunito, sans-serif';
   const bw = ctx.measureText(text).width + 16;
   const bh = 20;
+  if (rctx.enqueueSceneLabel) {
+    rctx.enqueueSceneLabel(
+      {
+        id: `scene:${rctx.speciesKey ?? 'ep'}:${text.toLowerCase()}`,
+        text,
+        color,
+        kind: 'scene',
+        anchor,
+        bw,
+        bh,
+      },
+      1,
+      exclusions
+    );
+    ctx.restore();
+    return { x: labelX - bw / 2, y: labelY - bh / 2, w: bw, h: bh };
+  }
   const band = octopusHudBand(rctx, w, h);
   const p = octopusClearBox(labelX - bw / 2, labelY - bh / 2, bw, bh, w, band, [...exclusions, ...band.obstacles]);
   const cx = p.x + bw / 2;

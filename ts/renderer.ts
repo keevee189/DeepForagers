@@ -12,7 +12,12 @@
  */
 
 import type { HudLayout, HudRect } from './render/hudLayout.js';
-import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, isCompactCanvas, sideCardAlpha, placePopupCallouts, placeSpotlightBadge, usableHudLayout } from './render/hudLayout.js';
+import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, isCompactCanvas, sideCardAlpha, placePopupCallouts, usableHudLayout, xrayPillMetrics } from './render/hudLayout.js';
+import {
+  SceneLabelManager,
+  labelEvictionPriority,
+  type SceneLabelRequest,
+} from './render/sceneLabels.js';
 import {
   THERMOCLINE_CENTER_DEPTH_M,
   computeBathymetryBaseDepthAtX,
@@ -188,6 +193,11 @@ export class OceanRenderer {
   private _hudLayout: HudLayout | null = null;
   private _lastSpotlightRect: HudRect | null = null;
   private _placedXrayPillRects: HudRect[] = [];
+  private readonly _sceneLabels = new SceneLabelManager();
+  private _pendingSceneLabels: Array<{ req: SceneLabelRequest; alpha: number }> = [];
+  private _pendingSceneExclusions: HudRect[] = [];
+  private _activeSpeciesKey: string | null = null;
+  private _activeSceneCtxKey = '';
   /** This frame's episode-hero 2× Inspect Zoom transform (`null` at 1× or outside zoomable episodes). */
   private _episodeInspect: HeroInspectTransform | null = null;
   /** Where this frame's episode 2× badge goes (pills avoid it), or `null` while it is hidden. */
@@ -246,6 +256,12 @@ export class OceanRenderer {
       recordXrayPillRect: (rect) => {
         self._placedXrayPillRects.push(rect);
       },
+      enqueueSceneLabel: (req, alpha, exclusions) => {
+        self._enqueueSceneLabel(req, alpha, exclusions);
+      },
+      get speciesKey(): string | null {
+        return self._activeSpeciesKey;
+      },
       zoomStroke: (baseWidth) => self._zoomStroke(baseWidth),
       getCachedGradient: (key, factory) => self._getCachedGradient(key, factory),
       drawGlowSprite: (ctx, x, y, rx, ry, key, r, g, b, alpha) =>
@@ -265,6 +281,12 @@ export class OceanRenderer {
       },
       recordXrayPillRect: (rect) => {
         self._placedXrayPillRects.push(rect);
+      },
+      enqueueSceneLabel: (req, alpha, exclusions) => {
+        self._enqueueSceneLabel(req, alpha, exclusions);
+      },
+      get speciesKey(): string | null {
+        return self._activeSpeciesKey;
       },
       get heroInspect(): HeroInspectTransform | null {
         return self._episodeInspect;
@@ -547,6 +569,7 @@ export class OceanRenderer {
     this._drawAtmosphericVignette(ctx, width, height, spec.vignetteDepth);
     const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
     this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
+    this._flushSceneLabels(ctx, state, heroX, heroY, this._episodeInspect?.s ?? 1);
     this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter, [
       ...(spec.omitBluefinCard !== true && state.diver === 'bluefin_tuna'
         ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode)
@@ -622,6 +645,13 @@ export class OceanRenderer {
 
     ctx.clearRect(0, 0, width, height);
     this._placedXrayPillRects.length = 0;
+    this._pendingSceneLabels.length = 0;
+    this._pendingSceneExclusions.length = 0;
+    this._lastSpotlightRect = null;
+    this._activeSpeciesKey = state.episode ? state.episode.kind : state.diver;
+    this._activeSceneCtxKey = state.episode
+      ? `ep:${state.episode.kind}:ch${state.episode.chapter}|${width}x${height}|xray:${state.xrayMode ? 1 : 0}`
+      : `diver:${state.diver}|${width}x${height}|xray:${state.xrayMode ? 1 : 0}`;
 
     // Smooth X-Ray crossfade (~0.32 s transition)
     const nowMs = typeof performance !== 'undefined' ? performance.now() : time * 1000;
@@ -1163,6 +1193,7 @@ export class OceanRenderer {
     // 11.75 Synchronized Phenomenon Spotlight Balloon (Canvas Focus Halo + Corner Badge)
     // Hero Diver zoom or episode-hero zoom: spotlights step aside past zoomT 0.35 either way.
     this._drawPhenomenonSpotlight(ctx, state, diverX, diverY, Math.max(zoomT, this._episodeInspect?.t ?? 0), time);
+    this._flushSceneLabels(ctx, state, diverX, diverY, this.activeInspectZoom);
 
     const activeDivePanel = !state.episode && !this.cinemaMode && state.phase !== 'IDLE' ? divePhonePanel(state, width, height) : null;
     if (activeDivePanel && zoomT <= 0.05) {
@@ -1562,6 +1593,12 @@ export class OceanRenderer {
       return;
     }
 
+    // Hold the spotlight's 4 s timer and ring together while all 4 label slots hold labels < 3 s old.
+    if (sp.elapsedSec < 0.05 && !this._sceneLabels.canAcceptSpotlight(state.time)) {
+      sp.elapsedSec = 0;
+      return;
+    }
+
     const env = computeSpotlightEnvelope(sp.elapsedSec, sp.durationSec);
     if (env.opacity <= 0.01) return;
 
@@ -1636,11 +1673,12 @@ export class OceanRenderer {
       return;
     }
 
-    // 5. Auto-flipped 45-deg leader line + frosted-glass corner badge clamped clear of HUD & Story Dock
-    ctx.font = '700 11.5px "Outfit", system-ui, sans-serif';
+    // 5. Route spotlight badge through the centralized 4-slot SceneLabelManager (`plans/features/text-labels`).
+    const metrics = xrayPillMetrics(width, height);
+    ctx.font = metrics.font;
     const textW = ctx.measureText(sp.badgeText).width;
-    const badgeW = textW + 20;
-    const badgeH = 24;
+    const badgeW = textW + metrics.padX;
+    const badgeH = metrics.height;
     const sideCard = sideCardAlpha(state.xrayMode ? 1 : 0, width, height) > 0;
     const activeDivePanel = !state.episode && !this.cinemaMode && state.phase !== 'IDLE' ? divePhonePanel(state, width, height) : null;
     const spotlightExclusions = [
@@ -1648,51 +1686,132 @@ export class OceanRenderer {
       ...(state.episode?.kind === 'manta_ricochet' ? mantaSpotlightExclusions(state.episode, width, height, sideCard) : []),
       ...(!state.episode && state.diver === 'bluefin_tuna' ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode) : []),
       ...(activeDivePanel ? [activeDivePanel.rect] : []),
-      ...this._placedXrayPillRects,
     ];
-    const placed = placeSpotlightBadge({
-      anchorX: pos.x,
-      anchorY: pos.y,
-      radius,
-      badgeW,
-      badgeH,
-      viewportWidth: width,
-      viewportHeight: height,
-      hud: this._hudLayout,
-      exclusions: spotlightExclusions,
+    this._enqueueSceneLabel(
+      {
+        id: `spotlight:${sp.id}`,
+        text: sp.badgeText,
+        color: sp.accent,
+        kind: 'spotlight',
+        anchor: { x: pos.x, y: pos.y },
+        bw: badgeW,
+        bh: badgeH,
+        ttlSec: sp.durationSec,
+      },
+      alpha,
+      spotlightExclusions
+    );
+    ctx.restore();
+  }
+
+  private _enqueueSceneLabel(
+    req: SceneLabelRequest,
+    alpha: number,
+    exclusions?: ReadonlyArray<HudRect>
+  ): void {
+    const priority = labelEvictionPriority(this._activeSpeciesKey, req.kind, req.text, req.priority);
+    this._pendingSceneLabels.push({
+      req: { ...req, priority },
+      alpha,
     });
-    if (!placed.fits) {
-      ctx.restore();
-      return;
+    if (exclusions && exclusions.length > 0) {
+      for (const r of exclusions) {
+        this._pendingSceneExclusions.push(r);
+      }
     }
-    const { startX, startY, elbowX, badgeCx, badgeCy, badgeEdgeX } = placed;
-    this._lastSpotlightRect = placed.rect;
+  }
 
-    ctx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, 0.85)`;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(startX, startY);
-    ctx.lineTo(elbowX, badgeCy);
-    ctx.lineTo(badgeEdgeX, badgeCy);
-    ctx.stroke();
+  private _flushSceneLabels(
+    ctx: CanvasRenderingContext2D,
+    state: SimulationState,
+    heroX: number,
+    heroY: number,
+    inspectZoom = 1
+  ): void {
+    const { width, height } = this;
+    const sceneWide =
+      state.episode !== null &&
+      (state.episode.kind === 'brinicle' ||
+        state.episode.kind === 'hydrothermal' ||
+        state.episode.kind === 'whalefall' ||
+        state.episode.kind === 'brine_pool' ||
+        state.episode.kind === 'coral_spawning');
+    const focal = sceneWide ? { x: width * 0.5, y: height * 0.45 } : { x: heroX, y: heroY };
 
-    ctx.fillStyle = `rgb(${cr}, ${cg}, ${cb})`;
-    ctx.beginPath();
-    ctx.arc(startX, startY, 3, 0, Math.PI * 2);
-    ctx.fill();
+    // Deduplicate requests by id (keeping highest priority / latest text).
+    const dedup = new Map<string, { req: SceneLabelRequest; alpha: number }>();
+    for (const item of this._pendingSceneLabels) {
+      const prev = dedup.get(item.req.id);
+      if (!prev || (item.req.priority ?? 0) >= (prev.req.priority ?? 0)) {
+        dedup.set(item.req.id, item);
+      }
+    }
+    const reqs = [...dedup.values()].map((x) => x.req);
+    const alphaById = new Map<string, number>();
+    for (const [id, x] of dedup.entries()) alphaById.set(id, x.alpha);
 
-    ctx.fillStyle = 'rgba(4, 15, 34, 0.88)';
-    ctx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, 0.85)`;
-    ctx.lineWidth = 1.25;
-    this._roundRect(ctx, badgeCx - badgeW * 0.5, badgeCy - badgeH * 0.5, badgeW, badgeH, 12);
-    ctx.fill();
-    ctx.stroke();
+    const placed = this._sceneLabels.update(
+      state.time,
+      this._activeSceneCtxKey,
+      focal,
+      reqs,
+      width,
+      height,
+      {
+        hud: this._hudLayout,
+        exclusions: this._pendingSceneExclusions,
+        inspectZoom,
+      }
+    );
+    if (placed.length === 0) return;
 
+    const metrics = xrayPillMetrics(width, height);
+    ctx.save();
+    ctx.font = metrics.font;
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#f8fbff';
-    ctx.fillText(sp.badgeText, badgeCx, badgeCy + 0.5);
+    ctx.textBaseline = 'alphabetic';
 
+    for (const lbl of placed) {
+      const baseAlpha = lbl.fadingOut ? 1 : (alphaById.get(lbl.id) ?? 1);
+      const drawAlpha = Math.max(0, Math.min(1, lbl.alpha * baseAlpha));
+      if (drawAlpha <= 0.01) continue;
+
+      const rect: HudRect = {
+        x: lbl.lx - lbl.bw / 2,
+        y: lbl.ly - lbl.bh / 2,
+        w: lbl.bw,
+        h: lbl.bh,
+      };
+      this._placedXrayPillRects.push(rect);
+      if (lbl.kind === 'spotlight' && !lbl.fadingOut) {
+        this._lastSpotlightRect = rect;
+      }
+
+      ctx.globalAlpha = drawAlpha;
+      ctx.strokeStyle = `${lbl.color}99`;
+      ctx.lineWidth = lbl.kind === 'spotlight' ? 1.4 : 1.15;
+      ctx.setLineDash([3, 3.5]);
+      ctx.beginPath();
+      ctx.moveTo(lbl.anchor.x, lbl.anchor.y);
+      ctx.lineTo(lbl.lx, lbl.ly);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = lbl.color;
+      ctx.beginPath();
+      ctx.arc(lbl.anchor.x, lbl.anchor.y, lbl.kind === 'spotlight' ? 3 : 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = lbl.kind === 'spotlight' ? 'rgba(4, 15, 34, 0.88)' : 'rgba(4, 12, 28, 0.84)';
+      ctx.strokeStyle = lbl.color;
+      ctx.lineWidth = lbl.kind === 'spotlight' ? 1.25 : 1;
+      this._roundRect(ctx, rect.x, rect.y, rect.w, rect.h, metrics.radius);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fbff';
+      ctx.fillText(lbl.text, lbl.lx, lbl.ly + metrics.baselineOffset);
+    }
     ctx.restore();
   }
 
