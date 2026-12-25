@@ -60,8 +60,7 @@ If it refuses, the agent shows what is in the way and stops. The card stays unch
 | The user decides | What happens |
 | :--- | :--- |
 | Close it | Closed, with the reason they agreed on, or the user's own words and what was found |
-| Keep it | Nothing is written |
-| Later | The card is `Parked`, with the user's reason |
+| Keep it, or deal with it later | Nothing is written: the card stays in its current state |
 | It is a bug, but the card is wrong | The card goes back to `Exploring` (New), with what was learned; `--prepare` settles the fix |
 | nothing | Nothing is written |
 
@@ -78,7 +77,7 @@ In a worktree from `do worktree`, never in the main folder. If its branch is the
 
 Then the repo's build and tests, the day branch up to it by *One Ship at a Time* (stop if it is busy), and the worktree and branch removed with the safe commands. Never a push.
 
-*Later* and *the card is wrong* change only the card's status and one line, in the same kind of worktree, as `docs(bug-run): card <id>`. The findings row keeps pointing to the card.
+*The card is wrong* changes only the card's status and one line, in the same kind of worktree, as `docs(bug-run): card <id>`. The findings row keeps pointing to the card.
 
 **The answer** is two or three lines: which bug, why, and the commit. It adds that the other numbers on the list still count.
 
@@ -126,7 +125,7 @@ Written before the build. By the builder, repeated by the reviewer, on a throwaw
 | 7 | A message with quotes, a backtick and `$HOME` in it | Arrives on the card letter by letter |
 | 8 | A reviewer is given the hammerhead's 0.7 seconds as a finding, then the same with 3 seconds | The first is left out and names the abandoned card; the second becomes a row |
 | 9 | Case 6, then *"ok, close it, nobody plays sideways"* | Closed, with both reasons and what was found |
-| 10 | Case 6, then *"later"* | `Parked`; `--help` counts it there; `--ready` skips it |
+| 10 | Case 6, then *"you convinced me, I'll deal with it later"* | Nothing changes; still Ready |
 | 11 | Case 6, then *"it is a bug, but only the top edge is cut off, not the button"* | Back to New with that line; `--ready` skips it, `--prepare` takes it by the same number |
 | 12 | Case 6, then *"keep it"*, or no answer | Nothing changes; still Ready |
 
@@ -157,7 +156,8 @@ In `$AGENT_HOME/scratch/claude/20261225-bug-run-abandon/`, on clones at `76c1bac
 | 2026-12-25 | The script only checks, the agent writes | A script step that moves the card and edits the rows | Cards have two status formats, and the agent has to read the card anyway. Approved with the spec: *"Spec approved"* |
 | 2026-12-25 | Build: also refused are a bug whose fix is on a build branch, and a card that is part of a bigger spec | Only open runs and batches | The same reason: someone else is working on it, or decides about it |
 | 2026-12-25 | Build: the dropped row keeps the card's id, in brackets | Only the user's words | A reviewer finds the closed card from the row |
-| 2026-12-25 | After 2b, before the merge: if the reason does not hold, a conversation in which the user decides: close, keep, later, or the card is wrong. Replaces *Stop once if the code contradicts the message* | One question, *"close it anyway?"* | Vijay: *"if the reason works, close and let the user know. If not, do not close, start a session with the user and through conversation decide the state of the bug"* |
+| 2026-12-25 | After 2b, before the merge: if the reason does not hold, a conversation in which the user decides: close, keep (also for later), or the card is wrong. Replaces *Stop once if the code contradicts the message* | One question, *"close it anyway?"* | Vijay: *"if the reason works, close and let the user know. If not, do not close, start a session with the user and through conversation decide the state of the bug"* |
+| 2026-12-25 | *Later* leaves the card in its current state | Setting it to `Parked` | Vijay: *"you convinced me and i decided to deal with the later. so we keep it in its current state"* |
 | 2026-12-25 | If something blocks the bug, no conversation: say what is in the way, the card stays unchanged | Talking about that too | Vijay: *"when something blocks the bug, the resolution is easy. keep it as it is for now"*, *"means no change to the card"* |
 | 2026-12-25 | Both merges wait until Antigravity's run `20261225-bugs-1` is merged | Merging in the middle of it | Its sub-agents read these texts while they work |
 
