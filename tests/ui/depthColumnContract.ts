@@ -44,6 +44,25 @@ const boxOf = (page: Page, selector: string): Promise<Box> =>
     return { left, top, right, bottom };
   });
 
+/** A point on screen with only water around it. The page may be scrolled, so what is below the card can be the text under the map. */
+const openWaterPoint = (page: Page): Promise<{ x: number; y: number } | null> =>
+  page.evaluate(() => {
+    const wrap = document.getElementById('atlas-depth-wrap')!;
+    const clearance = 16;
+    const isWater = (x: number, y: number): boolean => {
+      const el = document.elementFromPoint(x, y);
+      return !!el && wrap.contains(el) && !el.closest('.depth-marker, .atlas-depth-rail, #atlas-preview-card, #atlas-depth-panel, button, a');
+    };
+    const { left, top, right, bottom } = wrap.getBoundingClientRect();
+    for (let x = right - 20; x > left + 80; x -= 20) {
+      for (let y = Math.max(top, 0) + 20; y < Math.min(bottom, window.innerHeight) - 20; y += 10) {
+        const around = [[0, 0], [-clearance, 0], [clearance, 0], [0, -clearance], [0, clearance]] as const;
+        if (around.every(([dx, dy]) => isWater(x + dx, y + dy))) return { x, y };
+      }
+    }
+    return null;
+  });
+
 /** Zone names on screen that the card or an icon overlaps. */
 const hiddenZoneNames = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
@@ -239,8 +258,10 @@ async function assertPhoneOnlyHighlights(createSession: CreateSession, baseUrl: 
     await page.setViewportSize({ width: 834, height: 1194 });
     await page.locator('#atlas-depth-markers [data-entry-id="episode:dolphin_mud_ring"]').focus();
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForTimeout(250);
-    assert.deepEqual(await highlighted(page), [await page.locator('.depth-marker.is-cluster').first().getAttribute('data-cluster-id')]);
+    // The tablet layout has no groups: the first one shows that the new layout is there, however busy the machine
+    const group = page.locator('.depth-marker.is-cluster').first();
+    await group.waitFor({ state: 'visible' });
+    assert.deepEqual(await highlighted(page), [await group.getAttribute('data-cluster-id')]);
 
     // An animal inside a group: the group's icon is highlighted
     await page.goto(`${baseUrl}/?episode=dolphin_mud_ring&test=true`, { waitUntil: 'domcontentloaded' });
@@ -443,10 +464,9 @@ export async function assertDepthColumnContract(
       assert.equal(await touch.locator('#welcome-overlay.hidden').count(), 0, 'The first tap must not launch');
 
       // Tap on open water closes the card and shows the depth label there
-      const wrapBox0 = await boxOf(touch, '#atlas-depth-wrap');
-      const cardBox = await boxOf(touch, '#atlas-preview-card');
-      const openWaterY = cardBox.top > 180 ? cardBox.top - 40 : cardBox.bottom + 40;
-      await touch.touchscreen.tap(wrapBox0.right - 20, openWaterY);
+      const water = await openWaterPoint(touch);
+      assert.ok(water, 'There is open water on screen beside the card');
+      await touch.touchscreen.tap(water.x, water.y);
       assert.equal(await isOpen(touch, 'atlas-preview-card'), false, 'Tap on open water closes the card');
       assert.ok(await isOpen(touch, 'atlas-depth-cursor'), 'Tap on open water shows the depth label');
       const tapDepth = await touch.locator('#atlas-depth-cursor').textContent();
