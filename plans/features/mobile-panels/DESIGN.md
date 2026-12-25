@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-25 | Vijay: *"spec approved."* |
-| **Build order check** | Pending | | Before 2a: `phone-fixes` must be archived. See below |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| **Build order check** | PASS | 2026-12-25 | `plans/fixes/shipped/phone-fixes/DESIGN.md` present |
+| 2a — Build & Polish | In progress | 2026-12-25 | Trigger: *"yes please , log in first and then /build"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(mobile-panels): implemented`): |
 | Archived | Pending | | |
 
@@ -30,16 +30,16 @@
 | Sailfish | hunt card, view from above | small panel, and the view from above | nothing |
 | Manta | telemetry card, filter close-up | its own small panels | nothing |
 | Migration | left card | none | in `phone-fixes` §7 |
-| Hammerhead | side card, view from above | neither | small panel; the view from above stays off phones (Q2) |
-| Orca wave | left card, wave card | sideways: wave card; upright: neither (it needs 720 px) | small panel; the wave card stays off upright phones (Q2) |
+| Hammerhead | side card, view from above | neither | small panel (upright: tap opens full card; sideways: small panel with X-Ray on); the view from above stays off phones (Q2) |
+| Orca wave | left card, wave card | sideways: wave card; upright: top bar already shows Pass/Crest/Floe % | sideways only: `Ice floe %` small panel (with X-Ray on); upright skips duplicate panel; wave card stays off upright phones (Q2) |
 | Barreleye | left card, lens view | lens view only | small panel |
 | Blue whale, Whale fall, Bubble net, Thresher, Brinicle, Brine pool, Hydrothermal | left card | none | small panel |
 
 | Dive | Desktop panel | On the phone today | To do (Q1) |
 | :--- | :--- | :--- | :--- |
-| All 8 | vitals panel | upright: O₂ and heart rate in the top bar; sideways: nothing | sideways: small panel with O₂ and heart rate |
-| Bluefin tuna | engine card | left out while X-Ray is on, because the labels say the same (`bluefinEngineCardRects()`, `ts/render/divers.ts:4012`) | small panel, since those labels lose their numbers |
-| Emperor penguin | vitals panel with the new "Air coat" row | no place for the row | small panel with that row |
+| All 8 | vitals panel | upright: O₂ and heart rate in the top bar; sideways: nothing | sideways: small panel with O₂ and heart rate, always shown during a dive (X-Ray on or off) |
+| Bluefin tuna | engine card | left out while X-Ray is on, because the labels say the same (`bluefinEngineCardRects()`, `ts/render/divers.ts:4012`) | upright: 2-row small panel (`Heart` + `2nd Dorsal`) always shown, tap opens full 4-row Engine card; sideways: one combined 3-row panel (`O₂`, `Heart`, `2nd Dorsal`) |
+| Emperor penguin | vitals panel with the new "Air coat" row | no place for the row | upright: 1-row `Air coat` panel (`sealed` / `2× boost`); sideways: one combined 3-row panel (`O₂`, `Heart`, `Air coat`). `2× boost` source checked: Davenport et al. (2011) in `plans/episodes/shipped/diver-b-emperor-penguin/DESIGN.md` |
 
 ## 3. What the panels show
 **New rows, on the desktop and the phone** (agreed by Vijay 2026-12-25)
@@ -47,7 +47,7 @@
 | :--- | :--- |
 | Blue whale | heart rate as a number, in the left card (measured: Goldbogen et al. 2019) |
 | Hammerhead | heart in words, in the side card. No source found for the 44 and 18 bpm in its spec |
-| Iguana | heart in words ("slow", "normal") and salt gland in words ("filling", "full", "empty" after the sneeze), in the body heat card |
+| Iguana | heart in words ("slow", "normal") and salt gland in words ("filling", "full", "empty" after the sneeze), in the body heat card (upright collapsed small card stays `Body` + `Water`) |
 | Emperor penguin | "Air coat: sealed", then "2× boost" in the escape, in the vitals panel. Check the source for "2×" before it ships |
 
 **The 10 new small panels.** The data is the desktop panel's (agreed by Vijay 2026-12-25); the choice of rows is Claude's. At most two rows.
@@ -69,7 +69,7 @@
 2. **Only the hammerhead's opens with a tap,** because only it has a full card to open. The other nine have nothing more to show, so no corner mark and no button, as in `phone-fixes` §7.
 3. **Sideways phones:** the stories' panels show only with X-Ray on, like the others today.
 4. **Labels keep clear of them:** the new panels go into `shownCanvasExclusions()`. Barreleye's lens view sits at the top left on upright phones, so the two do not meet; check it.
-5. **Screen readers** get the same words through `ts/ui/scenePanels.ts`, as for the other small panels.
+5. **Screen readers** get the same words through `ts/ui/scenePanels.ts`: tappable panels (the 12 side-card stories, Manta, Hammerhead upright, Bluefin Tuna upright) use `<button>`, and non-tappable visible panels (the 9 left-card stories, Hammerhead sideways, Migration/DVM, Emperor Penguin, and all sideways dive panels) use a non-interactive `<div role="region" aria-label="…">`.
 6. **New rows** in the left card and vitals panel (`ts/ui/controllers/hud.ts`, `index.html`), the hammerhead's side card (`ts/render/episodes/pelagicHunters/hammerheadBreathHold.ts`) and the body heat card (`ts/render/episodes/sensoryReef/iguanaColdDive.ts`).
 7. **Rule for new stories** in `episode-platform-and-ux-spec.md`: a desktop panel comes with a mobile one. The same change updates `AGENTS.md`, `DESIGN_TEMPLATE.md` and active episode designs, as the Living Directory Rule asks.
 
@@ -88,14 +88,14 @@ Both settled 2026-12-25; Vijay wants to look at them again during the build, so 
 
 ## 6. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs:** a panel the player opened or closed stays that way when the screen turns.
-- [ ] **Idempotency & Re-Entry:** a replay or chapter jump keeps the story's progress; the panel starts small in a new story.
-- [ ] **History & Focus Hygiene:** opening a panel adds no history entry; focus does not stay on a hidden button.
-- [ ] **Panel-Swap Consistency:** the small and the full hammerhead panel share the same right edge and top.
+- [x] **Omitted vs. Explicit Inputs:** a panel the player opened or closed stays that way when the screen turns.
+- [x] **Idempotency & Re-Entry:** a replay or chapter jump keeps the story's progress; the panel starts small in a new story (`diveSideCardOpen` resets to `false` in `ts/simEngine.ts`).
+- [x] **History & Focus Hygiene:** opening a panel adds no history entry; focus blurs when a button hides.
+- [x] **Panel-Swap Consistency:** the small and the full hammerhead (and bluefin tuna) panel share the same right edge and top.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Standards:** panels are exclusions for labels and badges, and keep clear of the top bar, story panel and Kame.
-- [ ] **Factual claims:** blue whale heart rate and the penguin's "2×" checked against a source; heart and salt gland in words where no source exists.
+- [x] **Standards:** panels are exclusions for labels and badges, and keep clear of the top bar, story panel and Kame.
+- [x] **Factual claims:** blue whale heart rate (`heartBpm`) and the penguin's `"2× boost"` (Davenport et al. 2011) checked; hammerhead heart and iguana heart/salt gland shown in words.
 
 ## Decision Log
 | Date | Decision | Why / rejected |
@@ -107,6 +107,13 @@ Both settled 2026-12-25; Vijay wants to look at them again during the build, so 
 | 2026-12-25 | The three dive gaps belong here; two drawings stay off phones | Vijay: "yes. lets keep them and revise them when we build the spec" |
 | 2026-12-25 | The build order is checked before the build starts | Vijay: "can you add the ordering in the spec.so that we have some check to make sure that they are built in order" |
 | 2026-12-25 | Spec approved, together with `text-labels` | Vijay: "spec approved." |
+| 2026-12-25 | Sideways dive vitals (`844×390`) stay visible always during a dive (X-Ray on or off) | `/grill-me` (Vijay chose recommended): top bar is hidden sideways and O₂/heart rate are core dive readouts |
+| 2026-12-25 | Bluefin Tuna phones: upright 2-row small panel (`Heart` + `2nd Dorsal`) always shown, tap opens full 4-row Engine card; sideways one combined 3-row panel (`O₂`, `Heart`, `2nd Dorsal`) | `/grill-me` (Vijay chose recommended): avoids hiding info under X-Ray and avoids two colliding sideways cards |
+| 2026-12-25 | Emperor Penguin phones: upright 1-row `Air coat` panel; sideways one combined 3-row panel (`O₂`, `Heart`, `Air coat`); `2× boost` source confirmed (Davenport et al. 2011) | Matches Bluefin Tuna single-panel pattern and satisfies §3 source check |
+| 2026-12-25 | Orca Wave skips upright-phone small panel; shows `Ice floe %` small panel on sideways phones only (with X-Ray on) | `/grill-me` (Vijay chose recommended): upright `.mobile-telemetry-bar` already shows `Pass`, `Crest`, `Floe %` |
+| 2026-12-25 | Hammerhead sideways shows 2-row small panel (`Heart` + `Core °C`, X-Ray on); upright keeps tap-to-open full card | `/grill-me` (Vijay chose recommended): leaves breathing room at `844×390` |
+| 2026-12-25 | Marine Iguana upright collapsed small card stays 2 rows (`Body` + `Water`); `Heart` and `Salt gland` go in the opened full Body Heat card | `/grill-me` (Vijay chose recommended): secondary rows sit behind a tap like other stories |
+| 2026-12-25 | Non-tappable panels use `<div role="region" aria-label="…">` in `ts/ui/scenePanels.ts` | Avoids announcing dead buttons to screen readers |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -115,8 +122,8 @@ Both settled 2026-12-25; Vijay wants to look at them again during the build, so 
 ## 7. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800`, `390×844`, `844×390`) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 775/775 passing (incl. expanded `tests/side-cards-phone.test.ts`); `npm run test:ui` 62/62 passing (`UI_SMOKE_SUMMARY` score 0) |
+| Live browser check (`1280×800`, `390×844`, `844×390`) | PASS | 2026-12-25 | Antigravity `:8129` (Playwright headless Chromium): all 10 stories, Iguana, Bluefin Tuna (tap-to-open & `Esc`), Emperor Penguin (`Air coat`), Whale sideways (`xray=0`); 0 console/page errors |
 | Local checkpoint commit (`feat(mobile-panels): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/features/mobile-panels` | | | |
 | `/check-ui plans/features/mobile-panels <base-branch> <url>` | | | |

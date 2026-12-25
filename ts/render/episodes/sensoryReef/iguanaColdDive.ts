@@ -16,6 +16,7 @@ import {
   computeIguanaGroundDepthM,
   IGUANA_SHORE_XF,
 } from "../../../episodes.js";
+import { iguanaHeartWords, iguanaSaltGlandWords } from "../../../episodes/iguanaColdDive.js";
 import {
   drawEpisodeWaterColumn25d,
 } from "../../depth25d.js";
@@ -1191,7 +1192,7 @@ function igDrawThermometer(
   const T_MAX = 38;
   const compact = isCompactCanvas(width, height);
   const { x: bx, y: by, w: boxW, h: boxH } = iguanaThermometerRect(width, height);
-  const tubeH = boxH - 92;
+  const tubeH = boxH - 126;
   ctx.save();
   ctx.fillStyle = 'rgba(4, 26, 24, 0.82)';
   rctx.roundRect(ctx, bx, by, boxW, boxH, 14);
@@ -1248,5 +1249,12 @@ function igDrawThermometer(
   ctx.fillStyle = '#7dd3fc';
   ctx.font = '700 10px system-ui, -apple-system, sans-serif';
   ctx.fillText(`Water ${ep.waterTempC}°C`, bx + boxW / 2, ty + tubeH + 44);
+  const heartWord = iguanaHeartWords(ep.submerged);
+  ctx.fillStyle = heartWord === 'slow' ? '#93c5fd' : '#fca5a5';
+  ctx.font = '700 10px system-ui, -apple-system, sans-serif';
+  ctx.fillText(`Heart: ${heartWord}`, bx + boxW / 2, ty + tubeH + 62);
+  const saltWord = iguanaSaltGlandWords(ep.saltGland, ep.sneezeAgeSec);
+  ctx.fillStyle = saltWord === 'full' ? '#fde047' : '#cbd5e1';
+  ctx.fillText(`Salt gland: ${saltWord}`, bx + boxW / 2, ty + tubeH + 78);
   ctx.restore();
 }

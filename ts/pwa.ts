@@ -156,6 +156,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/render/hitTest.js',
   '/dist/render/hudLayout.js',
   '/dist/render/mantaPanels.js',
+  '/dist/render/divePanels.js',
   '/dist/render/sideCards.js',
   '/dist/render/layerDeps.js',
   '/dist/render/portrait.js',

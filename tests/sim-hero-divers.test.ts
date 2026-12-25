@@ -553,12 +553,12 @@ describe('Bluefin tuna says each fact once (quick-fixes-20261224)', () => {
     }
   });
 
-  it('hides the Thermal Engine card on phones while the X-Ray labels say the same', () => {
+  it('hands the Thermal Engine card to divePhonePanel on phones while desktop keeps the full card', () => {
     for (const [w, h] of [[390, 844], [844, 390]] as const) {
       assert.deepEqual(bluefinEngineCardRects(w, h, null, true), []);
-      assert.deepEqual(bluefinEngineCardRects(w, h, null, false), [bluefinEngineCardRect(w, h, null)]);
+      assert.deepEqual(bluefinEngineCardRects(w, h, null, false), []);
     }
-    assert.equal(bluefinEngineCardRects(1280, 800, null, true).length, 1, 'stays on desktop');
+    assert.deepEqual(bluefinEngineCardRects(1280, 800, null, true), [bluefinEngineCardRect(1280, 800, null)], 'stays on desktop');
   });
 
   it('draws marked pop-ups and spotlight badges on desktop only', () => {

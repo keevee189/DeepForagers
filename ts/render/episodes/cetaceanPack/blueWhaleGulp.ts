@@ -6,6 +6,8 @@ import {
   drawXrayOrganPills,
   drawIconicXrayHeart,
 } from "../../episodesShared.js";
+import { sideCardAlpha } from "../../hudLayout.js";
+import { shownCanvasExclusions } from "../../sideCards.js";
 import {
   computeBlueWhaleJawGeometry,
 } from "../../../episodes.js";
@@ -595,7 +597,10 @@ function drawBlueWhaleOrganPills(
     pills.push({ organ: P(0.4, 0.02), slot: P(0.64, -0.08), text: 'Baleen & Tongue: Water Out', color: '#bae6fd' });
   }
 
-  drawXrayOrganPills(ctx, rctx, pills, width, height, xrayAlpha, { onHero: true });
+  drawXrayOrganPills(ctx, rctx, pills, width, height, xrayAlpha, {
+    exclusions: shownCanvasExclusions(ep, width, height, sideCardAlpha(xrayAlpha, width, height) > 0.02),
+    onHero: true,
+  });
 }
 
 

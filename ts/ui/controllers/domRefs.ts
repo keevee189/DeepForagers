@@ -27,6 +27,8 @@ export interface DomRefs {
   barBpm: HTMLElement;
   valLungs: HTMLElement;
   barLungs: HTMLElement;
+  vitalRowAirCoat: HTMLElement;
+  valAirCoat: HTMLElement;
   glideIndicator: HTMLElement;
   glideEffortText: HTMLElement;
   glideTooltipTitle: HTMLElement;

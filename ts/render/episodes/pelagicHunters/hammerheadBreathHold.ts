@@ -1,4 +1,5 @@
-import { drawSideCard } from "../../sideCards.js";
+import { drawSideCard, shownCanvasExclusions } from "../../sideCards.js";
+import { sideCardAlpha } from "../../hudLayout.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -16,6 +17,7 @@ import {
   getEpisodeStoryTime,
   HAMMERHEAD_DURATION_SEC,
 } from "../../../episodes.js";
+import { hammerheadHeartWords } from "../../../episodes/hammerheadBreathHold.js";
 import {
   computeEpisodeActorDepth,
   createBioCloudParticles,
@@ -74,6 +76,11 @@ function drawHammerheadTelemetryCard(
   ctx.font = '700 11px Nunito, sans-serif';
   ctx.fillText(`ΔT ${dT}°C · ${Math.round(ep.depthM)} m`, x + 12, y + 79);
 
+  const heartWord = hammerheadHeartWords(ep.bpm);
+  ctx.fillStyle = heartWord === 'slow' ? '#7dd3fc' : '#fda4af';
+  ctx.font = '700 11px Nunito, sans-serif';
+  ctx.fillText(`Heart: ${heartWord}`, x + 12, y + 96);
+
   // Gill state badge
   const gillText = isSealed ? 'GILLS: SEALED' : isChill ? 'GILLS: OPEN (CHILL)' : 'GILLS: OPEN';
   const gillCol = isSealed ? '#ffd166' : isChill ? '#38bdf8' : '#fb7185';
@@ -85,34 +92,34 @@ function drawHammerheadTelemetryCard(
   ctx.strokeStyle = gillCol;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(x + 12, y + 90, cw - 24, 22, 6);
+  ctx.roundRect(x + 12, y + 108, cw - 24, 22, 6);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#f8fbff';
   ctx.font = '800 10px Nunito, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(gillText, x + cw / 2, y + 104.5);
+  ctx.fillText(gillText, x + cw / 2, y + 122.5);
 
   // O2 reserve bar
   ctx.textAlign = 'left';
   ctx.fillStyle = '#bae6fd';
   ctx.font = '700 10px Nunito, sans-serif';
-  ctx.fillText(`O₂ Reserve · ${Math.round(ep.oxygenPct)}%`, x + 12, y + 130);
+  ctx.fillText(`O₂ Reserve · ${Math.round(ep.oxygenPct)}%`, x + 12, y + 148);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
   ctx.beginPath();
-  ctx.roundRect(x + 12, y + 136, cw - 24, 8, 4);
+  ctx.roundRect(x + 12, y + 154, cw - 24, 8, 4);
   ctx.fill();
   ctx.fillStyle = ep.oxygenPct < 30 ? '#fb7185' : '#38e8ff';
   ctx.beginPath();
-  ctx.roundRect(x + 12, y + 136, (cw - 24) * Math.max(0.03, ep.oxygenPct / 100), 8, 4);
+  ctx.roundRect(x + 12, y + 154, (cw - 24) * Math.max(0.03, ep.oxygenPct / 100), 8, 4);
   ctx.fill();
 
   // Mini Core-Temp Sparkline (flat warm hold + 290 m ascent chill dip)
   ctx.fillStyle = '#94a3b8';
   ctx.font = '700 9.5px Nunito, sans-serif';
-  ctx.fillText('CORE TEMP PROFILE', x + 12, y + 162);
+  ctx.fillText('CORE TEMP PROFILE', x + 12, y + 180);
   const gx = x + 12;
-  const gy = y + 170;
+  const gy = y + 188;
   const gw = cw - 24;
   const gh = 42;
   ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
@@ -956,9 +963,10 @@ export function drawHammerheadBreathHoldEpisode(
       h,
       xrayAlpha,
       {
-        exclusions: [hammerheadTelemetryCardRect(w, h), hammerheadTopDownInsetRect(w, h)].filter(
-          (r): r is HudRect => r !== null
-        ),
+        exclusions: [
+          ...shownCanvasExclusions(ep, w, h, sideCardAlpha(xrayAlpha, w, h) > 0.02),
+          hammerheadTopDownInsetRect(w, h),
+        ].filter((r): r is HudRect => r !== null),
         onHero: true,
       }
     );

@@ -83,6 +83,17 @@ export function computeIguanaHeartBpm(bodyTempC: number, submerged: boolean): nu
   return Math.round((10 + bodyTempC * 1.2) * (submerged ? 0.5 : 1));
 }
 
+/** Expresses the iguana's heart rate in plain words (the bpm values are illustrative only). */
+export function iguanaHeartWords(submerged: boolean): 'slow' | 'normal' {
+  return submerged ? 'slow' : 'normal';
+}
+
+/** Expresses the iguana's nasal salt gland state in plain words. */
+export function iguanaSaltGlandWords(saltGland: number, sneezeAgeSec: number): 'filling' | 'full' | 'empty' {
+  if (sneezeAgeSec >= 0) return 'empty';
+  return saltGland >= 0.9 ? 'full' : 'filling';
+}
+
 export interface IguanaPathSample {
   /** Body centre (scene px, real metres). */
   x: number;

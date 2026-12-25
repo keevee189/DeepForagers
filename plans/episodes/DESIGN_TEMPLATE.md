@@ -177,6 +177,7 @@ How the design meets it (list the actual content). Mirrors the standard's §2 ch
 - [ ] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target. *Code. UI: chips shown for the scene and each target.*
 - [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, live Mission HUD telemetry. *UI: each key and its touch equivalent.*
 - [ ] HUD panels (desktop and tablet): they open big and shrink together after 5 s; nothing on the canvas is covered in either size. *UI: look at both sizes.*
+- [ ] Mobile panel parity: every desktop panel has a corresponding mobile panel (`ts/render/sideCards.ts` / `ts/render/divePanels.ts`) or a documented exception. *Code: `tests/side-cards-phone.test.ts`.*
 - [ ] Summary modal: `sumPrey`, depth range, `sumSpotted`. *UI: read the modal at completion.*
 - [ ] 12 spotlights (3 per chapter) with finite, visible world positions. *Code: tests. UI: each spotlight appears on screen.*
 - [ ] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…". *UI: click each target.*

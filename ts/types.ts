@@ -1758,6 +1758,8 @@ export interface HammerheadBreathHoldState {
   schoolAlpha: number;
   /** 0..1 thermocline shimmer visibility (Ch 2 / Ch 4). */
   thermoclineAlpha: number;
+  /** Whether the upright-phone Thermal Thermos card is expanded. */
+  sideCardOpen?: boolean;
   /** One-shot audio trigger flags. */
   gillSealTriggered: boolean;
   electroLockTriggered: boolean;
@@ -2573,6 +2575,8 @@ export interface SimulationState {
   cameraDepth: number;
   pxPerMeter: number;
   xrayMode: boolean;
+  /** Whether the upright-phone Bluefin Tuna Thermal Engine card is expanded. */
+  diveSideCardOpen?: boolean;
   targetDepth: number;
   maxDepthReached: number;
   seafloorDepth: number | null;

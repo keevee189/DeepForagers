@@ -10,6 +10,7 @@ import {
   getEpisodeTelemetry,
 } from '../../episodes.js';
 import { getKameLifeStage, kameIconSvg, kameVentralIconSvg, type KameLifeStage } from '../../icons.js';
+import { penguinAirCoatLabel } from '../../render/divers.js';
 import { isLandscapePhone } from '../../render/hudLayout.js';
 import type { SimulationState } from '../../types.js';
 import { captionPieceAt, splitCaption, type CaptionPiece, type CaptionSpace } from '../captionPieces.js';
@@ -757,7 +758,7 @@ export class HudController {
                       : ep.kind === 'thresher_whip'
                         ? `${ep.phaseLabel} • ${ep.tipSpeedKmh} km/h`
                         : ep.kind === 'blue_whale_gulp'
-                          ? `${ep.phaseLabel} • ${ep.speedMps.toFixed(1)} m/s • ${ep.engulfedWaterT} t`
+                          ? `${ep.phaseLabel} • ${ep.speedMps.toFixed(1)} m/s • ${ep.engulfedWaterT} t • ${Math.round(ep.heartBpm)} bpm`
                           : ep.kind === 'iguana_cold_dive'
                             ? `${ep.phaseLabel} • Body ${ep.bodyTempC.toFixed(1)}°C • Water ${ep.waterTempC}°C`
                             : ep.kind === 'swordfish_bullet_time'
@@ -914,6 +915,12 @@ export class HudController {
     const lungLabelEl = document.getElementById('label-lungs-text');
     if (lungLabelEl) {
       this._setTextIfChanged('labelLungsText', lungLabelEl, t.lungsLabel);
+    }
+
+    const showAirCoat = !s.episode && s.diver === 'penguin';
+    this._toggleClassIfChanged('airCoatHidden', this.dom.vitalRowAirCoat, 'hidden', !showAirCoat);
+    if (showAirCoat) {
+      this._setTextIfChanged('valAirCoat', this.dom.valAirCoat, penguinAirCoatLabel(w));
     }
 
     const isEpisode = Boolean(s.episode);

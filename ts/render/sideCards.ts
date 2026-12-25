@@ -1,4 +1,5 @@
 import { getEpisodeCanvasExclusions } from '../episodes/canvasExclusions.js';
+import { hammerheadHeartWords } from '../episodes/hammerheadBreathHold.js';
 import { coralSpawningCardRect } from '../episodes/coralSpawning.js';
 import { dolphinHuntCardRect } from '../episodes/dolphinMudRing.js';
 import { humboldtCardRect } from '../episodes/humboldtSquidDoubleLife.js';
@@ -10,12 +11,22 @@ import {
   cuttlefishTelemetryCardRect,
   electricRayTelemetryCardRect,
   gannetTelemetryCardRect,
+  hammerheadTelemetryCardRect,
   iguanaThermometerRect,
   mantisTelemetryCardRect,
   swordfishTempPanelRect,
   type EpisodeRenderContext,
 } from './episodesShared.js';
-import { isUprightPhone, sideCardAlpha, UPRIGHT_PHONE_PANEL_TOP_PX, type HudLayout, type HudRect } from './hudLayout.js';
+import {
+  isCompactCanvas,
+  isLandscapePhone,
+  isUprightPhone,
+  landscapePhoneRightCardY,
+  sideCardAlpha,
+  UPRIGHT_PHONE_PANEL_TOP_PX,
+  type HudLayout,
+  type HudRect,
+} from './hudLayout.js';
 
 /**
  * Side cards on upright phones (`plans/features/phone-view` §4): a story starts with a small card that keeps its
@@ -51,6 +62,7 @@ const FULL_RECTS = {
   larvacean_mucus_palace: larvaceanCardRect,
   coral_spawning: coralSpawningCardRect,
   dolphin_mud_ring: dolphinHuntCardRect,
+  hammerhead_breath_hold: (w, h) => hammerheadTelemetryCardRect(w, h) ?? { x: w - 158, y: UPRIGHT_PHONE_PANEL_TOP_PX, w: 144, h: 246 },
 } satisfies Partial<Record<EpisodeState['kind'], FullRect>>;
 
 export type SideCardEpisode = Extract<EpisodeState, { kind: keyof typeof FULL_RECTS }>;
@@ -143,18 +155,107 @@ export function smallSideCard(ep: SideCardEpisode): SmallCard {
       return { name: 'Spawning numbers', w: 172, rows: [row('Lunar window', 'Nights 1–6'), row('', ep.phaseLabel)] };
     case 'dolphin_mud_ring':
       return { name: 'Hunt numbers', w: 178, rows: [row('Mullet Caught', `${ep.mulletCaught}`), row('Ring Size', ep.ringStageLabel)] };
+    case 'hammerhead_breath_hold':
+      return {
+        name: 'Thermal thermos',
+        w: 132,
+        rows: [row('Heart', hammerheadHeartWords(ep.bpm)), row('Core', `${ep.coreTempC.toFixed(1)}°C`)],
+      };
   }
+}
+
+export type PhoneOnlyCardKind =
+  | 'blue_whale_gulp'
+  | 'whalefall'
+  | 'bubble_net'
+  | 'orca_wave_wash'
+  | 'thresher_whip'
+  | 'barreleye_thief'
+  | 'brinicle'
+  | 'brine_pool'
+  | 'hydrothermal';
+
+/** Phone-only non-tappable small cards for stories whose desktop data lives in the left card (`mobile-panels` §3). */
+export function phoneOnlySmallCard(ep: EpisodeState, w: number, h: number): SmallCard | null {
+  if (!isCompactCanvas(w, h)) return null;
+  switch (ep.kind) {
+    case 'blue_whale_gulp':
+      return {
+        name: 'Whale numbers',
+        w: 146,
+        rows: [row('Heart', `${Math.round(ep.heartBpm)} bpm`), row('Speed', `${ep.speedMps.toFixed(1)} m/s`)],
+      };
+    case 'whalefall':
+      return { name: 'Whale fall stage', w: 204, rows: [row('', ep.timeLapseLabel)] };
+    case 'bubble_net':
+      return { name: 'Bubble expansion', w: 158, rows: [row('Bubbles', `${ep.boyleExpansionFactor.toFixed(1)}× bigger`)] };
+    case 'orca_wave_wash':
+      // Upright phones already show Pass, Crest and Floe % in `.mobile-telemetry-bar`.
+      if (!isLandscapePhone(w, h)) return null;
+      return { name: 'Ice floe', w: 126, rows: [row('Ice floe', `${Math.round(ep.floeRemainingPct)}%`)] };
+    case 'thresher_whip':
+      return { name: 'Tail speed', w: 152, rows: [row('Tail speed', `${Math.round(ep.tipSpeedKmh)} km/h`)] };
+    case 'barreleye_thief':
+      return { name: 'Eye angle', w: 112, rows: [row('Eyes', `${Math.round(ep.eyePitchDeg)}°`)] };
+    case 'brinicle':
+      return {
+        name: 'Brinicle numbers',
+        w: 142,
+        rows: [row('Brine', `${ep.brineTempC.toFixed(1)}°C`), row('Salt', `${Math.round(ep.brineSalinityPsu)} PSU`)],
+      };
+    case 'brine_pool':
+      return { name: 'Brine salinity', w: 132, rows: [row('Salt', `${Math.round(ep.brineSalinityPsu)} PSU`)] };
+    case 'hydrothermal':
+      return { name: 'Vent temperature', w: 120, rows: [row('Vent', `${Math.round(ep.orificeTempC)}°C`)] };
+    default:
+      return null;
+  }
+}
+
+export function smallCardHeight(rowCount: number): number {
+  return Math.max(44, 10.5 + rowCount * ROW_STEP_PX);
+}
+
+/** Screen rect of a phone-only small card (top-right upright, right-centered sideways), or `null` when absent. */
+export function phoneOnlySmallCardRect(ep: EpisodeState, w: number, h: number): HudRect | null {
+  const card = phoneOnlySmallCard(ep, w, h);
+  if (!card) return null;
+  const height = smallCardHeight(card.rows.length);
+  const y = isLandscapePhone(w, h) ? landscapePhoneRightCardY(h, height) : UPRIGHT_PHONE_PANEL_TOP_PX;
+  return { x: w - card.w - 14, y, w: card.w, h: height };
+}
+
+/** Draws a phone-only non-tappable small card (no corner mark, X-Ray-only when sideways). */
+export function drawPhoneOnlySmallCard(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: EpisodeState,
+  xrayAlpha: number,
+  w: number,
+  h: number
+): void {
+  const card = phoneOnlySmallCard(ep, w, h);
+  const rect = phoneOnlySmallCardRect(ep, w, h);
+  if (!card || !rect) return;
+  const alpha = sideCardAlpha(xrayAlpha, w, h);
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  drawSmallCard(ctx, rctx, rect, card.rows);
+  ctx.restore();
 }
 
 const ROW_STEP_PX = 18.5;
 
-/** Where the side card is right now: small on an upright phone until the player opens it, else the full one. */
+/** Where the side card is right now: small on an upright phone until the player opens it, small for hammerhead sideways, else the full one. */
 export function sideCardRect(ep: SideCardEpisode, w: number, h: number): HudRect {
-  if (!isUprightPhone(w, h) || ep.sideCardOpen) return FULL_RECTS[ep.kind](w, h);
+  const smallOnly = (isUprightPhone(w, h) && !ep.sideCardOpen) || (ep.kind === 'hammerhead_breath_hold' && isLandscapePhone(w, h));
+  if (!smallOnly) return FULL_RECTS[ep.kind](w, h);
   const small = smallSideCard(ep);
   // One row still gives a finger 44 px
-  const height = Math.max(44, 10.5 + small.rows.length * ROW_STEP_PX);
-  return { x: w - small.w - 14, y: UPRIGHT_PHONE_PANEL_TOP_PX, w: small.w, h: height };
+  const height = smallCardHeight(small.rows.length);
+  const y = isLandscapePhone(w, h) ? landscapePhoneRightCardY(h, height) : UPRIGHT_PHONE_PANEL_TOP_PX;
+  return { x: w - small.w - 14, y, w: small.w, h: height };
 }
 
 /** HUD clearance for wide replay signs, which have no room beside the card on upright phones: they go below it. */
@@ -164,9 +265,15 @@ export function hudBelowSideCard(hud: HudLayout | null | undefined, ep: SideCard
   return { ...hud, topInset: Math.max(hud.topInset, card.y + card.h) };
 }
 
-/** Boxes that badges and callouts keep clear of: `getEpisodeCanvasExclusions`, with the side card as it shows now. */
+/** Boxes that badges and callouts keep clear of: `getEpisodeCanvasExclusions`, with the side card or phone-only card as it shows now. */
 export function shownCanvasExclusions(ep: EpisodeState | null, w: number, h: number, sideCard = true): HudRect[] {
-  if (!hasSideCard(ep)) return getEpisodeCanvasExclusions(ep, w, h, sideCard);
+  if (!ep) return getEpisodeCanvasExclusions(ep, w, h, sideCard);
+  if (!hasSideCard(ep)) {
+    const boxes = getEpisodeCanvasExclusions(ep, w, h, sideCard);
+    if (!sideCard) return boxes;
+    const phoneRect = phoneOnlySmallCardRect(ep, w, h);
+    return phoneRect ? [...boxes, phoneRect] : boxes;
+  }
   if (!isUprightPhone(w, h)) {
     const boxes = getEpisodeCanvasExclusions(ep, w, h, sideCard);
     return sideCard ? [...boxes, sideCardRect(ep, w, h)] : boxes;
@@ -194,6 +301,8 @@ export function drawSideCard(
     if (ep.sideCardOpen) drawFull();
     else drawSmallCard(ctx, rctx, rect, smallSideCard(ep).rows);
     drawCornerMark(ctx, rect.x, rect.y + rect.h, ep.sideCardOpen === true);
+  } else if (ep.kind === 'hammerhead_breath_hold' && isLandscapePhone(w, h)) {
+    drawSmallCard(ctx, rctx, sideCardRect(ep, w, h), smallSideCard(ep).rows);
   } else {
     drawFull();
   }

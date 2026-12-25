@@ -22,7 +22,8 @@ import {
 import type { HeroInspectTransform } from './data.js';
 export { depthToScreenY } from './data.js';
 import { DIVER_SPECS } from './divers.js';
-import { shownCanvasExclusions } from './render/sideCards.js';
+import { divePhonePanel, drawDivePhonePanel } from './render/divePanels.js';
+import { drawPhoneOnlySmallCard, shownCanvasExclusions } from './render/sideCards.js';
 import {
   bluefinEngineCardRects,
   drawBeakedWhale,
@@ -121,6 +122,7 @@ import {
   drawBeakedSonarCone,
   drawBluefinSchoolmates,
   drawBluefinThermalEngineCard,
+  drawBluefinThermalEngineCardBody,
   drawLeatherbackHudCallouts,
   drawLoggingPodCompanions,
   drawNarwhalLaserCone,
@@ -539,6 +541,9 @@ export class OceanRenderer {
     if (spec.drawParticles) {
       this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
     }
+    if (state.episode && !this.cinemaMode) {
+      drawPhoneOnlySmallCard(ctx, this.episodeRenderCtx, state.episode, this.xrayAlpha, width, height);
+    }
     this._drawAtmosphericVignette(ctx, width, height, spec.vignetteDepth);
     const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
     this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
@@ -788,85 +793,20 @@ export class OceanRenderer {
         time
       );
     } else if (state.episode?.kind === 'dvm') {
-      episodeDrawers.drawDvmEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
-        time,
-        width,
-        height,
-        this.xrayAlpha
-      );
+      episodeDrawers.drawDvmEpisode?.(ctx, this.episodeRenderCtx, state.episode, state.hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height, this.xrayAlpha);
     } else if (state.episode?.kind === 'bubble_net') {
-      episodeDrawers.drawBubbleNetEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
-        time,
-        width,
-        this.xrayAlpha
-      );
+      episodeDrawers.drawBubbleNetEpisode?.(ctx, this.episodeRenderCtx, state.episode, state.hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, this.xrayAlpha);
     } else if (state.episode?.kind === 'brine_pool') {
-      episodeDrawers.drawBrinePoolEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
-        time,
-        width,
-        height,
-        this.xrayAlpha
-      );
+      episodeDrawers.drawBrinePoolEpisode?.(ctx, this.episodeRenderCtx, state.episode, state.hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height, this.xrayAlpha);
     } else if (state.episode?.kind === 'barreleye_thief') {
-      episodeDrawers.drawBarreleyeEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
-        time,
-        width,
-        height,
-        this.xrayAlpha
-      );
+      episodeDrawers.drawBarreleyeEpisode?.(ctx, this.episodeRenderCtx, state.episode, state.hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height, this.xrayAlpha);
     } else if (state.episode?.kind === 'thresher_whip') {
-      episodeDrawers.drawThresherWhipEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        time,
-        width,
-        height,
-        this.xrayAlpha
-      );
+      episodeDrawers.drawThresherWhipEpisode?.(ctx, this.episodeRenderCtx, state.episode, state.hoveredTarget, time, width, height, this.xrayAlpha);
     } else if (state.episode?.kind === 'blue_whale_gulp') {
-      episodeDrawers.drawBlueWhaleGulpEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
-        time,
-        width,
-        height,
-        this.xrayAlpha
-      );
+      episodeDrawers.drawBlueWhaleGulpEpisode?.(ctx, this.episodeRenderCtx, state.episode, state.hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height, this.xrayAlpha);
+    }
+    if (state.episode && !this.cinemaMode) {
+      drawPhoneOnlySmallCard(ctx, this.episodeRenderCtx, state.episode, this.xrayAlpha, width, height);
     }
 
     // 7. Wildlife Creatures (sorted 3D Z-planes with haze across all 8 Hero Divers)
@@ -1088,6 +1028,8 @@ export class OceanRenderer {
         this.diverRenderCtx.turnRateRad = this._smoothedTurnRateRad;
         this.diverRenderCtx.surfaceY = surfaceY;
         this.diverRenderCtx.ascending = state.phase === 'ASCENDING';
+        const divePanel = !this.cinemaMode && state.phase !== 'IDLE' ? divePhonePanel(state, width, height) : null;
+        this.diverRenderCtx.divePhonePanelRect = divePanel?.rect ?? null;
         const bounce = computeBiolumBounceIntensity(drawHero.x, drawHero.depth, creatures, pxPerMeter);
         this.diverRenderCtx.biolumBounce = bounce.intensity;
         this.diverRenderCtx.biolumFromBelow = bounce.fromBelow;
@@ -1222,6 +1164,13 @@ export class OceanRenderer {
     // Hero Diver zoom or episode-hero zoom: spotlights step aside past zoomT 0.35 either way.
     this._drawPhenomenonSpotlight(ctx, state, diverX, diverY, Math.max(zoomT, this._episodeInspect?.t ?? 0), time);
 
+    const activeDivePanel = !state.episode && !this.cinemaMode && state.phase !== 'IDLE' ? divePhonePanel(state, width, height) : null;
+    if (activeDivePanel && zoomT <= 0.05) {
+      drawDivePhonePanel(ctx, this.episodeRenderCtx, state, width, height, (rect) =>
+        drawBluefinThermalEngineCardBody(ctx, state, rect)
+      );
+    }
+
     // 12. Floating Interaction Callouts
     this._drawPopups(
       ctx,
@@ -1231,6 +1180,7 @@ export class OceanRenderer {
       pxPerMeter,
       [
         ...(state.diver === 'bluefin_tuna' ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode) : []),
+        ...(activeDivePanel ? [activeDivePanel.rect] : []),
         ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
       ]
     );
@@ -1692,10 +1642,12 @@ export class OceanRenderer {
     const badgeW = textW + 20;
     const badgeH = 24;
     const sideCard = sideCardAlpha(state.xrayMode ? 1 : 0, width, height) > 0;
+    const activeDivePanel = !state.episode && !this.cinemaMode && state.phase !== 'IDLE' ? divePhonePanel(state, width, height) : null;
     const spotlightExclusions = [
       ...shownCanvasExclusions(state.episode, width, height, sideCard),
       ...(state.episode?.kind === 'manta_ricochet' ? mantaSpotlightExclusions(state.episode, width, height, sideCard) : []),
       ...(!state.episode && state.diver === 'bluefin_tuna' ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode) : []),
+      ...(activeDivePanel ? [activeDivePanel.rect] : []),
       ...this._placedXrayPillRects,
     ];
     const placed = placeSpotlightBadge({
