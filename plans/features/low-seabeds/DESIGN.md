@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(low-seabeds): approved`. No open questions |
+| Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(low-seabeds): implemented`): |
 | Archived | Pending | | |
@@ -117,3 +117,4 @@ N/A — no controls, links or saved settings change.
 - 2026-12-24 · Ideation · Q1: low floors on every screen, as for the Dolphin, Octopus and Cuttlefish · rejected: phones only · Vijay: *"Every screen"*
 - 2026-12-24 · Ideation · Q2: the whale skeleton and the vents get bigger too; on upright phones the vents only get higher · rejected: low floor only, which leaves empty black water above · Vijay, after seeing the trial pictures: *"Yes, bigger"*
 - 2026-12-24 · Ideation · Q3: the Coral bug (F5) stays out · rejected: fixing it here · Vijay: *"Yes, leave it out"*
+- 2026-12-24 · Sign-off · Spec approved · Vijay: *"Spec approved"*
