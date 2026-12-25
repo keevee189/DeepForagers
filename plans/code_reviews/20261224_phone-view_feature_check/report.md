@@ -229,18 +229,20 @@ For Vijay to approve:
 
 | Finding | Builder: answer | Builder: commit or reason | Vijay | Reviewer: sign-off |
 | :--- | :--- | :--- | :--- | :--- |
-| M1 | fixed | `8f4b8de`: the "SUCKER-PAD LOCK" sign is left out on sideways phones; the Tentacles label shows the 25 ms. Chosen over moving it: fewer labels. Test: `tests/scene-room.test.ts`, drawn texts | "ok" | |
-| M2 | fixed | `8f4b8de`: the name tag is left out on phones (`hideBadgeOnPhones`) for these two, and for "Small School Split Off" and the Sailfish ch 3 tag, which covered the "SLOW-MO REPLAY" sign. The circles stay. Not done as proposed (avoiding every callout): the tags repeat what is on screen | "too many tags, leave them out. I already have a feature request to limit tags to no more than 4 at any time" | |
-| M3 | fixed | `cb2f82d`: every size change in this test waits with `settled(page)`. Measured: 5 of 120 checks came too early without it, 0 of 120 with it | no question: test only | |
-| M4 | fixed | `8f4b8de`: below 344 px of height both cards leave out their last line (188 px high, end at y 240, Kame starts at 260); the Stomach and Lorenzini labels show the same value. Test: every side card on five sideways sizes | "ok" | |
-| S1 | fixed | `8f4b8de`: on sideways phones the box sits at the bottom center, under the fish, larger, with the full title (short title when narrower than 160 px). This also uncovers the fish on `667×375` and `568×320`, where the box lay over its tail (not in the report). Test: `tests/scene-room.test.ts` | "you can put it in the center bottom here"; "aligns with the side view on the top. so it improves the understanding" | |
-| S2 | fixed | `8f4b8de`: "CARBONATE MUD BANK" is left out while X-Ray is on, as upright phones already did; sideways it stands in the sand, clear of the labels. Test: drawn texts | "ok" | |
-| S3 | fixed | `8f4b8de`: the four lines corrected as proposed; the new behavior of M2, M4 and S1 added to `REQUIREMENTS.md` | "ok" | |
-| N1 | disagree | Right as built: `DESIGN.md` Track A says "`Esc` shrinks an open card", meaning what the player opened, and `tests/manta-phone-panels.test.ts` checks it. The story opens this close-up itself; a tap shrinks it. It needs a keyboard on an upright phone to notice | "ok" (to leaving it as it is) | |
-| N2 | fixed | `8f4b8de`: the comment names the 44 px button and the gap. The number stays, because changing it would move every card | no question: comment only | |
+| M1 | fixed | `8f4b8de`: the "SUCKER-PAD LOCK" sign is left out on sideways phones; the Tentacles label shows the 25 ms. Chosen over moving it: fewer labels. Test: `tests/scene-room.test.ts`, drawn texts | "ok" | ok (8f4b8de; verified 568×320 & 844×390, unit test) |
+| M2 | fixed | `8f4b8de`: the name tag is left out on phones (`hideBadgeOnPhones`) for these two, and for "Small School Split Off" and the Sailfish ch 3 tag, which covered the "SLOW-MO REPLAY" sign. The circles stay. Not done as proposed (avoiding every callout): the tags repeat what is on screen | "too many tags, leave them out. I already have a feature request to limit tags to no more than 4 at any time" | ok (8f4b8de; verified 390×844 & 360×740, Decision Log + unit test) |
+| M3 | fixed | `cb2f82d`: every size change in this test waits with `settled(page)`. Measured: 5 of 120 checks came too early without it, 0 of 120 with it | no question: test only | ok (cb2f82d; npm run test:ui 62/62 PASS) |
+| M4 | fixed | `8f4b8de`: below 344 px of height both cards leave out their last line (188 px high, end at y 240, Kame starts at 260); the Stomach and Lorenzini labels show the same value. Test: every side card on five sideways sizes | "ok" | ok (8f4b8de; verified Manta & Electric Ray at 568×320, unit test) |
+| S1 | fixed | `8f4b8de`: on sideways phones the box sits at the bottom center, under the fish, larger, with the full title (short title when narrower than 160 px). This also uncovers the fish on `667×375` and `568×320`, where the box lay over its tail (not in the report). Test: `tests/scene-room.test.ts` | "you can put it in the center bottom here"; "aligns with the side view on the top. so it improves the understanding" | ok (8f4b8de; verified 844×390 & 568×320, Decision Log + unit test) |
+| S2 | fixed | `8f4b8de`: "CARBONATE MUD BANK" is left out while X-Ray is on, as upright phones already did; sideways it stands in the sand, clear of the labels. Test: drawn texts | "ok" | ok (8f4b8de; verified X-Ray ON & OFF at 1280×800, unit test) |
+| S3 | fixed | `8f4b8de`: the four lines corrected as proposed; the new behavior of M2, M4 and S1 added to `REQUIREMENTS.md` | "ok" | ok (8f4b8de; verified README.md & REQUIREMENTS.md) |
+| N1 | disagree | Right as built: `DESIGN.md` Track A says "`Esc` shrinks an open card", meaning what the player opened, and `tests/manta-phone-panels.test.ts` checks it. The story opens this close-up itself; a tap shrinks it. It needs a keyboard on an upright phone to notice | "ok" (to leaving it as it is) | ok, reason holds (DESIGN.md Track A + test + Vijay ok) |
+| N2 | fixed | `8f4b8de`: the comment names the 44 px button and the gap. The number stays, because changing it would move every card | no question: comment only | ok (8f4b8de; verified ts/render/hudLayout.ts:91) |
 
 ---
 
 ## Ready-to-Paste `DESIGN.md` Review Row
 
 `| \`/check-feature plans/features/phone-view http://localhost:8124\` | PASS AFTER FIXES | 2026-12-24 | Reviewed dab1573 on 20261224-phone-view; Must-Fix: 4; report: plans/code_reviews/20261224_phone-view_feature_check/report.md; deferred: none |`
+
+Signed off: Antigravity, Gemini Neon (Medium), 2026-12-24, at 143024b
