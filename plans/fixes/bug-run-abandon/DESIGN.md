@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-25 | Draft: *"Write the draft"* |
+| Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"Write the draft"*) |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-abandon): implemented`): |
 | Archived | Pending | | Needs *"archive it"*, and a separate OK for the agents repo |
@@ -118,10 +118,10 @@ Written before the build. By the builder, repeated by the reviewer, on a throwaw
 | :--- | :--- | :--- | :--- |
 | 2026-12-25 | One bug per command | A list of numbers with one message | Vijay: *"lets not have it as a list. Lets close bugs 1 at a time"* |
 | 2026-12-25 | A command with a message, and a quick check | Only the chat sentence *"Abandon `<slug>`, because …"* | Vijay: *"so that i can just execute that task and the message an have a why reason and you can quickly check there"* |
-| 2026-12-25 | *Proposed:* no second OK | Always asking once more | The user named the bug and the reason, and a closed card is easy to bring back |
-| 2026-12-25 | *Proposed:* stop once if the code contradicts the message | Closing without a word; refusing for good | The user decides, with the facts in front of them |
-| 2026-12-25 | *Proposed:* reviewers may report it again only if it got clearly worse | Never again | The reason could otherwise hide a real bug later |
-| 2026-12-25 | *Proposed:* the script only checks, the agent writes | A script step that moves the card and edits the rows | Cards have two status formats, and the agent has to read the card anyway |
+| 2026-12-25 | No second OK | Always asking once more | The user named the bug and the reason, and a closed card is easy to bring back. Approved with the spec: *"Spec approved"* |
+| 2026-12-25 | Stop once if the code contradicts the message | Closing without a word; refusing for good | The user decides, with the facts in front of them. Approved with the spec: *"Spec approved"* |
+| 2026-12-25 | Reviewers may report it again only if it got clearly worse | Never again | The reason could otherwise hide a real bug later. Approved with the spec: *"Spec approved"* |
+| 2026-12-25 | The script only checks, the agent writes | A script step that moves the card and edits the rows | Cards have two status formats, and the agent has to read the card anyway. Approved with the spec: *"Spec approved"* |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
