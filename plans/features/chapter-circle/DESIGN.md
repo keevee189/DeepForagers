@@ -64,7 +64,11 @@ After the build, close the card `plans/fixes/micro/story-stepper-over-heading-ta
 Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `568×320`; tablet `768×1024`; desktop `1280×800`. Panel on and off, a story, a dive, first and last chapter, voice question open.
 
 ## 8. Open questions
-- **Q1. Desktop:** agreed for every screen, seen only at phone size. *Suggestion: a mock-up at `1280×800` before approval.*
+- **Q1. Desktop:** is the look below right? In the mock-up the panel grows from 125 to 131 px; the build keeps it at 125.
+
+![Desktop with the panel on, then hidden](shots/desktop.webp)
+*Mock-up, `1280×800`. Top: panel on. Bottom: panel hidden.*
+
 - **Q2. Previous in the middle of a chapter:** the start of this chapter, as in a music player, or the chapter before? *Suggestion: always the chapter before, like the key `[`.*
 
 ## Also fixed
