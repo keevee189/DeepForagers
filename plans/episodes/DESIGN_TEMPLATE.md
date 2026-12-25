@@ -148,7 +148,7 @@ How the design meets it:
 - [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
 - [ ] Bundled fonts only (`Nunito` / `Outfit`).
 - [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; with the Story Panel off (`bottomInset = 24`), no pill or Tier 4 card sits under Kame; pills always upright.
-- [ ] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
+- [ ] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`). On upright phones it starts small: name the one to three numbers that stay, and add the story to `ts/render/sideCards.ts`.
 - [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
 - [ ] Pill-layout invariants green in `tests/sim-*.test.ts`.
 

@@ -403,8 +403,8 @@ export function gannetAltToWorldDepth(
   return 10 - ((altM - cameraAltM) * scenePxPerM) / safePxPerM;
 }
 
-/** Highest place of the bird over the middle line (44 % down) on a sideways phone: clear of the top bar, wings included. */
 const GANNET_SHORT_SCREEN_MAX_H = 500;
+/** Room kept above the bird on a sideways phone: clear of the top bar, wings included. */
 const GANNET_TOP_CLEARANCE_PX = 100;
 
 /** On a sideways phone the camera follows the bird up, or it would fly above the top edge in chapters 1 and 2. */

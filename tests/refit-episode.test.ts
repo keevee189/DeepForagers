@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createEpisodeTripState, createSimRuntime, refitEpisodeToWidth, seekEpisodeToSec, stepSimulation } from '../ts/simEngine.js';
 import { computeGannetPlungeKinematics, gannetCameraAltM } from '../ts/episodes.js';
 import { SCREENSAVER_CLIPS } from '../ts/screensaver.js';
-import type { RareEpisodeId, SimulationState } from '../ts/types.js';
+import type { PhenomenonSpotlight, RareEpisodeId, SimulationState } from '../ts/types.js';
 
 const PX = 4.5;
 const seeded = (): (() => number) => {
@@ -51,10 +51,16 @@ describe('turning the phone during a story', () => {
     const state = at('brinicle', 390, 10);
     const runtime = createSimRuntime(0);
     state.popups = [{ x: 100, depth: 5, text: 'a', color: '#fff', life: 1 }];
-    const before = structuredClone({ popups: state.popups, whale: state.whale, creatures: state.creatures });
+    const spot = (anchor: PhenomenonSpotlight['anchor']): PhenomenonSpotlight => ({ anchor }) as PhenomenonSpotlight;
+    state.activeSpotlight = spot({ kind: 'world', x: 120, depth: 5 });
+    runtime.pendingSpotlight = spot({ kind: 'creature', creatureId: 'krill', fallbackX: 140, fallbackDepth: 6 });
+    const before = structuredClone({ whale: state.whale });
     const dx = 844 * 0.56 - 260;
     refitEpisodeToWidth(state, runtime, 844);
     assertSame([state.popups[0]!.x, state.whale.x], [100 + dx, before.whale.x + dx], 'moved');
+    assertSame(state.activeSpotlight.anchor, { kind: 'world', x: 120 + dx, depth: 5 }, 'the spotlight moves along');
+    assertSame(runtime.pendingSpotlight.anchor, { kind: 'creature', creatureId: 'krill', fallbackX: 140 + dx, fallbackDepth: 6 }, 'and so does the next one');
+    state.activeSpotlight = runtime.pendingSpotlight = null;
     refitEpisodeToWidth(state, runtime, 844);
     assertSame(state.whale.x, before.whale.x + dx, 'not moved twice');
     refitEpisodeToWidth(state, runtime, 390);

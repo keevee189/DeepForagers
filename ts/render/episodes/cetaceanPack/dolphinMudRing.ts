@@ -1,5 +1,4 @@
 import { drawSideCard, sideCardRect } from "../../sideCards.js";
-import { } from "../../hudLayout.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,

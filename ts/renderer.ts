@@ -273,7 +273,9 @@ export class OceanRenderer {
       get dpr(): number {
         return self.dpr;
       },
-      reducedMotion: this.prefersReducedMotion,
+      get reducedMotion(): boolean {
+        return self.prefersReducedMotion;
+      },
       get depthSnow(): readonly DepthSnowParticle[] {
         return self.depthSnow;
       },

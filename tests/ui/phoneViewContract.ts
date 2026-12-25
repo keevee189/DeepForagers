@@ -96,22 +96,32 @@ export async function assertPhoneViewContract(
     assert.equal(await glow(), 'scene-panel-hint', 'The card glows when the story starts');
     const small = await card.boundingBox();
     assert.ok(small && small.y === 112 && small.height >= 44 && small.x + small.width === 390 - 14, `Small card: ${JSON.stringify(small)}`);
-    await card.click();
+    // Untapped, turned away and back: it glowed once, so not again.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await card.waitFor({ state: 'hidden' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await card.waitFor({ state: 'visible' });
+    assert.equal(await glow(), 'none', 'An untapped card does not glow again after turning the phone');
+    await card.focus();
+    await page.keyboard.press('Space');
     await expanded('true');
-    assert.equal(await glow(), 'none', 'The first tap ends the glow');
+    assert.equal(await page.locator('#btn-play-pause').getAttribute('aria-label'), 'Pause simulation', 'Space on the card opens it and pauses nothing');
     const full = await card.boundingBox();
     assert.ok(full && full.y === 112 && full.height > small.height && full.x + full.width === 390 - 14, `Full card: ${JSON.stringify(full)}`);
     await page.setViewportSize({ width: 844, height: 390 });
     await card.waitFor({ state: 'hidden' });
     await page.setViewportSize({ width: 390, height: 844 });
     await expanded('true');
-    assert.equal(await glow(), 'none', 'No second glow after turning the phone');
     await page.keyboard.press('Escape');
     await expanded('false');
 
     // The small card says nothing that the full one words differently: compare the label with the painted texts.
-    for (const id of ['gannet_plunge_dive', 'electric_ray_battery', 'octopus_long_watch', 'humboldt_squid_double_life', 'coral_spawning', 'dolphin_mud_ring']) {
-      await page.goto(`${baseUrl}/?episode=${id}&chapter=2&xray=0&test=true`, { waitUntil: 'domcontentloaded' });
+    for (const [id, chapter] of [
+      ['gannet_plunge_dive', 2], ['electric_ray_battery', 2], ['octopus_long_watch', 2], ['humboldt_squid_double_life', 2],
+      ['coral_spawning', 2], ['dolphin_mud_ring', 2], ['cuttlefish_hypnosis', 1], ['cuttlefish_hypnosis', 3], ['mantis_shrimp_strike', 3],
+      ['iguana_cold_dive', 2], ['swordfish_bullet_time', 2], ['sailfish_invisible_sword', 3], ['larvacean_mucus_palace', 4],
+    ] as const) {
+      await page.goto(`${baseUrl}/?episode=${id}&chapter=${chapter}&xray=0&test=true`, { waitUntil: 'domcontentloaded' });
       await ready();
       await card.waitFor({ state: 'visible' });
       await page.keyboard.press('Space');
@@ -120,7 +130,7 @@ export async function assertPhoneViewContract(
       const words = ((await card.getAttribute('aria-label')) ?? '').split(': ')[1]!.toLowerCase();
       const painted = (await texts()).join(' ').toLowerCase();
       const missing = words.split(/,? /).filter((word) => !painted.includes(word));
-      assert.deepEqual(missing, [], `${id}: "${words}" is in the full card`);
+      assert.deepEqual(missing, [], `${id} ch ${chapter}: "${words}" is in the full card`);
     }
 
     // Sideways: no dive readouts, a smaller Kame, and the side card only with X-Ray on.

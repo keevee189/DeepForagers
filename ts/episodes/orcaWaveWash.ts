@@ -242,12 +242,12 @@ export function buildJaggedCoastlinePoints(
   return pts;
 }
 
-/** Initializes a fresh 4-chapter aerial Antarctic Orca Wave-Washing episode (`0–40 m`, ~112 s). */
 /** Edge of the land ice, right of the story's centre; at least 290 px so that the seal's floe keeps clear of it. */
 export function computeOrcaFastIceEdgeX(viewportWidth: number, anchorX: number): number {
   return Math.max(290, Math.round(viewportWidth * 0.85 - anchorX));
 }
 
+/** Initializes a fresh 4-chapter aerial Antarctic Orca Wave-Washing episode (`0–40 m`, ~112 s). */
 export function createOrcaWaveWashEpisodeState(
   anchorX: number,
   rng: () => number = Math.random,

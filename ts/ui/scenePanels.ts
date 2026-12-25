@@ -30,12 +30,13 @@ export class ScenePanels {
         if (!ep) return;
         if (ep.kind === 'manta_ricochet') toggleMantaPanel(ep, id);
         else ep.sideCardOpen = !ep.sideCardOpen;
-        if (id === 'card') btn.classList.remove('is-hinting');
+        if (id === 'card') this.endHint();
         this.onChange();
       });
       return btn;
     };
     this.buttons = { card: make('card'), lens: make('lens') };
+    this.buttons.card.addEventListener('animationend', () => this.endHint());
     canvas.after(this.buttons.lens, this.buttons.card);
   }
 
@@ -87,6 +88,11 @@ export class ScenePanels {
     classList.add('is-hinting');
   }
 
+  /** Without this, the browser plays the glow again whenever the hidden button comes back. */
+  private endHint(): void {
+    this.buttons.card.classList.remove('is-hinting');
+  }
+
   /** `Esc`: shrinks the panel the player opened. Returns `false` when there was none. */
   shrink(): boolean {
     const ep = this.episode;
@@ -103,6 +109,7 @@ export class ScenePanels {
 
   private place(id: PanelId, rect: HudRect | null, open: boolean, label: string): void {
     const btn = this.buttons[id];
+    if (id === 'card' && !rect && !btn.hidden) this.endHint();
     btn.hidden = rect === null;
     if (!rect) return;
     btn.setAttribute('aria-label', label);
