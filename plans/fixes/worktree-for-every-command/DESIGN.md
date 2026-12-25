@@ -1,0 +1,118 @@
+# Fix Spec: Every piece of work in its own worktree (`worktree-for-every-command`)
+
+> **How to use:** Process/tooling spec. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits `spec(worktree-for-every-command): approved`, then stops.
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | 2026-12-25 | Draft: *"fine. but it is a good cleanup anyways"* |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(worktree-for-every-command): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Process / Tooling`
+- **Source:** Vijay, 2026-12-25: *"now i do not like this anymore, our bug-run process is so much better"*
+
+## 1. Problem & Root Cause
+`/ideate` and `/build` switch the **main folder** to their branch. So only one piece of work can happen there, everyone else sees its half-done files, and nobody can merge until it is finished. On 2026-12-25 `mobile-panels` was built that way, uncommitted, while other work was going on in the same folder.
+
+`bug-run`, tools and the weekly check already work in worktrees of their own. Features, episodes, fixes and specs do not.
+
+## 2. Proposed Fix & Files Touched
+
+### 2.1 The rule
+- **The main folder stays on the daily branch, and clean.** Nobody writes specs or code there.
+- **Every piece of work gets its own worktree and its own branch,** cut from the daily branch:
+
+| Step | Worktree and branch | When it goes away |
+| :--- | :--- | :--- |
+| `/ideate`, from its first file | `<YYYYMMDD>-<slug>-spec` | after *"Spec approved"* or parking, once it is merged |
+| `/build` | `<YYYYMMDD>-<slug>` | in `/ship-build`, once it is merged |
+| `/verify-build`, `/check-feature`, `--answer` | go on in the build's worktree | – |
+
+- Branch names, approvals, *"archive it"* and *One Ship at a Time* stay as they are.
+- **Exceptions,** as today: the merge gate and its record, `merge-main`, the weekly goals and the micro batch file are done on the daily branch in the main folder.
+
+### 2.2 One script for the worktree
+`tools/worktree.mjs` in the agents repo, made from the function that `bug-run` already has (`addWorktree`); `bug-run` then uses it too.
+
+- **`add <branch>`** `[--agent claude|antigravity]`
+  - Makes the worktree in `.claude/worktrees/` or `.gemini/worktrees/`, from the daily branch, and links `node_modules` and `.env` if they exist.
+  - Prints the path.
+  - The branch exists without a worktree (an old draft): checks that branch out in a new worktree.
+  - The branch has a worktree already: changes nothing, prints its path, and says whether it is clean. The agent goes on there only if this is the work the user asked for; if there are uncommitted changes that it did not make, it asks first.
+- **`remove <branch>`** works only if the worktree is clean, has no unfinished merge, and the branch is merged into the daily branch. It uses `git worktree remove` and `git branch -d`, never force. Otherwise it changes nothing and says why.
+
+### 2.3 Trying it out before the merge
+- **`:8123` is Vijay's.** No agent starts, stops or checks it. At the end of `/build`, the agent names the worktree and gives the command to start `:8123` from there.
+- **Or he asks the agent for a server.** It starts one on its own port, from the worktree, and gives the link.
+
+### 2.4 At the merge
+1. The agent stops its own server, on its own port, if it runs from this worktree.
+2. It merges as today: tried and tested in the build's worktree, then the daily branch is moved forward to exactly that commit, in the main folder.
+3. It runs `worktree.mjs remove`.
+
+If `:8123` still runs from that worktree, its files are gone after step 3. Vijay restarts it from the main folder; the agent does nothing about it.
+
+**The other agent may go on building:** it is in its own worktree. **Only a change to the shared skills is different,** because it is live for every agent at once. Before that merge (`ship-build`, *Tool Repos*), the agent checks two things and asks Vijay if either is not so:
+- the servers on both agents' ports are off;
+- no worktree holds uncommitted changes, and no build branch waits to be shipped (parked ones that Vijay has named do not count).
+
+A server that is off is a good sign, but no proof: an agent can write code without one.
+
+### 2.5 Two system users
+Antigravity often runs as `vijay_oci`, Claude as `vijay`. Checked on 2026-12-25: `vijay` can use git and write in a worktree of `vijay_oci`, because git was told to trust `/data/agent-home/*` and the group may write. The other direction is not checked: trial, case 7.
+
+### 2.6 Files
+**Agents repo:**
+- `tools/worktree.mjs`, `tools/worktree.test.mjs`: new. `tools/bug-run.mjs`: uses it.
+- `skills/ideate/SKILL.md`: Modes 2 and 4, and the final spec merge.
+- `skills/build/SKILL.md`: Step 0.5, *Tools* 1, batch mode step 5, handoff (§2.3).
+- `skills/verify-build/SKILL.md`: target resolution finds the worktree instead of switching branches.
+- `skills/check-feature/SKILL.md`: pre-flight works in the build's worktree.
+- `skills/ship-build/SKILL.md`: Mode A steps 4 and 5, *Tool Repos* step 1, *Abandoned*.
+- `AGENTS.md`: Guardrail 8 and §6.
+
+**DeepForagers:** this spec, and `AGENTS.md`, *Local Servers*: §2.3 in one line.
+
+**Out of scope:** the new bug flow, and the day and night branches. Both come next, each with its own spec.
+
+## 3. Track Checklists
+Tracks A and B: `N/A — process only`.
+
+### Track C — Process / Tooling
+- [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-worktree-for-every-command`, into its `main` on a separate OK that names the repo, and only between two builds (§2.4). DeepForagers, same branch name, into the daily branch.
+- [x] **Who runs it:** Claude and Antigravity, as `vijay` or `vijay_oci`, through the skills.
+- [x] **What it can change:** makes and removes worktrees and their branches; one line in `.git/info/exclude`. It never removes anything that is not committed and merged.
+- [x] **Trial:** §4.
+- [x] **Undo:** `git revert` its commits in the agents repo. Worktrees that are open then can still be finished as they are.
+
+## 4. Trial
+On a throwaway clone of DeepForagers in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-worktree-for-every-command/`.
+
+| # | Case | Expected |
+| :-- | :--- | :--- |
+| 1 | Follow `/ideate` for a small made-up fix, up to *"Spec approved"* | Main folder on the daily branch and clean at every step; the spec arrives there; worktree and branch are gone |
+| 2 | Follow `/build`, `/verify-build` and `/ship-build` for it (one line of text) | As in case 1; build and tests pass in the worktree and after the merge |
+| 3 | Two builds open at once; ship one, then the other | Both arrive; neither sees the other's files before that |
+| 4 | `remove` with an uncommitted file; with an unmerged branch; with an unfinished merge | Refused each time, with the reason; nothing changed |
+| 5 | `add` for a branch that has a worktree; for a branch without one | Prints the path and whether it is clean; checks the branch out |
+| 6 | Start a server from the worktree on the agent's port, then ship | The page shows the change before the merge; that server is off afterwards; a server on another port still runs |
+| 7 | In a worktree made by the other system user: commit, then `remove` | Works for `vijay` and for `vijay_oci` (Vijay runs the second one) |
+| 8 | Before a merge into the agents repo, with a server on the other agent's port; then without one, but with an unshipped build branch | Asks Vijay both times |
+| 9 | `bug-run`'s own tests, and `bug-run --prepare` in the clone | Unchanged |
+
+## 5. Decision Log
+- 2026-12-25 · own worktree and own branch for every command, from the daily branch · *"also a separate work tree right"*, *"yes. that is perfect"* · rejected: switching the main folder, because two builds get in each other's way
+- 2026-12-25 · try-out on `:8123`, started by Vijay from the build's worktree; or he asks an agent for a server · *"8123, vijay will manage it manually"*, *"i can always nudge the agents to start a server if i want to see their changes"* · rejected: a reminder about `:8123` at the merge
+- 2026-12-25 · agents stop their own server at the merge · *"at the time of merger, they can stop the server"*, *"it is a good cleanup anyways"*
+- 2026-12-25 · a stopped server alone does not count as idle; check for half-done builds too · Claude's suggestion, *"fine"*
+
+## 6. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Trial (replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Local checkpoint commit | | | |
+| `/check-code 20261225 plans/fixes/worktree-for-every-command` | | | |
+| `/check-ui` | `N/A — nothing shipped changed` | | |
