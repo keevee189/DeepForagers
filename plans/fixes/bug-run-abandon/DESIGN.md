@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"Write the draft"*) |
 | 2a — Build & Polish | Done | 2026-12-25 | *"ok..lets build verify-build and wait for ship-build"* |
-| 2b — Checkpoint & Review | In review | 2026-12-25 | `c4826b3`, `agents@d538ffb`; built by Claude Opus 5.6 |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | `c4826b3`, `agents@d538ffb`, review fixes `agents@029d598` and `agents@539dbcf`; built by Claude Opus 5.6 |
 | Archived | Pending | | Needs *"archive it"*, and a separate OK for the agents repo |
 
 - **Track:** `Process / Tooling`
@@ -150,13 +150,14 @@ In `$AGENT_HOME/scratch/claude/20261225-bug-run-abandon/`, on clones at `76c1bac
 | /check-code S3: no question if one of several cards is refused | New | `agents@029d598` | New case in the test; fails without the fix |
 | /check-code N1, N3: what the status may say, the earlier approval, how to look without a number | New | `agents@029d598` | Read again in `abandon.md` |
 | /check-code N2: Guardrail 2 left out the `Attached to:` lines | New | `agents@029d598` | Read again in `AGENTS.md` |
+| /check-code N4: the search by hand missed a `## Depends on` section | New | `agents@539dbcf` | Ran the search on this repo |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-25 | 269 pass, from the worktree copy at `agents@f373060` |
+| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-25 | 270 pass, from the worktree copy at `agents@029d598` |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 762 pass |
-| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-25 | 8 cases at `agents@f373060`, see the trial record; to be repeated by the reviewer |
+| Trial (§4; replaces the browser check and `/check-ui`) | PASS | 2026-12-25 | Repeated by the reviewer in new clones at `76c1bac`. All 8 cases at `agents@d538ffb`: matched as written (5, 6 and 8 by reading), but an added variant of case 4 failed (M1). Look-ups of 1 to 4 and 7 again at `agents@029d598`: matched, and that variant is now refused for an attached card and for a feature. Not tried: a run in Antigravity, closing a micro card |
 | Local checkpoint commit (`fix(bug-run-abandon): implemented`) | PASS | 2026-12-25 | `c4826b3`, `agents@d538ffb` (same code as `agents@f373060`) |
-| `/check-code <base-branch> plans/fixes/bug-run-abandon` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-code 20261225 plans/fixes/bug-run-abandon` | PASS | 2026-12-25 | By a separate reviewer (`bug-checker`). Reviewed `3ab7634`, `agents@d538ffb`, fixes verified at `276be27`, `agents@029d598`; fixed: M1, S1, S2, S3, N1, N2, N3. N4 fixed after the `PASS` in `agents@539dbcf`, one sentence, checked by the builder; open: none |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
