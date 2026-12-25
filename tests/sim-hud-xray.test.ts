@@ -612,7 +612,7 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
     assert.equal(isCompactCanvas(1024, 768), false);
     assert.equal(hudFallbackBottomInset(915, 412), 24);
     assert.equal(hudFallbackBottomInset(844, 390), 24);
-    assert.equal(cuttlefishStageLift(915, 412), 0);
+    assert.ok(cuttlefishStageLift(915, 412) < 0, 'the reef scene moves down, never up');
   });
 
   it('places spotlight badges using compact leftSafe (14px) and avoids bottom-left vitals & Kame obstacles', () => {

@@ -289,6 +289,7 @@ export function drawHammerheadBreathHoldEpisode(
   xrayAlpha: number,
   hoveredFeature: string | null
 ): void {
+  ep.sceneHeightPx = Math.max(320, h);
   const layout = computeHammerheadActorScreenCoords(ep, w, h);
   const L = layout.L;
   const sway = Math.sin(time * 2.8) * 0.04;

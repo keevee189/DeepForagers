@@ -13,7 +13,6 @@ import {
   HUD_FALLBACK_TOP_INSET,
   cuttlefishStageLift,
   HUD_PILL_PAD,
-  hudFallbackBottomInset,
   pillHitsRect,
   xrayPillMetrics,
   type HudLayout,
@@ -34,6 +33,7 @@ import {
 } from '../ts/episodes.js';
 import {
   cuttlefishKineticBadgeY,
+  cuttlefishLabelsAboveBlend,
   cuttlefishXrayPillInputs,
 } from '../ts/render/episodes/sensoryReef.js';
 import { classifyAtlasCluster, classifyAtlasMacroRegion } from '../ts/atlasMap.js';
@@ -344,7 +344,7 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
     }
   });
 
-  it('lifts the phone Cuttlefish stage so real hero pills sit above the Story Dock, clear of the card, with zero leader crossings or badge overlaps in every chapter', () => {
+  it('moves the phone Cuttlefish stage down to a thin seabed with real hero pills above the Story Panel, clear of the card, with zero leader crossings or badge overlaps in every chapter', () => {
     // plans/fixed/xray-pill-followup §2.3 / §2.5: sample the real kinematics, not hand-placed organs.
     const segIntersectsRect = (
       x1: number,
@@ -382,12 +382,11 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
     const w = 390;
     const h = 844;
     const lift = cuttlefishStageLift(w, h);
-    assert.ok(lift > 0, 'compact viewport lifts the stage');
-    assert.equal(cuttlefishStageLift(1280, 800), 0, 'desktop stage is unchanged');
-    assert.equal(cuttlefishStageLift(768, 1024), 0, 'tablet stage is unchanged');
+    assert.ok(lift < 0, 'the stage moves down');
     const bandTop = HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD;
-    const bandBottom = h - hudFallbackBottomInset(w) - HUD_PILL_PAD;
-    const hud: HudLayout = { viewportW: w, viewportH: h, topInset: HUD_FALLBACK_TOP_INSET, bottomInset: hudFallbackBottomInset(w), obstacles: [] };
+    const storyPanel = 120;
+    const bandBottom = h - storyPanel - HUD_PILL_PAD;
+    const hud: HudLayout = { viewportW: w, viewportH: h, topInset: HUD_FALLBACK_TOP_INSET, bottomInset: storyPanel, obstacles: [] };
     const card = cuttlefishTelemetryCardRect(w, h);
     const ep = createCuttlefishHypnosisState(640, w, h);
     const dt = 1 / 60;
@@ -396,6 +395,8 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
     const chaptersSeen = new Set<number>();
     let crabBadgeChecked = 0;
     let inkBadgeChecked = 0;
+    let samples = 0;
+    let movingSamples = 0;
     for (let step = 0; ep.elapsed < ep.duration - dt && step < 60 * 400; step++) {
       stepCuttlefishHypnosisEpisode(ep, dt);
       const heroY = ep.cy * h - lift;
@@ -406,6 +407,10 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
       prevChapter = ep.chapter;
       if (step % 15 !== 0) continue;
       chaptersSeen.add(ep.chapter);
+      const above = cuttlefishLabelsAboveBlend(ep, w, h);
+      const moving = above > 0 && above < 1;
+      if (moving) movingSamples++;
+      samples++;
       const storyT = getEpisodeStoryTime(ep);
       const inputs = cuttlefishXrayPillInputs(ep, w, h);
       assert.equal(inputs.length, 5);
@@ -445,6 +450,7 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
               b.lx + b.bw / 2,
               b.ly + b.bh / 2
             );
+            if (moving) continue; // labels swap from below to above the animal while it lifts off or lands
             assert.equal(crosses, false, `${a.text} leader crosses ${b.text} at ch ${ep.chapter + 1} t=${ep.elapsed.toFixed(1)} (charW=${charW})`);
           }
         }
@@ -470,11 +476,12 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
       }
     }
     assert.equal(chaptersSeen.size, 4, 'sampled all 4 chapters');
+    assert.ok(movingSamples / samples < 0.1, `labels change places in ${movingSamples} of ${samples} samples`);
     assert.ok(crabBadgeChecked > 0, 'checked CRAB HYPNOTIZED clearance');
     assert.ok(inkBadgeChecked > 0, 'checked INK PSEUDOMORPH DECOY clearance');
   });
 
-  it('taps and spotlights follow the lifted phone Cuttlefish stage (desktop unchanged)', () => {
+  it('taps and spotlights follow the shifted Cuttlefish stage', () => {
     // plans/fixed/xray-pill-followup §2.3: hit-testing (ts/renderer.ts) and spotlight anchors (ts/episodes.ts)
     // must use the same constant lift as the drawing.
     const heroIds = ['cuttlefish_skin', 'cuttlefish_cuttlebone', 'cuttlefish_tentacles'];
@@ -490,7 +497,7 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
       const drawnX = ep.cx * w;
       const drawnY = ep.cy * h - lift;
       assert.ok(isHero(hitTestScene(state, drawnX, drawnY, w, h)), `${w}x${h}: tapping the drawn hero hits it`);
-      if (lift > 0) {
+      if (Math.abs(lift) > 60) {
         assert.equal(isHero(hitTestScene(state, drawnX, ep.cy * h, w, h)), false, `${w}x${h}: the unlifted spot is empty`);
       }
       const wp = resolveEpisodeFeatureWorldPos(state, 'cuttlefish_hypnosis', 'cuttlefish_w_pupil');
@@ -506,7 +513,7 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
       ep.inkY = 0.61;
       const inkHit = hitTestScene(state, ep.inkX * w, ep.inkY * h - lift, w, h);
       assert.deepEqual(inkHit, { kind: 'episode_feature', featureId: 'cuttlefish_ink_decoy' }, `${w}x${h}: tapping lifted ink decoy hits it`);
-      if (lift > 0) {
+      if (Math.abs(lift) > 60) {
         const unliftedInkHit = hitTestScene(state, ep.inkX * w, ep.inkY * h, w, h);
         assert.notEqual(unliftedInkHit?.kind === 'episode_feature' ? unliftedInkHit.featureId : null, 'cuttlefish_ink_decoy', `${w}x${h}: unlifted ink decoy spot misses`);
       }

@@ -166,7 +166,11 @@ export function hudBelowSideCard(hud: HudLayout | null | undefined, ep: SideCard
 
 /** Boxes that badges and callouts keep clear of: `getEpisodeCanvasExclusions`, with the side card as it shows now. */
 export function shownCanvasExclusions(ep: EpisodeState | null, w: number, h: number, sideCard = true): HudRect[] {
-  if (!hasSideCard(ep) || !isUprightPhone(w, h)) return getEpisodeCanvasExclusions(ep, w, h, sideCard);
+  if (!hasSideCard(ep)) return getEpisodeCanvasExclusions(ep, w, h, sideCard);
+  if (!isUprightPhone(w, h)) {
+    const boxes = getEpisodeCanvasExclusions(ep, w, h, sideCard);
+    return sideCard ? [...boxes, sideCardRect(ep, w, h)] : boxes;
+  }
   const card = sideCardRect(ep, w, h);
   return ep.kind === 'sailfish_invisible_sword' && ep.topViewAlpha > 0.05 ? [card, sailfishTopViewRect(w, h)] : [card];
 }

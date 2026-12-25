@@ -510,6 +510,7 @@ export function drawHumboldtSquidEpisode(
   xrayAlpha: number,
   hoveredFeature: EpisodeFeatureId | null
 ): void {
+  ep.sceneHeightPx = Math.max(320, h);
   const coords = computeHumboldtActorScreenCoords(ep, w, h);
   const climbProgress = ep.chapter === 1 ? Math.max(0, Math.min(1, (295 - ep.depthM) / 270)) : 1;
   const targetSurfaceY = Math.max(58, h * 0.14);

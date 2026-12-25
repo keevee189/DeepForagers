@@ -118,30 +118,14 @@ export function hudFallbackBottomInset(viewportWidth: number, viewportHeight?: n
 }
 
 /**
- * Cuttlefish stage: lowest hero centre (`cy`) and the crab's resting line, as fractions of height, copied from
- * `computeCuttlefishHypnosisKinematics` (`ts/episodes.ts`). Kept here (pure, no imports) so both the sim and the
- * renderer can share the lift without a sim→render cycle; the all-chapter band test in tests/simulation.test.ts
- * fails if the kinematics move outside them.
- */
-const CUTTLEFISH_HERO_MAX_CY = 0.72;
-const CUTTLEFISH_HERO_MIN_CY = 0.52;
-const CUTTLEFISH_CRAB_CY = 0.785;
-
-/**
- * Constant upward shift (px) of the whole Giant Cuttlefish reef stage on compact viewports, so the hero
- * and crab sit above the phone Story Dock instead of behind it (plans/fixed/xray-pill-followup §2.3).
- * Uses the fallback Story inset, never the live one, so the shift is fixed per viewport size and can't
- * blip at chapter boundaries. `0` on wider viewports, where the stage already clears the dock.
+ * Cuttlefish stage: shift (px) of the whole reef scene, used by the drawing, the taps and the spotlights.
+ * Never positive: the scene moves down (negative) until only a thin strip of seabed is left at the bottom,
+ * just enough to clear the Story Panel. Fixed per screen size, so nothing moves between chapters.
  */
 export function cuttlefishStageLift(viewportWidth: number, viewportHeight: number): number {
-  if (!isCompactCanvas(viewportWidth, viewportHeight) || viewportHeight <= 0) return 0;
-  const L = Math.min(viewportWidth, viewportHeight) * 0.32;
-  const bandBottom = viewportHeight - hudFallbackBottomInset(viewportWidth, viewportHeight) - HUD_PILL_PAD;
-  const lowest = Math.max(CUTTLEFISH_CRAB_CY * viewportHeight + 18, CUTTLEFISH_HERO_MAX_CY * viewportHeight + L * 0.22);
-  const want = Math.max(0, lowest - bandBottom);
-  // Never push the hero's highest pose up into the top chrome (short phones get the most that fits).
-  const maxLift = Math.max(0, CUTTLEFISH_HERO_MIN_CY * viewportHeight - L * 0.3 - (HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD));
-  return Math.round(Math.min(want, maxLift));
+  const panelRoom = viewportHeight <= 500 ? 32 : viewportWidth > COMPACT_CANVAS_MAX_WIDTH ? 162 : 128;
+  // The crab rests at 0.785 of the height: 0.215 of it lies below, 10 px more for its legs.
+  return -Math.max(0, Math.round(viewportHeight * 0.215 - panelRoom - 10));
 }
 
 /** Returns `hud` only when it was measured for this exact viewport; otherwise `null` (use fallback). */
@@ -170,6 +154,14 @@ export function replayPillTopY(
 /** Centre Y for a Tier 3 badge shown during a replay: stacked ≥ 5 px below the replay pill. */
 export function replayBadgeY(hud: HudLayout | null | undefined, viewportWidth: number, viewportHeight: number): number {
   return Math.max(138, replayPillTopY(hud, viewportWidth, viewportHeight) + 44);
+}
+
+/**
+ * Line of the orca story's "10 m" scale bar: above the Story Panel, whose card is taller on wide screens.
+ */
+export function aerialScaleBarY(hud: HudLayout | null | undefined, viewportWidth: number, viewportHeight: number): number {
+  const live = usableHudLayout(hud, viewportWidth, viewportHeight);
+  return viewportHeight - Math.max(144, (live ? live.bottomInset : 0) + 12);
 }
 
 /** Structural equality used to avoid re-pushing an identical measurement. */

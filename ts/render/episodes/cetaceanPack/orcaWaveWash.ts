@@ -7,6 +7,7 @@ import {
   drawXrayOrganPills,
   type XrayOrganPillInput,
 } from "../../episodesShared.js";
+import { aerialScaleBarY } from "../../hudLayout.js";
 import {
   AERIAL_TILT_Y_SCALE,
   computeOrcaSpyCamMix,
@@ -1284,7 +1285,7 @@ export function drawOrcaWaveWashEpisode(
   // 12. Aerial 10 m Drone Scale Bar (left-aligned cleanly without floating clutter)
   if (!cinemaMode) {
     const scaleBarX = 20;
-    const scaleBarY = viewportHeight - 144;
+    const scaleBarY = aerialScaleBarY(rctx.hudLayout, viewportWidth, viewportHeight);
     ctx.save();
     ctx.strokeStyle = 'rgba(186, 230, 253, 0.78)';
     ctx.lineWidth = 2;

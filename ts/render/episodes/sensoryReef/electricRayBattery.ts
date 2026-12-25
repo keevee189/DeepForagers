@@ -194,6 +194,7 @@ export function drawElectricRayBatteryEpisode(
 ): void {
   const xa = Math.max(0, Math.min(1, xrayAlpha));
   const storyT = getEpisodeStoryTime(ep);
+  ep.sceneHeightPx = Math.max(320, h);
   const layout = computeElectricRayActorScreenCoords(ep, w, h);
   const L = layout.L;
   const px = 1 / L;

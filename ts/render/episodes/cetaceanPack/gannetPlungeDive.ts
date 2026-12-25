@@ -1123,7 +1123,9 @@ function gnDrawBallisticTelemetryCard(
           : 'Airbags: Standby';
   ctx.fillStyle = hot ? 'rgba(251, 191, 36, 0.22)' : 'rgba(56, 232, 255, 0.14)';
   ctx.strokeStyle = hot ? 'rgba(251, 191, 36, 0.72)' : 'rgba(56, 232, 255, 0.35)';
-  rctx.roundRect(ctx, bx + 10, ry - 4, boxW - 20, 20, 7);
+  // The longest message is 98 px wide, so the compact card leaves less room beside the badge.
+  const badgePad = boxW >= 140 ? 10 : 3;
+  rctx.roundRect(ctx, bx + badgePad, ry - 4, boxW - badgePad * 2, 20, 7);
   ctx.fill();
   ctx.stroke();
   ctx.textAlign = 'center';

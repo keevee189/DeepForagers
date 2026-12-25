@@ -103,6 +103,7 @@ export function drawCoralSpawningEpisode(
 ): void {
   const xa = Math.max(0, Math.min(1, xrayAlpha));
   const skinAlpha = 1 - 0.74 * xa;
+  ep.sceneHeightPx = Math.max(320, h);
   const L = computeCoralSpawningActorScreenCoords(ep, w, h);
   const card = sideCardRect(ep, w, h);
   const exclusions: HudRect[] = [card];
