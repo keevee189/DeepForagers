@@ -1397,7 +1397,7 @@ export function drawMantisShrimpStrikeEpisode(
       rctx,
       replayCenterX,
       mantisSafeTopY + 30,
-      'HIT #2 • 4,700°C SONOLUMINESCENCE',
+      'HIT TWO!',
       '#fde047',
       w,
       h
@@ -1408,18 +1408,7 @@ export function drawMantisShrimpStrikeEpisode(
       rctx,
       replayCenterX,
       replayBadgeY(signHud, w, h),
-      'HIT #1 • 1,500 N DIRECT IMPACT (23 m/s)',
-      '#38e8ff',
-      w,
-      h
-    );
-  } else if (ep.scanAlpha > 0.5 && storyT >= 10 && storyT < 21) {
-    drawCuttlefishKineticBadge(
-      ctx,
-      rctx,
-      ep.snailX * w,
-      ep.snailY * h - 62,
-      '3-PUPIL LOCK • CIRCULAR POLARIZED',
+      'HIT ONE!',
       '#38e8ff',
       w,
       h
@@ -1430,19 +1419,8 @@ export function drawMantisShrimpStrikeEpisode(
       rctx,
       mx + 30,
       my - 88,
-      'SADDLE COCKED • LATCH LOCKED',
+      'LOADED!',
       '#fbbf24',
-      w,
-      h
-    );
-  } else if (ep.meralSpread > 0.5) {
-    drawCuttlefishKineticBadge(
-      ctx,
-      rctx,
-      mx + 35,
-      my - 92,
-      'CIRCULAR-POLARIZED MERAL DISPLAY',
-      '#34d399',
       w,
       h
     );

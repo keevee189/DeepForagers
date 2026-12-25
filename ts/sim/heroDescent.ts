@@ -552,7 +552,9 @@ export function updateDescending(
     const popupDx = s.diver === 'whale' ? -130 : 0;
     const popupDy = s.diver === 'whale' ? 10 : s.diver === 'narwhal' ? -24 : -10;
     // On a phone the tuna's label or card already says "24/7".
-    addPopup(s, w.x + popupDx, w.depth + popupDy, popupText, popupColor, s.diver === 'bluefin_tuna');
+    if (popupText) {
+      addPopup(s, w.x + popupDx, w.depth + popupDy, popupText, popupColor, s.diver === 'bluefin_tuna');
+    }
     const sleepBanner = banner(w.depth);
     events.push({
       kind: 'story',
@@ -574,7 +576,7 @@ export function updateDescending(
         w.sonarFlash = 1;
         events.push({ kind: 'sound_narwhal_click', isBuzz: laser.isBuzz });
         if (rng() < 0.32 && !s.popups.some((p) => p.text === '5° Laser Sonar 🎯')) {
-          addPopup(s, w.x + 115, w.depth - 8, '5° Laser Sonar 🎯', '#38e8ff');
+          addPopup(s, w.x + 115, w.depth - 8, 'Laser sonar!', '#38e8ff');
         }
       }
     }
@@ -629,7 +631,6 @@ export function updateDescending(
       s.sonarLabel = 'Thermocline • Heart Chilling';
       if (!s.triggeredMilestones.has('bluefin_heart_chill_popup')) {
         s.triggeredMilestones.add('bluefin_heart_chill_popup');
-        addPopup(s, w.x + 85, w.depth - 14, 'Heart chilling (ambient)!', '#38bdf8', true);
       }
     } else {
       s.sonarLabel = 'Sharp Vision';
@@ -651,7 +652,6 @@ export function updateDescending(
       }
       if (!s.triggeredMilestones.has('beaked_sonar_on_popup')) {
         s.triggeredMilestones.add('beaked_sonar_on_popup');
-        addPopup(s, w.x + 80, w.depth - 12, 'Sonar ON (~475 m)', '#38e8ff');
       }
     }
   } else {
@@ -673,7 +673,7 @@ export function updateDescending(
               s,
               w.x + 80,
               w.depth + 8,
-              echo.proximity > 0.65 ? `Closing in! ${echo.freqKhz} kHz 📡` : 'CLICK... 230 dB 📡',
+              echo.proximity > 0.65 ? `Closing in!` : 'CLICK!',
               echo.proximity > 0.65 ? '#ffd166' : '#38e8ff'
             );
           }

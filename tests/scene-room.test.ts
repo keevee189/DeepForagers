@@ -347,11 +347,11 @@ describe('Feature check: nothing covers anything on phones', () => {
       };
       for (const [w, h] of SIDEWAYS) {
         const t = cuttlefish(w, h);
-        assert.ok(!t.some((x) => x.startsWith('SUCKER-PAD LOCK')), `${w}x${h}: no lock sign`);
+        assert.ok(!t.some((x) => x.startsWith('GOTCHA!')), `${w}x${h}: no lock sign`);
         assert.ok(t.some((x) => x.startsWith('Cuttlebone •')) && t.some((x) => x.includes('Tentacles')), `${w}x${h}: ${t.join(' | ')}`);
       }
       for (const [w, h] of [[390, 844], [1280, 800]] as const) {
-        assert.ok(cuttlefish(w, h).some((x) => x.startsWith('SUCKER-PAD LOCK')), `${w}x${h}: the lock sign stays`);
+        assert.ok(cuttlefish(w, h).some((x) => x.startsWith('GOTCHA!')), `${w}x${h}: the lock sign stays`);
       }
 
       const manta = (w: number, h: number): string[] =>

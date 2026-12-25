@@ -1458,7 +1458,7 @@ export class DeepForagersApp {
               : episodeId === 'bubble_net'
                 ? 18
                 : 2310,
-        '✨ RARE OCEAN DISCOVERY!',
+        'Rare discovery!',
         '#ffd166'
       );
     }

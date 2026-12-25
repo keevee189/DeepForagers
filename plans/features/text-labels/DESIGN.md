@@ -178,9 +178,9 @@ SPLASH! · Porpoise Splash! · 💤 · 🧠💤 · Bubble Flush! · Flippers tuc
 | 19 G IMPACT • AIRBAGS CUSHION! | IMPACT! |
 | HEAD-FOOT DIP • 165 PSU SHOCK! | Salt shock! |
 | TAIL GRAZED BRINE • AMPULLAE JOLT! | JOLT! |
-| Caught <name> (1/3)! | Caught! |
+| Caught <name> (1/3)! | Caught <name> (1/3)! *(kept per Vijay)* |
 | Penguins zip past! | Penguins! |
-| Krill swarm (too tiny!) | Too tiny! |
+| Krill swarm (too tiny!) | Krill swarm *(updated per Vijay)* |
 | Lanternfish flash cyan! | Cyan flash! |
 | Orca cruising nearby … / Bull whale clicks — Orca steers clear! | Orca nearby! |
 | DANGER! Seal dives away from Orcas! | DANGER! |
@@ -358,6 +358,7 @@ Track A: N/A — no routes, settings or panels change.
 | 2026-12-25 | Live polish: episode 4-slot labels anchor on the centroid of the episode hero's on-screen X-Ray organs (instead of unused `state.whale`), with slightly tighter slot offsets (`165×92` desktop, `115×82` mobile, `68` landscape) | Vijay shared screenshot of Mantis Shrimp showing labels anchored far upper-left away from the animal |
 | 2026-12-25 | Live polish: generalized local proximity placement (`≤ 200 px`) to ALL label kinds (`xray`, `scene`, and `spotlight`) in `SceneLabelManager` with tighter slot offsets (`145×84` desktop, `105×76` mobile, `64` landscape) so no label stretches across the viewport | Vijay: *"i am also seeing it in other episodes. can you do a check across to make sure that the text labels are kept close to the subjects and activities"* |
 | 2026-12-25 | Live polish: unified all Mode / Playback Signs (8 replay episodes, 2 time-lapse episodes, and Swordfish cold/warm-eye view) through `drawReplayPill()` at bottom-center `100 px` above bottom (lifting `8 px` above any open Story Panel), raised bottom splash slot from `100 px` to `130 px`, dropped stray prose commentary (Swordfish dawn/dusk, DVM snoozing), and routed stray action cues (`SWISH!`, `LOCKED!`, `ACHOO!`, Humboldt Ch 3 cues, Brine Pool shock cues) through unified Chewy `drawFrameSplash()` | Vijay: *"bottom center about 100 pixels above the bottom. lets raise the bottom splash to 130 pixels from the bottom."* |
+| 2026-12-25 | Live polish: completed §4 pop-up & banner shortening/dropping sweep across `ts/divers.ts`, `ts/sim/**`, `ts/ui/episodeChapterStory.ts`, `ts/app.ts`, and remaining episode banners (`mantisShrimpStrike`, `electricRayBattery`, `cuttlefishHypnosis`, `gannetPlungeDive`, `sailfishInvisibleSword`, `brinePool`). Overrides: #16 kept as `Caught <name> (1/3)!` and #18 shortened to `Krill swarm` | Vijay: *"Krill swarm (too tiny) -> krill swarm. Too tiny does not explain what it is."* and *"16. keep the original"* |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |

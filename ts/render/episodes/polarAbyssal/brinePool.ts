@@ -692,7 +692,7 @@ export function drawBrinePoolEpisode(
         ctx.arc(0, 0, 42 + (1 - pred.shockFlash) * 24, 0, Math.PI * 2);
         ctx.stroke();
         if (xrayAlpha > 0.1 && (!shockSplash || pred.shockFlash > shockSplash.alpha)) {
-          shockSplash = { text: '165 PSU JOLT!', alpha: pred.shockFlash };
+          shockSplash = { text: 'JOLT!', alpha: pred.shockFlash };
         }
       }
     } else {
@@ -780,7 +780,7 @@ export function drawBrinePoolEpisode(
         ctx.arc(0, 0, 30 + (1 - pred.shockFlash) * 28, 0, Math.PI * 2);
         ctx.stroke();
         if (xrayAlpha > 0.1 && (!shockSplash || pred.shockFlash > shockSplash.alpha)) {
-          shockSplash = { text: '165 PSU SHOCK!', alpha: pred.shockFlash };
+          shockSplash = { text: 'Salt shock!', alpha: pred.shockFlash };
         }
       }
     }
@@ -788,7 +788,7 @@ export function drawBrinePoolEpisode(
   };
   let shockSplash: { text: string; alpha: number } | null = null;
   if (xrayAlpha > 0.1 && ep.eels.some((eel) => eel.shockLevel > 0.25)) {
-    shockSplash = { text: 'OSMOTIC SHOCK!', alpha: xrayAlpha };
+    shockSplash = { text: 'Salt shock!', alpha: xrayAlpha };
   }
   for (const pred of ep.predators) {
     drawPredator(pred);

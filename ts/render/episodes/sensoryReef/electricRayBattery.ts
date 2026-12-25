@@ -1055,19 +1055,8 @@ export function drawElectricRayBatteryEpisode(
       rctx,
       replayCenterX,
       replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h), w, h),
-      '200 V • 200 Hz TETANIC VOLLEY',
+      'ZAP!',
       '#fde047',
-      w,
-      h
-    );
-  } else if (ep.replayActive && ep.nerveWave > 0.2 && ep.strikeU < 0.25) {
-    drawCuttlefishKineticBadge(
-      ctx,
-      rctx,
-      replayCenterX,
-      replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h), w, h),
-      'SYNC ELECTRIC LOBE COMMAND',
-      '#f472b6',
       w,
       h
     );
@@ -1077,7 +1066,7 @@ export function drawElectricRayBatteryEpisode(
       rctx,
       layout.mulletX,
       layout.mulletY - 58,
-      '15 µV PREY HEARTBEAT LOCKED',
+      'LOCKED ON!',
       '#38e8ff',
       w,
       h
