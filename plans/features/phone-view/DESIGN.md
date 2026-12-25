@@ -9,7 +9,7 @@
 | 2a — Step 1: manta, upright phone | Built | 2026-12-24 | Started on the same words. Built. Vijay, before looking: *"pls implement what is in your spec"* |
 | 2a — Step 2: sideways phone, turning | Built | 2026-12-24 | Built. Can ship without step 3 |
 | 2a — Step 3: side cards of the other stories | Built | 2026-12-24 | Table agreed with Vijay. 749 unit and 62 browser tests pass. Vijay checked all three steps on his Pixel |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(phone-view): implemented`): |
+| 2b — Checkpoint & Review | In progress | 2026-12-24 | Commit (`feat(phone-view): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Both`
@@ -168,3 +168,4 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568�
 - 2026-12-24 · Step 3 · Finished the list above. Also: the replay signs of Cuttlefish, Mantis Shrimp, Electric Ray and Cape Gannet go below the side card on upright phones (`hudBelowSideCard`), because they ran under it; the open Cuttlefish card keeps its sign beside it, as before. Merged `20261223` for the faster browser suite, which now runs whole (62 tests; before, parts picked by name had left tests out)
 - 2026-12-24 · 2a stops here. 2b starts only when Vijay says so, after reading the `verify-build` skill again (its rules changed)
 - 2026-12-24 · 2a · Real-phone check of all three steps (hidden panel, small cards, glow, replay signs, ruler, sideways, turning) · Vijay: *"checked all of them on my pixel. they look good."*
+- 2026-12-24 · 2b · Started · Vijay: *"start 2b now"*
