@@ -15,6 +15,7 @@ import { isLandscapePhone } from '../../render/hudLayout.js';
 import type { SimulationState } from '../../types.js';
 import { captionPieceAt, splitCaption, type CaptionPiece, type CaptionSpace } from '../captionPieces.js';
 import { buildHudIdentityText } from '../hudText.js';
+import { hudPanelCadence } from '../panelCadence.js';
 import type { DomRefs } from './domRefs.js';
 
 // ==================== HUD TELEMETRY & STORY DOCK CONTROLLER ====================
@@ -857,6 +858,8 @@ export class HudController {
 
   /** Synchronizes the live telemetry HUD (depth ruler, sparkline, O₂, HR, lungs, pressure, temp, glide mode, and mobile bar). */
   public updateHUD(s: SimulationState, started: boolean): void {
+    this._hudNowSec = s.time;
+    this._hudCtxKey = s.episode ? `ep:${s.episode.kind}:ch${s.episode.chapter}` : `diver:${s.diver}`;
     const w = s.whale;
     const spec = getDiverSpec(s.diver);
     const t = buildHudIdentityText(s);
@@ -1009,11 +1012,16 @@ export class HudController {
     }
   }
 
+  private _hudNowSec = 0;
+  private _hudCtxKey = '';
+
   // Dirty-checking setters suppress unchanged DOM/style mutations so 60 FPS animation avoids layout thrash.
+  // Numeric text updates are throttled to <= 2 Hz via hudPanelCadence (Q8); discrete words & PK flush immediately.
   private _setTextIfChanged(key: string, el: Element, value: string): void {
-    if (this.hudCache.get(key) === value) return;
-    this.hudCache.set(key, value);
-    el.textContent = value;
+    const throttled = hudPanelCadence.sample(key, value, this._hudNowSec, this._hudCtxKey);
+    if (this.hudCache.get(key) === throttled) return;
+    this.hudCache.set(key, throttled);
+    el.textContent = throttled;
   }
 
   private _setStyleIfChanged(

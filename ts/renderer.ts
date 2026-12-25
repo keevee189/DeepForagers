@@ -198,6 +198,7 @@ export class OceanRenderer {
   private _pendingSceneExclusions: HudRect[] = [];
   private _activeSpeciesKey: string | null = null;
   private _activeSceneCtxKey = '';
+  private _activeSceneTimeSec = 0;
   /** This frame's episode-hero 2× Inspect Zoom transform (`null` at 1× or outside zoomable episodes). */
   private _episodeInspect: HeroInspectTransform | null = null;
   /** Where this frame's episode 2× badge goes (pills avoid it), or `null` while it is hidden. */
@@ -287,6 +288,12 @@ export class OceanRenderer {
       },
       get speciesKey(): string | null {
         return self._activeSpeciesKey;
+      },
+      get sceneTimeSec(): number {
+        return self._activeSceneTimeSec;
+      },
+      get sceneCtxKey(): string {
+        return self._activeSceneCtxKey;
       },
       get heroInspect(): HeroInspectTransform | null {
         return self._episodeInspect;
@@ -649,6 +656,7 @@ export class OceanRenderer {
     this._pendingSceneExclusions.length = 0;
     this._lastSpotlightRect = null;
     this._activeSpeciesKey = state.episode ? state.episode.kind : state.diver;
+    this._activeSceneTimeSec = state.time;
     this._activeSceneCtxKey = state.episode
       ? `ep:${state.episode.kind}:ch${state.episode.chapter}|${width}x${height}|xray:${state.xrayMode ? 1 : 0}`
       : `diver:${state.diver}|${width}x${height}|xray:${state.xrayMode ? 1 : 0}`;

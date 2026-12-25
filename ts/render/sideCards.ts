@@ -7,6 +7,7 @@ import { larvaceanCardRect } from '../episodes/larvaceanMucusPalace.js';
 import { octopusBroodCardRect } from '../episodes/octopusLongWatch.js';
 import { sailfishHuntCardRect, sailfishTopViewRect } from '../episodes/sailfishInvisibleSword.js';
 import type { EpisodeState } from '../types.js';
+import { canvasPanelCadence } from '../ui/panelCadence.js';
 import {
   cuttlefishTelemetryCardRect,
   electricRayTelemetryCardRect,
@@ -328,6 +329,8 @@ export function drawSmallCard(ctx: CanvasRenderingContext2D, rctx: EpisodeRender
   ctx.stroke();
   ctx.textBaseline = 'middle';
   const firstY = y + h / 2 - ((rows.length - 1) * ROW_STEP_PX) / 2;
+  const nowSec = rctx.sceneTimeSec ?? 0;
+  const ctxKey = rctx.sceneCtxKey ?? '';
   rows.forEach(({ label, value, peak }, i) => {
     const rowY = firstY + i * ROW_STEP_PX;
     if (label) {
@@ -336,10 +339,11 @@ export function drawSmallCard(ctx: CanvasRenderingContext2D, rctx: EpisodeRender
       ctx.fillStyle = '#a9cbe0';
       ctx.fillText(label, x + 12, rowY);
     }
+    const shown = canvasPanelCadence.sample(`${ctxKey}|${label || i}`, value, nowSec, ctxKey);
     ctx.textAlign = label ? 'right' : 'center';
     ctx.font = '800 12px Nunito, sans-serif';
     ctx.fillStyle = peak ? '#fde047' : '#f8fbff';
-    ctx.fillText(value, label ? x + w - 12 : x + w / 2, rowY);
+    ctx.fillText(shown, label ? x + w - 12 : x + w / 2, rowY);
   });
   ctx.restore();
 }

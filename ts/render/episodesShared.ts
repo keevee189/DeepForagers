@@ -69,6 +69,10 @@ export interface EpisodeRenderContext {
   enqueueSceneLabel?(req: SceneLabelRequest, alpha: number, exclusions?: ReadonlyArray<HudRect>): void;
   /** Active species / episode key for X-Ray label priority ordering. */
   readonly speciesKey?: string | null;
+  /** Simulation time in seconds (`state.time`) for pause-safe panel cadence throttling. */
+  readonly sceneTimeSec?: number;
+  /** Context key for resetting panel cadence on story/chapter switch. */
+  readonly sceneCtxKey?: string;
   /** The visitor asked their device for less motion. */
   readonly reducedMotion?: boolean;
   /** Shared deterministic 3D snow/particle field for 2.5D episode water columns. */
