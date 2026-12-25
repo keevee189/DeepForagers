@@ -29,7 +29,7 @@ Too many labels around the animal, they jump, and their text changes while you r
 **Why they jump:** the first three look for a free spot again in every frame, with no memory of the last one.
 
 ## 2. Settled rules (Vijay)
-1. The text of a label on the scene does not change.
+1. The text of a label on the scene does not change, except for a rare switch between fixed texts at a story moment (Q3).
 2. At most 4 labels around the animal, X-Ray labels included. They are ranked.
 3. The 4 labels have fixed places. A new one takes the freed place, so the others do not move.
 4. Each label shows for at least 3 seconds.
@@ -50,7 +50,7 @@ A panel row that replaces a label names the organ and uses its color. The migrat
 | :-: | :--- | :--- |
 | Q1 | Settled 2026-12-25: X-Ray labels count towards the 4 | |
 | Q2 | Settled 2026-12-25: story badges wait for the first label to reach 3 s, quick pop-ups are dropped. In the swap the old label fades out while the new one fades in, about half a second, so 5 can show for that moment only (Claude's reading, told to Vijay) | |
-| Q3 | May a label change once at a story moment ("Gills: OPEN" to "Gills: SEALED")? | Yes, once, as a swap that keeps the 3 s |
+| Q3 | Settled 2026-12-25: yes, a label may switch between fixed texts at a story moment, if that is rare. Each text keeps the 3 s and swaps with the fade; no live numbers. Suggested limit (Claude): once per chapter, never back and forth | |
 | Q4 | Settled 2026-12-25: a panel, or dropped; see §2 | |
 | Q5 | Do the tap-to-learn cards belong here? `phone-fixes` §7 puts them here; Vijay's 2026-12-25 note says text badges only | A spec of their own |
 | Q6 | Which of the texts that stories draw themselves count as labels? | |
@@ -160,4 +160,5 @@ To write once §3 is settled.
 | 2026-12-25 | X-Ray labels count towards the 4 | Vijay: "4 seems just right , anything more it is hard to read them all together" |
 | 2026-12-25 | With four young labels on screen, badges wait and pop-ups are dropped | Vijay: "sure" |
 | 2026-12-25 | An old label goes after its 3 s; 5 labels only during the swap | Vijay: "lets evict the old ones after 3 secs that we originally planned for. for that brief time we will have 5" |
+| 2026-12-25 | Slow, rare text switches are allowed | Vijay: "not super frequently. slow changing labels are fine … we cannot make everything static" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
