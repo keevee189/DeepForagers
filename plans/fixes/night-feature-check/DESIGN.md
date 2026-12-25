@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"yes. agreed."*) |
-| 2a — Build & Polish | In progress | 2026-12-25 | *"i think you can build them all"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(night-feature-check): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-25 | *"i think you can build them all"* |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | *"Verify all three"* · built by Opus 5.6 · Commit (`fix(night-feature-check): implemented`): `10c2d7c`, `agents@ec8dbc4`; after the review `agents@74cf847` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -125,11 +125,26 @@ On a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-night-feature-ch
 - 2026-12-25 · build: a small script more than in §2.5, `tools/night.mjs`: it picks the next feature to check, knows who built it, refuses the merge while one feature is unchecked or wrong, and writes the report
 - 2026-12-25 · build: the timer types `/check-night --night`; only then does the clock count. By hand it works at any time
 
+## Also fixed
+
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+| `/check-code` S1: the builder was read from any "built by" in the spec | New | `agents@111c919` | Test; its first version caused trial M1 |
+| Trial M1: an episode's `2b` row was not found, so no episode could be checked | New | `agents@433aaf5` | Test; reviewer, with the real episode template |
+| Trial S1: a check that died twice was offered again for ever (`--skip`) | New | `agents@433aaf5` | Test; reviewer's steps again |
+| Trial S2: a feature merged without archiving went in unchecked | New | `agents@433aaf5` | Test; reviewer's steps again |
+| Trial S3: the sub-agent was not told to start the app | New | `agents@433aaf5` | Read by the reviewer |
+| Trial N1, N2, N4, N5: report of a similar name, two agents in one row, bold last line, conflict after one merge | New | `agents@433aaf5` | Test; reviewer's steps again |
+| Trial N6: what to do in the morning after a red test or conflict | New | `agents@433aaf5` | Read by the reviewer |
+| Trial S5: an edit to the spec of an unbuilt feature blocked every night (came in with S2) | New | `agents@74cf847` | Test; reviewer's steps again |
+| Trial N7, first half: a build merged without archiving, spec untouched | New | `agents@74cf847` | Test; reviewer's steps again |
+| Trial N8: which folder the server starts from | New | `agents@74cf847` | Read by the reviewer |
+
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
-| Trial (replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit | | | |
-| `/check-code 20261225 plans/fixes/night-feature-check` | | | |
-| `/check-ui` | `N/A — nothing shipped changed` | | |
+| Trial (replaces the browser check and `/check-ui`) | PASS | 2026-12-25 | Repeated by an independent reviewer in throwaway clones, three rounds. Round 1, `agents@3f1f2a5`: cases 1 to 9 matched, FAIL on M1 (no episode could be checked). Round 2, `agents@1037191`: the repairs hold, cases 1 to 9 matched again; new: S5. Round 3, `agents@74cf847`: S5, N8 and half of N7 hold, cases not repeated. Played: the feature checks, the bug run and its check. Not run: the two reviews in case 7, the browser suite, a server. **Open:** case 10, a real night. fixed: M1, S1–S3, S5, N1, N2, N4–N6, N8; written down: S4 (Decision Log); listed: N3, N7 (half), N9, N10, N11 (`plans/fixes/findings/20261225-night-feature-check/`) |
+| Local checkpoint commit | Done | 2026-12-25 | `10c2d7c`, `agents@ec8dbc4` |
+| `/check-code 20261225 plans/fixes/night-feature-check` | PASS | 2026-12-25 | Both repos, by the builder. fixed: S1 |
+| `/check-ui` | `N/A — nothing shipped changed` | 2026-12-25 | |
