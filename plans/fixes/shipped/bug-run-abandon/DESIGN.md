@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"Write the draft"*) |
+| Fix Spec | Implemented | 2026-12-25 | *"Spec approved"* (draft: *"Write the draft"*) |
 | 2a — Build & Polish | Done | 2026-12-25 | *"ok..lets build verify-build and wait for ship-build"* |
 | 2b — Checkpoint & Review | PASS | 2026-12-25 | `c4826b3`, `agents@d538ffb`; last commit `agents@d3e3839`; built by Claude Opus 5.6 |
-| Archived | Pending | | Needs *"archive it"*, and a separate OK for the agents repo |
+| Archived | Done | 2026-12-25 | *"Verified, archive it"*, and for the agents repo *"Yes, merge it"*: live at `agents@d3e3839` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-25, after a screen recording showed that `hammerhead-gills-tag-early` is not a bug
