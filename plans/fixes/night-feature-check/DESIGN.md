@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"yes. agreed."*) |
 | 2a — Build & Polish | Done | 2026-12-25 | *"i think you can build them all"* |
-| 2b — Checkpoint & Review | PASS | 2026-12-25 | *"Verify all three"* · built by Opus 5.6 · Commit (`fix(night-feature-check): implemented`): `10c2d7c`, `agents@ec8dbc4`; after the review `agents@74cf847` |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | *"Verify all three"* · built by Opus 5.6 · Commit (`fix(night-feature-check): implemented`): `10c2d7c`, `agents@ec8dbc4`; after the review `agents@74cf847`, then `agents@d0a153c` with the last repairs of `bug-run-one-check` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -143,7 +143,7 @@ On a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-night-feature-ch
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 778/778; all tool tests on `agents@d0a153c` 327/327, and the builder's trial again: as expected |
 | Trial (replaces the browser check and `/check-ui`) | PASS | 2026-12-25 | Repeated by an independent reviewer in throwaway clones, three rounds. Round 1, `agents@3f1f2a5`: cases 1 to 9 matched, FAIL on M1 (no episode could be checked). Round 2, `agents@1037191`: the repairs hold, cases 1 to 9 matched again; new: S5. Round 3, `agents@74cf847`: S5, N8 and half of N7 hold, cases not repeated. Played: the feature checks, the bug run and its check. Not run: the two reviews in case 7, the browser suite, a server. **Open:** case 10, a real night. fixed: M1, S1–S3, S5, N1, N2, N4–N6, N8; written down: S4 (Decision Log); listed: N3, N7 (half), N9, N10, N11 (`plans/fixes/findings/20261225-night-feature-check/`) |
 | Local checkpoint commit | Done | 2026-12-25 | `10c2d7c`, `agents@ec8dbc4` |
 | `/check-code 20261225 plans/fixes/night-feature-check` | PASS | 2026-12-25 | Both repos, by the builder. fixed: S1 |
