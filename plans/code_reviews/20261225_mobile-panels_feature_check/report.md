@@ -139,17 +139,28 @@ None needed — `DESIGN.md` and its Decision Log already describe the intended b
 
 | Finding | Builder: answer | Builder: commit or reason | Vijay | Reviewer: sign-off |
 | :--- | :--- | :--- | :--- | :--- |
-| M1 | fixed | `3636f69` | 2 (move Eyes 90° above lens at top right) | |
-| M2 | fixed | `3636f69` | 2 (move Salt 165 PSU above X-Ray cards at top right) | |
-| M3 | fixed | `3636f69` | 2 (move Vent 380°C to top right + exclusion-aware pill) | |
-| M4 | fixed | `3636f69` | Ok (clear-cut) | |
-| S1 | fixed | `3636f69` | Ok (clear-cut) | |
-| S2 | fixed | `3636f69` | Ok (clear-cut) | |
-| N1 | fixed | `3636f69` | match the theme (Nunito) | |
-| N2 | not fixed | unrelated sandbox UI smoke failures; re-verify 62/62 at merge gate | Ok | |
+| M1 | fixed | `3636f69` | 2 (move Eyes 90° above lens at top right) | ok: clear of the lens at 844×390 (Ch 1–4), 740×360, 390×844; putting the bug back fails the test |
+| M2 | fixed | `3636f69` | 2 (move Salt 165 PSU above X-Ray cards at top right) | ok: Salt panel clear of both cards at 844×390 (Ch 1–4), 740×360, 390×844; 1280×800 looks right; putting the bug back fails the test |
+| M3 | fixed | `3636f69` | 2 (move Vent 380°C to top right + exclusion-aware pill) | ok: pill sits below the Vent panel at 844×390 (Ch 1–4), 740×360, 390×844; putting the bug back fails the test |
+| M4 | fixed | `3636f69` | Ok (clear-cut) | ok: the badge/pill test fails when the panel is taken out of the exclusions |
+| S1 | fixed | `3636f69` | Ok (clear-cut) | ok: v175 → v176, update browser tests 8/8 |
+| S2 | fixed | `3636f69` | Ok (clear-cut) | ok: read in the page: "Air coat: sealed", "Ice floe: 100%", "Tail speed: 34 km/h" |
+| N1 | fixed | `3636f69` | match the theme (Nunito) | ok: no `system-ui` left in the thermometer; seen at 1280×800 and 390×844 |
+| N2 | not fixed | unrelated sandbox UI smoke failures; re-verify 62/62 at merge gate | Ok | dropped (Vijay: "Ok"): not caused by this branch. The full-card check also failed once on the day branch (`c85c591`); its `texts()` helper samples only 0.5 s of drawing (phone-view F8). With a retry there, in a scratch copy, the whole test passes |
 
 ---
 
 ## Ready-to-Paste Review Row (`plans/features/mobile-panels/DESIGN.md`)
 
 `| \`/check-feature plans/features/mobile-panels http://localhost:8129\` | PASS AFTER FIXES | 2026-12-25 | Reviewed ec5eb95 on 20261225-mobile-panels; Must-Fix: 4 (M1–M4); report: plans/code_reviews/20261225_mobile-panels_feature_check/report.md; deferred: none; blocked: T7 (rig-throttled rAF) |`
+
+---
+
+## Sign-off notes
+
+- **Reviewer:** Claude, Opus 5.6 (effort unknown), new session, took over from Antigravity (out of quota). Did not build or fix any of this.
+- **Checked:** `git diff ec5eb95 c507e78`, all 7 new `## Also fixed` rows, on a fresh build served at `http://localhost:8124` (`:8129` was not running).
+- **Tests:** typecheck, build and `npm test` 778/778. Browser suite 60/62: the full-card check (see N2), and a 25 s timeout in Quick Tour while other browser jobs ran, which passed 2 of 2 when run again. No console or page errors in the walk.
+- **Still blocked:** T7 smoothness (rig-throttled rAF), left for Vijay on a real GPU.
+
+Signed off: Claude, Opus 5.6 (effort unknown), 2026-12-25, at c507e78
