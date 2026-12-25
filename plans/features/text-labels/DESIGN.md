@@ -198,7 +198,7 @@ SPLASH! · Porpoise Splash! · 💤 · 🧠💤 · Bubble Flush! · Flippers tuc
 
 **Not a pop-up after this:** "TAIL-TIP BUBBLES • 0.25×" and "IF ITS EYES WERE COLD…" announce a slow-motion or what-if scene. They become replay signs, which do not count either.
 
-### Banners become splash messages (merging agreed by Vijay 2026-12-25; wording suggested)
+### Banners become splash messages (merging and wording agreed by Vijay 2026-12-25)
 Found by Vijay in the hammerhead: "GILLS SEALED • THERMOS LOCKED". Stories draw these themselves, mostly at a fixed place above the animal and for up to 6 s. They become one kind with the pop-ups: big, one or two words, about 1 second, one at a time, not counted towards the 4. Drawn today by `drawCuttlefishKineticBadge()`, `drawOctopusBadge()` and a few direct `fillText` calls.
 
 | Story | Today | New |
@@ -219,7 +219,7 @@ Found by Vijay in the hammerhead: "GILLS SEALED • THERMOS LOCKED". Stories dra
 | Gannet | 19 g IMPACT • CHEST AIRBAGS CUSHION | dropped: the same as IMPACT! |
 | Sailfish | NO FLINCH | NO FLINCH! |
 | Sailfish | HIT ×2 | HIT TWO! |
-| Sailfish | 110 km/h? MYTH | dropped: needs more than two words to be understood |
+| Sailfish | 110 km/h? MYTH | dropped: the animal card, story panel and narration already explain it |
 | Dolphins | RING-MAKER CIRCLING | dropped: the card says it |
 | Dolphins | CATCHER JAWS READY | JAWS READY! |
 | Dolphins | RARE LOCAL SKILL | dropped: the card says it |
@@ -228,6 +228,8 @@ Found by Vijay in the hammerhead: "GILLS SEALED • THERMOS LOCKED". Stories dra
 | Coral | LUNAR CUE · BUNDLES SET · UPWARD SNOW! · NEW REEF | dropped (card) · dropped (fact) · UPWARD SNOW! · NEW REEF! |
 | Brine pool | OSMOTIC SHOCK! · AMPULLAE 165 PSU JOLT! · HEAD-FOOT 165 PSU SHOCK! | one message per moment, shared with the pop-ups: Salt shock! · JOLT! · Salt shock! |
 | Iguana, Swordfish, crown jellyfish | ACHOO! · SWISH! · BURGLAR ALARM | keep; the jellyfish only once, since its pop-up says the same |
+
+**Where facts and myths go (Vijay):** the animal card, "where we have time and space to explain". When the build drops a fact from a label or splash message, it checks that the animal card, story panel or narration tells it, and lists the ones that nothing tells for Vijay to decide.
 
 **Signs stay and do not count:** REAL SPEED, REWIND, SLOW-MO REPLAY and "Time-lapse: days". REAL SPEED loses its extra facts ("• 98 km/h IMPACT!").
 
@@ -281,4 +283,5 @@ To write once §3 is settled.
 | 2026-12-25 | A label's own lifetime wins | Vijay: "if a text label is only supposed to be for 2 seconds, then it leaves in 2 seconds. that is its lifetime" |
 | 2026-12-25 | Labels with a built-in lifetime are outside the 3-second and stay-as-long-as rules | Vijay: "we do not impose 3 second rule or as long as rule for any cards that have their one ttl built in" |
 | 2026-12-25 | Banners and pop-ups become one kind, the splash message | Vijay: "yup lets merge them together. it can be a big splash message and goes away fast." |
+| 2026-12-25 | Splash wording agreed; facts and myths belong in the animal card | Vijay: "sure. maybe such things can be moved to the animal card (myths). where we have time and space to explain" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
