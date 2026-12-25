@@ -140,7 +140,22 @@ From the recording and from the code, so that later parts of long chapters are c
 
 **What is left after the review** (counted from the same recording): only five still have more than four X-Ray labels, with 5 each: Larvacean, Dolphins, Leatherback, Beaked whale and Bluefin tuna. Before it was 14. The animals left with just one X-Ray label are Iguana, Electric ray and Emperor penguin ("Air Sacs 45% (Keel 25%)").
 
-**Phones** (checked 2026-12-25 at `390×844` and `844×390`, chapter 2, X-Ray on, 7 screens): the left card is not shown, and the hammerhead's side card is not either. Upright dives show O₂ and heart rate in the top bar; sideways phones show no readouts. So "already shown in the left card" does not hold on phones for Brinicle, Bubble net, Barreleye, Thresher, Blue whale and Whale fall. Suggested, not agreed: a small card at the top right on phones, like the iguana's, only where the value carries the story (Blue whale: heart; Hammerhead: heart and core; Whale fall: week, month or year). The other values are simply not shown on phones.
+**Phones** (checked 2026-12-25 at `390×844` and `844×390`, chapter 2, X-Ray on, 7 screens): the left card is not shown, and the hammerhead's side card is not either. Upright dives show O₂ and heart rate in the top bar; sideways phones show no readouts. So "already shown in the left card" does not hold on phones for Brinicle, Bubble net, Barreleye, Thresher, Blue whale and Whale fall. **Rule (Vijay, 2026-12-25): if the desktop has a panel and the phone has none, bring that one to the phone;** there is room once the labels are cleaned up. No new panel is invented. 13 stories already have a small phone card (`ts/render/sideCards.ts`, `mantaPanels.ts`) and the migration story gets one in `phone-fixes`. The other 10 get a small card of the same kind, at the same place, at most two rows. Rows are a suggestion, not agreed:
+
+| Story | Desktop panel | Small card on the phone |
+| :--- | :--- | :--- |
+| Hammerhead | side card | Heart (in words) · Core °C |
+| Blue whale | left card | Heart bpm · Speed |
+| Whale fall | left card | Time (week, month or year) |
+| Bubble net | left card | Bubbles, how much bigger |
+| Orca wave | left card, wave card | Ice floe % |
+| Thresher | left card | Tail speed |
+| Barreleye | left card | Eyes, in degrees |
+| Brinicle | left card | Brine °C · Salt |
+| Brine pool | left card | Salt |
+| Hydrothermal | left card | Vent °C |
+
+On sideways phones they show only with X-Ray on, like the others.
 
 **Not in this review: labels that change once, between two texts** (Q3), such as spermaceti warm or cooled, blood flow core only, spleen turbo, gannet airbags and iguana breathing.
 
@@ -285,4 +300,5 @@ To write once §3 is settled.
 | 2026-12-25 | Banners and pop-ups become one kind, the splash message | Vijay: "yup lets merge them together. it can be a big splash message and goes away fast." |
 | 2026-12-25 | Splash wording agreed; facts and myths belong in the animal card | Vijay: "sure. maybe such things can be moved to the animal card (myths). where we have time and space to explain" |
 | 2026-12-25 | Which X-Ray label steps out first, for eight animals | Vijay: "Sure." |
+| 2026-12-25 | A panel that only the desktop has is brought to the phone | Vijay: "if the desktop has a panel and the mobile has none, we can bring that one in as now we have more space in the mobile". Rejected: new cards for three stories only (Claude) |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
