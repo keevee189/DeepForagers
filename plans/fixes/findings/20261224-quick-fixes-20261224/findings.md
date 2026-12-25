@@ -14,7 +14,7 @@
 
 - **F1:** `quick-fixes-20261224` /check-ui S1, was there before
 - **F2:** `quick-fixes-20261224` /check-ui S2, was there before → dropped: fixed, bf1741a (seen by the re-check)
-- **F3:** `quick-fixes-20261224` /check-ui N1, was there before
+- **F3:** `quick-fixes-20261224` /check-ui N1, was there before → hammerhead-gills-tag-early
 - **F4:** `quick-fixes-20261224` /check-ui N2, was there before
 - **F5:** `quick-fixes-20261224` /check-code N1, caused by this change; no picture, found in the code
 - **F6:** `quick-fixes-20261224` /check-code N2, caused by this change; no picture, not visible → unused-kame-story-text-mode
