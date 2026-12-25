@@ -17,7 +17,7 @@
 - **F4:** `phone-view` /check-ui consultation, was there before → later: "Yes, 1 to 4 now", the rest later
 - **F5:** `phone-view` /check-ui re-check, was there before
 - **F6:** `phone-view` /check-ui re-check, was there before
-- **F7:** `phone-view` /check-ui consultation, was there before → later: one piece of work right after Phone view
+- **F7:** `phone-view` /check-ui consultation, was there before → later: one piece of work right after Phone view → feature spec `plans/features/low-seabeds` (draft): "seabeds should be a feature enhancement"
 - **F8:** `phone-view` /check-feature sign-off, caused by this change. No picture: test only. The next run passed 62 of 62
 
 ![F4: the sign under the labels](F4-landscape.webp) *844×390 · Swordfish, chapter 3*

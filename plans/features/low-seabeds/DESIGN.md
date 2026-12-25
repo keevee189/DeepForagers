@@ -1,0 +1,109 @@
+# Feature Spec: Low seabeds (`low-seabeds`)
+
+**Less sand, more story.** Five stories fill up to 42 % of the screen with bare ground. Their floors move down, as in the Dolphin, Octopus and Cuttlefish stories, and the water above gets the space.
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(low-seabeds): approved`. Questions Q1 to Q3 are open |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`feat(low-seabeds): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Track B — Visual / Simulation / Retrofit`
+- **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2, [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
+- **Source:** finding F7 of [`phone-view`](../shipped/phone-view/DESIGN.md), and Vijay, 2026-12-24: *"seabeds should be a feature enhancement. it is a not a bug perse."*
+
+![Top: the five stories today. Bottom: the trial with low floors](shots/phone-before-after.webp)
+*`390×844`, chapter 3, top row today, bottom row the trial: Electric Ray, Mantis Shrimp, Whale Fall, Hydrothermal Vents, Brinicle · `15fcf95` · 2026-12-24*
+
+![Top: Electric Ray, Mantis Shrimp and Whale Fall today. Bottom: the trial](shots/desktop-before-after.webp)
+*`1280×800`, chapter 3, top row today, bottom row the trial*
+
+## 1. Today
+Share of the screen below the floor line, chapter 3:
+
+| Story | Phone `390×844` | Phone sideways `844×390` | Tablet `834×1194` | Desktop `1280×800` |
+| :--- | :--- | :--- | :--- | :--- |
+| Electric Ray | 28 % | 28 % | 28 % | 28 % |
+| Mantis Shrimp | 31 % | 31 % | 31 % | 31 % |
+| Whale Fall (on the seafloor) | 36 % | 12 % | 42 % | 35 % |
+| Hydrothermal Vents | about 30 % | about 0 %, the feet of the vents are cut off | about 37 % | about 31 % |
+| Brinicle | 31 % | 2 % | 38 % | 30 % |
+
+**Why:** Electric Ray and Mantis Shrimp place the floor at a fixed share of the height (`0.72`, `0.695`). The other three place it by depth, with a camera that ignores how high the screen is.
+
+**Also seen in the pictures, and part of this feature:**
+- Upright phones: the Ray's tail and the Mantis Shrimp's tail are cut off at the left, because both still leave 180 px at the right for a side card that is small and at the top now.
+- Upright phones: the whale's skull is cut off at the right, and its "TIME-LAPSE" sign is outside the picture (on tablets it is cut off).
+- Every screen: the Electric Ray's sand ends in a slanted edge before the right side of the screen.
+- The Mantis Shrimp's burrow rock is a straight block that reaches down to the bottom of the screen.
+
+## 2. The change
+**The floor line:** one shared rule for all five, with the same numbers as the Dolphin's, so the bottom strip stays free for the Story Panel:
+
+| Screen | Strip below the floor line | Share |
+| :--- | :--- | :--- |
+| Upright phone | 12.5 % of the height, at least 104 px | 12.5 % at `390×844` |
+| Sideways phone | 12 % | 12 % |
+| Tablet and desktop | 150 px; **about 172 px for the Mantis Shrimp**, whose legs and snail reach below the line and lay behind the Story Panel in the trial | 13 to 22 % |
+
+**Story by story:**
+1. **Electric Ray:** low floor; on upright phones the scene moves to the middle, so that the whole ray is in view, and the ray is about 14 % bigger on every screen. The sand reaches the right edge.
+2. **Mantis Shrimp:** low floor; on upright phones it moves to the middle. The sea fans stand on the new floor. The burrow rock gets a natural foot instead of a block. Same size, because shrimp, club and snail already fill the width of a phone.
+3. **Whale Fall:** low floor from chapter 2 on; chapter 1 at the surface stays as it is. On upright phones the whole skeleton is in view, and the sign stays inside the screen. Size: Q2.
+4. **Hydrothermal Vents:** low floor; the feet of the vents are always in view, sideways too. The slow descent at the start stays. Size: Q2.
+5. **Brinicle:** the ice at the top stays where it is and the floor goes down, so the water and the icicle get longer: about 38 % longer on upright phones. This works by drawing more pixels per meter in this story; the 85 m on the readout stay true.
+
+**Must not change:** story texts, numbers and timing, the real-speed action and its replay, and every other story.
+
+## 3. Files
+- `ts/render/hudLayout.ts`: the shared rule (one function, used by drawing, taps and spotlights)
+- `ts/episodes/electricRayBattery.ts`, `ts/episodes/mantisShrimpStrike.ts`: floor, size and center of the scene
+- `ts/render/episodes/sensoryReef/electricRayBattery.ts`, `mantisShrimpStrike.ts`: right edge of the sand, sea fans, burrow rock
+- `ts/simEngine.ts`: the camera of the three depth-based stories; it has to know the height of the screen (today `SimEnv` has only the width)
+- `ts/app.ts`, `ts/renderer.ts`: pixels per meter for the Brinicle; today it is one fixed number for the whole app (`4.5`). It must go back to `4.5` when the story is left
+- `ts/render/episodes/polarAbyssal/whalefall.ts`, `hydrothermal.ts`, `brinicle.ts`: size and place in the picture, signs
+- `ts/episodes/featureWorldPos.ts`, `ts/render/hitTest.ts`: taps and spotlight circles stay on their targets
+- `tests/`, `REQUIREMENTS.md`, `ts/pwa.ts` (cache version)
+
+**Biggest risk:** the Brinicle's pixels per meter are also used by the simulation. If the build shows that animals move differently or taps miss, only the drawing gets stretched instead.
+
+## 4. How it is checked
+- **Unit tests:** the floor line of all five on eight screen sizes, upright, sideways, tablet and desktop: strip at most 22 %, never less than the Story Panel needs; animals inside the picture on `360×640` and `390×844`; the floor line does not jump between chapters or when a phone is turned.
+- **Unit tests:** taps and spotlight circles hit their targets at the new places; leaving the Brinicle brings back `4.5`.
+- **Pictures:** all chapters of the five stories, X-Ray on and off, on those sizes; X-Ray labels and replay signs clear of the Story Panel and of each other.
+- **Smoothness:** compared with the build before the change.
+
+## 5. Open questions
+- **Q1 — Which screens?** *Suggested:* all of them, as for the Dolphin, Octopus and Cuttlefish. Tablets have the most bare ground today. Phones only would be less work to check, but the five would then differ from those three.
+- **Q2 — Whale Fall and Vents: also bigger?** In the trial, a lower floor alone leaves more empty black water above. *Suggested:* yes: the vents and their smoke grow taller to fill the height, and the skeleton gets as wide as the screen allows. On a phone the skeleton can hardly grow, as it already touches both sides.
+- **Q3 — Corals above the water (F5)?** *Suggested:* not here. It is a bug and waits for `bug-run --qualify`.
+
+## 6. Track Checklists
+### Track A — UI, Routing & State
+N/A — no controls, links or saved settings change.
+
+### Track B — Visual, Simulation & Standards Retrofit
+- [ ] **Pacing and continuity:** no jump between chapters, on turning the phone or on resize; narration and timing unchanged.
+- [ ] **Callouts:** signs and X-Ray labels stay clear of the live HUD and the Story Panel (`exclusions`).
+- [ ] **X-Ray:** organs stay on the bigger animals, skin fade `1 - 0.74 * xa` unchanged.
+- [ ] **Replay:** real-speed action and replay still share one evaluator, at the new place.
+- [ ] **Depth and form:** shading, haze and 2.5D depth unchanged; tap areas follow (`projectCreatureScreenX`, `computeCreatureDepth`).
+- [ ] **Factual claims & telemetry:** no text or number changes; the vents and the icicle keep their stated sizes on the readouts.
+
+## Also fixed
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## 7. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Browser suite (`npm run test:ui`) | | | |
+| `/check-code 20261223 plans/features/low-seabeds` | | | |
+| `/check-ui plans/features/low-seabeds 20261223 http://localhost:8124` | | | |
+
+## 8. Decision Log
+- 2026-12-24 · Ideation · A feature, not a fix · Vijay: *"seabeds should be a feature enhancement. it is a not a bug perse."*
+- 2026-12-24 · Ideation · The goal comes from the Phone view consultation · Vijay: *"lets keep the sand to < 20% or even ideally 10%"*, *"exactly more space to tell the story and make the dolphins look even larger potentially"*
