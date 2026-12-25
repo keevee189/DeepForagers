@@ -359,7 +359,9 @@ export function cuttlefishXrayPillInputs(
       },
       {
         organ: o4,
-        slot: place(54, lowerY, Math.max(54, o4.x - 26), o0.y - 102),
+        slot: isLandscapePhone(w, h) // sideways the replay signs hang low, so this label stays beside the Cuttlebone one
+          ? place(54, lowerY, Math.max(54, o4.x - 72), o0.y - 46)
+          : place(54, lowerY, Math.max(54, o4.x - 26), o0.y - 102),
         color: '#a78bfa',
         text: ep.inkSacFill < 0.5 ? 'Ink • Fired!' : 'Ink • Ready',
       },

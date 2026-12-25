@@ -1,6 +1,6 @@
 /**
  * Episode 15 (Giant Cuttlefish): the seabed and the limestone ledge, with ripples, pebbles, patches and cracks.
- * The shapes are worked out once per screen size and kept as paths; a frame only paints them.
+ * Painted once per screen size into its own picture; a frame only copies that picture.
  */
 
 interface Painted {
@@ -9,8 +9,6 @@ interface Painted {
 }
 
 interface SeabedShapes {
-  w: number;
-  h: number;
   sand: Path2D;
   ripples: Painted[];
   pebbles: Painted[];
@@ -18,8 +16,6 @@ interface SeabedShapes {
   patches: Painted[];
   cracks: Path2D;
 }
-
-let shapes: SeabedShapes | null = null;
 
 /** Repeatable scatter, so that the seabed looks the same on every visit. */
 function scatter(i: number, seed: number): number {
@@ -109,12 +105,11 @@ function buildShapes(w: number, h: number): SeabedShapes {
       cracks.lineTo(x, y);
     }
   }
-  return { w, h, sand, ripples, pebbles, rock, patches, cracks };
+  return { sand, ripples, pebbles, rock, patches, cracks };
 }
 
-export function drawCuttlefishSeabed(ctx: CanvasRenderingContext2D, w: number, h: number): void {
-  if (!shapes || shapes.w !== w || shapes.h !== h) shapes = buildShapes(w, h);
-  const s = shapes;
+function paintSeabed(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const s = buildShapes(w, h);
 
   const sandGrad = ctx.createLinearGradient(0, h * 0.75, 0, h);
   sandGrad.addColorStop(0, '#4a6a66');
@@ -153,4 +148,24 @@ export function drawCuttlefishSeabed(ctx: CanvasRenderingContext2D, w: number, h
   ctx.lineWidth = 1.6;
   ctx.stroke(s.cracks);
   ctx.restore();
+}
+
+const EDGE = 80; // the scene is drawn this far past the screen, for the camera's zoom and shake
+let picture: { w: number; h: number; scale: number; top: number; canvas: HTMLCanvasElement } | null = null;
+
+export function drawCuttlefishSeabed(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const scale = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+  if (!picture || picture.w !== w || picture.h !== h || picture.scale !== scale) {
+    const top = Math.floor(h * 0.77) - 50; // just above the highest point of the ledge
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil((w + EDGE * 2) * scale);
+    canvas.height = Math.ceil((h + EDGE - top) * scale);
+    const own = canvas.getContext('2d');
+    if (!own) return;
+    own.scale(scale, scale);
+    own.translate(EDGE, -top);
+    paintSeabed(own, w, h);
+    picture = { w, h, scale, top, canvas };
+  }
+  ctx.drawImage(picture.canvas, -EDGE, picture.top, picture.canvas.width / scale, picture.canvas.height / scale);
 }
