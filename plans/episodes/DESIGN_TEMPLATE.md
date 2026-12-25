@@ -91,7 +91,7 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 ## 8. X-Ray Plan
 - **Skeleton:** skull/jaw/bill, spine, ribs, fin rays — and how each articulates with live kinematics.
 - **Organs (Layer 4) with canonical colors:** heart, gills/lungs, aorta, brain, muscle, stomach, species-unique organ(s).
-- **Organ pills (3–5, ≤ 32 chars each):** list the exact text and the organ each points to.
+- **Organ pills (≤ 4 total shared with spotlights & scene labels, fixed text, ≤ 32 chars each):** list the exact text, priority order if 4+, and the organ each points to. Live numbers live in panels at ≤ 2 Hz.
 - **Thermal wash (if any):** α ≤ 0.28, behind anatomy.
 
 ## 9. Callouts & Telemetry Plan
