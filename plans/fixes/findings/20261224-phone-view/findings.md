@@ -9,6 +9,7 @@
 | F5 | Corals stick out of the water | Coral Spawning, sideways phone | The scene is squeezed into the top, so the polyps stand above the surface | `844×390` · `/?episode=coral_spawning&chapter=3&xray=1` · 5 s | `computeCoralSpawningActorScreenCoords()`: `190` / `380` px kept free below |
 | F6 | Two lines over each other in the side card | Coral Spawning, chapter 3, sideways phone, X-Ray on | "Upward Snow" is printed over "Nights 1–6" | same as F5, right-hand card | the sideways card is lower than its rows need |
 | F7 | Thick, empty seabeds | Electric Ray, Mantis Shrimp, Whale Fall, Hydrothermal Vents, Brinicle | Up to about 30 % of the screen is bare ground; Electric Ray and Mantis Shrimp also sideways | `390×844` · `/?episode=electric_ray_battery` | fixed room kept free below, as in the Dolphin story before |
+| F8 | Browser test can fail on a busy machine | `tests/ui/phoneViewContract.ts`, `texts()` | It records drawn text for half a second; if no frame is drawn then, every word counts as missing | Full browser suite while other browser jobs run; seen once | likely: it should wait for a drawn frame |
 
 - **F1:** `phone-view` /check-code N1, caused by this change. No picture: nothing to see. Not tried with a real screen reader → later: "Yes, 1 to 4 now", the rest later
 - **F2:** `phone-view` /check-code N2, caused by this change. No picture: read in the code → later: "Yes, 1 to 4 now", the rest later
@@ -17,6 +18,7 @@
 - **F5:** `phone-view` /check-ui re-check, was there before
 - **F6:** `phone-view` /check-ui re-check, was there before
 - **F7:** `phone-view` /check-ui consultation, was there before → later: one piece of work right after Phone view
+- **F8:** `phone-view` /check-feature sign-off, caused by this change. No picture: test only. The next run passed 62 of 62
 
 ![F4: the sign under the labels](F4-landscape.webp) *844×390 · Swordfish, chapter 3*
 
