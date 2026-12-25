@@ -137,7 +137,7 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568�
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | At ffbdb14: 749 tests; browser suite 62 of 62 |
-| Live browser check (screens in §8) | | | |
+| Live browser check (screens in §8) | Done, findings open | 2026-12-24 | At 09f166a, Claude's server (`:8124`): M1 Dolphin signs under the small card, S1 to S3; the talk with Vijay is open |
 | Real phone, by Vijay (after each step) | PASS | 2026-12-24 | All three steps on his Pixel: *"checked all of them on my pixel. they look good."* |
 | Attached bugs checked against their pictures | | | |
 | Local checkpoint commit (`feat(phone-view): implemented`) | Done | 2026-12-24 | `94de14a` |
@@ -176,3 +176,4 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568�
 - 2026-12-24 · 2a stops here. 2b starts only when Vijay says so, after reading the `verify-build` skill again (its rules changed)
 - 2026-12-24 · 2a · Real-phone check of all three steps (hidden panel, small cards, glow, replay signs, ruler, sideways, turning) · Vijay: *"checked all of them on my pixel. they look good."*
 - 2026-12-24 · 2b · Started · Vijay: *"start 2b now"*
+- 2026-12-24 · 2b · `/check-ui` test plan (F1 to F8, T1 to T15) approved, on Claude's server · Vijay: *"Go"*
