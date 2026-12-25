@@ -5,7 +5,21 @@
 | F1 | Card label changes all the time for screen readers | Side cards, upright phone | The button's name holds the live numbers, so a screen reader may read them again and again | `390×844` · `/?episode=gannet_plunge_dive` · focus the small card with a screen reader on | `ts/ui/scenePanels.ts`, `syncSideCard()`: new label with every new value |
 | F2 | Close-up leaves room for readouts that are gone | Manta, chapter 3, sideways phone | The filter close-up still moves up for the dive readouts, which are hidden there now | `568×320` · `/?episode=manta_ricochet&chapter=3` · 15 s | `ts/render/mantaPanels.ts`, `mantaRicochetLensRect()` |
 | F3 | Two copies of the small card's drawing code | Manta | Nothing to see: `drawMantaNumbers()` repeats `drawSmallCard()` | code only | built one step earlier |
+| F4 | Sign over an X-Ray label | Swordfish, chapter 3, sideways phone | The "COLD-EYE VIEW" sign runs under "Warm Eye & Brain" and "LOCKED" | `844×390` · `/?episode=swordfish_bullet_time&chapter=3&xray=1` · 9 s | not looked into |
+| F5 | Corals stick out of the water | Coral Spawning, sideways phone | The scene is squeezed into the top, so the polyps stand above the surface | `844×390` · `/?episode=coral_spawning&chapter=3&xray=1` · 5 s | `computeCoralSpawningActorScreenCoords()`: `190` / `380` px kept free below |
+| F6 | Two lines over each other in the side card | Coral Spawning, chapter 3, sideways phone, X-Ray on | "Upward Snow" is printed over "Nights 1–6" | same as F5, right-hand card | the sideways card is lower than its rows need |
+| F7 | Thick, empty seabeds | Electric Ray, Mantis Shrimp, Whale Fall, Hydrothermal Vents, Brinicle | Up to about 30 % of the screen is bare ground; Electric Ray and Mantis Shrimp also sideways | `390×844` · `/?episode=electric_ray_battery` | fixed room kept free below, as in the Dolphin story before |
 
-- **F1:** `phone-view` /check-code N1, caused by this change. No picture: nothing to see. Not tried with a real screen reader
-- **F2:** `phone-view` /check-code N2, caused by this change. No picture: read in the code
-- **F3:** `phone-view` /check-code N3, caused by this change. No picture: code only
+- **F1:** `phone-view` /check-code N1, caused by this change. No picture: nothing to see. Not tried with a real screen reader → later: "Yes, 1 to 4 now", the rest later
+- **F2:** `phone-view` /check-code N2, caused by this change. No picture: read in the code → later: "Yes, 1 to 4 now", the rest later
+- **F3:** `phone-view` /check-code N3, caused by this change. No picture: code only → later: "Yes, 1 to 4 now", the rest later
+- **F4:** `phone-view` /check-ui consultation, was there before → later: "Yes, 1 to 4 now", the rest later
+- **F5:** `phone-view` /check-ui re-check, was there before
+- **F6:** `phone-view` /check-ui re-check, was there before
+- **F7:** `phone-view` /check-ui consultation, was there before → later: one piece of work right after Phone view
+
+![F4: the sign under the labels](F4-landscape.webp) *844×390 · Swordfish, chapter 3*
+
+![F5 and F6: corals above the surface, two lines over each other in the card](F5-landscape.webp) *844×390 · Coral Spawning, chapter 3, X-Ray on*
+
+![F7: bare sand below the Electric Ray](F7-phone.webp) *390×844 · Electric Ray, chapter 1*

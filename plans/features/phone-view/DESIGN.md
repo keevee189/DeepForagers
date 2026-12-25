@@ -9,7 +9,7 @@
 | 2a — Step 1: manta, upright phone | Built | 2026-12-24 | Started on the same words. Built. Vijay, before looking: *"pls implement what is in your spec"* |
 | 2a — Step 2: sideways phone, turning | Built | 2026-12-24 | Built. Can ship without step 3 |
 | 2a — Step 3: side cards of the other stories | Built | 2026-12-24 | Table agreed with Vijay. 749 unit and 62 browser tests pass. Vijay checked all three steps on his Pixel |
-| 2b — Checkpoint & Review | In progress | 2026-12-24 | Commit (`feat(phone-view): implemented`): `94de14a`; built by Opus 5.6. `/check-code` done, `/check-ui` run at `09f166a`. **Agreed in the consultation:** 1. Dolphin: thin sand, taller water, richer colours, bigger animals, signs below the small card (*"yes please"*) · 2. Octopus back in view, thin floor (*"sure we can keep those floors really small"*) · 3. Cuttlefish scene lower, natural seabed (*"yes please. cuttle fish too"*) · 4. name tags off the side cards (*"Yes, add it"*) · 5. spotlight circles on target in Dolphin, Electric Ray, Coral, Humboldt Squid, Hammerhead · 6. Coral lower on upright phones · 7. Gannet airbags badge wider · 8. Orca scale bar above the Story Panel (5 to 8: *"Yes, 1 to 4 now"*). Not now: turning while zoomed (own card), X-Ray labels that hop (own card), five other thick floors, Swordfish chapter 3 sign, F1 to F3 |
+| 2b — Checkpoint & Review | PASS | 2026-12-24 | Commit (`feat(phone-view): implemented`): `94de14a`; built by Opus 5.6. `/check-code` and `/check-ui` PASS at `0fe2327`; one check on Vijay's phone is left (voice question, long press). **Agreed in the consultation:** 1. Dolphin: thin sand, taller water, richer colours, bigger animals, signs below the small card (*"yes please"*) · 2. Octopus back in view, thin floor (*"sure we can keep those floors really small"*) · 3. Cuttlefish scene lower, natural seabed (*"yes please. cuttle fish too"*) · 4. name tags off the side cards (*"Yes, add it"*) · 5. spotlight circles on target in Dolphin, Electric Ray, Coral, Humboldt Squid, Hammerhead · 6. Coral lower on upright phones · 7. Gannet airbags badge wider · 8. Orca scale bar above the Story Panel (5 to 8: *"Yes, 1 to 4 now"*). Not now: turning while zoomed (own card), X-Ray labels that hop (own card), five other thick floors, Swordfish chapter 3 sign, F1 to F3 |
 | Archived | Pending | | |
 
 - **Track:** `Both`
@@ -105,14 +105,14 @@ Built together with this feature. **Attached does not mean solved:** each one is
 ## 7. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs:** no phone choice saved means hidden; a saved choice always wins; the desktop choice is never changed by a phone, and turning the phone keeps the phone choice.
-- [ ] **Idempotency & Re-Entry:** reopening the running story keeps open cards and chapter. A new trip starts small.
-- [ ] **History & Focus Hygiene:** opening a card adds no history entry; `Esc` shrinks an open card before it does anything else; focus stays on its button.
-- [ ] **Panel-Swap Consistency:** the numbers card and the close-up never show together.
+- [x] **Omitted vs. Explicit Inputs:** no phone choice saved means hidden; a saved choice always wins; the desktop choice is never changed by a phone, and turning the phone keeps the phone choice.
+- [x] **Idempotency & Re-Entry:** reopening the running story keeps open cards and chapter. A new trip starts small.
+- [x] **History & Focus Hygiene:** opening a card adds no history entry; `Esc` shrinks an open card before it does anything else; focus stays on its button.
+- [x] **Panel-Swap Consistency:** the numbers card and the close-up never show together.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable invariants:** label clearance uses the size a card has right now; animations run on `state.time`; pausing freezes the icon's pulse.
-- [ ] **Factual claims:** `Speed`, `Caught` and `Clog` show the same values as the full card.
+- [x] **Applicable invariants:** label clearance uses the size a card has right now; animations run on `state.time`; pausing freezes the icon's pulse.
+- [x] **Factual claims:** `Speed`, `Caught` and `Clog` show the same values as the full card.
 
 ## 8. Screens to check
 Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568×320`; tablet `768×1024`; desktop `1280×800`. Voice on and off, captions on and off, X-Ray on and off.
@@ -132,17 +132,25 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568�
 | S3 of `/check-code`: only 6 of 12 small cards were compared with the full card | New | `ffbdb14` | Browser case, all 12, some in a second chapter |
 | S4 of `/check-code`: the episode template did not mention small cards | New | `ffbdb14` | Read |
 | S6 of `/check-code`: comments above the wrong function, one empty import | New | `ffbdb14` | Read |
+| M1 of `/check-ui`: Dolphin signs under the small card; new Dolphin layout as agreed | New | `9f27788` | Pictures of all chapters on 6 screens, the leap step by step, taps on the bigger animals; unit case |
+| S2 of `/check-ui`: Coral labels over each other on small upright phones | Old | `9dd3eba` | Pictures on 3 upright phones, also with the Story Panel; unit case |
+| S3 of `/check-ui`: Octopus out of view sideways; thin seabeds for Octopus and Cuttlefish | Old | `9dd3eba` | Pictures on 5 screens; unit case |
+| S6 of `/check-ui`: spotlight circles beside their targets in five stories | Old | `9f27788`, `9dd3eba` | Measured: up to 187 px off before; the circle now uses the real screen height; unit case |
+| `spotlight-badge-covers-cards-other-episodes`: name tags over side cards | Old | `9dd3eba` | Unit case on 7 screens; pictures of the Cuttlefish at `667×375` |
+| `gannet-airbags-badge-fit`: text wider than its badge | Old | `9dd3eba` | Pictures at `844×390` and `1280×800` |
+| `orca-scale-bar-dock`: scale bar label behind the Story Panel on desktop | Old | `9dd3eba` | Pictures on 4 screens; the card's own test cases |
+| Found in the re-check: the new Cuttlefish seabed cost about 4 frames per second at `1280×800`, and a replay sign covered the Ink label sideways | New | `0fe2327` | Measured: 60.3 before, 56 with it, 60.3 after the repair; pictures |
 
 ## 10. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | At ffbdb14: 749 tests; browser suite 62 of 62 |
-| Live browser check (screens in §8) | Done, findings open | 2026-12-24 | At 09f166a, Claude's server (`:8124`): M1 Dolphin signs under the small card, S1 to S3; the talk with Vijay is open |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | At 0fe2327: 758 tests; browser suite 62 of 62 |
+| Live browser check (screens in §8) | PASS | 2026-12-24 | At 0fe2327, Claude's server (`:8124`): all agreed fixes looked at on phones, sideways, tablet and desktop; no errors |
 | Real phone, by Vijay (after each step) | PASS | 2026-12-24 | All three steps on his Pixel: *"checked all of them on my pixel. they look good."* |
-| Attached bugs checked against their pictures | | | |
+| Attached bugs checked against their pictures | Done | 2026-12-24 | Solved: `manta-telemetry-covers-head-other-chapters`, `manta-telemetry-under-story-card`, `story-card-caption-overflow-phone`, `barreleye-off-centre-after-turning`, `manta-spotlight-stays-after-turning`, `voice-panel-narrow-phone-readouts`, `spotlight-badge-covers-cards-other-episodes`, `gannet-airbags-badge-fit`, `orca-scale-bar-dock`. Nothing left to see: `story-panel-off-landscape-guard`. Still there: `xray-labels-tight-landscape` (later); `story-stepper-over-heading-tablet` (chapter follow-up, next week) |
 | Local checkpoint commit (`feat(phone-view): implemented`) | Done | 2026-12-24 | `94de14a` |
-| `/check-code 20261223 plans/features/phone-view` | PASS | 2026-12-24 | Reviewed 94de14a, fixes verified at ffbdb14; fixed: M1, M2, S1, S2, S3, S4, S6; to consult: S5 (turning while zoomed in on an animal keeps the old zoom point); listed: N1, N2, N3 (`plans/fixes/findings/20261224-phone-view`) |
-| `/check-ui plans/features/phone-view <base-branch> <url>` | | | |
+| `/check-code 20261223 plans/features/phone-view` | PASS | 2026-12-24 | Reviewed 94de14a, fixes verified at ffbdb14, agreed fixes reviewed at 0fe2327; fixed: M1, M2, S1, S2, S3, S4, S6; S5 (turning while zoomed in): own card `zoom-loses-animal-when-turning`; listed: N1, N2, N3 (`plans/fixes/findings/20261224-phone-view`) |
+| `/check-ui plans/features/phone-view 20261223 http://localhost:8124` | PASS | 2026-12-24 | Reviewed 09f166a, fixes verified at 0fe2327, Claude's server (`:8124`); fixed: M1, S2, S3, S6; right as it is: S1; own card: S5; listed: F4 to F7 (`plans/fixes/findings/20261224-phone-view`); blocked: microphone and long press on a real phone (T16), for Vijay |
 
 ## Decision Log
 - 2026-12-24 · Ideation · Sideways phones keep the top bar and lose most other things · rejected: full Cinema Mode · Vijay: *"or we an just keep the top panel with x-ray , pause and the user icon"*
@@ -184,3 +192,4 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568�
 - 2026-12-24 · 2b · Consultation, stop 4 (S5, turning while zoomed in): not in this build, it becomes its own fix, `plans/fixes/zoom-loses-animal-when-turning` · Vijay: *"lets take this offline , i think this should be treated as a big "fix" that needs to be addressed."*
 - 2026-12-24 · 2b · Consultation, stop 5 (S1): right as it is. A jump to another chapter resets the small card: an opened card is small again, and its glow plays again, so "once per story" above means once per start or jump · Vijay: *"we can keep this behavior. we manually triggered a change and it reset itself. It does not bother me"*
 - 2026-12-24 · 2b · Consultation, short list: fix now the spotlight circles of five stories (they assumed a screen 800 px high), Coral lower on upright phones, the Gannet airbags badge, the Orca scale bar on desktop. Later: hopping X-Ray labels, five other thick floors (right after Phone view), Swordfish chapter 3 sign, F1 to F3 · Vijay: *"Yes, 1 to 4 now"*
+- 2026-12-24 · 2b · Built as agreed. Small differences from the pictures shown: the Dolphin pod sits in the middle on upright phones (its tail was cut off), its two signs sideways moved off the action, the Cuttlefish scene a little higher so that the crab clears the Story Panel, and its X-Ray labels go above the animal while it rests on the rock
