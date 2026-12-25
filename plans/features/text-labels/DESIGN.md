@@ -10,6 +10,7 @@
 
 - **Track:** Track B — Visual / Simulation / Retrofit
 - **Governing standards, both change with this spec:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
+- **Built after:** [`mobile-panels`](../mobile-panels/DESIGN.md), so that every value has its panel before its label goes
 - **Source:** Vijay's phone notes 2026-12-24 (bug 8 and two label rules), the bug consultation 2026-12-25, and `phone-fixes` §7, which names this follow-up
 
 ## 1. Problem
@@ -140,44 +141,7 @@ From the recording and from the code, so that later parts of long chapters are c
 
 **What is left after the review** (counted from the same recording): only five still have more than four X-Ray labels, with 5 each: Larvacean, Dolphins, Leatherback, Beaked whale and Bluefin tuna. Before it was 14. The animals left with just one X-Ray label are Iguana, Electric ray and Emperor penguin ("Air Sacs 45% (Keel 25%)").
 
-**Phones** (checked 2026-12-25 at `390×844` and `844×390`, chapter 2, X-Ray on, 7 screens): the left card is not shown, and the hammerhead's side card is not either. Upright dives show O₂ and heart rate in the top bar; sideways phones show no readouts. So "already shown in the left card" does not hold on phones for Brinicle, Bubble net, Barreleye, Thresher, Blue whale and Whale fall. **Rule (Vijay, 2026-12-25): if the desktop has a panel and the phone has none, bring that one to the phone;** there is room once the labels are cleaned up. No new panel is invented. 13 stories already have a small phone card (`ts/render/sideCards.ts`, `mantaPanels.ts`) and the migration story gets one in `phone-fixes`. The other 10 get a small card of the same kind, at the same place, at most two rows. The data is the desktop panel's (agreed by Vijay 2026-12-25; the choice of rows is Claude's):
-
-| Story | Desktop panel | Small card on the phone |
-| :--- | :--- | :--- |
-| Hammerhead | side card | Heart (in words) · Core °C |
-| Blue whale | left card | Heart bpm · Speed |
-| Whale fall | left card | Time (week, month or year) |
-| Bubble net | left card | Bubbles, how much bigger |
-| Orca wave | left card, wave card | Ice floe % |
-| Thresher | left card | Tail speed |
-| Barreleye | left card | Eyes, in degrees |
-| Brinicle | left card | Brine °C · Salt |
-| Brine pool | left card | Salt |
-| Hydrothermal | left card | Vent °C |
-
-On sideways phones they show only with X-Ray on, like the others.
-
-### Task: every desktop panel has a mobile panel (asked for by Vijay 2026-12-25)
-"For every episode, which desktop panel should have a corresponding mobile panel." Checked in the code for all 24 stories and the 8 dives.
-
-| Story | Desktop panel | On the phone today | To do |
-| :--- | :--- | :--- | :--- |
-| Gannet, Cuttlefish, Mantis shrimp, Electric ray, Iguana, Swordfish, Octopus, Humboldt, Larvacean, Coral, Dolphins | side card | small card, a tap opens it | nothing |
-| Sailfish | hunt card, view from above | small card, and the view from above | nothing |
-| Manta | telemetry card, filter close-up | its own small cards | nothing |
-| Migration | left card | none | in `phone-fixes` §7 |
-| Hammerhead | side card, view from above | neither | small card; the view from above stays off phones (suggested) |
-| Orca wave | left card, wave card | sideways: wave card only; upright: neither (it needs 720 px) | small card; the wave card stays off upright phones (suggested) |
-| Barreleye | left card, lens view | lens view only | small card |
-| Blue whale, Whale fall, Bubble net, Thresher, Brinicle, Brine pool, Hydrothermal | left card | none | small card |
-
-| Dive | Desktop panel | On the phone today | To do |
-| :--- | :--- | :--- | :--- |
-| All 8 | vitals panel | upright: O₂ and heart rate in the top bar; sideways: nothing | open: a small card on sideways phones? |
-| Tuna | engine card | hidden while X-Ray is on, "because the labels say the same" | show it as a small card, since those labels lose their numbers |
-| Penguin | vitals panel, with the new "Air coat" row | nowhere to show the row | small card with that row |
-
-The build keeps this complete with one test: every story with a desktop panel has a mobile one, or is named in a short list of exceptions with the reason. A new story without either fails the test.
+**Phones** (checked 2026-12-25 at `390×844` and `844×390`): the left card, the vitals panel and the hammerhead's side card are not shown there, so a "duplicate" has no other place yet. [`mobile-panels`](../mobile-panels/DESIGN.md) solves that and adds the group B rows. **It is built first; this spec waits for it.**
 
 **Not in this review: labels that change once, between two texts** (Q3), such as spermaceti warm or cooled, blood flow core only, spleen turbo, gannet airbags and iguana breathing.
 
@@ -325,4 +289,5 @@ To write once §3 is settled.
 | 2026-12-25 | A panel that only the desktop has is brought to the phone | Vijay: "if the desktop has a panel and the mobile has none, we can bring that one in as now we have more space in the mobile". Rejected: new cards for three stories only (Claude) |
 | 2026-12-25 | A mobile panel for the 10 stories that lack one, with the desktop panel's data | Vijay: "create a mobile panel if it does not exist for these episodes for the corresponding desktop panel" |
 | 2026-12-25 | The spec gets a task with every desktop panel and its mobile panel | Vijay: "which we should have as a task. for every episode, which desktop panel should have a corresponding mobile panel." |
+| 2026-12-25 | The panels are a spec of their own, `mobile-panels`, built before this one | Vijay: "we can have it as the first task we execute before this one. so that all of this info would be available when we implement this" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
