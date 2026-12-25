@@ -198,6 +198,9 @@ SPLASH! · Porpoise Splash! · 💤 · 🧠💤 · Bubble Flush! · Flippers tuc
 
 **Not a pop-up after this:** "TAIL-TIP BUBBLES • 0.25×" and "IF ITS EYES WERE COLD…" announce a slow-motion or what-if scene. They become replay signs, which do not count either.
 
+### Banners: a kind the pop-up review missed (open)
+Found by Vijay in the hammerhead: "GILLS SEALED • THERMOS LOCKED". Stories draw these at a fixed place above the animal with `drawCuttlefishKineticBadge()`, for as long as the story says (this one 6 s). Besides the replay signs there are about 20, in Hammerhead (3), Dolphins (3), Gannet (1), Sailfish (3), Cuttlefish (3), Electric ray (3) and Mantis shrimp (5). The small ones in `deepTinyLife/shared.ts` ("LUNAR CUE", "Pump on!", "Hatching night") look alike and still have to be checked. Suggested, not agreed: treat them like pop-ups, so one or two words for about 1 second, or drop them when a badge, label or card says the same. For the hammerhead: "GILLS SHUT!" at the moment the gills close.
+
 ### Order of the X-Ray labels (suggested, not agreed)
 Only the animals that keep four or more need an order. The last one steps out first. All others fit next to a badge.
 | Animal | From most to least important |
