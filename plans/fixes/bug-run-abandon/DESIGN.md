@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"Write the draft"*) |
 | 2a — Build & Polish | Done | 2026-12-25 | *"ok..lets build verify-build and wait for ship-build"* |
-| 2b — Checkpoint & Review | In review (conversation added) | 2026-12-25 | `c4826b3`, `agents@d538ffb`, review fixes `agents@029d598` and `agents@539dbcf`; built by Claude Opus 5.6 |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | `c4826b3`, `agents@d538ffb`; last commit `agents@d3e3839`; built by Claude Opus 5.6 |
 | Archived | Pending | | Needs *"archive it"*, and a separate OK for the agents repo |
 
 - **Track:** `Process / Tooling`
@@ -72,12 +72,12 @@ If the message can be neither confirmed nor refuted by reading, that is no reaso
 In a worktree from `do worktree`, never in the main folder. If its branch is there already, stop and say so. All in **one commit**, `chore(<id>): abandon`:
 1. Move the card to `abandoned/`, as in `ship-build`, *Abandoned*.
 2. Its status becomes `Abandoned`, with the date, the user's exact words, and one sentence on what the check found. If the reason changed in the conversation, the agreed one is added.
-3. Every findings row that ends with `→ <id>` ends with `→ dropped: "<the user's words>" (<id>)` instead.
+3. Every findings row that ends with `→ <id>` ends with `→ dropped: "<the user's words>" (<id>)` instead. After a conversation, that is the reason that counted in the end.
 4. Cards with `Attached to: <id>` lose that line, as today.
 
 Then the repo's build and tests, the day branch up to it by *One Ship at a Time* (stop if it is busy), and the worktree and branch removed with the safe commands. Never a push.
 
-*The card is wrong* changes only the card's status and one line, in the same kind of worktree, as `docs(bug-run): card <id>`. The findings row keeps pointing to the card.
+*The card is wrong* changes only the card's status and its `Prepared`, `Suggestion`, `Stuck` and `Rejected` lines, in the same kind of worktree, as `docs(bug-run): card <id>`. The findings row keeps pointing to the card.
 
 **The answer** is two or three lines: which bug, why, and the commit. It adds that the other numbers on the list still count.
 
@@ -173,13 +173,16 @@ In `$AGENT_HOME/scratch/claude/20261225-bug-run-abandon/`, on clones at `76c1bac
 | /check-code N1, N3: what the status may say, the earlier approval, how to look without a number | New | `agents@029d598` | Read again in `abandon.md` |
 | /check-code N2: Guardrail 2 left out the `Attached to:` lines | New | `agents@029d598` | Read again in `AGENTS.md` |
 | /check-code N4: the search by hand missed a `## Depends on` section | New | `agents@539dbcf` | Ran the search on this repo |
+| /check-code S4: which words the findings row gets after a conversation | New | `agents@d3e3839` | Read again in `abandon.md` |
+| /check-code N5, N7, N8: a `Stuck` line, cards without a number, the old approval words | New | `agents@d3e3839` | Read again in `abandon.md` |
+| /check-code N6: the sweep said "you turned down an earlier fix" for every card sent back | New | `agents@d3e3839` | Tool tests |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-25 | 270 pass, from the worktree copy at `agents@029d598` |
+| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-25 | 270 pass, from the worktree copy at `agents@d3e3839` |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 762 pass |
-| Trial (§4; replaces the browser check and `/check-ui`) | PASS | 2026-12-25 | Repeated by the reviewer in new clones at `76c1bac`. All 8 cases at `agents@d538ffb`: matched as written (5, 6 and 8 by reading), but an added variant of case 4 failed (M1). Look-ups of 1 to 4 and 7 again at `agents@029d598`: matched, and that variant is now refused for an attached card and for a feature. Not tried: a run in Antigravity, closing a micro card |
+| Trial (§4; replaces the browser check and `/check-ui`) | PASS | 2026-12-25 | Repeated by the reviewer in new clones at `76c1bac`. Cases 1 to 8 at `agents@d538ffb`: matched as written (5, 6 and 8 by reading), but an added variant of case 4 failed (M1). Look-ups of 1 to 4 and 7 again at `agents@029d598`: matched, and that variant is now refused. Cases 6 and 9 to 12 at `agents@bc49dc2`: matched, with the reviewer playing the user; *the card is wrong* also tried on a micro card. Not tried: the conversation with a real user, a run in Antigravity, closing a micro card |
 | Local checkpoint commit (`fix(bug-run-abandon): implemented`) | PASS | 2026-12-25 | `c4826b3`, `agents@d538ffb` (same code as `agents@f373060`) |
-| `/check-code 20261225 plans/fixes/bug-run-abandon` | PASS | 2026-12-25 | By a separate reviewer (`bug-checker`). Reviewed `3ab7634`, `agents@d538ffb`, fixes verified at `276be27`, `agents@029d598`; fixed: M1, S1, S2, S3, N1, N2, N3. N4 fixed after the `PASS` in `agents@539dbcf`, one sentence, checked by the builder; open: none |
+| `/check-code 20261225 plans/fixes/bug-run-abandon` | PASS | 2026-12-25 | By a separate reviewer (`bug-checker`), three rounds. Reviewed `3ab7634`, `agents@d538ffb`; fixes verified at `276be27`, `agents@029d598`; the added conversation and N4 at `d5c3e5d`, `agents@bc49dc2`. Must-Fix: 1, fixed; fixed: M1, S1 to S4, N1 to N8. S4 and N5 to N8 were fixed after the last round in `agents@d3e3839` (wording only) and re-read by the builder; open: none |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
