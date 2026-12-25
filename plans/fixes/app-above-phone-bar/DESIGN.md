@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(app-above-phone-bar): approved` |
+| Fix Spec | Implementation Ready | 2026-12-25 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(app-above-phone-bar): implemented`): |
 | Archived | Pending | | |
@@ -80,3 +80,4 @@ Tried in a throwaway copy on 2026-12-25, on nine screens, with a simulated bar.
 - 2026-12-25 · The whole app ends above Android's bar · rejected: moving only the story panel up (the ocean would stay under the bar, and the next new control could be missed again) · Vijay: *"i specifically asked for the bottom to be found and the rendering to only go that far"*
 - 2026-12-25 · No fixed height; the phone reports it, and a test page shows it · Vijay asked: *"do we know how tall the android bar is? and for different phones?"*
 - 2026-12-25 · The strip follows the phone's light or dark mode · rejected: always dark · Vijay: *"we can make that bar color based on the system theme of the phone. dark or light"*
+- 2026-12-25 · Spec approved, tablets included, desktop unchanged · Vijay: *"Spec approved"*
