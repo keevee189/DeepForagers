@@ -36,7 +36,7 @@ Too many labels around the animal, they jump, and their text changes while you r
 5. When a new label comes and four are showing, an old one goes as soon as it is at least 3 seconds old. If several are, the least important goes (order in §4).
 6. The old one can come back later when a place is free again and it still makes sense.
 
-7. A label that has a lifetime of its own leaves when that ends, also when nothing new comes and also before 3 seconds. A story badge leaves with its ring after 4 seconds. The 3 seconds only protect a label from being replaced.
+7. Rules 4 to 6 are only for labels without a lifetime of their own. A label with one, such as a story badge (4 seconds, with its ring), lives exactly that long: it is not replaced earlier and does not stay longer.
 
 **Example (shark):** Gills, Heart, Electro-Pores and Oily Liver show. "Oahu Seamount" appears, Oily Liver steps out, and returns when "Oahu Seamount" goes.
 
@@ -244,4 +244,5 @@ To write once §3 is settled.
 | 2026-12-25 | 3-second rule made exact: a label stays until a new one needs its place, and goes only once it is 3 s old | Vijay: "It an be there as long as there is no new candidate. If a new candidate comes, an old candidate has to be removed after it is 3 seconds old. it can come back later if that makes sense" |
 | 2026-12-25 | The pop-up review in §4: wording, time on screen, and dropping obvious facts | Vijay: "i am good with all of your proposals in your earlier response about the splash messages, time on screen and culling of obvious facts as splash messages" |
 | 2026-12-25 | A label's own lifetime wins | Vijay: "if a text label is only supposed to be for 2 seconds, then it leaves in 2 seconds. that is its lifetime" |
+| 2026-12-25 | Labels with a built-in lifetime are outside the 3-second and stay-as-long-as rules | Vijay: "we do not impose 3 second rule or as long as rule for any cards that have their one ttl built in" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
