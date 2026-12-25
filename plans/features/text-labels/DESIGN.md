@@ -52,9 +52,10 @@ A panel row that replaces a label names the organ and uses its color. The migrat
 | Q2 | Settled 2026-12-25: story badges wait for the first label to reach 3 s, quick pop-ups are dropped. In the swap the old label fades out while the new one fades in, about half a second, so 5 can show for that moment only (Claude's reading, told to Vijay) | |
 | Q3 | Settled 2026-12-25: yes, a label may switch between fixed texts at a story moment, if that is rare. Each text keeps the 3 s and swaps with the fade; no live numbers. Suggested limit (Claude): once per chapter, never back and forth | |
 | Q4 | Settled 2026-12-25: a panel, or dropped; see §2 | |
-| Q5 | Do the tap-to-learn cards belong here? `phone-fixes` §7 puts them here; Vijay's 2026-12-25 note says text badges only | A spec of their own |
+| Q5 | Settled 2026-12-25: not here; see Follow-up | |
 | Q6 | Settled 2026-12-25: text in the animation around the main actor or the scene counts, gets the normal label look and stays level. Text in cards and small drawings does not count, nor do depth lines and replay signs | |
 | Q8 | Should numbers inside panels also change more slowly? | |
+| Q9 | Who steps out first when a new label needs a place, and may a pop-up push another label out? | First a scene label, then the organ that matters least to the story; never a badge before its time is up. Pop-ups only take a free place |
 | Q7 | Does this spec replace the draft `plans/fixes/xray-labels-tight-landscape`? | Yes |
 
 ## 4. What the running app shows
@@ -146,6 +147,9 @@ From the recording and from the code, so that later parts of long chapters are c
 
 Not here: `hammerhead-gills-tag-early` and `coral-reef-low-on-phones`.
 
+## Follow-up: labels become info cards
+Agreed by Vijay 2026-12-25: first clean up and keep only the essential labels, then a second spec where tapping a label opens an info card, the bluefin tuna first. It needs this spec's labels, which stay in place long enough to tap. The approved tuna texts, quiz questions and sources: https://claude.ai/artifact/J6nALNoVKchn39DSZiQ1zN, and §6 of `$AGENT_HOME/scratch/claude/20261225-labels-handoff/labels-handoff.md`. This changes `phone-fixes` §7, which had put the cards into this spec.
+
 ## 6. Proposed solution & files touched
 To write once §3 is settled.
 
@@ -162,4 +166,5 @@ To write once §3 is settled.
 | 2026-12-25 | An old label goes after its 3 s; 5 labels only during the swap | Vijay: "lets evict the old ones after 3 secs that we originally planned for. for that brief time we will have 5" |
 | 2026-12-25 | Slow, rare text switches are allowed | Vijay: "not super frequently. slow changing labels are fine … we cannot make everything static" |
 | 2026-12-25 | Text that a story draws around the actor or the scene counts towards the 4; text in cards does not | Vijay: "anything for the cards do not count. the text that is in the animation itself around the main actor or the scene counts" |
+| 2026-12-25 | Tap-to-learn cards get their own spec after this one | Vijay: "lets first clean up and only have the essential text labels. and lets have a follow up where we also make them info cards" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
