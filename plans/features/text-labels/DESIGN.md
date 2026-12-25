@@ -38,7 +38,12 @@ Too many labels around the animal, they jump, and their text changes while you r
 
 **Example (shark):** Gills, Heart, Electro-Pores and Oily Liver show. "Oahu Seamount" appears, Oily Liver steps out, and returns when "Oahu Seamount" goes.
 
-**Pattern for changing values,** agreed for the migration story: the value goes into a small fixed card at the top right, the label becomes plain text, a number that the top bar already shows is dropped, and plain words replace jargon and false precision.
+**Labels whose text changes (Vijay, 2026-12-25)** are removed completely; no plain-text label stays behind. Each one is decided case by case:
+- **A. Duplicate:** a panel already shows it. Drop it.
+- **B. Interesting:** add it to an existing panel, or make one.
+- **C. Trivial:** it does not help tell the story well and accurately. Drop it.
+
+A panel row that replaces a label names the organ and uses its color. The migration story stays as approved in `phone-fixes` §7.
 
 ## 3. Open questions
 | # | Question | Suggestion (Claude, not agreed) |
@@ -46,9 +51,10 @@ Too many labels around the animal, they jump, and their text changes while you r
 | Q1 | Do X-Ray labels count towards the 4? | Yes |
 | Q2 | A fifth label comes while all four are younger than 3 s: wait or drop? | |
 | Q3 | May a label change once at a story moment ("Gills: OPEN" to "Gills: SEALED")? | Yes, once, as a swap that keeps the 3 s |
-| Q4 | Where do live numbers such as "♥ 162 bpm" go? | Top bar or side card only |
+| Q4 | Settled 2026-12-25: a panel, or dropped; see §2 | |
 | Q5 | Do the tap-to-learn cards belong here? `phone-fixes` §7 puts them here; Vijay's 2026-12-25 note says text badges only | A spec of their own |
 | Q6 | Which of the texts that stories draw themselves count as labels? | |
+| Q8 | Should numbers inside panels also change more slowly? | |
 | Q7 | Does this spec replace the draft `plans/fixes/xray-labels-tight-landscape`? | Yes |
 
 ## 4. What the running app shows
@@ -82,6 +88,52 @@ Measured 2026-12-25 at `76c1bac`: `1280×800`, X-Ray on, first 8.5 s of every ch
 
 **Limits of this measurement:** later parts of long chapters, X-Ray off and phone sizes were not recorded, so the build repeats it over whole chapters first. The handoff also named Hydrothermal's temperature and pressure and Cuttlefish's gas %; neither changed in these samples. Script: `$AGENT_HOME/scratch/claude/20261225-text-labels/measure.mjs`.
 
+### Review of every changing label
+From the recording and from the code, so that later parts of long chapters are covered. "Left card" is the story's card at the top left with its live line (`ts/ui/controllers/hud.ts`). Panels were checked on a laptop; phones still have to be checked, since they show fewer panels.
+
+**A. Already in a panel: drop**
+| Where | Label | Already shown in |
+| :--- | :--- | :--- |
+| Sperm whale, Elephant seal, Weddell seal, Narwhal, Emperor penguin | heart rate, lungs or air sacs % | vitals panel |
+| Brinicle | brine °C, PSU | left card, the same words |
+| Bubble net | phase, depth, Boyle volume | left card |
+| Orca wave | ice floe %, wave height | left card, wave card |
+| Barreleye | eye pitch | left card |
+| Thresher | tip speed | left card |
+| Blue whale | pouch tonnes, speed | left card |
+| Swordfish | eye, gills and body °C | temperature card |
+| Gannet | heart rate, lung pressure | side card, left card (pressure) |
+| Cuttlefish | heart rate, cuttlebone gas % | side card |
+| Mantis shrimp | saddle load %, club speed | side card |
+| Manta | flow speed, stomach % | side card |
+| Electric ray | prey signal µV, charge %, volts | side card |
+| Hammerhead | gills open or sealed, water °C, core °C | side card |
+| Sailfish | sardines in the stomach | side card (catches) |
+| Whale fall | week, month or year, and stage | left card |
+
+**B. Interesting and in no panel (suggested, not agreed)**
+| Where | Label | Where it would go |
+| :--- | :--- | :--- |
+| Blue whale | heart rate | left card |
+| Hammerhead | heart rate | side card; the narration says it slows to eighteen beats |
+| Iguana | heart rate | body heat card |
+| Whale fall | biomass left % | left card |
+
+**C. Trivial and in no panel (suggested, not agreed): drop**
+| Where | Label |
+| :--- | :--- |
+| Bubble net | "Net Ø … px", which is a size in screen pixels |
+| Orca wave | pod sync %, seal's heart rate |
+| Blue whale | lungs %, krill % |
+| Iguana | salt gland %, algae % |
+| Mantis shrimp, Manta | heart rate |
+| Electric ray | heart rate, stomach % |
+| Emperor penguin | air-coat %, blood pressure (12 mmHg) |
+
+**Not in this review: labels that change once, between two texts** (Q3), such as spermaceti warm or cooled, blood flow core only, spleen turbo, gannet airbags and iguana breathing.
+
+**Seen on the way:** the live line in the left card also changes fast ("Flukes Power Up • 2.3 m/s • 0 t"). To discuss (Q8).
+
 ## 5. Open bugs that belong here
 - Barreleye's "Nematocysts Deflected Off Dome!" swaps sides four times in 4 s (F1, `plans/fixes/findings/20261224-quick-fixes-20261224/`).
 - Labels above the voice panel hide too on sideways phones: `isAcrossPanel()` ignores the height (F5, same list).
@@ -97,4 +149,5 @@ To write once §3 is settled.
 | :--- | :--- | :--- |
 | 2026-12-24 | Rules 1 to 3 | Vijay; fixed places were Claude's suggestion, agreed by Vijay |
 | 2026-12-25 | Rules 4 to 6 | Vijay |
+| 2026-12-25 | Changing labels are removed; duplicate, interesting or trivial decides what happens to the value | Vijay. Rejected: keeping the label with plain text (Claude) |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
