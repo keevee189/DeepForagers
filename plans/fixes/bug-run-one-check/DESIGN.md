@@ -174,7 +174,7 @@ The trial showed two flaws, both repaired and tested: the report called a fix *p
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 778/778; tools on `agents@f94deed`: `bug-run` 92/92, `worktree` 18/18 |
 | Trial (replaces the browser check and `/check-ui`) | PASS | 2026-12-25 | Repeated by an independent reviewer (Claude Opus 5.6) in three rounds on throwaway clones: `agents@4eb237a` FAIL (M1–M4, S1–S3, N1–N3), `agents@bd826fe` FAIL (M5, S4), `agents@f94deed` PASS. Cases 1 to 8 matched; the busy daily branch of case 4 was only a written rule in round 1, since round 2 the script refuses it. Builds, repairs and checks were played, except the real builder of case 1 and the real check of case 6 by earlier sub-agents, which the reviewer read but did not repeat. **Open:** case 9 (needs Vijay and the timer). fixed: M1–M5, S1–S4, N1, N3; listed: S5, N2, N4 (`plans/fixes/findings/20261225-bug-run-one-check/`). Drivers and output: `$AGENT_HOME/scratch/claude/20261225-review-bug-run/` |
 | Local checkpoint commit | Done | 2026-12-25 | `92689ca`, `agents@20981b8` |
 | `/check-code 20261225 plans/fixes/bug-run-one-check` | PASS | 2026-12-25 | Both repos, by the builder. fixed: M1, M2 |
