@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-25 | Draft: *"fine. but it is a good cleanup anyways"* |
+| Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"fine. but it is a good cleanup anyways"*) |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(worktree-for-every-command): implemented`): |
 | Archived | Pending | | |
