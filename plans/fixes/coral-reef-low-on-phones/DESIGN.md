@@ -56,10 +56,12 @@ N/A — app code
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
 
+- **Found:** At `861×384` ch3 X-Ray on, spotlight badge `Synchronized Reef Eruption` overlaps the top edge of `F_buoy > F_grav (~0.5 cm/s)` (ch2: `Bundles Setting at Mouth` overlaps `BUNDLES SET`); `placeSpotlightBadge` (`ts/render/hudLayout.ts`) does not receive episode `labelRects`, and lowering the coral opened up the upper-left quadrant on `861×384` (still clear at `568×320`); caused by the fix.
+
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 764 pass, 0 fail (including 2 new tests in `tests/scene-room.test.ts` seen failing before the fix) |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
 | Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
 | Local checkpoint commit (`fix(<id>): implemented`) | | | Clean git tree before review |

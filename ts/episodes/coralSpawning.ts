@@ -172,19 +172,24 @@ export function computeCoralSpawningActorScreenCoords(
   const mob = W < 640;
   const card = coralSpawningCardRect(W, H);
   const topInset = 104;
+  const landscape = isLandscapePhone(W, H);
   // Upright phones: the scene starts below the small side card and ends just above the Story Panel.
   const upright = W <= 640 && H > 500;
-  const bottomInset = upright ? Math.max(150, Math.round(H * 0.22)) : W > 768 ? 190 : 380;
+  // Upright tablets (e.g. 768×1024): drop the reef closer to the Story Panel instead of keeping the 380 px band.
+  const uprightTablet = !upright && !landscape && W <= 768 && H > W;
+  const bottomInset = landscape ? 26 : upright ? 120 : uprightTablet ? 162 : W > 768 ? 190 : 380;
   const bandBot = Math.max(topInset + 140, H - bottomInset);
 
-  const waterlineY = Math.round(upright ? Math.max(186, H * 0.26) : topInset + (bandBot - topInset) * 0.14);
+  const waterlineY = Math.round(
+    landscape ? 96 : upright ? Math.max(186, H * 0.26) : topInset + (bandBot - topInset) * 0.14
+  );
   const moonX = Math.round(W * (mob ? 0.54 : 0.62));
   const moonY = Math.round(Math.max(54, waterlineY - 48));
 
   const colonyX = Math.round(mob ? W * 0.42 : Math.min(W * 0.46, card.x - 180));
   const colonyY = Math.round(bandBot - (mob ? 34 : 44));
   const colonyRx = Math.round(Math.min(W * 0.34, mob ? 135 : 220));
-  const colonyRy = Math.round(mob ? 66 : 92);
+  const colonyRy = Math.round(mob || landscape ? 66 : 92);
 
   // Hero close-up polyp perched on the upper-center staghorn tip
   const polypX = colonyX + Math.round(colonyRx * 0.14);
