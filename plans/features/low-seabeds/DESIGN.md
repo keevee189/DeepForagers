@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(low-seabeds): approved`. Questions Q1 to Q3 are open |
+| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(low-seabeds): approved`. Questions Q2 and Q3 are open |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(low-seabeds): implemented`): |
 | Archived | Pending | | |
@@ -76,7 +76,6 @@ Share of the screen below the floor line, chapter 3:
 - **Smoothness:** compared with the build before the change.
 
 ## 5. Open questions
-- **Q1 — Which screens?** *Suggested:* all of them, as for the Dolphin, Octopus and Cuttlefish. Tablets have the most bare ground today. Phones only would be less work to check, but the five would then differ from those three.
 - **Q2 — Whale Fall and Vents: also bigger?** In the trial, a lower floor alone leaves more empty black water above. *Suggested:* yes: the vents and their smoke grow taller to fill the height, and the skeleton gets as wide as the screen allows. On a phone the skeleton can hardly grow, as it already touches both sides.
 - **Q3 — Corals above the water (F5)?** *Suggested:* not here. It is a bug and waits for `bug-run --qualify`.
 
@@ -107,3 +106,4 @@ N/A — no controls, links or saved settings change.
 ## 8. Decision Log
 - 2026-12-24 · Ideation · A feature, not a fix · Vijay: *"seabeds should be a feature enhancement. it is a not a bug perse."*
 - 2026-12-24 · Ideation · The goal comes from the Phone view consultation · Vijay: *"lets keep the sand to < 20% or even ideally 10%"*, *"exactly more space to tell the story and make the dolphins look even larger potentially"*
+- 2026-12-24 · Ideation · Q1: low floors on every screen, as for the Dolphin, Octopus and Cuttlefish · rejected: phones only · Vijay: *"Every screen"*
