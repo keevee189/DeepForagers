@@ -15,8 +15,8 @@
 ## 1. Problem
 Too many labels around the animal, they jump, and their text changes while you read it. Vijay: labels change "too fast", are "hard to read" and "hurt the eyes" (bug log wording).
 
-![Six labels around the hammerhead, and two of them disagree](shots/shark-six-labels-today.jpg)
-*`1280×800` · `/?episode=hammerhead_breath_hold&chapter=2&xray=1` · `76c1bac` · 2026-12-25. Six labels. "GILLS SEALED" and "Gills: OPEN" show together.*
+![Six labels around the hammerhead](shots/shark-six-labels-today.jpg)
+*`1280×800` · `/?episode=hammerhead_breath_hold&chapter=2&xray=1` · `76c1bac` · 2026-12-25. Six labels at once.*
 
 **Labels are drawn in four ways that do not know about a shared limit:**
 | Kind | Shown for | Drawn by |
