@@ -1,0 +1,73 @@
+# Fix Spec: Atlas on phones: the page moves until the whole card shows (`atlas-card-moves-into-view`)
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Implementation Ready | 2026-12-25 | *"lets add that as a low priority improvement"*, *"12,13,14,15,1 all get a low priority treatment and when 1 is fixed they all should resolve themselves"* (`bug-run --qualify`) |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(atlas-card-moves-into-view): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Track A — UI / Routing / State`
+- **Source:** `20261224-map-card-button-cut-off-phone` F1, F5, F6, F7 and F9
+- **Player impact:** looks wrong · using a feature · stays · some players
+- **Prepared:** 2026-12-25, claude, at b1fd979
+
+![The map card runs below the screen](shots/atlas-card-moves-into-view-landscape.jpg)
+*`667×375` · `/?atlas=americas_hawaii`, scroll 120 px, tap Narwhal · after the tap · 2026-12-24, seen again at `861×384` on `b1fd979`*
+
+## 1. Problem & Root Cause
+Low priority: *"this is harmless"*, the user can scroll. Five small things about the same card:
+
+| Finding | Where | What happens |
+| :--- | :--- | :--- |
+| F1 | Map, sideways phone | After tapping a pin, the button or the whole card is below the screen: 6 of 6 pins at `861×384`, not scrolled; upright 0 of 13 |
+| F5 | `Depth`, phone-sized window with a mouse | The sperm whale's button is cut: 11 px at `412×915`, 81 px at `390×844` |
+| F6 | `Depth`, `390×844` | The page moved after the first tap, so a second tap on the same spot closes the whale's card instead of starting the dive |
+| F7 | `Depth`, turning the phone | The open card's button can be below the screen afterwards; depends on the scroll position |
+| F9 | `Depth`, `1024×768` | The card stops at the very edge, without the 8 px gap phones have (measured: 0.5 px over it) |
+
+- Cause of F1, confirmed: `Depth` moves the page after a tap (`_scrollCardIntoView`, `ts/ui/depthColumn.ts:613`). The map does that only for the keyboard (`ts/ui/controllers/expeditionAtlas.ts:1126`), not for a tap.
+- Causes of F5, F7 and F9: not looked into. Find them first.
+
+## 2. Proposed Fix & Files Touched
+**Decided** (2026-12-25, --qualify): after a tap, the page moves until the whole card shows; the other four are solved with it. Vijay: *"lets add that as a low priority improvement"*, *"12,13,14,15,1 all get a low priority treatment and when 1 is fixed they all should resolve themselves"*. The approval covers only this.
+
+- The map uses the same movement as `Depth` after a tap, with the same 8 px gap and without animation under `prefers-reduced-motion`. Also after turning the phone with a card open.
+- **They may not all solve themselves.** F6 comes *from* the page moving, so the fix for F1 can bring it to the map: a second tap on the same spot soon after the first must not close the card. Check each of the five. If F5, F6, F7 or F9 needs more than a small change, leave it out and give it a row on the findings list.
+- Files: `ts/ui/controllers/expeditionAtlas.ts`, `ts/ui/depthColumn.ts`, perhaps the card's `scroll-margin` in `styles/`.
+
+## Must-run tests
+- `tests/ui/atlasPreviewCardContract.ts`, touch, `861×384`: after tapping Narwhal and two other pins, the whole card is on screen. Fails today.
+- `tests/ui/atlasPreviewCardContract.ts`, touch, `861×384`: a second tap on the same spot does not close the card.
+- `861×384` and `667×375`, map: tap Narwhal and two other pins; the button is visible and starts the dive.
+- `390×844`, `Depth`: tap the sperm whale twice on one spot. `412×915` turned to `915×412` with its card open. `412×915` with a mouse on it. `1024×768`: tap Penguin after scrolling down.
+- `412×915`, map: tapping a pin moves the page no more than today.
+
+## 3. Track Checklists
+### Track A — UI, Routing & State Edge Cases
+- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false`.
+- [ ] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state (chapter, elapsed progress).
+- [ ] **History & Focus Hygiene:** Subsidiary/overlay transitions avoid flooding browser history and move focus out of newly hidden elements.
+- [ ] **Panel-Swap Consistency:** When an action swaps one floating panel for another, align anchor offsets (`bottom`/`right`), surface tone, and width transitions.
+
+### Track B — Visual, Simulation & Standards Retrofit
+N/A — nothing drawn changes
+
+### Track C — Process / Tooling (replaces A and B)
+N/A — app code
+
+## Also fixed
+*(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## 4. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Local checkpoint commit (`fix(<id>): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/fixes/<id>` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-ui plans/fixes/<id> <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
