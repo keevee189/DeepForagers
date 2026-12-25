@@ -144,7 +144,7 @@ From the recording and from the code, so that later parts of long chapters are c
 
 **Seen on the way:** the live line in the left card also changes fast ("Flukes Power Up • 2.3 m/s • 0 t"). To discuss (Q8).
 
-### Review of every pop-up (suggested, not agreed)
+### Review of every pop-up (agreed by Vijay 2026-12-25)
 From a search for every `addPopup()` and `triggerSpotlightOrPopup()` call in `ts/`, and the `popupText` and `firstBreathPopup` lines in `ts/divers.ts`. Sperm whale coda names and prey names are filled in while playing.
 
 **Keep as they are**
@@ -240,4 +240,5 @@ To write once §3 is settled.
 | 2026-12-25 | Pop-ups do not count towards the 4 | Vijay: "and lets not count them in a group" |
 | 2026-12-25 | Pop-ups are one or two words, about 1 second | Vijay: "all we want is for that word to register. they should be simple one or two words, no more" and "1 sec and go". Rejected: up to four words, 2 s (Claude) |
 | 2026-12-25 | 3-second rule made exact: a label stays until a new one needs its place, and goes only once it is 3 s old | Vijay: "It an be there as long as there is no new candidate. If a new candidate comes, an old candidate has to be removed after it is 3 seconds old. it can come back later if that makes sense" |
+| 2026-12-25 | The pop-up review in §4: wording, time on screen, and dropping obvious facts | Vijay: "i am good with all of your proposals in your earlier response about the splash messages, time on screen and culling of obvious facts as splash messages" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
