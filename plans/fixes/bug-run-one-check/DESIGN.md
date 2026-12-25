@@ -118,6 +118,22 @@ Cases 1 to 8 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-bug
 | 8 | `--night` with no run, with a wrong batch, and after 7:00 | Never asks, merges nothing, and the report's first line says why |
 | 9 | The timer, once by day, with Vijay there and a real finished run in a worktree of `vijay_oci` | Runs to the end without a prompt, or every prompt is noted and settled |
 
+### Trial record (builder, 2026-12-25, `agents@25fcf64`)
+In `$AGENT_HOME/scratch/claude/20261225-bug-run-one-check/`: `mk1.sh` and `mk6.sh` make the two clones, `c1.sh` and `c6.sh` play the cases; output in `c1.txt` and `c6.txt`. The reports and pictures are in `kept/`; the clones are removed. The builder of case 1 and the checker of case 6 were real sub-agents. **Played,** so only the script and git steps were tried: the second builds, the check in case 5, and the repair in case 7.
+
+| # | Actual |
+| :-- | :--- |
+| 1 | Matched for the bug on screen: one sub-agent, 6 minutes, 3 pictures, card open after the merge. The second bug was played, as `stuck` |
+| 2, 3, 3b | Matched |
+| 4 | Matched for the same agent and the unfinished run. The busy daily branch is `/ship-build`'s rule, not the script's, and was not tried |
+| 5 | Matched: archived, merged, 778 tests pass, worktree and branch gone. There were no findings from the check to list |
+| 6 | **Matched:** the checker, who knew nothing of the water line, found it in 43 minutes, and a second fault of the same fix (with a bar at the bottom of the phone, the timeline runs through the Story Panel; the one Vijay later saw on the phone, `app-above-phone-bar`). Merge and night both refused |
+| 7 | Matched: repair (then only the repair is checked), leave out (765 tests pass, the reason is on the card), fine as it is |
+| 8 | Matched |
+| 9 | **Open:** needs Vijay and the timer |
+
+The trial showed two flaws, both repaired and tested: the report called a fix *passed* that the check had called wrong, and the night's *Nothing done* line stayed after the user had decided.
+
 ## 5. Decision Log
 - 2026-12-25 · one session per bug instead of separate build and review sub-agents, then one check of the batch by the other agent · Vijay's idea · against it: the reviews found a real touch failure in `phone-fixes`; such a find now comes later, but still before the daily branch
 - 2026-12-25 · anything wrong: nothing is merged, and it waits for the morning · *"if one of them fail. lets wait until morning, where we can interactively resolve it"* · rejected: merging the other four at night
@@ -128,6 +144,13 @@ Cases 1 to 8 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-bug
 - 2026-12-25 · five bugs a night · *"we will focus on just 5 per night"*
 - 2026-12-25 · Claude's choices, confirmed with *"Spec approved"*: the stronger model builds; Antigravity builds and Claude checks; 2:00 and not after 6:00 (changed, next line); cards are archived after the check; a browser test that passes three times alone does not stop the batch
 - 2026-12-25 · after the approval: the night ends at 8:00, so the check starts at 7:00 at the latest, not 6:00 · *"2am - 8am is six hours"*
+
+- 2026-12-25 · built by Claude, not Antigravity · *"i think you can build them all"*
+- 2026-12-25 · build: small steps of the script that §2 does not name: `do again`, `do check`, `do checked`, `do accept`, `do clear`, `do nothing`
+- 2026-12-25 · build: `--trial` lets `--merge --night` run by day, for case 9
+- 2026-12-25 · build: the one check is recorded on each card in the rows `/check-code` and `/check-ui`, because the project's tests ask for them
+- 2026-12-25 · build: the model is named in every call, so the agent file stays as it is
+- 2026-12-25 · build: a new check is needed if the daily branch changed the same files after the check
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
