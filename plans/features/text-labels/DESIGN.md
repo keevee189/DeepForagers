@@ -36,7 +36,7 @@ Too many labels around the animal, they jump, and their text changes while you r
 5. When a new label comes and four are showing, an old one goes as soon as it is at least 3 seconds old. If several are, the least important goes (order in §4).
 6. The old one can come back later when a place is free again and it still makes sense.
 
-A story badge still leaves together with its ring, after 4 seconds (Claude's reading, told to Vijay).
+7. A label that has a lifetime of its own leaves when that ends, also when nothing new comes and also before 3 seconds. A story badge leaves with its ring after 4 seconds. The 3 seconds only protect a label from being replaced.
 
 **Example (shark):** Gills, Heart, Electro-Pores and Oily Liver show. "Oahu Seamount" appears, Oily Liver steps out, and returns when "Oahu Seamount" goes.
 
@@ -243,4 +243,5 @@ To write once §3 is settled.
 | 2026-12-25 | Pop-ups are one or two words, about 1 second | Vijay: "all we want is for that word to register. they should be simple one or two words, no more" and "1 sec and go". Rejected: up to four words, 2 s (Claude) |
 | 2026-12-25 | 3-second rule made exact: a label stays until a new one needs its place, and goes only once it is 3 s old | Vijay: "It an be there as long as there is no new candidate. If a new candidate comes, an old candidate has to be removed after it is 3 seconds old. it can come back later if that makes sense" |
 | 2026-12-25 | The pop-up review in §4: wording, time on screen, and dropping obvious facts | Vijay: "i am good with all of your proposals in your earlier response about the splash messages, time on screen and culling of obvious facts as splash messages" |
+| 2026-12-25 | A label's own lifetime wins | Vijay: "if a text label is only supposed to be for 2 seconds, then it leaves in 2 seconds. that is its lifetime" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
