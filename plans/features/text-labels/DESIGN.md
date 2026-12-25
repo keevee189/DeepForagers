@@ -198,8 +198,38 @@ SPLASH! · Porpoise Splash! · 💤 · 🧠💤 · Bubble Flush! · Flippers tuc
 
 **Not a pop-up after this:** "TAIL-TIP BUBBLES • 0.25×" and "IF ITS EYES WERE COLD…" announce a slow-motion or what-if scene. They become replay signs, which do not count either.
 
-### Banners: a kind the pop-up review missed (open)
-Found by Vijay in the hammerhead: "GILLS SEALED • THERMOS LOCKED". Stories draw these at a fixed place above the animal with `drawCuttlefishKineticBadge()`, for as long as the story says (this one 6 s). Besides the replay signs there are about 20, in Hammerhead (3), Dolphins (3), Gannet (1), Sailfish (3), Cuttlefish (3), Electric ray (3) and Mantis shrimp (5). The small ones in `deepTinyLife/shared.ts` ("LUNAR CUE", "Pump on!", "Hatching night") look alike and still have to be checked. Suggested, not agreed: treat them like pop-ups, so one or two words for about 1 second, or drop them when a badge, label or card says the same. For the hammerhead: "GILLS SHUT!" at the moment the gills close.
+### Banners become splash messages (merging agreed by Vijay 2026-12-25; wording suggested)
+Found by Vijay in the hammerhead: "GILLS SEALED • THERMOS LOCKED". Stories draw these themselves, mostly at a fixed place above the animal and for up to 6 s. They become one kind with the pop-ups: big, one or two words, about 1 second, one at a time, not counted towards the 4. Drawn today by `drawCuttlefishKineticBadge()`, `drawOctopusBadge()` and a few direct `fillText` calls.
+
+| Story | Today | New |
+| :--- | :--- | :--- |
+| Hammerhead | GILLS SEALED • THERMOS LOCKED | GILLS SHUT! (when the gills are drawn shut, not at a fixed time) |
+| Hammerhead | < 1 m ELECTRO-LOCK | LOCKED ON! |
+| Hammerhead | 290 m ASCENT CHILL: -2.8°C! | BRRR! |
+| Mantis shrimp | SADDLE COCKED • LATCH LOCKED | LOADED! |
+| Mantis shrimp | HIT #1 • 1,500 N DIRECT IMPACT (23 m/s) | HIT ONE! |
+| Mantis shrimp | HIT #2 • 4,700°C SONOLUMINESCENCE | HIT TWO! |
+| Mantis shrimp | 3-PUPIL LOCK • CIRCULAR POLARIZED · CIRCULAR-POLARIZED MERAL DISPLAY | dropped: facts |
+| Electric ray | 200 V • 200 Hz TETANIC VOLLEY | ZAP! |
+| Electric ray | 15 µV PREY HEARTBEAT LOCKED | LOCKED ON! |
+| Electric ray | SYNC ELECTRIC LOBE COMMAND | dropped: a badge says it |
+| Cuttlefish | SUCKER-PAD LOCK • 25 ms | GOTCHA! |
+| Cuttlefish | CRAB HYPNOTIZED | HYPNOTIZED! |
+| Cuttlefish | INK PSEUDOMORPH DECOY | INK DECOY! |
+| Gannet | 19 g IMPACT • CHEST AIRBAGS CUSHION | dropped: the same as IMPACT! |
+| Sailfish | NO FLINCH | NO FLINCH! |
+| Sailfish | HIT ×2 | HIT TWO! |
+| Sailfish | 110 km/h? MYTH | dropped: needs more than two words to be understood |
+| Dolphins | RING-MAKER CIRCLING | dropped: the card says it |
+| Dolphins | CATCHER JAWS READY | JAWS READY! |
+| Dolphins | RARE LOCAL SKILL | dropped: the card says it |
+| Octopus | Web pounce! · Hunting stops · Egg thief chased off · Hatching night | POUNCE! · dropped (badge) · GO AWAY! · HATCHING! |
+| Larvacean | A 1 m palace! · Pump on! · Wriggle out! | dropped (fact) · Pump on! · Wriggle out! |
+| Coral | LUNAR CUE · BUNDLES SET · UPWARD SNOW! · NEW REEF | dropped (card) · dropped (fact) · UPWARD SNOW! · NEW REEF! |
+| Brine pool | OSMOTIC SHOCK! · AMPULLAE 165 PSU JOLT! · HEAD-FOOT 165 PSU SHOCK! | one message per moment, shared with the pop-ups: Salt shock! · JOLT! · Salt shock! |
+| Iguana, Swordfish, crown jellyfish | ACHOO! · SWISH! · BURGLAR ALARM | keep; the jellyfish only once, since its pop-up says the same |
+
+**Signs stay and do not count:** REAL SPEED, REWIND, SLOW-MO REPLAY and "Time-lapse: days". REAL SPEED loses its extra facts ("• 98 km/h IMPACT!").
 
 ### Order of the X-Ray labels (suggested, not agreed)
 Only the animals that keep four or more need an order. The last one steps out first. All others fit next to a badge.
@@ -219,7 +249,9 @@ Only the animals that keep four or more need an order. The last one steps out fi
 - Labels above the voice panel hide too on sideways phones: `isAcrossPanel()` ignores the height (F5, same list).
 - X-Ray labels hop on sideways phones (`xray-labels-tight-landscape`, Q7).
 
-Not here: `hammerhead-gills-tag-early` and `coral-reef-low-on-phones`.
+Solved here too: the half second in which the hammerhead's banner and label disagree (`hammerhead-gills-tag-early`, which Vijay closes as not a bug).
+
+Not here: `coral-reef-low-on-phones`.
 
 ## Follow-up: labels become info cards
 Agreed by Vijay 2026-12-25: first clean up and keep only the essential labels, then a second spec where tapping a label opens an info card, the bluefin tuna first. It needs this spec's labels, which stay in place long enough to tap. The idea, the approved tuna texts, quiz questions and sources are parked in [`label-info-cards`](../label-info-cards/EXPLORATION.md). This changes `phone-fixes` §7, which had put the cards into this spec.
@@ -248,4 +280,5 @@ To write once §3 is settled.
 | 2026-12-25 | The pop-up review in §4: wording, time on screen, and dropping obvious facts | Vijay: "i am good with all of your proposals in your earlier response about the splash messages, time on screen and culling of obvious facts as splash messages" |
 | 2026-12-25 | A label's own lifetime wins | Vijay: "if a text label is only supposed to be for 2 seconds, then it leaves in 2 seconds. that is its lifetime" |
 | 2026-12-25 | Labels with a built-in lifetime are outside the 3-second and stay-as-long-as rules | Vijay: "we do not impose 3 second rule or as long as rule for any cards that have their one ttl built in" |
+| 2026-12-25 | Banners and pop-ups become one kind, the splash message | Vijay: "yup lets merge them together. it can be a big splash message and goes away fast." |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
