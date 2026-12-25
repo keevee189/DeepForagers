@@ -211,4 +211,18 @@ describe('SceneLabelManager (text-labels)', () => {
     assert.equal(throttle.sample('spd', 'CRUISE', 0.7, 'ep:1'), 'CRUISE', 'word change flushes immediately');
     assert.equal(throttle.sample('spd', '1.0 m/s', 0.75, 'ep:2'), '1.0 m/s', 'chapter switch flushes immediately');
   });
+
+  it('retires off-screen spotlights immediately and keeps distant spotlight badges local', () => {
+    const mgr = new SceneLabelManager();
+    const spotOnScreen = req('sp_far', 'Counter-Illumination', 'spotlight', { x: 1180, y: 620 }, { ttlSec: 4.0 });
+    const placed = mgr.update(0, 'ctx_sp', focal, [spotOnScreen], 1280, 800, { hud });
+    assert.equal(placed.length, 1);
+    const dist = Math.hypot(placed[0]!.lx - 1180, placed[0]!.ly - 620);
+    assert.ok(dist <= 220, `expected distant spotlight badge local to target (dist=${Math.round(dist)})`);
+
+    // When target moves off-screen (or stops being requested), badge does NOT keep a stale leader line.
+    const gone = mgr.update(0.5, 'ctx_sp', focal, [req('sp_far', 'Counter-Illumination', 'spotlight', { x: 1400, y: 900 }, { ttlSec: 4.0 })], 1280, 800, { hud });
+    assert.equal(gone.length, 0, 'off-screen spotlight must not render');
+    assert.equal(mgr.activeCount, 0, 'off-screen spotlight retired immediately');
+  });
 });

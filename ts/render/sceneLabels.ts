@@ -384,19 +384,25 @@ export class SceneLabelManager {
     // 2. Purge completed fade-outs.
     this._exiting = this._exiting.filter((ex) => nowSec - ex.exitStartSec < LABEL_SWAP_FADE_SEC);
 
-    // 3. Remove active occupants that either expired (TTL) or are no longer requested (for open-ended),
-    //    or whose slot closed due to HUD/panel expansion.
+    const isOnScreen = (a: { readonly x: number; readonly y: number }): boolean =>
+      a.x >= 8 && a.x <= viewportWidth - 8 && a.y >= 8 && a.y <= viewportHeight - 8;
+
+    // 3. Remove active occupants that either expired (TTL), left the viewport,
+    //    are no longer requested, or whose slot closed due to HUD/panel expansion.
     const reqById = new Map<string, SceneLabelRequest>();
-    for (const r of requests) reqById.set(r.id, r);
+    for (const r of requests) {
+      if (isOnScreen(r.anchor)) reqById.set(r.id, r);
+    }
 
     for (const [id, occ] of [...this._active.entries()]) {
       const req = reqById.get(id);
       const ttlExpired = occ.ttlSec !== null && nowSec - occ.shownAtSec >= occ.ttlSec;
       const slotClosed = !openSlots.has(occ.slotId);
-      const withdrawn = occ.ttlSec === null && !req;
+      const withdrawn = !req;
       if (ttlExpired || slotClosed || withdrawn) {
         this._active.delete(id);
-        if (!slotClosed) {
+        const dropImmediately = slotClosed || (occ.kind === 'spotlight' && withdrawn) || !isOnScreen(occ.anchor);
+        if (!dropImmediately) {
           this._exiting.push({
             id: occ.id,
             slotId: occ.slotId,
@@ -461,9 +467,9 @@ export class SceneLabelManager {
       return bestId;
     };
 
-    // 4. Admit incoming requests not yet active. Higher-priority requests (spotlights, higher-ranked organs) first.
+    // 4. Admit incoming requests not yet active (on-screen only). Higher-priority requests first.
     const incoming = requests
-      .filter((r) => !this._active.has(r.id))
+      .filter((r) => !this._active.has(r.id) && isOnScreen(r.anchor))
       .sort((a, b) => {
         const pa = a.priority ?? labelEvictionPriority(null, a.kind, a.id);
         const pb = b.priority ?? labelEvictionPriority(null, b.kind, b.id);
@@ -545,10 +551,47 @@ export class SceneLabelManager {
     }
 
     // 5. Build placed output list (active + currently fading-out).
+    // For distant spotlight targets (> 220 px from the hero slot), place the badge locally beside the target
+    // instead of stretching a long leader line across the viewport.
+    const hud = usableHudLayout(opts.hud, viewportWidth, viewportHeight);
+    const pad = opts.pad ?? HUD_PILL_PAD;
+    const topInset = hud ? hud.topInset : HUD_FALLBACK_TOP_INSET;
+    const bottomInset = hud ? hud.bottomInset : hudFallbackBottomInset(viewportWidth, viewportHeight);
+    const minY = topInset + pad + defaultBh / 2;
+    const maxY = viewportHeight - bottomInset - pad - defaultBh / 2;
+    const obstacles: HudRect[] = [...(hud ? hud.obstacles : []), ...(opts.exclusions ?? [])];
+
+    const resolveSpotlightPos = (
+      base: SlotPos,
+      anchor: { readonly x: number; readonly y: number },
+      bw: number,
+      bh: number
+    ): { lx: number; ly: number } | null => {
+      if (!isOnScreen(anchor)) return null;
+      const dist = Math.hypot(base.lx - anchor.x, base.ly - anchor.y);
+      if (dist <= 220) return { lx: base.lx, ly: base.ly };
+      const sx = anchor.x > viewportWidth * 0.5 ? -1 : 1;
+      const sy = anchor.y > viewportHeight * 0.5 ? -1 : 1;
+      const minX = (opts.leftMargin ?? 10) + bw / 2;
+      const maxX = Math.max(minX, viewportWidth - (opts.rightMargin ?? 10) - bw / 2);
+      const candidates = [
+        { lx: Math.max(minX, Math.min(maxX, anchor.x + sx * 90)), ly: Math.max(minY, Math.min(maxY, anchor.y + sy * 54)) },
+        { lx: Math.max(minX, Math.min(maxX, anchor.x + sx * 90)), ly: Math.max(minY, Math.min(maxY, anchor.y - sy * 54)) },
+        { lx: Math.max(minX, Math.min(maxX, anchor.x - sx * 90)), ly: Math.max(minY, Math.min(maxY, anchor.y + sy * 54)) },
+      ];
+      for (const c of candidates) {
+        if (!obstacles.some((o) => pillHitsRect(c.lx, c.ly, bw, bh, o, pad))) return c;
+      }
+      return null;
+    };
+
     const out: PlacedSceneLabel[] = [];
     for (const ex of this._exiting) {
+      if (!isOnScreen(ex.anchor)) continue;
       const pos = openSlots.get(ex.slotId);
       if (!pos) continue;
+      const p = ex.kind === 'spotlight' ? resolveSpotlightPos(pos, ex.anchor, ex.bw, ex.bh) : pos;
+      if (!p) continue;
       const t = Math.max(0, Math.min(1, (nowSec - ex.exitStartSec) / LABEL_SWAP_FADE_SEC));
       out.push({
         id: ex.id,
@@ -557,8 +600,8 @@ export class SceneLabelManager {
         text: ex.text,
         color: ex.color,
         anchor: ex.anchor,
-        lx: pos.lx,
-        ly: pos.ly,
+        lx: p.lx,
+        ly: p.ly,
         bw: ex.bw,
         bh: ex.bh,
         alpha: 1 - t,
@@ -567,8 +610,11 @@ export class SceneLabelManager {
       });
     }
     for (const occ of this._active.values()) {
+      if (!isOnScreen(occ.anchor)) continue;
       const pos = openSlots.get(occ.slotId);
       if (!pos) continue;
+      const p = occ.kind === 'spotlight' ? resolveSpotlightPos(pos, occ.anchor, occ.bw, occ.bh) : pos;
+      if (!p) continue;
       const fadeIn = Math.max(0, Math.min(1, (nowSec - occ.enterStartSec) / LABEL_SWAP_FADE_SEC));
       // Fixed-TTL labels also fade out smoothly in the final 0.5 s of their lifetime.
       const fadeOut = occ.ttlSec !== null
@@ -581,8 +627,8 @@ export class SceneLabelManager {
         text: occ.text,
         color: occ.color,
         anchor: occ.anchor,
-        lx: pos.lx,
-        ly: pos.ly,
+        lx: p.lx,
+        ly: p.ly,
         bw: occ.bw,
         bh: occ.bh,
         alpha: Math.min(fadeIn, fadeOut),

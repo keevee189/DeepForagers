@@ -354,6 +354,7 @@ Track A: N/A — no routes, settings or panels change.
 | 2026-12-25 | Live polish: top splash slot lowered `30 px` (`100 px → 130 px`) to clear the top HUD; bottom slot kept at `100 px` | Vijay: *"bottom height looks perfect. Fonts now look good. but top still collides with the HUD there. may be another 30 pts down at the top"* |
 | 2026-12-25 | Live polish: top splash slot now uses `Math.max(topInset + 36 + fontPx * 0.6 + tiltRise, 150)` so the `-4°` tilted right end clears `#mobile-telemetry-bar` on upright phones with real air | Vijay shared phone screenshot showing `Krill swarm (too tiny!)` right end clipping the telemetry bar |
 | 2026-12-25 | Live polish: splash font reduced to `32 px` desktop / `22 px` mobile (outline `5.5 / 4`, softer shadow) | Vijay: *"ok..lets go 32 o desktop and 22 on mobile."* |
+| 2026-12-25 | Live polish: `SceneLabelManager` retires withdrawn/off-screen spotlights immediately and places distant spotlight badges (`> 220 px` from hero slot) locally beside their target instead of stretching cross-screen leader lines | Vijay shared trimmed screen recording showing long leader lines to off-screen / distant spotlight targets |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
