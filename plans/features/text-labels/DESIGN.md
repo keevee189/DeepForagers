@@ -140,6 +140,8 @@ From the recording and from the code, so that later parts of long chapters are c
 
 **What is left after the review** (counted from the same recording): only five still have more than four X-Ray labels, with 5 each: Larvacean, Dolphins, Leatherback, Beaked whale and Bluefin tuna. Before it was 14. The animals left with just one X-Ray label are Iguana, Electric ray and Emperor penguin ("Air Sacs 45% (Keel 25%)").
 
+**Phones** (checked 2026-12-25 at `390×844` and `844×390`, chapter 2, X-Ray on, 7 screens): the left card is not shown, and the hammerhead's side card is not either. Upright dives show O₂ and heart rate in the top bar; sideways phones show no readouts. So "already shown in the left card" does not hold on phones for Brinicle, Bubble net, Barreleye, Thresher, Blue whale and Whale fall. Suggested, not agreed: a small card at the top right on phones, like the iguana's, only where the value carries the story (Blue whale: heart; Hammerhead: heart and core; Whale fall: week, month or year). The other values are simply not shown on phones.
+
 **Not in this review: labels that change once, between two texts** (Q3), such as spermaceti warm or cooled, blood flow core only, spleen turbo, gannet airbags and iguana breathing.
 
 **Seen on the way:** the live line in the left card also changes fast ("Flukes Power Up • 2.3 m/s • 0 t"). To discuss (Q8).
