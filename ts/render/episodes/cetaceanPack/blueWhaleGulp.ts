@@ -559,8 +559,6 @@ function drawBlueWhaleOrganPills(
   const L = ep.bodyLengthPx;
   const P = (lx: number, ly: number): { x: number; y: number } => bwToScreen(wx, wy, L, ep.pitchRad, lx, ly);
   const geo = computeBlueWhaleJawGeometry(ep.gape, ep.pouchInflation);
-  const lungPct = Math.round(blueWhaleLungFraction(ep.whaleDepthM) * 100);
-  const stomachPct = Math.round(blueWhaleStomachFill(ep) * 100);
   const jawMid = { x: (geo.hinge.x + geo.jawTip.x) / 2, y: (geo.hinge.y + geo.jawTip.y) / 2 };
 
   const pills: Array<{ organ: { x: number; y: number }; slot: { x: number; y: number }; text: string; color: string }> = [

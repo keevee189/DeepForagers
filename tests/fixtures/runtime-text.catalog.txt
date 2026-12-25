@@ -2037,7 +2037,6 @@ hud.sonar: Echolocation
 hud.sonar: Foraging Scan 📡
 hud.zone: Midnight Zone • # – # m+ • Pitch Black
 popup: Caught Deep-Sea Squid (#/#)! 🎉
-popup: Piston-tongue suction!
 popup: Rising to #m! ⬆️
 spotlight.badge: Squid Jet & Ink Burst ⚡
 spotlight.text: Target ## off Cape Hatteras! Cuvier’s beaked whale flares its V-throat grooves and retracts its piston-like tongue to draw the squid straight into its mouth without chewing.
@@ -2285,7 +2284,6 @@ hud.sonar: Target Captured!
 hud.zone: Twilight Zone • # – # m • Twilight Dark
 popup: Caught Japanese Flying Squid (#/#)! 🎉
 popup: Diving to #m! ⬇️
-popup: Hydraulic #nd Dorsal Lock!
 spotlight.badge: Squid Jet & Ink Burst ⚡
 spotlight.text: Deep twilight target! Diving to #–# m chills the bluefin’s ambient-temperature heart, triggering a bounce dive back to the warm Kuroshio surface.
 spotlight.title: Mantle Jet-Burst & Bioluminescent Ink Defense!

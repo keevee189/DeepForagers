@@ -15,6 +15,7 @@ import {
   landscapePhoneRightCardY,
   layoutXrayOrganPills,
   replayPillTopY,
+  usableHudLayout,
   xrayPillMetrics,
   type HudLayout,
   type HudRect,
@@ -625,9 +626,13 @@ export function drawSplashText(
     ctx.rotate((-4 * Math.PI) / 180);
   }
   const grad = ctx.createLinearGradient(0, -fontPx * 0.5, 0, fontPx * 0.5);
-  grad.addColorStop(0, '#6fdcee');
-  grad.addColorStop(0.5, '#2fb4e6');
-  grad.addColorStop(1, '#4a74e0');
+  let fillStyle: string | CanvasGradient = '#2fb4e6';
+  if (grad && typeof grad.addColorStop === 'function') {
+    grad.addColorStop(0, '#6fdcee');
+    grad.addColorStop(0.5, '#2fb4e6');
+    grad.addColorStop(1, '#4a74e0');
+    fillStyle = grad;
+  }
 
   ctx.shadowColor = 'rgba(7, 26, 51, 0.85)';
   ctx.shadowBlur = 10;
@@ -641,9 +646,164 @@ export function drawSplashText(
 
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;
-  ctx.fillStyle = grad;
+  ctx.fillStyle = fillStyle;
   ctx.fillText(text, 0, 0);
   ctx.restore();
+}
+
+
+export function drawFrameSplash(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  rawWorldX: number,
+  anchorY: number,
+  life: number,
+  w: number,
+  h: number,
+  hud: HudLayout | null | undefined,
+  obstacles: ReadonlyArray<HudRect>,
+  reducedMotion: boolean
+): void {
+  const compact = isCompactCanvas(w, h);
+  const usable = usableHudLayout(hud, w, h);
+  const topInset = usable ? usable.topInset : HUD_FALLBACK_TOP_INSET;
+  const bottomInset = usable ? usable.bottomInset : (compact ? 380 : 190);
+  const allObs: HudRect[] = [...(usable ? usable.obstacles : []), ...obstacles];
+  const fontPx = compact ? 40 : 52;
+  const pad = 8;
+  const minY = topInset + pad + fontPx * 0.6;
+  const maxY = h - bottomInset - pad - fontPx * 0.6;
+  if (maxY < minY) return;
+
+  ctx.save();
+  ctx.font = `400 ${fontPx}px Chewy, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  const textW = Math.min(w - 24, ctx.measureText(text).width + 14);
+  ctx.restore();
+  const boxH = fontPx * 1.15;
+  const rawX = Math.max(12 + textW * 0.5, Math.min(w - 12 - textW * 0.5, rawWorldX));
+  const candidates = [
+    { cx: rawX, cy: anchorY - (compact ? 62 : 84) },
+    { cx: rawX, cy: anchorY + (compact ? 62 : 84) },
+  ];
+  let chosen: { cx: number; cy: number } | null = null;
+  for (const c of candidates) {
+    if (c.cy < minY || c.cy > maxY) continue;
+    const blocked = allObs.some(
+      (r) =>
+        c.cx + textW * 0.5 > r.x - pad &&
+        c.cx - textW * 0.5 < r.x + r.w + pad &&
+        c.cy + boxH * 0.5 > r.y - pad &&
+        c.cy - boxH * 0.5 < r.y + r.h + pad
+    );
+    if (!blocked) {
+      chosen = c;
+      break;
+    }
+  }
+  if (!chosen) return;
+  const fadeOut = Math.min(1, Math.max(0, life) / 0.25);
+  drawSplashText(ctx, text, chosen.cx, chosen.cy, w, fadeOut, reducedMotion);
+}
+
+
+export function flushSceneLabelsToCanvas(
+  ctx: CanvasRenderingContext2D,
+  manager: { update: Function },
+  nowSec: number,
+  ctxKey: string,
+  focal: { readonly x: number; readonly y: number },
+  pending: ReadonlyArray<{ req: SceneLabelRequest; alpha: number }>,
+  exclusions: ReadonlyArray<HudRect>,
+  inspectZoom: number,
+  w: number,
+  h: number,
+  hud: HudLayout | null | undefined,
+  roundRect: (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => void
+): { pillRects: HudRect[]; spotlightRect: HudRect | null } {
+  const dedup = new Map<string, { req: SceneLabelRequest; alpha: number }>();
+  for (const item of pending) {
+    const prev = dedup.get(item.req.id);
+    if (!prev || (item.req.priority ?? 0) >= (prev.req.priority ?? 0)) dedup.set(item.req.id, item);
+  }
+  const placed = manager.update(nowSec, ctxKey, focal, [...dedup.values()].map((x) => x.req), w, h, {
+    hud,
+    exclusions,
+    inspectZoom,
+  }) as Array<Parameters<typeof drawPlacedSceneLabel>[2]>;
+  const pillRects: HudRect[] = [];
+  let spotlightRect: HudRect | null = null;
+  if (placed.length === 0) return { pillRects, spotlightRect };
+  const metrics = xrayPillMetrics(w, h);
+  ctx.save();
+  ctx.font = metrics.font;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  for (const lbl of placed) {
+    const baseAlpha = lbl.fadingOut ? 1 : (dedup.get(lbl.id)?.alpha ?? 1);
+    const rect = drawPlacedSceneLabel(ctx, roundRect, lbl, baseAlpha, metrics.radius, metrics.baselineOffset);
+    if (!rect) continue;
+    pillRects.push(rect);
+    if (lbl.kind === 'spotlight' && !lbl.fadingOut) spotlightRect = rect;
+  }
+  ctx.restore();
+  return { pillRects, spotlightRect };
+}
+
+
+/** Draws a placed SceneLabelManager pill with dashed leader line, pinpoint dot, and dark-navy border. */
+export function drawPlacedSceneLabel(
+  ctx: CanvasRenderingContext2D,
+  roundRect: (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => void,
+  lbl: {
+    readonly id: string;
+    readonly kind: string;
+    readonly text: string;
+    readonly color: string;
+    readonly anchor: { readonly x: number; readonly y: number };
+    readonly lx: number;
+    readonly ly: number;
+    readonly bw: number;
+    readonly bh: number;
+    readonly alpha: number;
+    readonly fadingOut: boolean;
+  },
+  baseAlpha: number,
+  radius: number,
+  baselineOffset: number
+): HudRect | null {
+  const drawAlpha = Math.max(0, Math.min(1, lbl.alpha * baseAlpha));
+  if (drawAlpha <= 0.01) return null;
+  const rect: HudRect = {
+    x: lbl.lx - lbl.bw / 2,
+    y: lbl.ly - lbl.bh / 2,
+    w: lbl.bw,
+    h: lbl.bh,
+  };
+  ctx.globalAlpha = drawAlpha;
+  ctx.strokeStyle = `${lbl.color}99`;
+  ctx.lineWidth = lbl.kind === 'spotlight' ? 1.4 : 1.15;
+  ctx.setLineDash([3, 3.5]);
+  ctx.beginPath();
+  ctx.moveTo(lbl.anchor.x, lbl.anchor.y);
+  ctx.lineTo(lbl.lx, lbl.ly);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = lbl.color;
+  ctx.beginPath();
+  ctx.arc(lbl.anchor.x, lbl.anchor.y, lbl.kind === 'spotlight' ? 3 : 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = lbl.kind === 'spotlight' ? 'rgba(4, 15, 34, 0.88)' : 'rgba(4, 12, 28, 0.84)';
+  ctx.strokeStyle = lbl.color;
+  ctx.lineWidth = lbl.kind === 'spotlight' ? 1.25 : 1;
+  roundRect(ctx, rect.x, rect.y, rect.w, rect.h, radius);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#f8fbff';
+  ctx.fillText(lbl.text, lbl.lx, lbl.ly + baselineOffset);
+  return rect;
 }
 
 

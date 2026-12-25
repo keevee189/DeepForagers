@@ -320,7 +320,6 @@ export function cuttlefishXrayPillInputs(
     const bandBottom = h - (isLandscapePhone(w, h) ? 24 : 120) - HUD_PILL_PAD; // above the progress bar or the Story Panel
     const o0 = toScreen(-0.12, -0.11); // Cuttlebone
     const o1 = toScreen(0.12, -0.05); // Brain / nerves
-    const o2 = toScreen(-0.08, 0.042); // 3 Hearts
     const o3 = toScreen(0.25, 0.065); // Tentacles
     const o4 = toScreen(-0.18, 0.115); // Ink Sac
     const rightY = Math.min(bandBottom - 118, Math.max(card.y + card.h + 18, o1.y - 36));

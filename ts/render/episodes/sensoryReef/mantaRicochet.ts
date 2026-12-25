@@ -998,11 +998,8 @@ export function drawMantaRicochetEpisode(
       x: layout.cx + (lx * cosP - ly * sinP) * layout.scale,
       y: layout.cy + (lx * sinP + ly * cosP) * layout.scale,
     });
-    const heartPt = toScreen(-6, 5);
     const lobePt = toScreen(24, 0);
-    const gillPt = toScreen(14, 10);
     const wingPt = toScreen(-8, -46);
-    const stomachPt = toScreen(-28, 2);
 
     const pills: XrayOrganPillInput[] = [
       {

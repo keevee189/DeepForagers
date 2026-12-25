@@ -906,8 +906,6 @@ export function drawGannetPlungeEpisode(
   if (xa > 0.04) {
     const airbagPos = toScreen(0.24, 0.08);
     const nostrilPos = toScreen(0.64, -0.025);
-    const heartPos = toScreen(0.06, 0.032);
-    const lungsPos = toScreen(-0.08, -0.045);
     const stomachPos = toScreen(-0.26, 0.042);
 
     const airText =

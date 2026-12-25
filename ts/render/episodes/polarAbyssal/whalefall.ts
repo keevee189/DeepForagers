@@ -1,6 +1,5 @@
 import {
   EpisodeRenderContext,
-  drawDottedCalloutLeader,
 } from "../../episodesShared.js";
 import {
   computeEpisodeActorDepth,

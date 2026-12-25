@@ -441,12 +441,11 @@ describe('Callout Layout & Species Guards', () => {
     }
   });
 
-  it('uses the No Bends house wording "N₂ Limited" on every collapsed-lung X-Ray pill (plans/fixed/xray-pill-followup)', () => {
-    // Canvas pill text is not in the runtime text catalog, so check the renderer source directly.
-    const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../ts/render/divers.ts'), 'utf8');
-    assert.equal(src.includes('Low N₂'), false, 'lung pills must not say "Low N₂"');
-    const lungPills = src.match(/Lungs \$\{lungPct\}%[^`]*N₂ Limited/g) ?? [];
-    assert.ok(lungPills.length >= 4, `expected whale, seal, Weddell and narwhal lung pills to say "N₂ Limited", found ${lungPills.length}`);
+  it('uses the No Bends house wording "N₂ Limited" in HUD/spotlights (lung pills dropped per text-labels §4 Group A)', () => {
+    const diversSrc = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../ts/render/divers.ts'), 'utf8');
+    assert.equal(diversSrc.includes('Low N₂'), false, 'must not say "Low N₂"');
+    const dataSrc = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../ts/ui/hudText.ts'), 'utf8');
+    assert.ok(dataSrc.includes('N₂ Limited'), 'expected N₂ Limited house wording in hudText.ts');
   });
 
   it('placePopupCallouts routes transient popups clear of placed Tier 1 X-Ray pill rects', () => {
@@ -854,7 +853,7 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
 
             const fishScale = 1.25; // as `drawBarreleyeEpisode` scales the fish
             const inv = 1 / (heroInspect?.s ?? 1);
-            const labels = texts.filter((t) => t.text === 'FLUID SHIELD DOME' || t.text.startsWith('EYE PITCH'));
+            const labels = texts.filter((t) => t.text === 'FLUID SHIELD DOME' || t.text === '475nm FILTER');
             assert.equal(labels.length, 2, `${where}: labels drawn`);
             for (const label of labels) {
               const lx = 18 * fishScale;

@@ -524,7 +524,6 @@ function drawWhaleOrganLabels(
   inspectZoom = 1,
   spine?: DiverSpine | null
 ): void {
-  const lungPct = Math.round((whale.lungVolume ?? 1) * 100);
   const coolState = (whale.spermacetiCool ?? 0) > 0.5 ? 'Cooled' : 'Warm';
   const isVertical = Math.abs(Math.sin(whale.angle)) > 0.7;
   const myo = computeMyoglobinState(whale.oxygen, 'whale');
@@ -1102,7 +1101,6 @@ function drawSealOrganLabels(
   inspectZoom = 1,
   spine?: DiverSpine | null
 ): void {
-  const lungPct = Math.round((seal.lungVolume ?? 0.38) * 100);
   const coreOnly = (seal.vasoconstriction ?? 0) > 0.55;
   const myo = computeMyoglobinState(seal.oxygen, 'seal');
   const labels = [
@@ -1596,13 +1594,9 @@ function drawWeddellOrganLabels(
   inspectZoom = 1,
   spine?: DiverSpine | null
 ): void {
-  const lungPct = Math.round((seal.lungVolume ?? 0.4) * 100);
   const spleenPct = Math.round((seal.spleenContraction ?? 0) * 100);
-  const bpm = Math.round(seal.bpm);
 
   const spleenPt = projectDiverPoint(seal, x, y, -22, 2, spine);
-  const lungPt = projectDiverPoint(seal, x, y, 5, -2, spine);
-  const heartPt = projectDiverPoint(seal, x, y, 22, 5, spine);
 
   const spleenText = spleenPct >= 45 ? 'Spleen Turbo' : 'Spleen Reserve';
   const myo = computeMyoglobinState(seal.oxygen, 'weddell');
@@ -2056,12 +2050,8 @@ function drawNarwhalOrganLabels(
   inspectZoom = 1,
   spine?: DiverSpine | null
 ): void {
-  const lungPct = Math.round((whale.lungVolume ?? 1) * 100);
-  const bpm = Math.round(whale.bpm);
 
   const tuskPt = projectDiverPoint(whale, x, y, 120, -6, spine);
-  const lungPt = projectDiverPoint(whale, x, y, 4, -2, spine);
-  const heartPt = projectDiverPoint(whale, x, y, 24, 5, spine);
   const brainPt = projectDiverPoint(whale, x, y, 50, -10, spine);
 
   const pills = [
@@ -2539,15 +2529,10 @@ function drawPenguinOrganLabels(
   isSleeping: boolean,
   inspectZoom = 1
 ): void {
-  const airCoatPct = Math.round((whale.plumageAirCoat ?? 1) * 100);
-  const lungPct = Math.round((whale.lungVolume ?? 1) * 100);
-  const bpm = Math.round(whale.bpm);
   const myo = computeMyoglobinState(whale.oxygen, 'penguin');
 
-  const coatPt = standing ? projectDiverPoint(whale, x, y, -16, -16) : projectDiverPoint(whale, x, y, -22, -20);
   const sacPt = standing ? projectDiverPoint(whale, x, y, -6, 2) : projectDiverPoint(whale, x, y, -8, -5);
   const keelPt = standing ? projectDiverPoint(whale, x, y, 8, 6) : projectDiverPoint(whale, x, y, 12, 6);
-  const heartPt = standing ? projectDiverPoint(whale, x, y, 4, -10) : projectDiverPoint(whale, x, y, 28, -1);
 
   const pills = [
     ...(isSleeping

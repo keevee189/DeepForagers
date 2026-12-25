@@ -12,7 +12,7 @@
  */
 
 import type { HudLayout, HudRect } from './render/hudLayout.js';
-import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, isCompactCanvas, sideCardAlpha, pillHitsRect, usableHudLayout, xrayPillMetrics } from './render/hudLayout.js';
+import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, isCompactCanvas, sideCardAlpha, usableHudLayout, xrayPillMetrics } from './render/hudLayout.js';
 import {
   SceneLabelManager,
   labelEvictionPriority,
@@ -62,6 +62,8 @@ import {
   type DepthSnowParticle,
 } from './render/depth25d.js';
 import {
+  drawFrameSplash,
+  flushSceneLabelsToCanvas,
   episodeDrawers,
   ensureEpisodeChunk,
   mantaSpotlightExclusions,
@@ -1736,102 +1738,15 @@ export class OceanRenderer {
     heroY: number,
     inspectZoom = 1
   ): void {
-    const { width, height } = this;
     const sceneWide =
       state.episode !== null &&
-      (state.episode.kind === 'brinicle' ||
-        state.episode.kind === 'hydrothermal' ||
-        state.episode.kind === 'whalefall' ||
-        state.episode.kind === 'brine_pool' ||
-        state.episode.kind === 'coral_spawning');
-    const focal = sceneWide ? { x: width * 0.5, y: height * 0.45 } : { x: heroX, y: heroY };
-
-    // Deduplicate requests by id (keeping highest priority / latest text).
-    const dedup = new Map<string, { req: SceneLabelRequest; alpha: number }>();
-    for (const item of this._pendingSceneLabels) {
-      const prev = dedup.get(item.req.id);
-      if (!prev || (item.req.priority ?? 0) >= (prev.req.priority ?? 0)) {
-        dedup.set(item.req.id, item);
-      }
-    }
-    const reqs = [...dedup.values()].map((x) => x.req);
-    const alphaById = new Map<string, number>();
-    for (const [id, x] of dedup.entries()) alphaById.set(id, x.alpha);
-
-    const placed = this._sceneLabels.update(
-      state.time,
-      this._activeSceneCtxKey,
-      focal,
-      reqs,
-      width,
-      height,
-      {
-        hud: this._hudLayout,
-        exclusions: this._pendingSceneExclusions,
-        inspectZoom,
-      }
-    );
-    if (placed.length === 0) return;
-
-    const metrics = xrayPillMetrics(width, height);
-    ctx.save();
-    ctx.font = metrics.font;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-
-    for (const lbl of placed) {
-      const baseAlpha = lbl.fadingOut ? 1 : (alphaById.get(lbl.id) ?? 1);
-      const drawAlpha = Math.max(0, Math.min(1, lbl.alpha * baseAlpha));
-      if (drawAlpha <= 0.01) continue;
-
-      const rect: HudRect = {
-        x: lbl.lx - lbl.bw / 2,
-        y: lbl.ly - lbl.bh / 2,
-        w: lbl.bw,
-        h: lbl.bh,
-      };
-      this._placedXrayPillRects.push(rect);
-      if (lbl.kind === 'spotlight' && !lbl.fadingOut) {
-        this._lastSpotlightRect = rect;
-      }
-
-      ctx.globalAlpha = drawAlpha;
-      ctx.strokeStyle = `${lbl.color}99`;
-      ctx.lineWidth = lbl.kind === 'spotlight' ? 1.4 : 1.15;
-      ctx.setLineDash([3, 3.5]);
-      ctx.beginPath();
-      ctx.moveTo(lbl.anchor.x, lbl.anchor.y);
-      ctx.lineTo(lbl.lx, lbl.ly);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = lbl.color;
-      ctx.beginPath();
-      ctx.arc(lbl.anchor.x, lbl.anchor.y, lbl.kind === 'spotlight' ? 3 : 2.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = lbl.kind === 'spotlight' ? 'rgba(4, 15, 34, 0.88)' : 'rgba(4, 12, 28, 0.84)';
-      ctx.strokeStyle = lbl.color;
-      ctx.lineWidth = lbl.kind === 'spotlight' ? 1.25 : 1;
-      this._roundRect(ctx, rect.x, rect.y, rect.w, rect.h, metrics.radius);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#f8fbff';
-      ctx.fillText(lbl.text, lbl.lx, lbl.ly + metrics.baselineOffset);
-    }
-    ctx.restore();
+      (state.episode.kind === 'brinicle' || state.episode.kind === 'hydrothermal' || state.episode.kind === 'whalefall' || state.episode.kind === 'brine_pool' || state.episode.kind === 'coral_spawning');
+    const focal = sceneWide ? { x: this.width * 0.5, y: this.height * 0.45 } : { x: heroX, y: heroY };
+    const res = flushSceneLabelsToCanvas(ctx, this._sceneLabels, state.time, this._activeSceneCtxKey, focal, this._pendingSceneLabels, this._pendingSceneExclusions, inspectZoom, this.width, this.height, this._hudLayout, this._roundRect.bind(this));
+    for (const r of res.pillRects) this._placedXrayPillRects.push(r);
+    if (res.spotlightRect) this._lastSpotlightRect = res.spotlightRect;
   }
 
-  /**
-   * Draws unified splash messages (`plans/features/text-labels` §4):
-   *   - One message at a time (latest visible), ~1.0 s lifetime, never counted toward the 4 labels.
-   *   - Font: Chewy (52 px desktop, 40 px phone), tilted 4° up to the right,
-   *     vertical ice-blue gradient `#6fdcee -> #2fb4e6 -> #4a74e0`, dark edge & shadow `#071a33`, no pale edge.
-   *   - Placement: tries above the anchor first; if blocked by HUD, a panel, or a label,
-   *     tries one calm fallback spot (below the anchor); if still blocked, skips drawing.
-   *   - Reduced motion: no bounce or scale pop-in.
-   */
   private _drawPopups(
     ctx: CanvasRenderingContext2D,
     allPopups: readonly PopupCallout[],
@@ -1840,93 +1755,31 @@ export class OceanRenderer {
     pxPerMeter: number,
     avoidRectOrList?: HudRect | readonly HudRect[]
   ): void {
-    const compact = isCompactCanvas(this.width, this.height);
-    const visible = compact ? allPopups.filter((pop) => !pop.hideOnPhones) : allPopups;
-    if (visible.length === 0) return;
-
-    const pop = visible[visible.length - 1]!;
-    if (pop.life <= 0) return;
-
+    const visible = isCompactCanvas(this.width, this.height) ? allPopups.filter((pop) => !pop.hideOnPhones) : allPopups;
+    const pop = visible[visible.length - 1];
+    if (!pop || pop.life <= 0) return;
     const avoidRects: readonly HudRect[] = !avoidRectOrList
       ? []
       : Array.isArray(avoidRectOrList)
         ? avoidRectOrList
         : [avoidRectOrList];
-
-    const hud = usableHudLayout(this._hudLayout, this.width, this.height);
-    const topInset = hud ? hud.topInset : HUD_FALLBACK_TOP_INSET;
-    const bottomInset = hud ? hud.bottomInset : hudFallbackBottomInset(this.width, this.height);
     const obstacles: HudRect[] = [
-      ...(hud ? hud.obstacles : []),
       ...avoidRects,
       ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
       ...this._placedXrayPillRects,
     ];
-
-    const fontPx = compact ? 40 : 52;
-    const pad = 8;
-    const minY = topInset + pad + fontPx * 0.6;
-    const maxY = this.height - bottomInset - pad - fontPx * 0.6;
-    if (maxY < minY) return;
-
-    ctx.save();
-    ctx.font = `400 ${fontPx}px Chewy, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    const textW = Math.min(this.width - 24, ctx.measureText(pop.text).width + 14);
-    const boxH = fontPx * 1.15;
-    const rawX = Math.max(12 + textW * 0.5, Math.min(this.width - 12 - textW * 0.5, pop.x - cameraX));
-    const anchorY = this.depthToY(pop.depth, cameraDepth, pxPerMeter);
-
-    // Preferred spot: above the animal; one calm fallback spot: below the animal.
-    const candidates = [
-      { cx: rawX, cy: anchorY - (compact ? 62 : 84) },
-      { cx: rawX, cy: anchorY + (compact ? 62 : 84) },
-    ];
-    let chosen: { cx: number; cy: number } | null = null;
-    for (const c of candidates) {
-      if (c.cy < minY || c.cy > maxY) continue;
-      if (!obstacles.some((r) => pillHitsRect(c.cx, c.cy, textW, boxH, r, pad))) {
-        chosen = c;
-        break;
-      }
-    }
-    if (!chosen) {
-      ctx.restore();
-      return;
-    }
-
-    const lifeFrac = Math.max(0, Math.min(1, pop.life / 1.0));
-    const fadeOut = Math.min(1, lifeFrac / 0.25);
-    const ageFrac = 1 - lifeFrac;
-    const scale = this.prefersReducedMotion ? 1 : ageFrac < 0.14 ? 0.88 + (ageFrac / 0.14) * 0.18 : ageFrac < 0.24 ? 1.06 - ((ageFrac - 0.14) / 0.1) * 0.06 : 1;
-
-    ctx.translate(chosen.cx, chosen.cy);
-    ctx.rotate((-4 * Math.PI) / 180);
-    ctx.scale(scale, scale);
-    ctx.globalAlpha = Math.max(0, fadeOut);
-
-    const grad = ctx.createLinearGradient(0, -fontPx * 0.5, 0, fontPx * 0.5);
-    grad.addColorStop(0, '#6fdcee');
-    grad.addColorStop(0.5, '#2fb4e6');
-    grad.addColorStop(1, '#4a74e0');
-
-    ctx.shadowColor = 'rgba(7, 26, 51, 0.85)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 5;
-    ctx.lineJoin = 'round';
-    ctx.miterLimit = 2;
-    ctx.strokeStyle = '#071a33';
-    ctx.lineWidth = compact ? 7 : 9;
-    ctx.strokeText(pop.text, 0, 0);
-
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetY = 0;
-    ctx.fillStyle = grad;
-    ctx.fillText(pop.text, 0, 0);
-    ctx.restore();
+    drawFrameSplash(
+      ctx,
+      pop.text,
+      pop.x - cameraX,
+      this.depthToY(pop.depth, cameraDepth, pxPerMeter),
+      pop.life,
+      this.width,
+      this.height,
+      this._hudLayout,
+      obstacles,
+      this.prefersReducedMotion
+    );
   }
 
   /** Renders the contiguous continental-slope seabed (or volcanic rift floor) with anchored sponges and brittle stars. */

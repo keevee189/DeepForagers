@@ -1305,7 +1305,6 @@ export function drawMantisShrimpStrikeEpisode(
     const sadWorld = toScreen((merusJointX + elbowX) * 0.5, (merusJointY + elbowY) * 0.5);
     const clubWorld = toScreen(clubTipX, clubTipY);
     const eyeWorld = toScreen(0.28, -0.11);
-    const heartWorld = toScreen(-0.03, -0.048);
     const gillWorld = toScreen(-0.2, 0.08);
 
     const pills: XrayOrganPillInput[] = [

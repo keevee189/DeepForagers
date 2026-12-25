@@ -1,0 +1,183 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  LABEL_MIN_AGE_SEC,
+  LABEL_SWAP_FADE_SEC,
+  MAX_SCENE_LABELS,
+  SceneLabelManager,
+  labelEvictionPriority,
+  segmentCrossesRect,
+  type SceneLabelRequest,
+} from '../ts/render/sceneLabels.js';
+import { addPopup } from '../ts/sim/runtime.js';
+import { PanelCadenceThrottle, panelTextShape } from '../ts/ui/panelCadence.js';
+import { makeHitTestState } from './helpers/simFixtures.js';
+
+function req(
+  id: string,
+  text: string,
+  kind: 'scene' | 'xray' | 'spotlight' = 'xray',
+  anchor = { x: 640, y: 400 },
+  extra: Partial<SceneLabelRequest> = {}
+): SceneLabelRequest {
+  return {
+    id,
+    text,
+    color: '#38e8ff',
+    kind,
+    anchor,
+    bw: 100,
+    bh: 22,
+    ...extra,
+  };
+}
+
+describe('SceneLabelManager (text-labels)', () => {
+  const focal = { x: 640, y: 400 };
+  const hud = {
+    topInset: 60,
+    bottomInset: 100,
+    obstacles: [],
+    viewportW: 1280,
+    viewportH: 800,
+  };
+
+  it('caps active labels at 4 (briefly 5 only during a 0.5 s cross-fade swap)', () => {
+    const mgr = new SceneLabelManager();
+    const initial = [
+      req('a', 'Gills', 'xray', { x: 600, y: 360 }),
+      req('b', 'Heart', 'xray', { x: 680, y: 360 }),
+      req('c', 'Liver', 'xray', { x: 600, y: 440 }),
+      req('d', 'Electro', 'xray', { x: 680, y: 440 }),
+      req('e', 'Extra', 'xray', { x: 640, y: 400 }),
+    ];
+    const placed0 = mgr.update(0, 'ctx1', focal, initial, 1280, 800, { hud });
+    assert.equal(mgr.activeCount, MAX_SCENE_LABELS);
+    assert.equal(placed0.length, MAX_SCENE_LABELS);
+
+    // At t = 3.1 s, a spotlight arrives: evicts oldest eligible open-ended label with a 0.5 s cross-fade.
+    const withSpot = [
+      ...initial.slice(0, 4),
+      req('spot', 'Oahu Seamount', 'spotlight', { x: 700, y: 350 }, { ttlSec: 4.0 }),
+    ];
+    const duringSwap = mgr.update(LABEL_MIN_AGE_SEC + 0.1, 'ctx1', focal, withSpot, 1280, 800, { hud });
+    assert.equal(mgr.activeCount, MAX_SCENE_LABELS);
+    assert.equal(duringSwap.length, MAX_SCENE_LABELS + 1, '5 visible only during cross-fade swap');
+    assert.equal(duringSwap.filter((p) => p.fadingOut).length, 1);
+
+    // After fade finishes, back to 4.
+    const afterSwap = mgr.update(
+      LABEL_MIN_AGE_SEC + 0.1 + LABEL_SWAP_FADE_SEC + 0.05,
+      'ctx1',
+      focal,
+      withSpot,
+      1280,
+      800,
+      { hud }
+    );
+    assert.equal(afterSwap.length, MAX_SCENE_LABELS);
+    assert.equal(afterSwap.filter((p) => p.fadingOut).length, 0);
+  });
+
+  it('evicts scene labels before X-Ray organs, respects species organ priority, and lets evicted labels return', () => {
+    const mgr = new SceneLabelManager();
+    const s = (id: string, text: string, kind: 'scene' | 'xray') =>
+      req(id, text, kind, focal, { priority: labelEvictionPriority('bluefin_tuna', kind, text) });
+
+    const base = [
+      s('rete', 'Rete Mirabile', 'xray'),
+      s('heart', 'Heart', 'xray'),
+      s('stomach', 'Stomach', 'xray'),
+      s('scene1', 'Thermal Front', 'scene'),
+    ];
+    mgr.update(0, 'tuna', focal, base, 1280, 800, { hud });
+    assert.equal(mgr.activeCount, 4);
+
+    // Before 3 s: spotlight must wait.
+    assert.equal(mgr.canAcceptSpotlight(2.5), false);
+    assert.equal(mgr.canAcceptSpotlight(3.0), true);
+
+    // At t = 3.5 s, spotlight evicts the scene label first (lowest priority).
+    const spot = req('sp1', 'Ram Cruise', 'spotlight', focal, { ttlSec: 4.0 });
+    const swap = mgr.update(3.5, 'tuna', focal, [...base, spot], 1280, 800, { hud });
+    const evicted = swap.find((p) => p.fadingOut);
+    assert.ok(evicted, 'expected an evicted label');
+    assert.equal(evicted.id, 'scene1');
+
+    // When spotlight expires at t = 7.6 s, the evicted scene label returns to the freed slot.
+    const returned = mgr.update(7.6, 'tuna', focal, base, 1280, 800, { hud });
+    assert.ok(returned.some((p) => p.id === 'scene1' && !p.fadingOut), 'evicted label should return');
+  });
+
+  it('keeps each label in its exact fixed slot relative to the focal anchor (no hopping)', () => {
+    const mgr = new SceneLabelManager();
+    const items = [
+      req('g', 'Gills', 'xray', { x: 400, y: 170 }),
+      req('h', 'Heart', 'xray', { x: 440, y: 210 }),
+    ];
+    const landscapeHud = {
+      topInset: 44,
+      bottomInset: 24,
+      obstacles: [],
+      viewportW: 844,
+      viewportH: 390,
+    };
+    const p1 = mgr.update(0, 'ls', { x: 422, y: 195 }, items, 844, 390, { hud: landscapeHud });
+    const p2 = mgr.update(1.5, 'ls', { x: 452, y: 205 }, items, 844, 390, { hud: landscapeHud });
+
+    for (const id of ['g', 'h']) {
+      const a = p1.find((p) => p.id === id)!;
+      const b = p2.find((p) => p.id === id)!;
+      assert.equal(a.slotId, b.slotId, `${id} must stay in same slot`);
+      assert.ok(Math.abs((a.lx - 422) - (b.lx - 452)) < 0.01, `${id} X offset from focal stays constant`);
+      assert.ok(Math.abs((a.ly - 195) - (b.ly - 205)) < 0.01, `${id} Y offset from focal stays constant`);
+    }
+  });
+
+  it('allows at most one rare fixed-text switch per chapter after >= 3 s', () => {
+    const mgr = new SceneLabelManager();
+    const p0 = mgr.update(0, 'ch1', focal, [req('gills', 'Gills: OPEN')], 1280, 800, { hud });
+    assert.equal(p0[0]!.text, 'Gills: OPEN');
+
+    // Too early (< 3 s): text stays unchanged.
+    const pEarly = mgr.update(1.5, 'ch1', focal, [req('gills', 'Gills: SEALED')], 1280, 800, { hud });
+    assert.equal(pEarly.find((p) => !p.fadingOut)!.text, 'Gills: OPEN');
+
+    // At 3.2 s: first switch happens with cross-fade.
+    const pSwitch = mgr.update(3.2, 'ch1', focal, [req('gills', 'Gills: SEALED')], 1280, 800, { hud });
+    assert.equal(pSwitch.find((p) => !p.fadingOut)!.text, 'Gills: SEALED');
+
+    // Second switch in the same chapter is suppressed.
+    const pSecond = mgr.update(8.0, 'ch1', focal, [req('gills', 'Gills: OPEN')], 1280, 800, { hud });
+    assert.equal(pSecond.find((p) => !p.fadingOut)!.text, 'Gills: SEALED');
+  });
+
+  it('F5: segmentCrossesRect ignores labels safely above the voice panel', () => {
+    const voicePanel = { x: 420, y: 180, w: 300, h: 180 };
+    // Segment high above the panel (y = 90)
+    assert.equal(segmentCrossesRect(200, 90, 780, 90, voicePanel), false);
+    // Segment cutting straight through the panel (y = 260)
+    assert.equal(segmentCrossesRect(200, 260, 780, 260, voicePanel), true);
+  });
+
+  it('addPopup enforces 1.0 s lifetime and one splash message at a time', () => {
+    const state = makeHitTestState();
+    addPopup(state, 100, 20, 'FIRST!');
+    addPopup(state, 120, 20, 'SECOND!');
+    assert.equal(state.popups.length, 1);
+    assert.equal(state.popups[0]!.text, 'SECOND!');
+    assert.equal(state.popups[0]!.life, 1.0);
+  });
+
+  it('PanelCadenceThrottle throttles numeric changes to 2 Hz and flushes PK/word/chapter changes immediately', () => {
+    const throttle = new PanelCadenceThrottle();
+    assert.equal(panelTextShape('23.0 m/s'), panelTextShape('15.4 m/s'));
+
+    assert.equal(throttle.sample('spd', '10.0 m/s', 0, 'ep:1'), '10.0 m/s');
+    assert.equal(throttle.sample('spd', '14.2 m/s', 0.2, 'ep:1'), '10.0 m/s', 'held within 0.5 s');
+    assert.equal(throttle.sample('spd', '18.7 m/s', 0.5, 'ep:1'), '18.7 m/s', 'updated at 0.5 s');
+    assert.equal(throttle.sample('spd', '23.0 m/s PK', 0.6, 'ep:1'), '23.0 m/s PK', 'PK flushes immediately');
+    assert.equal(throttle.sample('spd', 'CRUISE', 0.7, 'ep:1'), 'CRUISE', 'word change flushes immediately');
+    assert.equal(throttle.sample('spd', '1.0 m/s', 0.75, 'ep:2'), '1.0 m/s', 'chapter switch flushes immediately');
+  });
+});

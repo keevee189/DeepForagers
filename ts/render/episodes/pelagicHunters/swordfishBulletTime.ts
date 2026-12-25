@@ -1048,7 +1048,6 @@ export function drawSwordfishBulletTimeEpisode(
   // Hero-Diver-style X-Ray organ callout pills (clamped clear of the right-side Temperature panel)
   if (xa > 0.05) {
     const P = (lx: number, ly: number): { x: number; y: number } => sfLocalToScreen(ep, fx, fy, lx, ly);
-    const deltaC = Math.max(0, Math.round(ep.eyeTempC - ep.bodyTempC));
     const tip = swordfishBillTipLocal(ep.bladeYawRad);
     const billMid = { x: (0.205 + tip.x) * 0.5, y: (-0.004 + tip.y) * 0.5 };
     const pills: XrayOrganPillInput[] = [

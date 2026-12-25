@@ -936,7 +936,6 @@ export function drawHammerheadBreathHoldEpisode(
       y: sharkCy + lx * sin + ly * cos,
     });
     const gOrg = toScr(L * 0.18, -L * 0.02);
-    const hOrg = toScr(L * 0.17, L * 0.04);
     const lOrg = toScr(-L * 0.03, L * 0.03);
     const eOrg = toScr(L * 0.43, -L * 0.01);
     const gillLbl = isSealed ? 'Gills: SEALED' : 'Gills: OPEN';

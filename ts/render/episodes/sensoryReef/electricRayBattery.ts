@@ -982,11 +982,7 @@ export function drawElectricRayBatteryEpisode(
       x: rx + (lx * cosP - ly * sinP) * L,
       y: ry + (lx * sinP + ly * cosP) * L,
     });
-    const lorWorld = toScreen(0.33, -0.01);
-    const orgWorld = toScreen(0.14, -0.035 - archLift * 0.55);
     const brainWorld = toScreen(0.215, -0.02 - archLift * 0.48);
-    const heartWorld = toScreen(0.065, 0.008);
-    const stomWorld = toScreen(-0.045, 0.012);
 
     const pills: XrayOrganPillInput[] = [
       {
