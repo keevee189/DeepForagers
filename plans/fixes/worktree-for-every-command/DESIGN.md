@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"fine. but it is a good cleanup anyways"*) |
-| 2a — Build & Polish | In progress | 2026-12-25 | *"i think you can build them all"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(worktree-for-every-command): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-25 | *"i think you can build them all"* |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | *"Verify all three"* · built by Opus 5.6 · Commit (`fix(worktree-for-every-command): implemented`): `21bfc3c`, `agents@30fc07b`; after the review `agents@86d9777` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -123,11 +123,20 @@ On a throwaway clone of DeepForagers in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-
 - 2026-12-25 · build: `worktree.mjs` also has `list` (read-only), so that the check before a skills merge does not depend on an agent looking everywhere by hand; `/ship-build` merges a moved daily branch into the build branch instead of testing on a detached copy, so that `remove` finds the worktree
 - 2026-12-25 · a stopped server alone does not count as idle; check for half-done builds too · Claude's suggestion, *"fine"*
 
+## Also fixed
+
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+| Trial S1: `remove` took the worktree away, then git kept the branch, when the pushed one lacked commits | New | `agents@fb9bf80` | Test *leftovers*; reviewer's steps again |
+| Trial N1, in part: `list` names commits that are on no branch | New | `agents@fb9bf80`, `agents@86d9777` | Test; reviewer. The rest is N5 on the findings list |
+| Trial N2: a leftover folder in the way still made a branch | New | `agents@fb9bf80` | Test; reviewer |
+| Trial N3: a worktree whose folder is gone counted as open | New | `agents@fb9bf80` | Test; reviewer |
+
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial (replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit | | | |
-| `/check-code 20261225 plans/fixes/worktree-for-every-command` | | | |
-| `/check-ui` | `N/A — nothing shipped changed` | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 778/778; tools: `worktree` 18/18, `bug-run` 71/71 |
+| Trial (replaces the browser check and `/check-ui`) | PASS | 2026-12-25 | Repeated by an independent reviewer: cases 1–6, 8 and 9 on `agents@30fc07b` (8 by reading the text and list); S1, N1–N3, cases 4 and 5 and both test files again on `agents@86d9777`. Case 7 open (needs `vijay_oci`). Must-Fix: 0; fixed: S1, N2, N3, N1 in part; listed: N4, N5, N6 (`plans/fixes/findings/20261225-worktree-for-every-command/`) |
+| Local checkpoint commit | Done | 2026-12-25 | `21bfc3c`, `agents@30fc07b` |
+| `/check-code 20261225 plans/fixes/worktree-for-every-command` | PASS | 2026-12-25 | Both repos, by the builder; nothing to repair |
+| `/check-ui` | `N/A — nothing shipped changed` | 2026-12-25 | |
