@@ -10,6 +10,41 @@ import { computeSonarRingRadii } from './depth25d.js';
 import { depthMarkerLabels } from './sceneMath.js';
 import type { LayerDeps } from './layerDeps.js';
 
+/**
+ * Returns the horizontal center X for a depth-zone marker label so it stays clear of
+ * any Tier 4 canvas exclusion rects (such as fixed side cards), or `null` when no clear slot fits.
+ */
+export function depthMarkerLabelX(
+  width: number,
+  y: number,
+  labelW: number,
+  exclusions: readonly { x: number; y: number; w: number; h: number }[]
+): number | null {
+  const halfW = labelW * 0.5;
+  const top = y - 18;
+  const bottom = y - 2;
+  const padX = 6;
+  const padY = 4;
+  const hitsAny = (cx: number): boolean =>
+    exclusions.some(
+      (ex) =>
+        cx + halfW > ex.x - padX &&
+        cx - halfW < ex.x + ex.w + padX &&
+        bottom > ex.y - padY &&
+        top < ex.y + ex.h + padY
+    );
+  const center = width * 0.5;
+  if (!hitsAny(center)) return center;
+  const overlapping = exclusions.filter((ex) => bottom > ex.y - padY && top < ex.y + ex.h + padY);
+  const minLeft = Math.min(...overlapping.map((ex) => ex.x));
+  const leftCx = minLeft - 10 - halfW;
+  if (leftCx - halfW >= 14 && !hitsAny(leftCx)) return leftCx;
+  const maxRight = Math.max(...overlapping.map((ex) => ex.x + ex.w));
+  const rightCx = maxRight + 10 + halfW;
+  if (rightCx + halfW <= width - 14 && !hitsAny(rightCx)) return rightCx;
+  return null;
+}
+
 /** Draws subtle horizontal depth grid lines and meter labels scrolling vertically with `cameraDepth`. */
 export function drawDepthMarkers(
   deps: LayerDeps,
@@ -18,7 +53,8 @@ export function drawDepthMarkers(
   height: number,
   cameraDepth: number,
   pxPerMeter: number,
-  diver: DiverSpecies | null = 'whale'
+  diver: DiverSpecies | null = 'whale',
+  exclusions: readonly { x: number; y: number; w: number; h: number }[] = []
 ): void {
   const markers = depthMarkerLabels(diver);
 
@@ -49,8 +85,11 @@ export function drawDepthMarkers(
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = 'rgba(186, 232, 255, 0.44)';
-    ctx.fillText(m.label, width * 0.5, y - 6);
+    const labelX = exclusions.length > 0 ? depthMarkerLabelX(width, y, ctx.measureText(m.label).width, exclusions) : width * 0.5;
+    if (labelX !== null) {
+      ctx.fillStyle = 'rgba(186, 232, 255, 0.44)';
+      ctx.fillText(m.label, labelX, y - 6);
+    }
   }
   ctx.restore();
 }

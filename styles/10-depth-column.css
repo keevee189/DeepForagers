@@ -90,8 +90,7 @@
   --ruler-w: 52px;
 }
 
-.atlas-depth-scale::before {
-  content: '';
+.atlas-depth-rail {
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--ruler-w);

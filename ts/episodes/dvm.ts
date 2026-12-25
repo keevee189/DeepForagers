@@ -25,6 +25,42 @@ export function parseDvmTimeLabel(label: string): { name: string; clock: string 
 }
 
 /**
+ * Places the "Phantom Seafloor Echo" callout pill above the isolume while keeping clear
+ * of the fixed top-right `dvmCardRect` when visible.
+ */
+export function dvmEchoCalloutPos(
+  echoCenterX: number,
+  isolumeY: number,
+  halfBandPx: number,
+  labelW: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  cardVisible: boolean
+): { lx: number; ly: number } {
+  let lx = Math.max(labelW * 0.5 + 14, Math.min(viewportWidth - labelW * 0.5 - 14, echoCenterX + 56));
+  let ly = Math.max(80, isolumeY - halfBandPx - 68);
+  if (cardVisible) {
+    const card = dvmCardRect(viewportWidth, viewportHeight);
+    const pad = 8;
+    const halfH = 12;
+    const overlaps =
+      lx + labelW * 0.5 > card.x - pad &&
+      lx - labelW * 0.5 < card.x + card.w + pad &&
+      ly + halfH > card.y - pad &&
+      ly - halfH < card.y + card.h + pad;
+    if (overlaps) {
+      const leftX = card.x - pad - labelW * 0.5;
+      if (leftX - labelW * 0.5 >= 14) {
+        lx = leftX;
+      } else {
+        ly = card.y + card.h + pad + halfH;
+      }
+    }
+  }
+  return { lx, ly };
+}
+
+/**
  * Computes the isolume comfort-light depth (m) tracked by the Deep Scattering Layer (DSL)
  * as a function of polar equinox solar elevation angle (`+6°` dusk/dawn to `-14°` starlight midnight).
  * Follows a smooth logistic phototaxis response between `~38 m` (midnight) and `~580 m` (day/dusk).

@@ -48,6 +48,7 @@ Picture B.
 **Fix.** The constant becomes **120**. That moves the small and the opened cards of 13 stories, and the manta's close-up and icon. Barreleye's lens has its own 112 (`barreleyeLensGeometry`); it uses the constant too, and its circle moves with it.
 - Labels, spotlight badges, taps and the invisible buttons read the same boxes, so they follow by themselves.
 - Coral places its water surface 8 px below the card (`tests/scene-room.test.ts`). It must still do so.
+- Humboldt Squid shifts its mobile `heroY` factor slightly from `0.80` to `0.82` (`ts/episodes/humboldtSquidDoubleLife.ts`) so the squid stays clear of the 8 px lower opened card on narrow upright phones.
 - The manta stayed at 112 in `phone-view` (Vijay: *"Leave as is"*), so that the two sessions did not get in each other's way. Vijay then told this session: *"you can update that once it is done as per the new spec that you will be writing"*.
 - **Not touched:** the tuna's card (it measures the readouts), sideways phones, tablets, desktop.
 

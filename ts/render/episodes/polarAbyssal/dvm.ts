@@ -12,7 +12,7 @@ import {
   computeWakeTrailPoints,
   type RepulsorActor,
 } from "../../../episodePhysics.js";
-import { dvmBellyGlowLabel, dvmCardRect, parseDvmTimeLabel } from "../../../episodes/dvm.js";
+import { dvmBellyGlowLabel, dvmCardRect, dvmEchoCalloutPos, parseDvmTimeLabel } from "../../../episodes/dvm.js";
 import { sideCardAlpha } from "../../hudLayout.js";
 import { drawSmallCard } from "../../sideCards.js";
 import type {
@@ -461,6 +461,8 @@ export function drawDvmEpisode(
     ctx.restore();
   }
 
+  const cardAlpha = sideCardAlpha(xrayAlpha, viewportWidth, viewportHeight);
+
   // 5. "Phantom Seafloor" Acoustic Backscatter Ripple across the packed swim-bladder band
   if (ep.sonarEchoStrength > 0.02) {
     const echoA = ep.sonarEchoStrength;
@@ -492,19 +494,19 @@ export function drawDvmEpisode(
     }
     ctx.stroke();
 
-    // Crisp floating callout parked safely above the acoustic reflection with dotted leader
+    // Crisp floating callout parked safely above the acoustic reflection (and clear of the fixed card) with dotted leader
     const echoLabel = '📡 PHANTOM SEAFLOOR ECHO • 100% LIVING SWIM BLADDERS';
     ctx.font = '700 10.5px Plus Jakarta Sans, sans-serif';
     const lw = ctx.measureText(echoLabel).width + 18;
-    const lx = Math.max(lw * 0.5 + 14, Math.min(viewportWidth - lw * 0.5 - 14, echoCenterX + 56));
-    const ly = Math.max(80, isolumeY - halfBandPx - 68);
+    const { lx, ly } = dvmEchoCalloutPos(echoCenterX, isolumeY, halfBandPx, lw, viewportWidth, viewportHeight, cardAlpha > 0.02);
+    const echoTargetY = isolumeY - halfBandPx + 6;
     ctx.globalAlpha = Math.min(1, echoA * 1.4);
     drawDottedCalloutLeader(
       ctx,
       lx,
-      ly + 12,
+      ly > echoTargetY ? ly - 12 : ly + 12,
       echoCenterX,
-      isolumeY - halfBandPx + 6,
+      echoTargetY,
       'rgba(56, 232, 255, 0.74)',
       '#38e8ff'
     );
@@ -558,7 +560,6 @@ export function drawDvmEpisode(
   ctx.fillText(badgeText, boxX + boxW * 0.5, badgeY + 4.5);
 
   // 8. Fixed-size status card (same look as upright-phone small side cards; no corner mark, does not open)
-  const cardAlpha = sideCardAlpha(xrayAlpha, viewportWidth, viewportHeight);
   if (cardAlpha > 0.02) {
     const { name, clock } = parseDvmTimeLabel(ep.timeOfDayLabel);
     const card = dvmCardRect(viewportWidth, viewportHeight);

@@ -38,7 +38,8 @@ import {
 } from '../ts/render/hudLayout.js';
 import { applyHeroInspect, WHALE_ADAPTATIONS } from '../ts/data.js';
 import { createDiveTripState, createEpisodeTripState, createSimRuntime, stepSimulation } from '../ts/simEngine.js';
-import { dvmBellyGlowLabel, dvmCardRect } from '../ts/episodes/dvm.js';
+import { dvmBellyGlowLabel, dvmCardRect, dvmEchoCalloutPos } from '../ts/episodes/dvm.js';
+import { depthMarkerLabelX } from '../ts/render/waterColumn.js';
 import { sideCardRect, type SideCardEpisode } from '../ts/render/sideCards.js';
 import {
   dolphinHuntCardRect,
@@ -1057,5 +1058,19 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
     assert.equal(dvmBellyGlowLabel(0.55), 'Brighter');
     assert.equal(dvmBellyGlowLabel(0.9), 'Bright');
     assert.equal(dvmCardRect(1280, 800).y, 264);
+
+    // DVM echo callout and depth marker labels stay clear of dvmCardRect on upright phones
+    const phoneCard = dvmCardRect(390, 844);
+    const echo = dvmEchoCalloutPos(195, 270, 50, 330, 390, 844, true);
+    assert.ok(
+      echo.ly - 12 >= phoneCard.y + phoneCard.h + 8 || echo.lx + 165 <= phoneCard.x - 8,
+      `DVM echo callout must clear fixed card: echo=${JSON.stringify(echo)} card=${JSON.stringify(phoneCard)}`
+    );
+    const markerX = depthMarkerLabelX(390, 156, 165, [phoneCard]);
+    assert.ok(
+      markerX !== null && markerX + 82.5 <= phoneCard.x - 6,
+      `Depth marker label shifts left of DVM card: markerX=${markerX}, card.x=${phoneCard.x}`
+    );
+    assert.equal(depthMarkerLabelX(390, 156, 260, [phoneCard]), null, 'Too-wide depth marker label hides while crossing card');
   });
 });

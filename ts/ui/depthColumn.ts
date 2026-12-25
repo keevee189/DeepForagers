@@ -276,9 +276,10 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     const wrap = this.dom.atlasDepthWrap;
     wrap.addEventListener('pointerdown', (ev) => {
       this.lastPointerType = ev.pointerType;
-      if (ev.pointerType === 'touch' && ev.target === this.dom.atlasDepthScale) {
+      const target = ev.target as HTMLElement | null;
+      if (ev.pointerType === 'touch' && target?.classList.contains('atlas-depth-rail')) {
         this.scaleScrubPointerId = ev.pointerId;
-        this.dom.atlasDepthScale.setPointerCapture?.(ev.pointerId);
+        target.setPointerCapture?.(ev.pointerId);
         this.clearSelection();
         this.closeCluster(false);
         this._showCursorAtClientY(ev.clientY);
@@ -334,7 +335,8 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       const marker = (ev.target as HTMLElement).closest<HTMLElement>('.depth-marker');
       if (marker && !marker.classList.contains('is-selected') && (ev.key === 'Enter' || ev.key === ' ')) ev.preventDefault();
     }, true);
-    wrap.addEventListener('pointerleave', () => {
+    wrap.addEventListener('pointerleave', (ev) => {
+      if (ev.pointerType === 'touch') return;
       this.trail = [];
       this._cancelPassing();
       if (!this.selectedId) this.dom.atlasDepthCursor.classList.add('hidden');
@@ -364,6 +366,10 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     const wrap = this.dom.atlasDepthWrap;
     const scale = this.dom.atlasDepthScale;
     scale.textContent = '';
+    const rail = document.createElement('div');
+    rail.className = 'atlas-depth-rail';
+    rail.setAttribute('aria-hidden', 'true');
+    scale.appendChild(rail);
     const add = (cls: string, topFraction: number, text = ''): HTMLElement => {
       const el = document.createElement('span');
       el.className = cls;

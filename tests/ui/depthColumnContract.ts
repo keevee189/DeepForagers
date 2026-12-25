@@ -443,37 +443,64 @@ export async function assertDepthColumnContract(
       assert.equal(await touch.locator('#welcome-overlay.hidden').count(), 0, 'The first tap must not launch');
 
       // Tap on open water closes the card and shows the depth label there
-      const wrapBox = await boxOf(touch, '#atlas-depth-wrap');
-      await touch.touchscreen.tap(wrapBox.right - 20, wrapBox.top + 200);
+      const wrapBox0 = await boxOf(touch, '#atlas-depth-wrap');
+      const cardBox = await boxOf(touch, '#atlas-preview-card');
+      const openWaterY = cardBox.top > 180 ? cardBox.top - 40 : cardBox.bottom + 40;
+      await touch.touchscreen.tap(wrapBox0.right - 20, openWaterY);
       assert.equal(await isOpen(touch, 'atlas-preview-card'), false, 'Tap on open water closes the card');
       assert.ok(await isOpen(touch, 'atlas-depth-cursor'), 'Tap on open water shows the depth label');
       const tapDepth = await touch.locator('#atlas-depth-cursor').textContent();
       assert.ok(tapDepth && tapDepth.length > 0, 'Depth label has text after tap');
 
-      // Slide on the left scale (52 px wide on phones): label follows finger, page does not scroll
-      const scaleStyle = await touch.locator('#atlas-depth-scale').evaluate((el) => getComputedStyle(el, '::before').touchAction);
-      assert.equal(scaleStyle, 'none', 'Scale ruler prevents scroll during touch scrub');
+      // Reset scroll to top so the scale rail and open water are squarely in the viewport
+      await touch.evaluate(() => {
+        const overlay = document.getElementById('welcome-overlay');
+        if (overlay) overlay.scrollTop = 0;
+      });
+      const wrapBox = await boxOf(touch, '#atlas-depth-wrap');
+      const visTop = Math.max(wrapBox.top, 0);
+
+      // Slide on the left scale (52 px wide on phones): real touch input moves label, page does not scroll
+      const railTouchAction = await touch.locator('#atlas-depth-scale .atlas-depth-rail').evaluate((el) => getComputedStyle(el).touchAction);
+      assert.equal(railTouchAction, 'none', 'Scale rail element prevents scroll during touch scrub');
+      const cdp = await phone.newCDPSession(touch);
+      const touchDrag = async (x: number, y0: number, y1: number, steps = 10): Promise<void> => {
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchStart',
+          touchPoints: [{ x, y: y0 }],
+        });
+        for (let i = 1; i <= steps; i++) {
+          const y = y0 + ((y1 - y0) * i) / steps;
+          await cdp.send('Input.dispatchTouchEvent', {
+            type: 'touchMove',
+            touchPoints: [{ x, y }],
+          });
+          await touch.waitForTimeout(16);
+        }
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchEnd',
+          touchPoints: [],
+        });
+        await touch.waitForTimeout(40);
+      };
       const scrollBefore = await touch.evaluate(() => document.querySelector('#welcome-overlay')?.scrollTop ?? window.scrollY);
       const scaleX = wrapBox.left + 20;
-      await touch.evaluate(({ x, y0, y1 }) => {
-        const scale = document.getElementById('atlas-depth-scale')!;
-        scale.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, pointerType: 'touch', clientX: x, clientY: y0, bubbles: true }));
-        scale.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, pointerType: 'touch', clientX: x, clientY: y1, bubbles: true }));
-        scale.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, pointerType: 'touch', clientX: x, clientY: y1, bubbles: true }));
-      }, { x: scaleX, y0: wrapBox.top + 120, y1: wrapBox.top + 380 });
+      await touchDrag(scaleX, visTop + 80, visTop + 340);
+      assert.ok(await isOpen(touch, 'atlas-depth-cursor'), 'Depth label stays visible after sliding on the scale');
       const slideDepth = await touch.locator('#atlas-depth-cursor').textContent();
       assert.ok(slideDepth && slideDepth !== tapDepth, `Slide on scale moves depth label (${tapDepth} -> ${slideDepth})`);
       const scrollAfter = await touch.evaluate(() => document.querySelector('#welcome-overlay')?.scrollTop ?? window.scrollY);
       assert.equal(scrollAfter, scrollBefore, 'Slide on scale does not scroll the page');
 
-      // Drag on open water does not move the depth label via pointermove
-      await touch.evaluate(({ x, y0, y1 }) => {
-        const wrap = document.getElementById('atlas-depth-wrap')!;
-        wrap.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 2, pointerType: 'touch', clientX: x, clientY: y0, bubbles: true }));
-        wrap.dispatchEvent(new PointerEvent('pointermove', { pointerId: 2, pointerType: 'touch', clientX: x, clientY: y1, bubbles: true }));
-        wrap.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2, pointerType: 'touch', clientX: x, clientY: y1, bubbles: true }));
-      }, { x: wrapBox.right - 20, y0: wrapBox.top + 100, y1: wrapBox.top + 260 });
+      // Drag on open water scrolls the page and does not update the depth label
+      await touchDrag(wrapBox.right - 20, visTop + 380, visTop + 120);
+      const waterScrollAfter = await touch.evaluate(() => document.querySelector('#welcome-overlay')?.scrollTop ?? window.scrollY);
+      assert.ok(waterScrollAfter > scrollBefore + 20, `Drag on open water scrolls the page (${scrollBefore} -> ${waterScrollAfter})`);
       assert.equal(await touch.locator('#atlas-depth-cursor').textContent(), slideDepth, 'Drag on water does not update depth label');
+      await touch.evaluate(() => {
+        const overlay = document.getElementById('welcome-overlay');
+        if (overlay) overlay.scrollTop = 0;
+      });
 
       // Crowded depths open as a group; Esc unwinds card, then group, then returns focus to the badge
       const badge = touch.locator('.depth-marker.is-cluster').first();

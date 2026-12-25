@@ -680,7 +680,10 @@ export class OceanRenderer {
     }
 
     // 4. Subtle Depth Milestone Lines in background
-    this._drawDepthMarkers(ctx, width, height, cameraDepth, pxPerMeter, state.episode ? null : state.diver);
+    const depthMarkerExclusions = state.episode
+      ? shownCanvasExclusions(state.episode, width, height, sideCardAlpha(this.xrayAlpha, width, height) > 0.02)
+      : [];
+    this._drawDepthMarkers(ctx, width, height, cameraDepth, pxPerMeter, state.episode ? null : state.diver, depthMarkerExclusions);
 
     // 4.5 Polar Thermocline / Halocline Shimmer (200–260 m density boundary; polar waters only)
     if (diverSpec.region === 'antarctic' || diverSpec.region === 'arctic') {
@@ -1314,9 +1317,10 @@ export class OceanRenderer {
     height: number,
     cameraDepth: number,
     pxPerMeter: number,
-    diver: DiverSpecies | null = 'whale'
+    diver: DiverSpecies | null = 'whale',
+    exclusions: readonly { x: number; y: number; w: number; h: number }[] = []
   ): void {
-    drawDepthMarkers(this._layerDeps, ctx, width, height, cameraDepth, pxPerMeter, diver);
+    drawDepthMarkers(this._layerDeps, ctx, width, height, cameraDepth, pxPerMeter, diver, exclusions);
   }
 
   /** Draws parallax organic marine-snow flecks (and deep bioluminescent bokeh) drifting through the water column. */
