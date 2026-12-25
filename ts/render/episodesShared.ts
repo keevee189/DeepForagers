@@ -740,7 +740,20 @@ export function flushSceneLabelsToCanvas(
     const prev = dedup.get(item.req.id);
     if (!prev || (item.req.priority ?? 0) >= (prev.req.priority ?? 0)) dedup.set(item.req.id, item);
   }
-  const placed = manager.update(nowSec, ctxKey, focal, [...dedup.values()].map((x) => x.req), w, h, {
+  let resolvedFocal = focal;
+  if (ctxKey.startsWith('ep:') && !ctxKey.includes(':brinicle:') && !ctxKey.includes(':hydrothermal:') && !ctxKey.includes(':whalefall:') && !ctxKey.includes(':brine_pool:') && !ctxKey.includes(':coral_spawning:') && pending.length > 0) {
+    const xrayPts = pending
+      .filter((p) => p.req.kind === 'xray' && p.req.anchor.x >= 0 && p.req.anchor.x <= w && p.req.anchor.y >= 0 && p.req.anchor.y <= h)
+      .map((p) => p.req.anchor);
+    const pts = xrayPts.length > 0 ? xrayPts : pending.map((p) => p.req.anchor);
+    if (pts.length > 0) {
+      resolvedFocal = {
+        x: pts.reduce((s, p) => s + p.x, 0) / pts.length,
+        y: pts.reduce((s, p) => s + p.y, 0) / pts.length,
+      };
+    }
+  }
+  const placed = manager.update(nowSec, ctxKey, resolvedFocal, [...dedup.values()].map((x) => x.req), w, h, {
     hud,
     exclusions,
     inspectZoom,

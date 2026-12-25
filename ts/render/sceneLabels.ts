@@ -243,8 +243,8 @@ export function computeFixedSlots(
   const obstacles: HudRect[] = [...(hud ? hud.obstacles : []), ...(opts.exclusions ?? [])];
   const zoomT = Math.max(0, Math.min(1, Math.max(1, opts.inspectZoom ?? 1) - 1));
   const compact = viewportWidth <= 640 || isLandscapePhone(viewportWidth, viewportHeight);
-  const baseDx = opts.offsetX ?? (compact ? Math.min(126, viewportWidth * 0.27) : Math.min(205, viewportWidth * 0.17));
-  const baseDy = opts.offsetY ?? (isLandscapePhone(viewportWidth, viewportHeight) ? 74 : compact ? 92 : 108);
+  const baseDx = opts.offsetX ?? (compact ? Math.min(115, viewportWidth * 0.25) : Math.min(165, viewportWidth * 0.14));
+  const baseDy = opts.offsetY ?? (isLandscapePhone(viewportWidth, viewportHeight) ? 68 : compact ? 82 : 92);
   const dx = baseDx * (1 + zoomT * 0.45);
   const dy = baseDy * (1 + zoomT * 0.45);
 
