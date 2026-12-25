@@ -964,11 +964,11 @@ export function drawHammerheadBreathHoldEpisode(
   // Tier 3 Transient Splash Messages (GILLS SHUT! synced to isSealed, resolving hammerhead-gills-tag-early)
   const badgeY = Math.max(112, realSpeedBadgeY(rctx.hudLayout));
   const badgeCenterX = Math.min(w * 0.44, (w - (w >= 700 && h >= 620 ? 314 : 168)) * 0.5);
-  if (isSealed && storyT >= 27.5 && storyT < 29.0) {
+  if (isSealed && storyT >= 27.5 && storyT < 30.5) {
     drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, badgeY, 'GILLS SHUT!', '#ffd166', w, h);
-  } else if (storyT >= 56.0 && storyT < 57.2) {
+  } else if (storyT >= 56.0 && storyT < 59.0) {
     drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, badgeY, 'LOCKED ON!', '#38e8ff', w, h);
-  } else if (isChill && storyT >= 81.5 && storyT < 82.7) {
+  } else if (isChill && storyT >= 81.5 && storyT < 84.5) {
     drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, badgeY, 'BRRR!', '#38bdf8', w, h);
   }
 

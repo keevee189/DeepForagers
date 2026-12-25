@@ -615,7 +615,7 @@ export function drawSplashText(
 ): void {
   if (alpha <= 0.02) return;
   const compact = viewportWidth <= 640;
-  const fontPx = compact ? 40 : 52;
+  const fontPx = compact ? 35 : 50;
   ctx.save();
   ctx.globalAlpha *= Math.max(0, Math.min(1, alpha));
   ctx.font = `400 ${fontPx}px Chewy, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
@@ -641,7 +641,7 @@ export function drawSplashText(
   ctx.lineJoin = 'round';
   ctx.miterLimit = 2;
   ctx.strokeStyle = '#071a33';
-  ctx.lineWidth = compact ? 7 : 9;
+  ctx.lineWidth = compact ? 6 : 8.5;
   ctx.strokeText(text, 0, 0);
 
   ctx.shadowBlur = 0;
@@ -669,7 +669,7 @@ export function drawFrameSplash(
   const topInset = usable ? usable.topInset : HUD_FALLBACK_TOP_INSET;
   const bottomInset = usable ? usable.bottomInset : (compact ? 380 : 190);
   const allObs: HudRect[] = [...(usable ? usable.obstacles : []), ...obstacles];
-  const fontPx = compact ? 40 : 52;
+  const fontPx = compact ? 35 : 50;
   const pad = 8;
   const minY = topInset + pad + fontPx * 0.6;
   const maxY = h - bottomInset - pad - fontPx * 0.6;
@@ -701,7 +701,7 @@ export function drawFrameSplash(
     }
   }
   if (!chosen) return;
-  const fadeOut = Math.min(1, Math.max(0, life) / 0.25);
+  const fadeOut = Math.min(1, Math.max(0, life) / 0.35);
   drawSplashText(ctx, text, chosen.cx, chosen.cy, w, fadeOut, reducedMotion);
 }
 

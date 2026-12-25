@@ -347,6 +347,7 @@ Track A: N/A — no routes, settings or panels change.
 | 2026-12-25 | 4-slot anchor for habitat/scene-wide stories: anchor the 4 fixed slots around the scene's focal center (hero animal, or main habitat/feature center in Brine Pool, Hydrothermal Vent, Whale Fall, Coral Spawning), with dotted leaders reaching each target | Vijay (`/grill-me`): accepted recommended option |
 | 2026-12-25 | Splash message fallback: try above the animal first; if blocked by HUD, a panel, or a label, try one calm fallback spot (below the animal or shifted slightly to clear); if still blocked, skip it | Vijay (`/grill-me`): accepted recommended option |
 | 2026-12-25 | Panel 2 Hz cadence (Q8): throttle continuously changing panel numbers to 2 Hz (every 0.5 s), flushing immediately on discrete status/word changes, `PK` peak locks, and chapter switches | Vijay (`/grill-me`): accepted recommended option |
+| 2026-12-25 | Live polish: splash font reduced to `50 px` desktop / `35 px` mobile (down 2 pt / 5 pt from `52 / 40 px`), and splash lifetime increased from `1.0 s` to `3.0 s` (Hammerhead splash windows widened to match) | Vijay: *"make the desktop font for splash 2 points lower. mobile about 5 points lower. They look really big now"* and *"increase the time out of splash to 3 seconds. it is really hard to read it"* |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |

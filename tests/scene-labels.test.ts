@@ -160,13 +160,13 @@ describe('SceneLabelManager (text-labels)', () => {
     assert.equal(segmentCrossesRect(200, 260, 780, 260, voicePanel), true);
   });
 
-  it('addPopup enforces 1.0 s lifetime and one splash message at a time', () => {
+  it('addPopup enforces 3.0 s lifetime and one splash message at a time', () => {
     const state = makeHitTestState();
     addPopup(state, 100, 20, 'FIRST!');
     addPopup(state, 120, 20, 'SECOND!');
     assert.equal(state.popups.length, 1);
     assert.equal(state.popups[0]!.text, 'SECOND!');
-    assert.equal(state.popups[0]!.life, 1.0);
+    assert.equal(state.popups[0]!.life, 3.0);
   });
 
   it('PanelCadenceThrottle throttles numeric changes to 2 Hz and flushes PK/word/chapter changes immediately', () => {

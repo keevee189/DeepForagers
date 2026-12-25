@@ -533,7 +533,7 @@ export function stepSpotlight(
   return events;
 }
 
-/** Spawns a short-lived splash message at `(x, depth)` (1 s lifetime, one at a time; replaces any active message). */
+/** Spawns a short-lived splash message at `(x, depth)` (3 s lifetime, one at a time; replaces any active message). */
 export function addPopup(
   state: SimulationState,
   x: number,
@@ -543,7 +543,7 @@ export function addPopup(
   hideOnPhones = false
 ): void {
   state.popups.length = 0;
-  state.popups.push({ x, depth, text, color, life: 1.0, ...(hideOnPhones && { hideOnPhones }) });
+  state.popups.push({ x, depth, text, color, life: 3.0, ...(hideOnPhones && { hideOnPhones }) });
 }
 
 /** Emits celebratory discovery sparkles when clicking a creature or reaching a milestone. */
