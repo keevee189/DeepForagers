@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"Write the draft"*) |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | In progress | 2026-12-25 | *"ok..lets build verify-build and wait for ship-build"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-abandon): implemented`): |
 | Archived | Pending | | Needs *"archive it"*, and a separate OK for the agents repo |
 
@@ -45,7 +45,8 @@ No app, no pictures, no sub-agents.
 **The script** looks up the number and prints the bug's name, card, state and the findings rows that point to it. It refuses, with the reason, if:
 - there is no list, or the number is not on it;
 - the card is closed already, or changed since the list was made (the list stores each card's version);
-- the bug is in a bug run or a micro batch that is still open;
+- the bug is in a bug run or a micro batch that is still open, or its fix is being built or checked on another branch;
+- the card is part of a bigger open spec (`Attached to:`), which decides about it;
 - another open card needs this one: it names that card.
 
 If the number stands for several cards, it names them, and the agent asks which one.
@@ -60,7 +61,7 @@ If the message can be neither confirmed nor refuted by reading, that is no reaso
 In a worktree from `do worktree`, never in the main folder. If its branch is there already, stop and say so. All in **one commit**, `chore(<id>): abandon`:
 1. Move the card to `abandoned/`, as in `ship-build`, *Abandoned*.
 2. Its status becomes `Abandoned`, with the date, the user's exact words, and one sentence on what the check found.
-3. Every findings row that ends with `→ <id>` ends with `→ dropped: "<the user's words>"` instead.
+3. Every findings row that ends with `→ <id>` ends with `→ dropped: "<the user's words>" (<id>)` instead.
 4. Cards with `Attached to: <id>` lose that line, as today.
 
 Then the repo's build and tests, the day branch up to it by *One Ship at a Time* (stop if it is busy), and the worktree and branch removed with the safe commands. Never a push.
@@ -68,7 +69,7 @@ Then the repo's build and tests, the day branch up to it by *One Ship at a Time*
 **The answer** is two or three lines: which bug, why, and the commit. It adds that the other numbers on the list still count.
 
 ### 2.4 One set of rules
-*"Abandon `<slug>`, because …"* in chat, and *"drop 5"* in `--prepare`, follow §2.2 (the agent's part) and §2.3 too. This also covers tool cards, which have no number. The steps are written once, in `bug-run/references/abandon.md`; `ship-build` points there for fixes. Episodes and features keep today's text.
+*"Abandon `<slug>`, because …"* in chat, and *"drop 5"* in `--prepare`, follow §2.2 and §2.3 too. This also covers tool cards, which have no number: there the agent checks the script's refusals itself. The steps are written once, in `bug-run/references/abandon.md`; `ship-build` points there for fixes. Episodes and features keep today's text.
 
 ### 2.5 Reviewers
 - They also search `plans/fixes/abandoned/`. A bug closed there is not reported again.
@@ -91,11 +92,11 @@ Then the repo's build and tests, the day branch up to it by *One Ship at a Time*
 Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-bug-run-abandon`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
-- [ ] **Who runs it:** Vijay, through `bug-run --abandon`, in Claude or Antigravity, each with its own list.
-- [ ] **What it can change:** one card's folder (moved, not deleted), the findings rows that point to it, and `Attached to:` lines; one commit on the day branch. The script itself only reads.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** one closed bug: `git revert` its commit. The command: revert its commit in the agents repo.
+- [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-bug-run-abandon`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
+- [x] **Who runs it:** Vijay, through `bug-run --abandon`, in Claude or Antigravity, each with its own list.
+- [x] **What it can change:** one card's folder (moved, not deleted), the findings rows that point to it, and `Attached to:` lines; one commit on the day branch. The script itself only reads.
+- [x] **Trial:** §4.
+- [x] **Undo:** one closed bug: `git revert` its commit. The command: revert its commit in the agents repo.
 
 ## 4. Trial
 Written before the build. By the builder, repeated by the reviewer, on a throwaway clone of DeepForagers in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-bug-run-abandon/`, with a list made in that clone. The clone starts at a commit where the hammerhead card is still open.
@@ -113,6 +114,20 @@ Written before the build. By the builder, repeated by the reviewer, on a throwaw
 
 **First real use,** after the merge: Vijay closes `hammerhead-gills-tag-early` with it. Until then that card stays open, and nobody should build it.
 
+### Trial record (builder, 2026-12-25, `agents@f373060`)
+In `$AGENT_HOME/scratch/claude/20261225-bug-run-abandon/`, on clones at `76c1bac`. Look-ups: `bash trial.sh <agents folder>`, output in `out-lookup.txt`.
+
+| # | Actual |
+| :-- | :--- |
+| 1 | Matched. Closed by following `abandon.md` in `clone-1`: card moved, status and row F3 with the words, one commit, 762 tests pass, open bugs 11 → 10, a second try says *closed since the list*, `git revert` brings the card back |
+| 2 | Matched: `4,5`, no message, empty message, number 9 |
+| 3 | Matched: *its card changed since the list was made*; *closed since the list* |
+| 4 | Matched: *needed by waiting-line-lost-captions-off*; *in the open run 20261225-bugs-1* |
+| 5 | Matched, by reading: the reason speaks of the Atlas map, the bug is the hammerhead's; `abandon.md` step 2, first row |
+| 6 | Matched, by reading: the card's picture and measurement (359 of 318 px) contradict the reason; step 2, second row |
+| 7 | Matched in `clone-7`: words with `"`, a backtick, `|`, `$HOME` and `→` are the same on the card and in the row (`|` as `\|` in the table), and the row still counts as dropped |
+| 8 | Matched, by reading `fix-and-list.md`: 0.7 s is left out, 3 s becomes a row. To be repeated by a reviewer who did not write the text |
+
 ## 5. Decision Log
 | Date | Decision | Rejected | Why |
 | :--- | :--- | :--- | :--- |
@@ -122,6 +137,9 @@ Written before the build. By the builder, repeated by the reviewer, on a throwaw
 | 2026-12-25 | Stop once if the code contradicts the message | Closing without a word; refusing for good | The user decides, with the facts in front of them. Approved with the spec: *"Spec approved"* |
 | 2026-12-25 | Reviewers may report it again only if it got clearly worse | Never again | The reason could otherwise hide a real bug later. Approved with the spec: *"Spec approved"* |
 | 2026-12-25 | The script only checks, the agent writes | A script step that moves the card and edits the rows | Cards have two status formats, and the agent has to read the card anyway. Approved with the spec: *"Spec approved"* |
+| 2026-12-25 | Build: also refused are a bug whose fix is on a build branch, and a card that is part of a bigger spec | Only open runs and batches | The same reason: someone else is working on it, or decides about it |
+| 2026-12-25 | Build: the dropped row keeps the card's id, in brackets | Only the user's words | A reviewer finds the closed card from the row |
+| 2026-12-25 | Both merges wait until Antigravity's run `20261225-bugs-1` is merged | Merging in the middle of it | Its sub-agents read these texts while they work |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -130,9 +148,9 @@ Written before the build. By the builder, repeated by the reviewer, on a throwaw
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | | | |
+| `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-25 | 269 pass, from the worktree copy at `agents@f373060` |
 | `npm run typecheck && npm run build && npm test` | | | |
-| Trial (§4; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-25 | 8 cases at `agents@f373060`, see the trial record; to be repeated by the reviewer |
 | Local checkpoint commit (`fix(bug-run-abandon): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/bug-run-abandon` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
