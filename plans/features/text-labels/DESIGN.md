@@ -116,7 +116,8 @@ From the recording and from the code, so that later parts of long chapters are c
 | :--- | :--- | :--- |
 | Blue whale | heart rate | left card |
 | Hammerhead | heart rate | side card; the narration says it slows to eighteen beats |
-| Iguana | heart rate | body heat card |
+| Iguana | salt gland (**agreed by Vijay 2026-12-25**) | body heat card, in words: "Salt gland: filling", "full", and "empty" after the sneeze. The % is an animation value, not a measurement |
+| Iguana | heart rate | body heat card, in words ("slow", "normal"): the story's own notes call its bpm values illustrative only |
 | Whale fall | biomass left % | left card |
 
 **C. Trivial and in no panel (suggested, not agreed): drop**
@@ -125,7 +126,7 @@ From the recording and from the code, so that later parts of long chapters are c
 | Bubble net | "Net Ø … px", which is a size in screen pixels |
 | Orca wave | pod sync %, seal's heart rate |
 | Blue whale | lungs %, krill % |
-| Iguana | salt gland %, algae % |
+| Iguana | algae % |
 | Mantis shrimp, Manta | heart rate |
 | Electric ray | heart rate, stomach % |
 | Emperor penguin | air-coat %, blood pressure (12 mmHg) |
@@ -150,4 +151,5 @@ To write once §3 is settled.
 | 2026-12-24 | Rules 1 to 3 | Vijay; fixed places were Claude's suggestion, agreed by Vijay |
 | 2026-12-25 | Rules 4 to 6 | Vijay |
 | 2026-12-25 | Changing labels are removed; duplicate, interesting or trivial decides what happens to the value | Vijay. Rejected: keeping the label with plain text (Claude) |
+| 2026-12-25 | The iguana's salt gland stays, as a panel row | Vijay: "lets keep it". It leads to the salt sneeze; it does not limit the dive |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
