@@ -60,7 +60,7 @@ A panel row that replaces a label names the organ and uses its color. The migrat
 ## 4. What the running app shows
 Measured 2026-12-25 at `76c1bac`: `1280×800`, X-Ray on, first 8.5 s of every chapter in all 24 stories and 8 dives.
 
-- **More than 4 at once in 28 of 32.** All but Hydrothermal, Whale fall, Bubble net and Thresher. The count is generous: it includes text inside small drawings, such as Barreleye's lens.
+- **More than 4 at once in 23 of 32,** counting X-Ray labels, spotlight badges and pop-ups. All 8 dives and 15 stories. An earlier count of 28 also counted text that stories draw themselves line by line, so it was too high (Brine pool's two-line labels counted twice).
 - **More than 4 X-Ray labels alone in 14 of 32:** Blue whale (7); 5 each in Orca wave, Iguana, Swordfish, Cuttlefish, Mantis shrimp, Manta, Electric ray, Sailfish, Larvacean, Dolphins, Leatherback, Beaked whale and Bluefin tuna.
 - **Text changes while it shows in 16 of 24 stories and 5 of 8 dives:**
 
