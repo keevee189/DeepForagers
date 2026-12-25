@@ -607,7 +607,7 @@ export function realSpeedBadgeY(hud: HudLayout | null | undefined): number {
 export function drawSplashText(
   ctx: CanvasRenderingContext2D,
   text: string,
-  cx: number,
+  _cx: number,
   cy: number,
   viewportWidth: number,
   alpha = 1,
@@ -615,13 +615,19 @@ export function drawSplashText(
 ): void {
   if (alpha <= 0.02) return;
   const compact = viewportWidth <= 640;
-  const fontPx = compact ? 35 : 50;
+  let fontPx = compact ? 32 : 47;
+  const maxW = Math.max(120, viewportWidth - 36);
   ctx.save();
   ctx.globalAlpha *= Math.max(0, Math.min(1, alpha));
   ctx.font = `400 ${fontPx}px Chewy, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  const measuredW = ctx.measureText(text).width;
+  if (measuredW > maxW && measuredW > 0) {
+    fontPx = Math.max(18, Math.floor(fontPx * (maxW / measuredW)));
+    ctx.font = `400 ${fontPx}px Chewy, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.translate(cx, cy);
+  ctx.translate(viewportWidth * 0.5, cy);
   if (!reducedMotion) {
     ctx.rotate((-4 * Math.PI) / 180);
   }
@@ -641,7 +647,7 @@ export function drawSplashText(
   ctx.lineJoin = 'round';
   ctx.miterLimit = 2;
   ctx.strokeStyle = '#071a33';
-  ctx.lineWidth = compact ? 6 : 8.5;
+  ctx.lineWidth = compact ? 5.5 : 8;
   ctx.strokeText(text, 0, 0);
 
   ctx.shadowBlur = 0;
@@ -670,18 +676,25 @@ export function drawFrameSplash(
   const topInset = usable ? usable.topInset : HUD_FALLBACK_TOP_INSET;
   const bottomInset = usable ? usable.bottomInset : (compact ? 380 : 190);
   const allObs: HudRect[] = [...(usable ? usable.obstacles : []), ...obstacles];
-  const fontPx = compact ? 35 : 50;
+  let fontPx = compact ? 32 : 47;
   const pad = 8;
   const minY = topInset + pad + fontPx * 0.6;
   const maxY = h - bottomInset - pad - fontPx * 0.6;
   if (maxY < minY) return null;
 
+  const maxW = Math.max(120, w - 36);
   ctx.save();
   ctx.font = `400 ${fontPx}px Chewy, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
-  const textW = Math.min(w - 24, ctx.measureText(text).width + 14);
+  let measuredW = ctx.measureText(text).width;
+  if (measuredW > maxW && measuredW > 0) {
+    fontPx = Math.max(18, Math.floor(fontPx * (maxW / measuredW)));
+    ctx.font = `400 ${fontPx}px Chewy, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    measuredW = ctx.measureText(text).width;
+  }
   ctx.restore();
+  const textW = Math.min(maxW + 12, measuredW + 12);
   const boxH = fontPx * 1.15;
-  const rawX = Math.max(12 + textW * 0.5, Math.min(w - 12 - textW * 0.5, w * 0.5));
+  const rawX = w * 0.5;
   const topSpot = { cx: rawX, cy: Math.max(minY, 100) };
   const botSpot = { cx: rawX, cy: Math.min(maxY, h - 100) };
   const candidates = preferredSlot === 1 ? [botSpot, topSpot] : [topSpot, botSpot];
