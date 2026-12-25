@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(mobile-panels): approved` |
+| Feature Spec | Implementation Ready | 2026-12-25 | Vijay: *"spec approved."* |
 | **Build order check** | Pending | | Before 2a: `phone-fixes` must be archived. See below |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(mobile-panels): implemented`): |
@@ -106,6 +106,7 @@ Both settled 2026-12-25; Vijay wants to look at them again during the build, so 
 | 2026-12-25 | Its own spec, built before `text-labels` | Vijay: "we can have it as the first task we execute before this one. so that all of this info would be available when we implement this" |
 | 2026-12-25 | The three dive gaps belong here; two drawings stay off phones | Vijay: "yes. lets keep them and revise them when we build the spec" |
 | 2026-12-25 | The build order is checked before the build starts | Vijay: "can you add the ordering in the spec.so that we have some check to make sure that they are built in order" |
+| 2026-12-25 | Spec approved, together with `text-labels` | Vijay: "spec approved." |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |

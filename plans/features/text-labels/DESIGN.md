@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(text-labels): approved` |
+| Feature Spec | Implementation Ready | 2026-12-25 | Vijay: *"spec approved."* |
 | **Build order check** | Pending | | Before 2a: `phone-fixes` and `mobile-panels` must be archived. See below |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(text-labels): implemented`): |
@@ -57,7 +57,7 @@ Too many labels around the animal, they jump, and their text changes while you r
 
 A panel row that replaces a label names the organ and uses its color. The migration story stays as approved in `phone-fixes` §7.
 
-## 3. Open questions
+## 3. Settled questions
 | # | Question | Suggestion (Claude, not agreed) |
 | :-: | :--- | :--- |
 | Q1 | Settled 2026-12-25: X-Ray labels count towards the 4 | |
@@ -66,9 +66,9 @@ A panel row that replaces a label names the organ and uses its color. The migrat
 | Q4 | Settled 2026-12-25: a panel, or dropped; see §2 | |
 | Q5 | Settled 2026-12-25: not here; see Follow-up | |
 | Q6 | Settled 2026-12-25: text in the animation around the main actor or the scene counts, gets the normal label look and stays level. Text in cards and small drawings does not count, nor do depth lines and replay signs | |
-| Q8 | Should numbers inside panels also change more slowly? | Yes: at most twice a second, in the left card, side cards and small phone panels. The drawings in them stay smooth |
+| Q8 | Settled 2026-12-25: numbers inside panels also change more slowly | Yes: at most twice a second, in the left card, side cards and small phone panels. The drawings in them stay smooth |
 | Q9 | Settled 2026-12-25: a scene label steps out first, then the least important organ (order in §4) | |
-| Q7 | Does this spec replace the draft `plans/fixes/xray-labels-tight-landscape`? | Yes |
+| Q7 | Settled 2026-12-25: this spec covers the draft `plans/fixes/xray-labels-tight-landscape` | |
 
 ## 4. What the running app shows
 Measured 2026-12-25 at `76c1bac`: `1280×800`, X-Ray on, first 8.5 s of every chapter in all 24 stories and 8 dives.
@@ -342,6 +342,7 @@ Track A: N/A — no routes, settings or panels change.
 | 2026-12-25 | One color for every splash message | Vijay: "yes. lets keep them and revise them when we build the spec" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
 | 2026-12-25 | The build order is checked before the build starts | Vijay: "can you add the ordering in the spec.so that we have some check to make sure that they are built in order" |
+| 2026-12-25 | Spec approved, together with `mobile-panels`; includes the four places, panel numbers at most twice a second (Q8), and this spec covering `xray-labels-tight-landscape` (Q7) | Vijay: "spec approved." |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
