@@ -523,8 +523,8 @@ export function drawThresherWhipEpisode(
     ctx.restore();
   }
 
-  // 6. Documentary 0.25× Slow-Mo Replay vignette, rewind glint & top-center pill
-  const replayCenterX = Math.min(width * 0.5, width - 178 - 140);
+  // 6. Documentary 0.25× Slow-Mo Replay vignette, rewind glint & bottom-center pill
+  const replayCenterX = width * 0.5;
   // Keep the replay/rewind pill below the measured top chrome (the mobile telemetry bar reaches ~104 px)
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
     drawReplayPill(ctx, rctx, '↺  REWINDING STRIKE…', replayCenterX, width, height, {

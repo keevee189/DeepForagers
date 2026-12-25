@@ -3,6 +3,7 @@ import {
   EpisodeRenderContext,
   beginHeroInspect,
   endHeroInspect,
+  drawFrameSplash,
   drawXrayOrganPills,
   drawIconicXrayHeart,
   iguanaThermalRgb,
@@ -1062,22 +1063,12 @@ export function drawIguanaColdDiveEpisode(
     ctx.beginPath();
     ctx.arc(mx, nose.y - 6, 50, 0, Math.PI * 2);
     ctx.fill();
-    const pop = Math.min(1, tau * 5);
-    ctx.save();
-    ctx.translate(nose.x + fwd * 120, nose.y - L * 0.14);
-    ctx.rotate(fwd * -0.12);
-    ctx.scale(0.6 + pop * 0.5, 0.6 + pop * 0.5);
-    ctx.globalAlpha = 1 - igClamp01((tau - 1.6) / 0.7);
-    ctx.font = '900 30px system-ui, -apple-system, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#0f172a';
-    ctx.strokeText('ACHOO!', 0, 0);
-    ctx.fillStyle = '#fef9c3';
-    ctx.fillText('ACHOO!', 0, 0);
-    ctx.restore();
   }
   endHeroInspect(ctx, sneezeInspect);
+  if (ep.sneezeAgeSec >= 0 && ep.sneezeAgeSec < 2.3) {
+    const sneezeAlpha = 1 - igClamp01((ep.sneezeAgeSec - 1.6) / 0.7);
+    drawFrameSplash(ctx, 'ACHOO!', width * 0.5, 100, sneezeAlpha, width, height, rctx.hudLayout, [], rctx.reducedMotion ?? false);
+  }
   drawEpisodeWaterColumn25d(ctx, rctx, {
     width,
     height,

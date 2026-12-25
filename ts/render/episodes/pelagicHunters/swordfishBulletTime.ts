@@ -1,9 +1,13 @@
 import { drawSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
+  REWIND_PILL_STYLE,
+  SLOW_MO_PILL_STYLE,
   beginHeroInspect,
   heroInspectFor,
   endHeroInspect,
+  drawFrameSplash,
+  drawReplayPill,
   drawXrayOrganPills,
   drawIconicXrayHeart,
   sfClamp01,
@@ -92,30 +96,6 @@ const SF_SNOW = Array.from({ length: 110 }, (_, i) => ({ x: sfHash(i, 1), y: sfH
 const SF_DSL = Array.from({ length: 140 }, (_, i) => ({ x: sfHash(i, 5), dyM: (sfHash(i, 6) - 0.5) * 50, ph: sfHash(i, 7) * 6.28, s: 0.8 + sfHash(i, 8) * 1.4, sp: 0.4 + sfHash(i, 9) }));
 
 const SF_SPARKS = Array.from({ length: 40 }, (_, i) => ({ a: sfHash(i, 20) * 6.28, v: 60 + sfHash(i, 21) * 220, s: 1 + sfHash(i, 22) * 2.2 }));
-
-
-function sfPill(
-  ctx: CanvasRenderingContext2D,
-  rctx: EpisodeRenderContext,
-  x: number,
-  y: number,
-  text: string,
-  bg: string,
-  fg: string,
-  width: number
-): void {
-  ctx.font = '800 13px system-ui, -apple-system, sans-serif';
-  const w = ctx.measureText(text).width + 22;
-  const px = Math.max(8, Math.min(width - w - 8, x - w / 2));
-  ctx.fillStyle = bg;
-  rctx.roundRect(ctx, px, y - 14, w, 26, 13);
-  ctx.fill();
-  ctx.fillStyle = fg;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, px + w / 2, y - 1);
-  ctx.textBaseline = 'alphabetic';
-}
 
 
 /** Swordfish body-local point → screen (body-length units, facing +x, +y down). */
@@ -930,7 +910,9 @@ export function drawSwordfishBulletTimeEpisode(
       ctx.stroke();
     }
     ctx.restore();
-    if (ep.lockAmt > 0.95 && bullet) sfPill(ctx, rctx, qx, qy - 46, 'LOCKED', 'rgba(120, 53, 15, 0.9)', '#fde68a', width);
+    if (ep.lockAmt > 0.95 && bullet) {
+      drawFrameSplash(ctx, 'LOCKED!', width * 0.5, 100, 1.0, width, height, rctx.hudLayout, [], rctx.reducedMotion ?? false);
+    }
   }
 
   // 9. Slash arc (tip path of the foreshortened sideways swing), spark burst and "SWISH!"
@@ -968,21 +950,8 @@ export function drawSwordfishBulletTimeEpisode(
         ctx.fill();
       }
     }
-    const tipS = { x: ep.billTipX - cameraX, y: sceneY(ep.billTipDepthM) };
-    const pop = Math.min(1, tau * 5);
-    ctx.save();
-    ctx.translate(tipS.x + 40, tipS.y - L * 0.2);
-    ctx.rotate(-0.1);
-    ctx.scale(0.6 + pop * 0.5, 0.6 + pop * 0.5);
-    ctx.globalAlpha = 1 - sfClamp01((tau - 1.0) / 0.6);
-    ctx.font = '900 30px system-ui, -apple-system, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#0f172a';
-    ctx.strokeText('SWISH!', 0, 0);
-    ctx.fillStyle = '#e0f2fe';
-    ctx.fillText('SWISH!', 0, 0);
-    ctx.restore();
+    const swishAlpha = 1 - sfClamp01((tau - 1.0) / 0.6);
+    drawFrameSplash(ctx, 'SWISH!', width * 0.5, 100, swishAlpha, width, height, rctx.hudLayout, [], rctx.reducedMotion ?? false);
   }
 
   // 2.5D foreground bokeh BEFORE vision overlays, cards & pills
@@ -1011,16 +980,15 @@ export function drawSwordfishBulletTimeEpisode(
   });
 
   // 10. Vision overlays: cold-eye tint, bullet-time vignette + letterbox, flash on switching eyes
-  const labelY = Math.max(90, height * 0.2);
   const narrow = width < 640;
-  // Phones: keep centred pills left of the temperature panel on the right edge
-  const pillW = narrow ? width - 124 : width;
   if (cold) {
     ctx.fillStyle = 'rgba(71, 85, 105, 0.16)';
     ctx.fillRect(0, 0, width, height);
-    const flick = Math.floor(amb * 4) % 2 ? 0.9 : 0.7;
     const coldText = narrow ? '❄ COLD-EYE VIEW • ~4 snapshots/s' : '❄ COLD-EYE VIEW (what if?) • ~4 snapshots/s';
-    sfPill(ctx, rctx, pillW / 2, labelY, coldText, `rgba(30, 58, 138, ${flick})`, '#e0f2fe', pillW);
+    drawReplayPill(ctx, rctx, coldText, width * 0.5, width, height, {
+      ...REWIND_PILL_STYLE,
+      minW: 200,
+    });
   }
   if (ep.bulletAmt > 0) {
     const k = ep.bulletAmt;
@@ -1033,18 +1001,19 @@ export function drawSwordfishBulletTimeEpisode(
     ctx.fillRect(0, 0, width, height * 0.09 * k);
     ctx.fillRect(0, height - height * 0.09 * k, width, height * 0.09 * k);
     const warmText = narrow ? '⚡ BULLET-TIME • ~10× sharper' : '⚡ WARM-EYE VIEW • BULLET-TIME • ~10× sharper motion vision';
-    if (bullet) sfPill(ctx, rctx, pillW / 2, labelY, warmText, 'rgba(120, 53, 15, 0.9)', '#fde68a', pillW);
+    if (bullet) {
+      drawReplayPill(ctx, rctx, warmText, width * 0.5, width, height, {
+        ...SLOW_MO_PILL_STYLE,
+        minW: 220,
+      });
+    }
   }
   if (t >= SWORDFISH_BULLET_SEC && t < SWORDFISH_BULLET_SEC + 0.35) {
     ctx.fillStyle = `rgba(255, 251, 235, ${0.5 * (1 - (t - SWORDFISH_BULLET_SEC) / 0.35)})`;
     ctx.fillRect(0, 0, width, height);
   }
 
-  // 11. Story callouts and the X-Ray explainer
-  const dawnText = narrow ? 'Sunrise up top… midnight down here' : 'Sunrise up top… dark as midnight down here';
-  const duskText = narrow ? 'Hunts all day • rises at dusk' : 'Hunts in the dark all day • rises to the surface at dusk';
-  if (t > 14 && t < 23) sfPill(ctx, rctx, pillW / 2, labelY + 40, dawnText, 'rgba(30, 27, 75, 0.9)', '#e0e7ff', pillW);
-  if (t > 86) sfPill(ctx, rctx, pillW / 2, labelY + 40, duskText, 'rgba(30, 27, 75, 0.9)', '#e0e7ff', pillW);
+  // 11. X-Ray explainer (dawn/dusk prose commentary removed per text-labels rule)
   // Hero-Diver-style X-Ray organ callout pills (clamped clear of the right-side Temperature panel)
   if (xa > 0.05) {
     const P = (lx: number, ly: number): { x: number; y: number } => sfLocalToScreen(ep, fx, fy, lx, ly);

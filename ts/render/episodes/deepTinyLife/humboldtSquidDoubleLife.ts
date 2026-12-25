@@ -1,8 +1,12 @@
 import { drawSideCard, shownCanvasExclusions } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
+  REWIND_PILL_STYLE,
+  SLOW_MO_PILL_STYLE,
   beginHeroInspect,
   endHeroInspect,
+  drawFrameSplash,
+  drawReplayPill,
   drawXrayOrganPills,
 } from "../../episodesShared.js";
 import {
@@ -1254,33 +1258,41 @@ export function drawHumboldtSquidEpisode(
     ctx.restore();
   }
 
-  // Tier 3 Story-beat badges (top-centre band, y >= 136)
-  let tier3Text: string | null = null;
+  // Mode / Playback Sign (bottom-center) & Ch 3 action cues (unified Chewy splash)
   if (ep.chapter === 2) {
-    if (ep.ch3Beat === 'real_speed') tier3Text = 'REAL SPEED';
-    else if (ep.ch3Beat === 'rewind') tier3Text = '↺ REWIND';
-    else if (ep.ch3Beat === 'slow_mo') tier3Text = '↺ SLOW-MO REPLAY';
+    let modeText: string | null = null;
+    if (ep.ch3Beat === 'real_speed') modeText = 'REAL SPEED';
+    else if (ep.ch3Beat === 'rewind') modeText = '↺ REWIND';
+    else if (ep.ch3Beat === 'slow_mo') modeText = '↺ SLOW-MO REPLAY';
+    if (modeText) {
+      drawReplayPill(
+        ctx,
+        rctx,
+        modeText,
+        w * 0.5,
+        w,
+        h,
+        ep.ch3Beat === 'slow_mo'
+          ? { ...SLOW_MO_PILL_STYLE, minW: 160 }
+          : { ...REWIND_PILL_STYLE, minW: 120 }
+      );
+    }
   } else if (ep.chapter === 3) {
-    if (ep.waterPushAlpha > 0.2) tier3Text = 'Water push!';
-    else if (ep.escapeJetAlpha > 0.2) tier3Text = 'Ink + jet!';
-    else if (ep.missedBadgeAlpha > 0.2) tier3Text = 'Missed!';
-  }
-  if (tier3Text) {
-    ctx.save();
-    ctx.font = '800 12px "Outfit", sans-serif';
-    const tw = ctx.measureText(tier3Text).width + 26;
-    const bx = (w - tw) / 2;
-    const by = 140;
-    ctx.fillStyle = 'rgba(8, 22, 38, 0.86)';
-    ctx.strokeStyle = 'rgba(56, 232, 255, 0.72)';
-    ctx.lineWidth = 1.4;
-    rctx.roundRect(ctx, bx, by, tw, 28, 14);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#e0f2fe';
-    ctx.textAlign = 'center';
-    ctx.fillText(tier3Text, w / 2, by + 18);
-    ctx.restore();
+    let splashText: string | null = null;
+    let splashAlpha = 0;
+    if (ep.waterPushAlpha > 0.2) {
+      splashText = 'Water push!';
+      splashAlpha = ep.waterPushAlpha;
+    } else if (ep.escapeJetAlpha > 0.2) {
+      splashText = 'Ink + jet!';
+      splashAlpha = ep.escapeJetAlpha;
+    } else if (ep.missedBadgeAlpha > 0.2) {
+      splashText = 'Missed!';
+      splashAlpha = ep.missedBadgeAlpha;
+    }
+    if (splashText) {
+      drawFrameSplash(ctx, splashText, w * 0.5, 100, splashAlpha, w, h, rctx.hudLayout, [], rctx.reducedMotion ?? false);
+    }
   }
 
   // Tier 4 Squid Card (right edge)

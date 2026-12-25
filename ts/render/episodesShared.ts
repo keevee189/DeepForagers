@@ -697,7 +697,7 @@ export function drawFrameSplash(
   const rawX = w * 0.5;
   const tiltRise = reducedMotion ? 0 : Math.sin((4 * Math.PI) / 180) * (textW * 0.5);
   const topSpot = { cx: rawX, cy: Math.max(topInset + 36 + fontPx * 0.6 + tiltRise, 150) };
-  const botSpot = { cx: rawX, cy: Math.min(maxY, h - 100) };
+  const botSpot = { cx: rawX, cy: Math.min(maxY, h - 130) };
   const candidates = preferredSlot === 1 ? [botSpot, topSpot] : [topSpot, botSpot];
   let chosen: { cx: number; cy: number } | null = null;
   for (const c of candidates) {
@@ -843,8 +843,8 @@ function isReplaySignText(text: string): boolean {
 export function drawCuttlefishKineticBadge(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
-  x: number,
-  y: number,
+  _x: number,
+  _y: number,
   text: string,
   color: string,
   w: number,
@@ -854,24 +854,12 @@ export function drawCuttlefishKineticBadge(
     drawFrameSplash(ctx, text, w * 0.5, 100, 1.0, w, h, rctx.hudLayout, [], rctx.reducedMotion ?? false);
     return;
   }
-  ctx.save();
-  ctx.font = '800 11.5px Nunito, sans-serif';
-  const tw = ctx.measureText(text).width;
-  const bw = tw + 18;
-  const bh = 22;
-  const bx = Math.max(bw / 2 + 14, Math.min(w - 176 - bw / 2, x));
-  const by = Math.max(96, Math.min(h - 138, y));
-  ctx.fillStyle = 'rgba(4, 12, 26, 0.86)';
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.4;
-  rctx.roundRect(ctx, bx - bw / 2, by - bh / 2, bw, bh, 11);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = color;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, bx, by + 0.5);
-  ctx.restore();
+  drawReplayPill(ctx, rctx, text, w * 0.5, w, h, {
+    ...REWIND_PILL_STYLE,
+    minW: 120,
+    stroke: color,
+    text: color,
+  });
 }
 
 
@@ -1002,7 +990,7 @@ export function drawReplayPill(
   ctx.save();
   ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
   const pillW = Math.max(style.minW, ctx.measureText(label).width + style.pad);
-  const pillX = Math.max(12, centerX - pillW * 0.5);
+  const pillX = Math.max(12, Math.min(w - pillW - 12, centerX - pillW * 0.5));
   const pillY = replayPillTopY(style.hud ?? rctx.hudLayout, w, h);
   ctx.fillStyle = style.fill;
   ctx.strokeStyle = style.stroke;

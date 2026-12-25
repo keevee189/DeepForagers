@@ -148,19 +148,24 @@ export function usableHudLayout(
   return hud;
 }
 
-/** Top Y for a top-center Tier 3 replay pill: never above 94, always ≥ HUD_PILL_PAD below the live top chrome. */
+/** Top Y for a bottom-center Mode / Playback Sign pill: ~100 px above bottom, lifting above any open Story Panel. */
 export function replayPillTopY(
   hud: HudLayout | null | undefined,
   viewportWidth: number,
   viewportHeight: number
 ): number {
   const live = usableHudLayout(hud, viewportWidth, viewportHeight);
-  return Math.max(94, (live ? live.topInset : HUD_FALLBACK_TOP_INSET) + HUD_PILL_PAD);
+  const topInset = live ? live.topInset : HUD_FALLBACK_TOP_INSET;
+  const botInset = live ? live.bottomInset : 0;
+  const targetTop = Math.min(viewportHeight - botInset - 36, viewportHeight - 114);
+  return Math.max(topInset + HUD_PILL_PAD, targetTop);
 }
 
-/** Centre Y for a Tier 3 badge shown during a replay: stacked ≥ 5 px below the replay pill. */
+/** Centre Y for a Tier 3 badge shown during a replay: stacked cleanly above the replay pill. */
 export function replayBadgeY(hud: HudLayout | null | undefined, viewportWidth: number, viewportHeight: number): number {
-  return Math.max(138, replayPillTopY(hud, viewportWidth, viewportHeight) + 44);
+  const live = usableHudLayout(hud, viewportWidth, viewportHeight);
+  const topInset = live ? live.topInset : HUD_FALLBACK_TOP_INSET;
+  return Math.max(topInset + HUD_PILL_PAD, replayPillTopY(hud, viewportWidth, viewportHeight) - 32);
 }
 
 /**

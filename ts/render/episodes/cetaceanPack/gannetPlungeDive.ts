@@ -900,9 +900,6 @@ export function drawGannetPlungeEpisode(
   });
 
   // 6. Layer 5 Upright Museum-Diagram Organ Pills (shared helper + right-edge telemetry clearance)
-  const compact = width < 640;
-  const cardW = compact ? 112 : 140;
-  const rightMargin = cardW + 26;
   if (xa > 0.04) {
     const airbagPos = toScreen(0.24, 0.08);
     const nostrilPos = toScreen(0.64, -0.025);
@@ -966,7 +963,7 @@ export function drawGannetPlungeEpisode(
     ctx.fillRect(0, 0, width, height);
   }
 
-  const replayCenterX = Math.min(width * 0.48, width - rightMargin - 140);
+  const replayCenterX = width * 0.5;
   if (ep.chapter === 1 && ep.ch2Beat === 'rewind') {
     drawReplayPill(ctx, rctx, '↺  REWINDING 98 km/h ENTRY…', replayCenterX, width, height, {
       ...REWIND_PILL_STYLE,

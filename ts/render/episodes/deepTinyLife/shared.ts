@@ -1,7 +1,9 @@
 import {
   EpisodeRenderContext,
+  REWIND_PILL_STYLE,
   drawDottedCalloutLeader,
   drawFrameSplash,
+  drawReplayPill,
 } from "../../episodesShared.js";
 import {
   HUD_FALLBACK_TOP_INSET,
@@ -105,8 +107,8 @@ export function drawOctopusEnvLabel(
 export function drawOctopusBadge(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
-  x: number,
-  y: number,
+  _x: number,
+  _y: number,
   text: string,
   color: string,
   alpha: number,
@@ -121,21 +123,12 @@ export function drawOctopusBadge(
   }
   ctx.save();
   ctx.globalAlpha *= alpha;
-  ctx.font = '800 12px Nunito, sans-serif';
-  const bw = ctx.measureText(text).width + 20;
-  const bh = 24;
-  const band = octopusHudBand(rctx, w, h);
-  const p = octopusClearBox(x - bw / 2, y - bh / 2, bw, bh, w, band, [...exclusions, ...band.obstacles]);
-  ctx.fillStyle = 'rgba(4, 12, 26, 0.88)';
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.5;
-  rctx.roundRect(ctx, p.x, p.y, bw, bh, 12);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = color;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, p.x + bw / 2, p.y + bh / 2 + 0.5);
+  const rect = drawReplayPill(ctx, rctx, text, w * 0.5, w, h, {
+    ...REWIND_PILL_STYLE,
+    minW: 140,
+    stroke: color,
+    text: color,
+  });
   ctx.restore();
-  return { x: p.x, y: p.y, w: bw, h: bh };
+  return rect;
 }

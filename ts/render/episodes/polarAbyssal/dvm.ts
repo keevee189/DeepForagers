@@ -271,15 +271,6 @@ function drawDvmSleepingPredators(
     drawFloatingZzz(ctx, orcaX - 18, orcaY - 16, time + 1.5, sf * 0.85, 'rgba(147, 197, 253, 0.88)', 0.82);
   }
 
-  // Subtle educational micro-label when predators are visibly snoozing at midnight
-  if (sf > 0.55) {
-    const labelY = Math.max(30, surfaceY - 44);
-    ctx.font = '700 12px "Outfit", "Plus Jakarta Sans", sans-serif';
-    ctx.fillStyle = `rgba(238, 242, 255, ${(0.92 * sf).toFixed(2)})`;
-    ctx.textAlign = 'center';
-    ctx.fillText('💤 Surface Hunters Snoozing (Penguins, Leopard Seal & Pillar-Sleeping Whales)', anchorSx, labelY);
-  }
-
   ctx.restore();
 }
 

@@ -1019,8 +1019,8 @@ export function drawElectricRayBatteryEpisode(
     ctx.fillRect(0, 0, w, h);
   }
 
-  // Top-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
-  const replayCenterX = Math.min(w * 0.48, w - 180 - 140);
+  // Bottom-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
+  const replayCenterX = w * 0.5;
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
     drawReplayPill(ctx, rctx, '↺  REWINDING 200 V STRIKE…', replayCenterX, w, h, {
       ...REWIND_PILL_STYLE,

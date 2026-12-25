@@ -1360,8 +1360,8 @@ export function drawMantisShrimpStrikeEpisode(
     ctx.fillRect(0, 0, w, h);
   }
 
-  // Top-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
-  const replayCenterX = Math.min(w * 0.48, w - 178 - 140);
+  // Bottom-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
+  const replayCenterX = w * 0.5;
   const signHud = hudBelowSideCard(rctx.hudLayout, ep, w, h);
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
     drawReplayPill(ctx, rctx, '↺  REWINDING 2.7 ms STRIKE…', replayCenterX, w, h, {
