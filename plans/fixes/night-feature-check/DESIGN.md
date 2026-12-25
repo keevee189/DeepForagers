@@ -1,0 +1,116 @@
+# Fix Spec: Features by day, their check at night (`night-feature-check`)
+
+> **How to use:** Process/tooling spec. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits `spec(night-feature-check): approved`, then stops.
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | 2026-12-25 | Draft: *"yes. agreed."* |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(night-feature-check): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Process / Tooling`
+- **Source:** Vijay, 2026-12-25: the day and night model, *"we can move the check-feature to night"*
+
+## 1. Problem & Root Cause
+`/check-feature` is the independent look at a feature. It takes up to 45 minutes, needs nobody, and still happens by day, between a build and its merge. The next feature often builds on this one, so it waits too. Skipping the check is no answer: on 2026-12-25 it found 4 Must-Fixes in `mobile-panels` after the builder's own checks had found none.
+
+## 2. Proposed Fix & Files Touched
+
+### 2.1 The day: features collect on their own branch
+- **`<YYYYMMDD>-feature`** is the collecting branch. The first `/build` of a feature or episode that day makes it from the daily branch, with its own worktree, which stays until the branch is merged.
+- **Every feature and episode** is built on `<YYYYMMDD>-<slug>`, cut from the collecting branch, so it has everything finished before it. Before cutting, `/build` brings the daily branch into the collecting branch (new specs, urgent fixes) and runs the tests. On a conflict it stops.
+- **`/verify-build`, Vijay's try-out and *"archive it"* stay as they are.** `/ship-build` then merges into the collecting branch instead of the daily branch.
+- **`:8123`, started by Vijay from the collecting branch's worktree,** shows every feature finished that day.
+- **Specs, tools and bug runs** still go into the daily branch. So does a single fix, except as in §2.4.
+
+A bug that somebody finds by day in one of these features is not in the daily branch, so the evening's bug run cannot take it. The session that built the feature repairs it, or it goes on the findings list for a later run.
+
+### 2.2 The night: one timer, bugs first
+The timer of `bug-run-one-check` (2:00, in Claude, §2.4 there) starts **`/check-night`** instead of only the bug run's check:
+1. **The bug batch:** `bug-run --merge --night`, as specified there.
+2. **The features:**
+   1. Bring the daily branch, now with the night's fixes, into the collecting branch. Then all tests: typecheck, build, unit tests, the whole browser suite, with the same rule for unreliable tests.
+   2. **`/check-feature` for each feature that has none yet,** in the order they were merged, each by a new sub-agent, without questions. The reports are committed on the collecting branch.
+   3. **All good:** the daily branch moves forward to exactly that commit. The collecting branch and its worktree are removed.
+   4. **Anything wrong:** no feature is merged, and it waits for the morning. The fixes of step 1 stay in.
+3. **One report,** `.reports/night/<YYYYMMDD>.md`, with one line on top for the bugs and one for the features. The good-morning greeting shows both.
+
+**What counts as wrong** is the table of the bug run: something in the spec is missing or does not work, something players can see or use is broken, a test fails, or something that had to be checked could not be. Small flaws go on the findings list and stop nothing.
+
+**The limits** are those of the bug run: never a question, never `main`, never a push, no start after 6:00. After 6:00 no *new* feature check begins either; what is left waits, and the report names it. A feature that Claude built is not checked by Claude: the report gives the command for Antigravity, and the features wait. Vijay can also type `/check-night` himself, at any time.
+
+**The approval** is the same standing OK, given by switching on the timer, now also for the collecting branch.
+
+### 2.3 The morning, if something was wrong
+It is the first job of the day:
+1. The builder answers the reports with `/verify-build --answer`, on a branch from the collecting branch. Vijay decides as today.
+2. Claude signs off with `/check-feature --sign-off`, all tests run again, and the collecting branch goes into the daily branch.
+3. Then the merge gate, *"merge to main"* and the new daily branch, as today. The merge gate asks first if a collecting branch is still open.
+
+Is there no time for it, the daily branch goes on without the features. The next day's collecting branch then starts with them: it is made from the new daily branch, and the old one is merged into it. Nothing is ever undone automatically.
+
+### 2.4 Something is broken and cannot wait
+Vijay starts it at once: a short bug spec, *"Start implementation"*, then build, checks, archive and merge without a stop. **This is how a single fix works today; it keeps its own two reviews.** New are only two rules:
+- **The fix goes where the bug is.** Is it in the daily branch: there, and right after that the daily branch is brought into the collecting branch. Is it only in one of today's features: on the collecting branch.
+- **An open bug run goes on.** Its check brings in the daily branch anyway.
+
+`main` still needs the merge gate and *"merge to main"*, also when it is urgent.
+
+### 2.5 Files
+**Agents repo:**
+- `skills/check-night/SKILL.md`: new, §2.2.
+- `tools/worktree.mjs`: makes the collecting branch, and brings the daily branch in.
+- `skills/build/SKILL.md`, `skills/verify-build/SKILL.md`, `skills/ship-build/SKILL.md` (Mode A target, merge gate question), `skills/check-feature/SKILL.md` (works on the collecting branch).
+- `tools/project-summary.mjs`: names the collecting branch and what is on it, so finished features don't look unfinished in the morning.
+- `AGENTS.md`: Guardrails 2, 3 and 11, the skill table, and §6.
+- `skills/ideate/references/fix-feature-spec.md`: the rule agreed on 2026-12-25 and not added yet: a list with bugs and wishes is sorted first, the split is shown, and features never share a card with fixes.
+
+**DeepForagers:** only this spec.
+
+**Build it last,** after `worktree-for-every-command` and `bug-run-one-check`, and after the timer has worked for a few nights with bugs alone.
+
+**Out of scope:** Antigravity starting by a timer; repairs at night; the deeper night check (undoing each fix to test the tests).
+
+## 3. Track Checklists
+Tracks A and B: `N/A — process only`.
+
+### Track C — Process / Tooling
+- [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-night-feature-check`, into its `main` on a separate OK that names the repo, between two builds. DeepForagers, same branch name, into the daily branch.
+- [x] **Who runs it:** by day the agent that builds; at night the timer, in Claude.
+- [x] **What it can change:** the collecting branch and its worktree; at night it may merge clean features into the daily branch without Vijay there.
+- [x] **Trial:** §4.
+- [x] **Undo:** switch the timer back to the bug run alone; `git revert` the commits in the agents repo. An open collecting branch can be merged by hand as today.
+
+## 4. Trial
+On a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-night-feature-check/`, with small made-up features.
+
+| # | Case | Expected |
+| :-- | :--- | :--- |
+| 1 | Two features in a row, the second one needs the first | Both on the collecting branch; the daily branch has neither |
+| 2 | A spec and an urgent fix reach the daily branch in between | The next `/build` has both |
+| 3 | `/check-night` with a clean bug batch and two clean features | Everything in the daily branch; collecting branch gone; one report, two top lines |
+| 4 | A wrong bug batch, clean features | The features go in, the bugs wait |
+| 5 | A clean bug batch; the second feature is wrong | The fixes go in; neither feature does; the report says why |
+| 6 | After case 5: answer, sign-off | Both features go in after the tests |
+| 7 | An urgent bug that exists only in the first feature | Fixed on the collecting branch, with its two reviews |
+| 8 | The next day begins with features still waiting | The new collecting branch has them; the new daily branch does not |
+| 9 | A feature built by Claude; 6:00 passes in between | Not checked, named in the report, nothing merged |
+| 10 | One real night, with a real feature | The morning report agrees with what is in the daily branch |
+
+## 5. Decision Log
+- 2026-12-25 · build by day, check at night · *"we can move the check-feature to night"*
+- 2026-12-25 · one collecting branch, for features only; the bug run's own branch does that for bugs · *"yes. agreed."* · rejected: straight into the daily branch, because one bad feature would hold up everything · its price: the evening's bug run cannot take bugs of today's features
+- 2026-12-25 · a failure waits for the morning, nothing is undone automatically · Vijay's rule for the whole night
+- 2026-12-25 · urgent bugs at once, with their own reviews · *"build -> verify-build -> ship & archive will happen right then and there"*
+- Claude's choices, to confirm with the spec: one timer for both, bugs first; if one feature is wrong, none is merged; the new `/check-night` command; built last, after a few nights with bugs alone
+
+## 6. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Trial (replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Local checkpoint commit | | | |
+| `/check-code 20261225 plans/fixes/night-feature-check` | | | |
+| `/check-ui` | `N/A — nothing shipped changed` | | |
