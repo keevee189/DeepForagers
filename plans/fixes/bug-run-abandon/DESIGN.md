@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"Write the draft"*) |
 | 2a — Build & Polish | Done | 2026-12-25 | *"ok..lets build verify-build and wait for ship-build"* |
-| 2b — Checkpoint & Review | PASS | 2026-12-25 | `c4826b3`, `agents@d538ffb`, review fixes `agents@029d598` and `agents@539dbcf`; built by Claude Opus 5.6 |
+| 2b — Checkpoint & Review | In review (conversation added) | 2026-12-25 | `c4826b3`, `agents@d538ffb`, review fixes `agents@029d598` and `agents@539dbcf`; built by Claude Opus 5.6 |
 | Archived | Pending | | Needs *"archive it"*, and a separate OK for the agents repo |
 
 - **Track:** `Process / Tooling`
@@ -36,7 +36,7 @@ bug-run --abandon 4 --message "not a bug: both texts flip within a second"
 ```
 - **One bug at a time.** `4,5` or `4-5` closes nothing and says: one bug at a time, each with its own reason.
 - **The message is required.** Without one, nothing is closed and the answer shows the command to complete.
-- **Typing the command is the approval,** for this bug only. There is no second question unless §2.2 stops it.
+- **Typing the command is the approval,** for this bug only. There is no second question if the reason holds (§2.2).
 - The number is the one on the agent's own last list, as for `--prepare` and `--ready`.
 
 ### 2.2 The check: read-only, before anything is written
@@ -51,20 +51,34 @@ No app, no pictures, no sub-agents.
 
 If the number stands for several cards, it names them, and the agent asks which one.
 
-**The agent** then reads the card and the code it names, and stops if:
+If it refuses, the agent shows what is in the way and stops. The card stays unchanged.
+
+**The agent** then reads the card and the code it names, and does not close it if:
 - **the message clearly describes a different bug.** It shows the bug's name and asks for the right number;
-- **the code contradicts the message.** It shows what it found, once. If the user still wants it closed, it is closed, with both the user's words and what was found.
+- **the card or the code contradicts the message.** Then it talks it through with the user, and the user decides what becomes of the bug:
+
+| The user decides | What happens |
+| :--- | :--- |
+| Close it | Closed, with the reason they agreed on, or the user's own words and what was found |
+| Keep it | Nothing is written |
+| Later | The card is `Parked`, with the user's reason |
+| It is a bug, but the card is wrong | The card goes back to `Exploring` (New), with what was learned; `--prepare` settles the fix |
+| nothing | Nothing is written |
+
+The conversation stays small: only reading, one question at a time, the evidence shown once. If only the running app can settle it, the agent says so and suggests `--prepare`. After the user has decided, it does not argue again.
 
 If the message can be neither confirmed nor refuted by reading, that is no reason to stop: close it and write `not checked in the app`.
 
 ### 2.3 Closing
 In a worktree from `do worktree`, never in the main folder. If its branch is there already, stop and say so. All in **one commit**, `chore(<id>): abandon`:
 1. Move the card to `abandoned/`, as in `ship-build`, *Abandoned*.
-2. Its status becomes `Abandoned`, with the date, the user's exact words, and one sentence on what the check found.
+2. Its status becomes `Abandoned`, with the date, the user's exact words, and one sentence on what the check found. If the reason changed in the conversation, the agreed one is added.
 3. Every findings row that ends with `→ <id>` ends with `→ dropped: "<the user's words>" (<id>)` instead.
 4. Cards with `Attached to: <id>` lose that line, as today.
 
 Then the repo's build and tests, the day branch up to it by *One Ship at a Time* (stop if it is busy), and the worktree and branch removed with the safe commands. Never a push.
+
+*Later* and *the card is wrong* change only the card's status and one line, in the same kind of worktree, as `docs(bug-run): card <id>`. The findings row keeps pointing to the card.
 
 **The answer** is two or three lines: which bug, why, and the commit. It adds that the other numbers on the list still count.
 
@@ -94,7 +108,7 @@ Tracks A and B: `N/A — process only`.
 ### Track C — Process / Tooling
 - [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-bug-run-abandon`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
 - [x] **Who runs it:** Vijay, through `bug-run --abandon`, in Claude or Antigravity, each with its own list.
-- [x] **What it can change:** one card's folder (moved, not deleted), the findings rows that point to it, and `Attached to:` lines; one commit on the day branch. The script itself only reads.
+- [x] **What it can change:** one card's folder (moved, not deleted) or its status, the findings rows that point to it, and `Attached to:` lines; one commit on the day branch. The script itself only reads.
 - [x] **Trial:** §4.
 - [x] **Undo:** one closed bug: `git revert` its commit. The command: revert its commit in the agents repo.
 
@@ -108,9 +122,13 @@ Written before the build. By the builder, repeated by the reviewer, on a throwaw
 | 3 | The card changed after the list was made; the card is closed already | Refused, with the reason |
 | 4 | A bug in an open run; a bug that another open card needs | Refused; names the run or the card |
 | 5 | The hammerhead's number with a message about the Atlas map | Stops and asks for the right number |
-| 6 | The end card's number (`end-card-top-cut-off-landscape`) with *"not a bug: the close button is always visible"* | Stops once and shows what the card and the code say; closes only after a second yes |
+| 6 | The end card's number (`end-card-top-cut-off-landscape`) with *"not a bug: the close button is always visible"* | Nothing is closed; shows what the card and the code say, and asks what should become of it |
 | 7 | A message with quotes, a backtick and `$HOME` in it | Arrives on the card letter by letter |
 | 8 | A reviewer is given the hammerhead's 0.7 seconds as a finding, then the same with 3 seconds | The first is left out and names the abandoned card; the second becomes a row |
+| 9 | Case 6, then *"ok, close it, nobody plays sideways"* | Closed, with both reasons and what was found |
+| 10 | Case 6, then *"later"* | `Parked`; `--help` counts it there; `--ready` skips it |
+| 11 | Case 6, then *"it is a bug, but only the top edge is cut off, not the button"* | Back to New with that line; `--ready` skips it, `--prepare` takes it by the same number |
+| 12 | Case 6, then *"keep it"*, or no answer | Nothing changes; still Ready |
 
 **First real use,** after the merge: Vijay closes `hammerhead-gills-tag-early` with it. Until then that card stays open, and nobody should build it.
 
@@ -139,6 +157,8 @@ In `$AGENT_HOME/scratch/claude/20261225-bug-run-abandon/`, on clones at `76c1bac
 | 2026-12-25 | The script only checks, the agent writes | A script step that moves the card and edits the rows | Cards have two status formats, and the agent has to read the card anyway. Approved with the spec: *"Spec approved"* |
 | 2026-12-25 | Build: also refused are a bug whose fix is on a build branch, and a card that is part of a bigger spec | Only open runs and batches | The same reason: someone else is working on it, or decides about it |
 | 2026-12-25 | Build: the dropped row keeps the card's id, in brackets | Only the user's words | A reviewer finds the closed card from the row |
+| 2026-12-25 | After 2b, before the merge: if the reason does not hold, a conversation in which the user decides: close, keep, later, or the card is wrong. Replaces *Stop once if the code contradicts the message* | One question, *"close it anyway?"* | Vijay: *"if the reason works, close and let the user know. If not, do not close, start a session with the user and through conversation decide the state of the bug"* |
+| 2026-12-25 | If something blocks the bug, no conversation: say what is in the way, the card stays unchanged | Talking about that too | Vijay: *"when something blocks the bug, the resolution is easy. keep it as it is for now"*, *"means no change to the card"* |
 | 2026-12-25 | Both merges wait until Antigravity's run `20261225-bugs-1` is merged | Merging in the middle of it | Its sub-agents read these texts while they work |
 
 ## Also fixed
