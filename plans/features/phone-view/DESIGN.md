@@ -151,6 +151,7 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568�
 | Local checkpoint commit (`feat(phone-view): implemented`) | Done | 2026-12-24 | `94de14a` |
 | `/check-code 20261223 plans/features/phone-view` | PASS | 2026-12-24 | Reviewed 94de14a, fixes verified at ffbdb14, agreed fixes reviewed at 0fe2327; fixed: M1, M2, S1, S2, S3, S4, S6; S5 (turning while zoomed in): own card `zoom-loses-animal-when-turning`; listed: N1, N2, N3 (`plans/fixes/findings/20261224-phone-view`) |
 | `/check-ui plans/features/phone-view 20261223 http://localhost:8124` | PASS | 2026-12-24 | Reviewed 09f166a, fixes verified at 0fe2327, Claude's server (`:8124`); fixed: M1, S2, S3, S6; right as it is: S1; own card: S5; listed: F4 to F7 (`plans/fixes/findings/20261224-phone-view`); blocked: microphone and long press on a real phone (T16), for Vijay |
+| `/check-feature plans/features/phone-view http://localhost:8124` | PASS AFTER FIXES | 2026-12-24 | Reviewed dab1573 on 20261224-phone-view; Must-Fix: 4; report: plans/code_reviews/20261224_phone-view_feature_check/report.md; deferred: none; awaiting sign-off |
 
 ## Decision Log
 - 2026-12-24 · Ideation · Sideways phones keep the top bar and lose most other things · rejected: full Cinema Mode · Vijay: *"or we an just keep the top panel with x-ray , pause and the user icon"*
