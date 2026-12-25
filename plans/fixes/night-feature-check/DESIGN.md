@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-25 | Draft: *"yes. agreed."* |
+| Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"yes. agreed."*) |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(night-feature-check): implemented`): |
 | Archived | Pending | | |
@@ -104,7 +104,7 @@ On a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-night-feature-ch
 - 2026-12-25 · one collecting branch, for features only; the bug run's own branch does that for bugs · *"yes. agreed."* · rejected: straight into the daily branch, because one bad feature would hold up everything · its price: the evening's bug run cannot take bugs of today's features
 - 2026-12-25 · a failure waits for the morning, nothing is undone automatically · Vijay's rule for the whole night
 - 2026-12-25 · urgent bugs at once, with their own reviews · *"build -> verify-build -> ship & archive will happen right then and there"*
-- Claude's choices, to confirm with the spec: one timer for both, bugs first; if one feature is wrong, none is merged; the new `/check-night` command; built last, after a few nights with bugs alone
+- 2026-12-25 · Claude's choices, confirmed with *"Spec approved"*: one timer for both, bugs first; if one feature is wrong, none is merged; the new `/check-night` command; built last, after a few nights with bugs alone
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
