@@ -157,6 +157,28 @@ From the recording and from the code, so that later parts of long chapters are c
 
 On sideways phones they show only with X-Ray on, like the others.
 
+### Task: every desktop panel has a mobile panel (asked for by Vijay 2026-12-25)
+"For every episode, which desktop panel should have a corresponding mobile panel." Checked in the code for all 24 stories and the 8 dives.
+
+| Story | Desktop panel | On the phone today | To do |
+| :--- | :--- | :--- | :--- |
+| Gannet, Cuttlefish, Mantis shrimp, Electric ray, Iguana, Swordfish, Octopus, Humboldt, Larvacean, Coral, Dolphins | side card | small card, a tap opens it | nothing |
+| Sailfish | hunt card, view from above | small card, and the view from above | nothing |
+| Manta | telemetry card, filter close-up | its own small cards | nothing |
+| Migration | left card | none | in `phone-fixes` §7 |
+| Hammerhead | side card, view from above | neither | small card; the view from above stays off phones (suggested) |
+| Orca wave | left card, wave card | sideways: wave card only; upright: neither (it needs 720 px) | small card; the wave card stays off upright phones (suggested) |
+| Barreleye | left card, lens view | lens view only | small card |
+| Blue whale, Whale fall, Bubble net, Thresher, Brinicle, Brine pool, Hydrothermal | left card | none | small card |
+
+| Dive | Desktop panel | On the phone today | To do |
+| :--- | :--- | :--- | :--- |
+| All 8 | vitals panel | upright: O₂ and heart rate in the top bar; sideways: nothing | open: a small card on sideways phones? |
+| Tuna | engine card | hidden while X-Ray is on, "because the labels say the same" | show it as a small card, since those labels lose their numbers |
+| Penguin | vitals panel, with the new "Air coat" row | nowhere to show the row | small card with that row |
+
+The build keeps this complete with one test: every story with a desktop panel has a mobile one, or is named in a short list of exceptions with the reason. A new story without either fails the test.
+
 **Not in this review: labels that change once, between two texts** (Q3), such as spermaceti warm or cooled, blood flow core only, spleen turbo, gannet airbags and iguana breathing.
 
 **Seen on the way:** the live line in the left card also changes fast ("Flukes Power Up • 2.3 m/s • 0 t"). To discuss (Q8).
@@ -302,4 +324,5 @@ To write once §3 is settled.
 | 2026-12-25 | Which X-Ray label steps out first, for eight animals | Vijay: "Sure." |
 | 2026-12-25 | A panel that only the desktop has is brought to the phone | Vijay: "if the desktop has a panel and the mobile has none, we can bring that one in as now we have more space in the mobile". Rejected: new cards for three stories only (Claude) |
 | 2026-12-25 | A mobile panel for the 10 stories that lack one, with the desktop panel's data | Vijay: "create a mobile panel if it does not exist for these episodes for the corresponding desktop panel" |
+| 2026-12-25 | The spec gets a task with every desktop panel and its mobile panel | Vijay: "which we should have as a task. for every episode, which desktop panel should have a corresponding mobile panel." |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
