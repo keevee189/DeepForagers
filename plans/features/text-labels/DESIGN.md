@@ -111,25 +111,27 @@ From the recording and from the code, so that later parts of long chapters are c
 | Sailfish | sardines in the stomach | side card (catches) |
 | Whale fall | week, month or year, and stage | left card |
 
-**B. Interesting and in no panel (suggested, not agreed)**
-| Where | Label | Where it would go |
+**B. Interesting: add to a panel** (agreed by Vijay 2026-12-25)
+| Where | Label today | Panel row |
 | :--- | :--- | :--- |
-| Blue whale | heart rate | left card |
-| Hammerhead | heart rate | side card; the narration says it slows to eighteen beats |
-| Iguana | salt gland (**agreed by Vijay 2026-12-25**) | body heat card, in words: "Salt gland: filling", "full", and "empty" after the sneeze. The % is an animation value, not a measurement |
-| Iguana | heart rate | body heat card, in words ("slow", "normal"): the story's own notes call its bpm values illustrative only |
-| Whale fall | biomass left % | left card |
+| Blue whale | heart rate | left card, as a number (measured: Goldbogen et al. 2019) |
+| Hammerhead | heart rate | side card, in words ("Heart: slow"): no source found for 44 and 18 bpm in its spec |
+| Iguana | heart rate | body heat card, in words ("slow", "normal"): its own notes call the bpm values illustrative only |
+| Iguana | salt gland % | body heat card, in words: "filling", "full", "empty" after the sneeze. The % is an animation value |
+| Emperor penguin | air-coat % | vitals panel, in words: "Air coat: sealed", then "2× boost" in the escape. Check the source for "2×" before it ships |
 
-**C. Trivial and in no panel (suggested, not agreed): drop**
-| Where | Label |
-| :--- | :--- |
-| Bubble net | "Net Ø … px", which is a size in screen pixels |
-| Orca wave | pod sync %, seal's heart rate |
-| Blue whale | lungs %, krill % |
-| Iguana | algae % |
-| Mantis shrimp, Manta | heart rate |
-| Electric ray | heart rate, stomach % |
-| Emperor penguin | air-coat %, blood pressure (12 mmHg) |
+**C. Not needed for the story, or already told another way: drop** (agreed by Vijay 2026-12-25)
+| Where | Label | Why |
+| :--- | :--- | :--- |
+| Orca wave | pod sync % | the card says it in words ("Abreast Align") and a badge does too |
+| Orca wave | seal's heart rate | not part of the story |
+| Whale fall | biomass left % | no source found; the card shows the stage |
+| Bubble net | "Net Ø … px" | screen pixels |
+| Blue whale | lungs %, krill % | the badge "~16 Tonnes of Krill a Day" tells the meal |
+| Iguana | algae % | you see him eat |
+| Mantis shrimp, Manta, Electric ray | heart rate | not part of the story |
+| Electric ray | stomach % | you see it eat |
+| Emperor penguin | 12 mmHg | not part of the story, and always the same |
 
 **Not in this review: labels that change once, between two texts** (Q3), such as spermaceti warm or cooled, blood flow core only, spleen turbo, gannet airbags and iguana breathing.
 
@@ -152,4 +154,5 @@ To write once §3 is settled.
 | 2026-12-25 | Rules 4 to 6 | Vijay |
 | 2026-12-25 | Changing labels are removed; duplicate, interesting or trivial decides what happens to the value | Vijay. Rejected: keeping the label with plain text (Claude) |
 | 2026-12-25 | The iguana's salt gland stays, as a panel row | Vijay: "lets keep it". It leads to the salt sneeze; it does not limit the dive |
+| 2026-12-25 | Groups B and C of the label review | Vijay: "Sure. sounds good" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
