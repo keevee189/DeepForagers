@@ -133,6 +133,8 @@ From the recording and from the code, so that later parts of long chapters are c
 | Electric ray | stomach % | you see it eat |
 | Emperor penguin | 12 mmHg | not part of the story, and always the same |
 
+**What is left after the review** (counted from the same recording): only five still have more than four X-Ray labels, with 5 each: Larvacean, Dolphins, Leatherback, Beaked whale and Bluefin tuna. Before it was 14. The animals left with just one X-Ray label are Iguana, Electric ray and Emperor penguin ("Air Sacs 45% (Keel 25%)").
+
 **Not in this review: labels that change once, between two texts** (Q3), such as spermaceti warm or cooled, blood flow core only, spleen turbo, gannet airbags and iguana breathing.
 
 **Seen on the way:** the live line in the left card also changes fast ("Flukes Power Up • 2.3 m/s • 0 t"). To discuss (Q8).
