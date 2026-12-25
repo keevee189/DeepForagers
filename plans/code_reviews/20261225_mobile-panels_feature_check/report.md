@@ -139,14 +139,14 @@ None needed — `DESIGN.md` and its Decision Log already describe the intended b
 
 | Finding | Builder: answer | Builder: commit or reason | Vijay | Reviewer: sign-off |
 | :--- | :--- | :--- | :--- | :--- |
-| M1 | | | | |
-| M2 | | | | |
-| M3 | | | | |
-| M4 | | | | |
-| S1 | | | | |
-| S2 | | | | |
-| N1 | | | | |
-| N2 | | | | |
+| M1 | fixed | `3636f69` | 2 (move Eyes 90° above lens at top right) | |
+| M2 | fixed | `3636f69` | 2 (move Salt 165 PSU above X-Ray cards at top right) | |
+| M3 | fixed | `3636f69` | 2 (move Vent 380°C to top right + exclusion-aware pill) | |
+| M4 | fixed | `3636f69` | Ok (clear-cut) | |
+| S1 | fixed | `3636f69` | Ok (clear-cut) | |
+| S2 | fixed | `3636f69` | Ok (clear-cut) | |
+| N1 | fixed | `3636f69` | match the theme (Nunito) | |
+| N2 | not fixed | unrelated sandbox UI smoke failures; re-verify 62/62 at merge gate | Ok | |
 
 ---
 

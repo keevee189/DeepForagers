@@ -118,6 +118,13 @@ Both settled 2026-12-25; Vijay wants to look at them again during the build, so 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| `/check-feature M1` | New | `3636f69` | `tests/side-cards-phone.test.ts` (`[844, 390]`, `[740, 360]`) + Playwright `844×390`, `390×844` |
+| `/check-feature M2` | New | `3636f69` | `brinePoolXrayCardRects()` unit test + Playwright `844×390`, `390×844`, `1280×800` |
+| `/check-feature M3` | New | `3636f69` | `hydrothermalBadgeRect()` unit test + Playwright `844×390`, `390×844` |
+| `/check-feature M4` | New | `3636f69` | `npm test` 778/778 (`placeSpotlightBadge` & `layoutXrayOrganPills` non-overlap tests) |
+| `/check-feature S1` | New | `3636f69` | `SHELL_CACHE` bumped to `deepforagers-shell-v176` in `ts/pwa.ts`; `npm test` 778/778 |
+| `/check-feature S2` | New | `3636f69` | `formatPanelAriaLabel()` unit test in `tests/side-cards-phone.test.ts` |
+| `/check-feature N1` | New | `3636f69` | Playwright `1280×800` Iguana Body Heat card in bundled `Nunito` |
 
 ## 7. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -127,3 +134,4 @@ Both settled 2026-12-25; Vijay wants to look at them again during the build, so 
 | Local checkpoint commit (`feat(mobile-panels): implemented`) | PASS | 2026-12-25 | `299fbf0` (clean tree before review) |
 | `/check-code 20261225 plans/features/mobile-panels` | PASS | 2026-12-25 | Reviewed 299fbf0; Must-Fix: 0; fixed: none; listed: none (N1: optional Bluefin expanded width 144→156 px) |
 | `/check-ui plans/features/mobile-panels 20261225 http://localhost:8129` | PASS | 2026-12-25 | Reviewed 299fbf0 (Antigravity :8129); Must-Fix: 0; fixed: none; listed: none; blocked: T7 (rig-throttled rAF) |
+| `/check-feature plans/features/mobile-panels http://localhost:8129` | PASS AFTER FIXES | 2026-12-25 | Reviewed ec5eb95 on 20261225-mobile-panels; Must-Fix: 4 (M1–M4); report: plans/code_reviews/20261225_mobile-panels_feature_check/report.md; deferred: none; blocked: T7 (rig-throttled rAF); awaiting sign-off |
