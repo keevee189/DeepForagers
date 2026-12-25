@@ -10,8 +10,17 @@ import {
   sideCardRect,
   smallSideCard,
   type SideCardEpisode,
+  type SideCardRow,
 } from '../render/sideCards.js';
 import type { MantaRicochetState, SimulationState } from '../types.js';
+
+/** Formats a panel's screen-reader label without repeating the prefix when a single row's label matches the name. */
+export function formatPanelAriaLabel(name: string, rows: readonly SideCardRow[]): string {
+  if (rows.length === 1 && rows[0]!.label.trim().toLowerCase() === name.trim().toLowerCase()) {
+    return `${name}: ${rows[0]!.value}`;
+  }
+  return `${name}: ${rows.map((r) => `${r.label} ${r.value}`.trim()).join(', ')}`;
+}
 
 type PanelId = 'card' | 'lens';
 
@@ -109,7 +118,7 @@ export class ScenePanels {
     if (landscape && state.episode?.kind === 'hammerhead_breath_hold' && xrayShown) {
       const { name, rows } = smallSideCard(state.episode);
       const rect = sideCardRect(state.episode, w, h);
-      const label = `${name}: ${rows.map((r) => `${r.label} ${r.value}`.trim()).join(', ')}`;
+      const label = formatPanelAriaLabel(name, rows);
       this.syncRegionOnly('hh-land', rect, label);
       return;
     }
@@ -128,7 +137,7 @@ export class ScenePanels {
       const card = phoneOnlySmallCard(state.episode, w, h);
       const rect = phoneOnlySmallCardRect(state.episode, w, h);
       if (card && rect) {
-        const label = `${card.name}: ${card.rows.map((r) => `${r.label} ${r.value}`.trim()).join(', ')}`;
+        const label = formatPanelAriaLabel(card.name, card.rows);
         this.syncRegionOnly(state.episode.kind, rect, label);
         return;
       }
@@ -138,7 +147,7 @@ export class ScenePanels {
     if (compact && !state.episode && state.phase !== 'IDLE') {
       const panel = divePhonePanel(state, w, h);
       if (panel) {
-        const label = `${panel.name}: ${panel.rows.map((r) => `${r.label} ${r.value}`.trim()).join(', ')}`;
+        const label = formatPanelAriaLabel(panel.name, panel.rows);
         if (panel.tappable) {
           this.diveState = state;
           if (!this.hinted.has(state)) {

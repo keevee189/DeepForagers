@@ -15,8 +15,15 @@ import {
 } from '../ts/render/sideCards.js';
 import { divePhonePanel } from '../ts/render/divePanels.js';
 import { bluefinEngineCardRects, penguinAirCoatLabel } from '../ts/render/divers.js';
+import { brinePoolXrayCardRects } from '../ts/render/episodes/polarAbyssal/brinePool.js';
+import { hydrothermalBadgeRect } from '../ts/render/episodes/polarAbyssal/hydrothermal.js';
 import { barreleyeLensGeometry } from '../ts/render/episodesShared.js';
-import { UPRIGHT_PHONE_PANEL_TOP_PX } from '../ts/render/hudLayout.js';
+import {
+  UPRIGHT_PHONE_PANEL_TOP_PX,
+  layoutXrayOrganPills,
+  placeSpotlightBadge,
+} from '../ts/render/hudLayout.js';
+import { formatPanelAriaLabel } from '../ts/ui/scenePanels.js';
 
 /** Exhaustive mobile panel exceptions: every story not here MUST have a phone panel. */
 const UPRIGHT_EXCEPTIONS: Readonly<Record<string, string>> = {
@@ -155,14 +162,168 @@ describe('mobile-panels parity & exclusions', () => {
     }
   });
 
-  it('keeps Barreleye lens and small panel apart on upright phones', () => {
+  it('keeps Barreleye lens and small panel apart on upright and sideways phones', () => {
     const { episode } = createEpisodeTripState('barreleye_thief', 'whale', { viewportWidth: 320 });
-    for (const [w, h] of [[320, 568], [390, 844]] as const) {
+    for (const [w, h] of [[320, 568], [390, 844], [844, 390], [740, 360]] as const) {
       const lens = barreleyeLensGeometry(w, h).rect;
       const card = phoneOnlySmallCardRect(episode!, w, h);
       assert.ok(card);
       assert.equal(rectsOverlap(lens, card), false, `${w}x${h}: lens and card must not overlap`);
     }
+  });
+
+  it('keeps Brine Pool X-Ray cards and Hydrothermal badge clear of phone panel on sideways phones', () => {
+    const brine = createEpisodeTripState('brine_pool', 'whale', { viewportWidth: 844 });
+    const brineEp = brine.episode!;
+    assert.equal(brineEp.kind, 'brine_pool');
+    const brinePanel = phoneOnlySmallCardRect(brineEp, 844, 390);
+    assert.ok(brinePanel);
+    const { seaCard, brineCard } = brinePoolXrayCardRects(
+      brineEp,
+      844,
+      390,
+      540,
+      280,
+      54,
+      195,
+      52,
+      [],
+      true
+    );
+    assert.equal(rectsOverlap(seaCard, brinePanel), false, 'Brine Pool seawater card must clear Salt panel');
+    assert.equal(rectsOverlap(brineCard, brinePanel), false, 'Brine Pool brine card must clear Salt panel');
+
+    const vent = createEpisodeTripState('hydrothermal', 'whale', { viewportWidth: 844 });
+    const ventEp = vent.episode!;
+    assert.equal(ventEp.kind, 'hydrothermal');
+    const ventPanel = phoneOnlySmallCardRect(ventEp, 844, 390);
+    assert.ok(ventPanel);
+    const { rect: badgeRect } = hydrothermalBadgeRect(ventEp, 422, 310, 210, 844, 390, 52, 24);
+    assert.equal(rectsOverlap(badgeRect, ventPanel), false, 'Hydrothermal badge must clear Vent panel');
+  });
+
+  it('keeps placeSpotlightBadge and layoutXrayOrganPills clear of phone panels at 390x844 and 844x390', () => {
+    const viewports = [[390, 844], [844, 390]] as const;
+    const stories = [
+      'blue_whale_gulp',
+      'barreleye_thief',
+      'brine_pool',
+      'hydrothermal',
+      'hammerhead_breath_hold',
+    ] as const;
+
+    for (const [w, h] of viewports) {
+      const hud = {
+        topInset: w < h ? 88 : 52,
+        bottomInset: w < h ? 140 : 24,
+        obstacles: [],
+        viewportW: w,
+        viewportH: h,
+      };
+      for (const kind of stories) {
+        const s = createEpisodeTripState(kind, 'whale', { viewportWidth: w });
+        const ep = s.episode!;
+        const panelRect = hasSideCard(ep) ? sideCardRect(ep, w, h) : phoneOnlySmallCardRect(ep, w, h);
+        assert.ok(panelRect, `${kind} ${w}x${h}: expected panel rect`);
+        const exclusions = shownCanvasExclusions(ep, w, h, true);
+
+        const badge = placeSpotlightBadge({
+          anchorX: panelRect.x - 10,
+          anchorY: panelRect.y + panelRect.h / 2,
+          radius: 20,
+          badgeW: 120,
+          viewportWidth: w,
+          viewportHeight: h,
+          hud,
+          exclusions,
+        });
+        if (badge.fits) {
+          assert.equal(
+            rectsOverlap(badge.rect, panelRect),
+            false,
+            `${kind} ${w}x${h}: spotlight badge must not overlap phone panel`
+          );
+        }
+
+        const pills = layoutXrayOrganPills(
+          [
+            {
+              organ: { x: panelRect.x, y: panelRect.y + panelRect.h / 2 },
+              slot: { x: panelRect.x + panelRect.w / 2, y: panelRect.y + panelRect.h / 2 },
+              text: 'Test Organ',
+              color: '#7dd3fc',
+              bw: 96,
+            },
+          ],
+          w,
+          h,
+          { hud, exclusions }
+        );
+        for (const p of pills) {
+          const pillRect = { x: p.lx - p.bw / 2, y: p.ly - p.bh / 2, w: p.bw, h: p.bh };
+          assert.equal(
+            rectsOverlap(pillRect, panelRect),
+            false,
+            `${kind} ${w}x${h}: X-Ray pill must not overlap phone panel`
+          );
+        }
+      }
+
+      for (const species of ['bluefin_tuna', 'penguin', 'whale'] as const) {
+        const d = createDiveTripState(species, 'typical', { viewportWidth: w });
+        const panel = divePhonePanel(d, w, h);
+        if (!panel) continue;
+        const badge = placeSpotlightBadge({
+          anchorX: panel.rect.x - 10,
+          anchorY: panel.rect.y + panel.rect.h / 2,
+          radius: 20,
+          badgeW: 110,
+          viewportWidth: w,
+          viewportHeight: h,
+          hud,
+          exclusions: [panel.rect],
+        });
+        if (badge.fits) {
+          assert.equal(
+            rectsOverlap(badge.rect, panel.rect),
+            false,
+            `${species} ${w}x${h}: dive spotlight badge must not overlap phone panel`
+          );
+        }
+        const pills = layoutXrayOrganPills(
+          [
+            {
+              organ: { x: panel.rect.x, y: panel.rect.y + panel.rect.h / 2 },
+              slot: { x: panel.rect.x + panel.rect.w / 2, y: panel.rect.y + panel.rect.h / 2 },
+              text: 'Heart',
+              color: '#f87171',
+              bw: 72,
+            },
+          ],
+          w,
+          h,
+          { hud, exclusions: [panel.rect] }
+        );
+        for (const p of pills) {
+          const pillRect = { x: p.lx - p.bw / 2, y: p.ly - p.bh / 2, w: p.bw, h: p.bh };
+          assert.equal(
+            rectsOverlap(pillRect, panel.rect),
+            false,
+            `${species} ${w}x${h}: dive X-Ray pill must not overlap phone panel`
+          );
+        }
+      }
+    }
+  });
+
+  it('omits redundant aria-label prefix when a single-row panel name matches its row label', () => {
+    assert.equal(formatPanelAriaLabel('Air coat', [{ label: 'Air coat', value: 'sealed' }]), 'Air coat: sealed');
+    assert.equal(formatPanelAriaLabel('Ice floe', [{ label: 'Ice floe', value: '100%' }]), 'Ice floe: 100%');
+    assert.equal(formatPanelAriaLabel('Tail speed', [{ label: 'Tail speed', value: '34 km/h' }]), 'Tail speed: 34 km/h');
+    assert.equal(
+      formatPanelAriaLabel('Brine salinity', [{ label: 'Salt', value: '165 PSU' }]),
+      'Brine salinity: Salt 165 PSU'
+    );
   });
 
   it('shows Hammerhead small card on sideways phones (2 rows) and tappable full card upright', () => {

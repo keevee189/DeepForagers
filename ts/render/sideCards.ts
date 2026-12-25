@@ -216,12 +216,21 @@ export function smallCardHeight(rowCount: number): number {
   return Math.max(44, 10.5 + rowCount * ROW_STEP_PX);
 }
 
+/** Top Y for landscape-phone small cards that clear right-side insets or X-Ray callout cards (`mobile-panels` M1–M3). */
+const LANDSCAPE_PHONE_TOP_RIGHT_PANEL_Y = 58;
+
 /** Screen rect of a phone-only small card (top-right upright, right-centered sideways), or `null` when absent. */
 export function phoneOnlySmallCardRect(ep: EpisodeState, w: number, h: number): HudRect | null {
   const card = phoneOnlySmallCard(ep, w, h);
   if (!card) return null;
   const height = smallCardHeight(card.rows.length);
-  const y = isLandscapePhone(w, h) ? landscapePhoneRightCardY(h, height) : UPRIGHT_PHONE_PANEL_TOP_PX;
+  const topRightLandscape =
+    ep.kind === 'barreleye_thief' || ep.kind === 'brine_pool' || ep.kind === 'hydrothermal';
+  const y = isLandscapePhone(w, h)
+    ? topRightLandscape
+      ? LANDSCAPE_PHONE_TOP_RIGHT_PANEL_Y
+      : landscapePhoneRightCardY(h, height)
+    : UPRIGHT_PHONE_PANEL_TOP_PX;
   return { x: w - card.w - 14, y, w: card.w, h: height };
 }
 
