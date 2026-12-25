@@ -99,6 +99,19 @@ On a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-night-feature-ch
 | 9 | A feature built by Claude; 7:15 passes in between | Not checked, named in the report, nothing merged |
 | 10 | One real night, with a real feature | The morning report agrees with what is in the daily branch |
 
+### Trial record (builder, 2026-12-25, `agents@9346829`)
+`bash trial.sh <agents folder> a` and `… b`, side by side, in `$AGENT_HOME/scratch/claude/20261225-night-feature-check/`; output in `out-a.txt` and `out-b.txt`. The scripts and git steps are the real ones. **The feature checks are played:** only the last line of their reports is written, no sub-agent looked at anything.
+
+| # | Actual |
+| :-- | :--- |
+| 1, 2 | Matched |
+| 3 | Matched; 778 home tests pass on the commit that went into the daily branch |
+| 4, 5, 6 | Matched |
+| 7 | The branches matched. The two reviews of a single fix are as before, and were not run |
+| 8 | Matched |
+| 9 | Matched, tried after 7:15 in the afternoon; the minutes 7:15 and 7:16 are in the tests |
+| 10 | **Open:** needs a real night |
+
 ## 5. Decision Log
 - 2026-12-25 · build by day, check at night · *"we can move the check-feature to night"*
 - 2026-12-25 · one collecting branch, for features only; the bug run's own branch does that for bugs · *"yes. agreed."* · rejected: straight into the daily branch, because one bad feature would hold up everything · its price: the evening's bug run cannot take bugs of today's features
@@ -106,6 +119,11 @@ On a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-night-feature-ch
 - 2026-12-25 · urgent bugs at once, with their own reviews · *"build -> verify-build -> ship & archive will happen right then and there"*
 - 2026-12-25 · Claude's choices, confirmed with *"Spec approved"*: one timer for both, bugs first; if one feature is wrong, none is merged; the new `/check-night` command; built last, after a few nights with bugs alone
 - 2026-12-25 · after the approval: the night ends at 8:00, not 6:00; room for about six feature checks after the bugs · *"2am - 8am is six hours"*
+
+- 2026-12-25 · built now instead of after a few nights with bugs alone · *"i think you can build them all"*
+- 2026-12-25 · build: **it is off until the repo has `rules/skills/check-night.md`.** Without that file `/build` and `/ship-build` do as before, so the skills can go live before the timer has worked for a few nights, and other projects are not touched. Switching on means adding the file on Vijay's word
+- 2026-12-25 · build: a small script more than in §2.5, `tools/night.mjs`: it picks the next feature to check, knows who built it, refuses the merge while one feature is unchecked or wrong, and writes the report
+- 2026-12-25 · build: the timer types `/check-night --night`; only then does the clock count. By hand it works at any time
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
