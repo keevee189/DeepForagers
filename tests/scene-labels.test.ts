@@ -237,4 +237,15 @@ describe('SceneLabelManager (text-labels)', () => {
       assert.ok(dist <= 200, `${p.id} must stay close to anchor (dist=${Math.round(dist)})`);
     }
   });
+
+  it('omits a distant label instead of drawing it under an obstacle when all local spots are blocked', () => {
+    const mgr = new SceneLabelManager();
+    const blockedHud = {
+      ...hud,
+      obstacles: [{ x: 0, y: 460, w: 420, h: 340 }],
+    };
+    const farXray = req('x_blocked', 'Blocked Organ', 'xray', { x: 200, y: 600 });
+    const placed = mgr.update(0, 'ctx_blk', focal, [farXray], 1280, 800, { hud: blockedHud });
+    assert.equal(placed.length, 0, 'blocked local label must not draw under obstacle');
+  });
 });

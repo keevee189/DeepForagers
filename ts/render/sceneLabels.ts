@@ -588,7 +588,8 @@ export class SceneLabelManager {
         const hitsSibling = placedBoxes.some((r) => pillHitsRect(c.lx, c.ly, bw, bh, r, 4));
         if (!hitsObs && !hitsSibling) return c;
       }
-      return candidates[0]!;
+      // Never draw under HUD/obstacles when every local candidate is blocked (`canvas-callouts-spec.md` §2 rule 4).
+      return null;
     };
 
     const out: PlacedSceneLabel[] = [];

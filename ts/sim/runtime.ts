@@ -537,7 +537,7 @@ export const MAX_ACTIVE_SPLASHES = 2;
 export const SPLASH_LIFETIME_SEC = 3.0;
 export const SPLASH_MAX_WAIT_SEC = 2.5;
 
-/** Picks the first free splash slot (0 = top 100 px, 1 = bottom 100 px). */
+/** Picks the first free splash slot (0 = top below HUD min 150 px, 1 = bottom 130 px). */
 export function pickFreeSplashSlot(popups: readonly { active?: boolean; slot?: 0 | 1 }[]): 0 | 1 {
   const used0 = popups.some((p) => p.active !== false && p.slot === 0);
   return used0 ? 1 : 0;

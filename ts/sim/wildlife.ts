@@ -70,12 +70,12 @@ export function updateEffects(s: SimulationState, dt: number, pxPerMeter: number
   }
 
   // 3. Age remaining queued splashes; warn & drop if one cannot be shown in time.
-  const activeTexts = s.popups.filter((p) => p.active !== false).map((p) => `"${p.text}"`).join(', ');
   for (let i = s.popups.length - 1; i >= 0; i--) {
     const pop = s.popups[i]!;
     if (pop.active !== false) continue;
     pop.waitSec = (pop.waitSec ?? 0) + dt;
     if (pop.waitSec >= SPLASH_MAX_WAIT_SEC) {
+      const activeTexts = s.popups.filter((p) => p.active !== false).map((p) => `"${p.text}"`).join(', ');
       console.warn(
         `[splash] Dropped queued splash "${pop.text}" after waiting ${pop.waitSec.toFixed(1)}s (active: ${activeTexts || 'none'})`
       );
