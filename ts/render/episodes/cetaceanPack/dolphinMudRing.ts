@@ -1,4 +1,4 @@
-import { drawSideCard, sideCardRect } from "../../sideCards.js";
+import { drawSideCard, hudBelowSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -306,23 +306,25 @@ export function drawDolphinMudRingEpisode(
   xrayAlpha: number,
   hoveredFeature: EpisodeFeatureId | null
 ): void {
+  ep.sceneHeightPx = Math.max(320, h);
   const layout = computeDolphinMudRingActorScreenCoords(ep, w, h);
-  const { waterlineY, seafloorY, ringX, ringY, ringRx, ringRy } = layout;
+  const short = h <= 500;
+  const { k, waterlineY, seafloorY, ringX, ringY, ringRx, ringRy } = layout;
   const xa = Math.max(0, Math.min(1, xrayAlpha));
   const snap = evaluateDolphinSnap(ep.strikeU);
 
   // 1. Florida Bay Sky & Sunlit Turquoise Shallows
   const skyGrad = ctx.createLinearGradient(0, 0, 0, waterlineY);
-  skyGrad.addColorStop(0, '#77abca');
-  skyGrad.addColorStop(0.65, '#c8e4f1');
-  skyGrad.addColorStop(1, '#dfeeed');
+  skyGrad.addColorStop(0, '#2f7fb8');
+  skyGrad.addColorStop(0.65, '#8cc4e2');
+  skyGrad.addColorStop(1, '#d3e8ea');
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, w, waterlineY);
 
   const waterGrad = ctx.createLinearGradient(0, waterlineY, 0, h);
-  waterGrad.addColorStop(0, '#38a3b6');
-  waterGrad.addColorStop(0.42, '#1c8ca0');
-  waterGrad.addColorStop(1, '#16697e');
+  waterGrad.addColorStop(0, '#25a9c4');
+  waterGrad.addColorStop(0.42, '#0f86a6');
+  waterGrad.addColorStop(1, '#0c5f7d');
   ctx.fillStyle = waterGrad;
   ctx.fillRect(0, waterlineY, w, h - waterlineY);
 
@@ -363,9 +365,9 @@ export function drawDolphinMudRingEpisode(
 
   // Pale carbonate mud seafloor + swaying turtle-grass patches
   const floorGrad = ctx.createLinearGradient(0, seafloorY - 12, 0, h);
-  floorGrad.addColorStop(0, '#f3ebd9');
-  floorGrad.addColorStop(0.45, '#e7dcc6');
-  floorGrad.addColorStop(1, '#cbb893');
+  floorGrad.addColorStop(0, '#ecdcb8');
+  floorGrad.addColorStop(0.45, '#dbc698');
+  floorGrad.addColorStop(1, '#b0935f');
   ctx.fillStyle = floorGrad;
   ctx.beginPath();
   ctx.moveTo(0, seafloorY);
@@ -376,7 +378,7 @@ export function drawDolphinMudRingEpisode(
   ctx.fill();
 
   // Turtle grass blades bent dynamically by ring-maker dolphin & expanding silt wave
-  const dScale = layout.mob ? 0.82 : 1.05;
+  const dScale = (layout.mob ? 0.82 : 1.05) * k;
   const heroPitch = ep.ringSpin > 0.2 ? 0.14 : -0.05;
   const flukeTailX = layout.heroX - Math.cos(heroPitch) * 68 * dScale;
   const flukeTailY = layout.heroY - Math.sin(heroPitch) * 68 * dScale;
@@ -413,7 +415,7 @@ export function drawDolphinMudRingEpisode(
     const baseSway = Math.sin(time * 1.6 + i * 0.7) * 5;
     const imp = computeFluidBendImpulse(gx, grassImpulses, time, seafloorY);
     const bendOffset = imp.bendRad * 22 + imp.flutter * 3.5;
-    const bladeH = 26 + (i % 3) * 4;
+    const bladeH = (26 + (i % 3) * 4) * k;
     ctx.beginPath();
     ctx.moveTo(gx, seafloorY + 4);
     ctx.quadraticCurveTo(
@@ -430,8 +432,8 @@ export function drawDolphinMudRingEpisode(
   const splashClock = ep.chapter === 2 && ep.ch3Beat !== 'none' ? ep.strikeU * 1.4 : time;
   if (ep.chapter === 2 && ep.ch3Beat !== 'none') {
     splashEvents.push(
-      { x: ringX + ringRx * 0.16, tCross: 0.14 * 1.4, strength: 0.95, radius: 44, direction: 'up' },
-      { x: layout.catcherX - 22, tCross: 0.78 * 1.4, strength: 1.4, radius: 58, direction: 'down' }
+      { x: ringX + ringRx * 0.16, tCross: 0.14 * 1.4, strength: 0.95, radius: 44 * k, direction: 'up' },
+      { x: layout.catcherX - 22, tCross: 0.78 * 1.4, strength: 1.4, radius: 58 * k, direction: 'down' }
     );
   } else if (ep.siltWall > 0.45 && ep.chapter <= 2) {
     // Periodic startled mullet skims breaking the surface inside the shrinking ring
@@ -440,7 +442,7 @@ export function drawDolphinMudRingEpisode(
       const c = cycle - k;
       if (c < 0) continue;
       const lx = ringX + Math.sin(c * 2.7) * ringRx * 0.45;
-      splashEvents.push({ x: lx, tCross: c * 2.2 + 0.4, strength: 0.52, radius: 30, direction: 'up' });
+      splashEvents.push({ x: lx, tCross: c * 2.2 + 0.4, strength: 0.52, radius: 30 * k, direction: 'up' });
     }
   }
 
@@ -473,7 +475,7 @@ export function drawDolphinMudRingEpisode(
           y: fy,
           vx: -Math.sin(a) * 14,
           vy: -wallH * 0.34,
-          baseRadius: 14 + ep.siltWall * 10,
+          baseRadius: (14 + ep.siltWall * 10) * k,
           intensity: ep.siltWall,
         };
       },
@@ -507,7 +509,7 @@ export function drawDolphinMudRingEpisode(
         return {
           x: flukeTailX - Math.cos(heroPitch) * dt * 52 - Math.sin(ang) * 8,
           y: Math.min(seafloorY - 4, flukeTailY + Math.sin(ang * 2.4) * 6 + dt * 6),
-          radius: 7 + ep.siltWall * 8,
+          radius: (7 + ep.siltWall * 8) * k,
           intensity: Math.min(1, 0.35 + ep.ringSpin * 0.65),
         };
       },
@@ -526,7 +528,7 @@ export function drawDolphinMudRingEpisode(
       ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(layout.siltX, layout.siltY, 64, 44, 0, 0, Math.PI * 2);
+      ctx.ellipse(layout.siltX, layout.siltY, 64 * k, 44 * k, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();
@@ -556,6 +558,7 @@ export function drawDolphinMudRingEpisode(
 
     ctx.save();
     ctx.translate(mx, my);
+    ctx.scale(k, k);
     ctx.rotate(heading);
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
@@ -578,6 +581,7 @@ export function drawDolphinMudRingEpisode(
   // Featured Leaping Mullet
   ctx.save();
   ctx.translate(layout.mulletX, layout.mulletY);
+  ctx.scale(k, k);
   ctx.rotate(ep.chapter === 2 && ep.ch3Beat !== 'none' ? snap.mulletPitchRad : -0.06);
   // Beat A motion-blur streak during 1.0x Real Speed
   if (ep.ch3Beat === 'real_speed' && ep.strikeU > 0.05 && ep.strikeU < 0.92) {
@@ -626,7 +630,7 @@ export function drawDolphinMudRingEpisode(
     ctx,
     ringX + ringRx * 0.25,
     waterlineY + (seafloorY - waterlineY) * 0.24,
-    layout.mob ? 0.56 : 0.68,
+    (layout.mob ? 0.56 : 0.68) * k,
     -0.08,
     -1,
     time,
@@ -641,7 +645,7 @@ export function drawDolphinMudRingEpisode(
     ctx,
     ringX - ringRx * 0.18,
     waterlineY + (seafloorY - waterlineY) * 0.20,
-    layout.mob ? 0.52 : 0.64,
+    (layout.mob ? 0.52 : 0.64) * k,
     -0.05,
     1,
     time,
@@ -660,7 +664,7 @@ export function drawDolphinMudRingEpisode(
     ctx,
     layout.catcherX,
     layout.catcherY,
-    layout.mob ? 0.74 : 0.92,
+    (layout.mob ? 0.74 : 0.92) * k,
     catcherPitch,
     -1,
     time,
@@ -783,8 +787,9 @@ export function drawDolphinMudRingEpisode(
   if (ep.chapter <= 1 && !(layout.mob && xa > 0.25)) {
     const sx = ringX - ringRx * 0.45;
     const lx = Math.max(108, sx);
-    const ly = seafloorY - 24;
-    drawDottedCalloutLeader(ctx, lx, ly + 9, sx, seafloorY - 4, 'rgba(243, 235, 217, 0.72)', '#f3ebd9');
+    // Sideways phones: in the sand, because the water there is only as high as the pod.
+    const ly = short ? seafloorY + 20 : seafloorY - 24;
+    drawDottedCalloutLeader(ctx, lx, short ? ly - 9 : ly + 9, sx, seafloorY - 4, 'rgba(243, 235, 217, 0.72)', '#f3ebd9');
     drawTier2Pill(lx, ly, 'CARBONATE MUD BANK · 0.6 M', '#f3ebd9', 0.92);
   }
   if (ep.chapter === 1 && ep.siltWall > 0.2) {
@@ -794,8 +799,12 @@ export function drawDolphinMudRingEpisode(
   }
 
   // Tier 3 Story-Beat Badges & Ch 3 Replay Header (replay header sits below spotlight badge band so they never overlap)
-  const topSafeY = Math.max((rctx.hudLayout?.topInset ?? 104) + 20, 124);
-  const replayHeaderY = Math.max((rctx.hudLayout?.topInset ?? 104) + 52, 156);
+  // and below the small side card on upright phones, where no spotlight badge band is needed in between.
+  const hud = hudBelowSideCard(rctx.hudLayout, ep, w, h);
+  const top = hud?.topInset ?? 104;
+  const topSafeY = Math.max(top + 20, short ? 0 : 124);
+  // Sideways phones: right below the buttons, clear of the leaping mullet.
+  const replayHeaderY = short ? topSafeY : Math.max(top + (hud === (rctx.hudLayout ?? null) ? 52 : 20), 156);
   if (ep.ch3Beat === 'real_speed') {
     drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, replayHeaderY, '1.0× REAL SPEED', '#f8fafc', w, h);
   } else if (ep.ch3Beat === 'rewind') {

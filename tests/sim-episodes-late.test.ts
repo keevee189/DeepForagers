@@ -616,7 +616,7 @@ describe('Episode 21: Giant Pacific Octopus — The Hunter Who Stopped Eating', 
     for (const [vw, vh] of [[1280, 800], [768, 1024], [390, 844]] as const) {
       const card = octopusBroodCardRect(vw, vh);
       assert.ok(card.x + card.w <= vw - 10 && card.y >= 104, `card on screen below the top chrome at ${vw}x${vh}`);
-      const bottomInset = vw > 768 ? 190 : 380;
+      const bottomInset = vw > 640 ? 146 : 100; // the scene's thin strip of seabed, as high as the Story Panel
       assert.ok(card.y + card.h <= vh - bottomInset, `card above the Story card at ${vw}x${vh}`);
       for (const t of [5, 40, 80, 120]) {
         const k = evaluateOctopusState(t);
@@ -959,7 +959,9 @@ describe('Episode 24: Bottlenose Dolphin — The Mud-Ring Net', () => {
       1280,
       800
     );
-    assert.ok(coords.seafloorY - coords.waterlineY <= 110, 'water column reads visually knee-deep (< 1 m)');
+    const water = coords.seafloorY - coords.waterlineY;
+    assert.ok(water > 110 && water <= 800 * 0.24, 'water is tall enough for the pod, but still a shallow strip');
+    assert.ok(800 - coords.seafloorY <= 800 * 0.2, 'no more than a fifth of the screen is sand');
   });
 
   it('maintains C0 continuity across chapter seams [40, 80, 118] and reaches completion', () => {
@@ -982,9 +984,9 @@ describe('Episode 24: Bottlenose Dolphin — The Mud-Ring Net', () => {
       assert.ok(Math.abs(coords.heroY - prevCoords.heroY) <= 12, `C0 heroY at ${cur.elapsed.toFixed(2)}s`);
       // Skip 1.0x real-speed 0.35 s leap window for catcherY/mulletX/Y speed, verify seams separately below
       if (cur.ch3Beat !== 'real_speed') {
-        assert.ok(Math.abs(coords.catcherY - prevCoords.catcherY) <= 28, `C0 catcherY at ${cur.elapsed.toFixed(2)}s`);
-        assert.ok(Math.abs(coords.mulletX - prevCoords.mulletX) <= 28, `C0 mulletX at ${cur.elapsed.toFixed(2)}s`);
-        assert.ok(Math.abs(coords.mulletY - prevCoords.mulletY) <= 42, `C0 mulletY at ${cur.elapsed.toFixed(2)}s`);
+        assert.ok(Math.abs(coords.catcherY - prevCoords.catcherY) <= 28 * coords.k, `C0 catcherY at ${cur.elapsed.toFixed(2)}s`);
+        assert.ok(Math.abs(coords.mulletX - prevCoords.mulletX) <= 28 * coords.k, `C0 mulletX at ${cur.elapsed.toFixed(2)}s`);
+        assert.ok(Math.abs(coords.mulletY - prevCoords.mulletY) <= 42 * coords.k, `C0 mulletY at ${cur.elapsed.toFixed(2)}s`);
       }
       prevDepth = cur.depthM;
       prevSilt = cur.siltWall;

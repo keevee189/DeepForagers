@@ -743,16 +743,16 @@ function hitTestSceneUnzoomed(
   } else if (state.episode?.kind === 'dolphin_mud_ring') {
     const ep = state.episode;
     const layout = computeDolphinMudRingActorScreenCoords(ep, viewportWidth, viewportHeight);
-    if (Math.hypot(cx - layout.mulletX, cy - layout.mulletY) <= 34) {
+    if (Math.hypot(cx - layout.mulletX, cy - layout.mulletY) <= 34 * layout.k) {
       return { kind: 'episode_feature', featureId: 'dolphin_leaping_mullet' };
     }
-    if (Math.hypot((cx - layout.heroX) / 68, (cy - layout.heroY) / 34) <= 1) {
+    if (Math.hypot((cx - layout.heroX) / (68 * layout.k), (cy - layout.heroY) / (34 * layout.k)) <= 1) {
       return { kind: 'episode_feature', featureId: 'dolphin_ring_maker' };
     }
-    if (Math.hypot((cx - layout.catcherX) / 56, (cy - layout.catcherY) / 36) <= 1) {
+    if (Math.hypot((cx - layout.catcherX) / (56 * layout.k), (cy - layout.catcherY) / (36 * layout.k)) <= 1) {
       return { kind: 'episode_feature', featureId: 'dolphin_catcher' };
     }
-    if (ep.siltWall > 0.08 && Math.hypot((cx - layout.siltX) / 70, (cy - layout.siltY) / 52) <= 1) {
+    if (ep.siltWall > 0.08 && Math.hypot((cx - layout.siltX) / (70 * layout.k), (cy - layout.siltY) / (52 * layout.k)) <= 1) {
       return { kind: 'episode_feature', featureId: 'dolphin_mud_curtain' };
     }
   }
