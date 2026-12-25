@@ -77,7 +77,7 @@ Then the repo's build and tests, the day branch up to it by *One Ship at a Time*
 
 ### 2.6 Files
 **Agents repo:**
-- `tools/bug-run.mjs` and `tools/bug-run.test.mjs`: the option, the look-up with its refusals, the help line.
+- `tools/bug-run.mjs` and `tools/bug-run.test.mjs`: the option, the look-up with its refusals, the help line. `tools/bug-list.mjs`: which open specs and cards need which card.
 - `skills/bug-run/references/abandon.md`: new, §2.2 and §2.3.
 - `skills/bug-run/SKILL.md`: description and table. `references/sweep.md` and `references/prepare.md`: *drop* points to it.
 - `skills/ship-build/SKILL.md`, *Abandoned / Won't-Fix Specs*: points to it for fixes.
@@ -144,6 +144,12 @@ In `$AGENT_HOME/scratch/claude/20261225-bug-run-abandon/`, on clones at `76c1bac
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| /check-code M1: a feature or an attached card that needs the bug was not seen | New | `agents@029d598` | New test for both; fails without the fix |
+| /check-code S1: a drop in `--prepare` skipped the refusals, and whose words count was unclear | New | `agents@029d598` | Read again in `prepare.md` and `abandon.md` |
+| /check-code S2: no test for *part of a bigger spec* | New | `agents@029d598` | New test; fails without the check |
+| /check-code S3: no question if one of several cards is refused | New | `agents@029d598` | New case in the test; fails without the fix |
+| /check-code N1, N3: what the status may say, the earlier approval, how to look without a number | New | `agents@029d598` | Read again in `abandon.md` |
+| /check-code N2: Guardrail 2 left out the `Attached to:` lines | New | `agents@029d598` | Read again in `AGENTS.md` |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
