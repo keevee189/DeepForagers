@@ -5,8 +5,8 @@
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-25 | Vijay: *"spec approved."* |
 | **Build order check** | PASS | 2026-12-25 | `plans/fixes/shipped/phone-fixes/DESIGN.md` present |
-| 2a — Build & Polish | In progress | 2026-12-25 | Trigger: *"yes please , log in first and then /build"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(mobile-panels): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-25 | Trigger: *"yes please , log in first and then /build"* |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | Commit (`feat(mobile-panels): implemented`): `299fbf0`; built by Gemini Neon (medium) |
 | Archived | Pending | | |
 
 > **Build order: 1 `phone-fixes` → 2 `mobile-panels` → 3 `text-labels` (this is 2).** Before the first code change, run this on the build branch:
@@ -124,6 +124,6 @@ Both settled 2026-12-25; Vijay wants to look at them again during the build, so 
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 775/775 passing (incl. expanded `tests/side-cards-phone.test.ts`); `npm run test:ui` 62/62 passing (`UI_SMOKE_SUMMARY` score 0) |
 | Live browser check (`1280×800`, `390×844`, `844×390`) | PASS | 2026-12-25 | Antigravity `:8129` (Playwright headless Chromium): all 10 stories, Iguana, Bluefin Tuna (tap-to-open & `Esc`), Emperor Penguin (`Air coat`), Whale sideways (`xray=0`); 0 console/page errors |
-| Local checkpoint commit (`feat(mobile-panels): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/mobile-panels` | | | |
-| `/check-ui plans/features/mobile-panels <base-branch> <url>` | | | |
+| Local checkpoint commit (`feat(mobile-panels): implemented`) | PASS | 2026-12-25 | `299fbf0` (clean tree before review) |
+| `/check-code 20261225 plans/features/mobile-panels` | PASS | 2026-12-25 | Reviewed 299fbf0; Must-Fix: 0; fixed: none; listed: none (N1: optional Bluefin expanded width 144→156 px) |
+| `/check-ui plans/features/mobile-panels 20261225 http://localhost:8129` | PASS | 2026-12-25 | Reviewed 299fbf0 (Antigravity :8129); Must-Fix: 0; fixed: none; listed: none; blocked: T7 (rig-throttled rAF) |
