@@ -4,9 +4,16 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(text-labels): approved` |
+| **Build order check** | Pending | | Before 2a: `phone-fixes` and `mobile-panels` must be archived. See below |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(text-labels): implemented`): |
 | Archived | Pending | | |
+
+> **Build order: 1 `phone-fixes` → 2 `mobile-panels` → 3 `text-labels` (this is 3).** Before the first code change, run this on the build branch:
+> ```bash
+> test -f plans/fixes/shipped/phone-fixes/DESIGN.md && test -f plans/features/shipped/mobile-panels/DESIGN.md && echo OK || echo "STOP: phone-fixes or mobile-panels is not archived yet"
+> ```
+> If it prints `STOP`, do not build, also after "Start implementation": tell Vijay which spec is missing. Only Vijay can change the order, and that goes into the Decision Log. If it prints `OK`, set the row above to `PASS` with the date.
 
 - **Track:** Track B — Visual / Simulation / Retrofit
 - **Governing standards, both change with this spec:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
@@ -334,6 +341,7 @@ Track A: N/A — no routes, settings or panels change.
 | 2026-12-25 | Splash colors: calmer blue, only a dark edge (version A) | Vijay: "it feels too bright", then "i like this" with a picture of A. Replaces the light gray edge; rejected: gray edges (B, D), darker blue (C) |
 | 2026-12-25 | One color for every splash message | Vijay: "yes. lets keep them and revise them when we build the spec" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
+| 2026-12-25 | The build order is checked before the build starts | Vijay: "can you add the ordering in the spec.so that we have some check to make sure that they are built in order" |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |

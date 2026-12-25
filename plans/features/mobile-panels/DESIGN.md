@@ -4,9 +4,16 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(mobile-panels): approved` |
+| **Build order check** | Pending | | Before 2a: `phone-fixes` must be archived. See below |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(mobile-panels): implemented`): |
 | Archived | Pending | | |
+
+> **Build order: 1 `phone-fixes` → 2 `mobile-panels` → 3 `text-labels` (this is 2).** Before the first code change, run this on the build branch:
+> ```bash
+> test -f plans/fixes/shipped/phone-fixes/DESIGN.md && echo OK || echo "STOP: phone-fixes is not archived yet"
+> ```
+> If it prints `STOP`, do not build, also after "Start implementation": tell Vijay which spec is missing. Only Vijay can change the order, and that goes into the Decision Log. If it prints `OK`, set the row above to `PASS` with the date.
 
 - **Track:** Both
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) (cards as exclusions), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
@@ -98,6 +105,7 @@ Both settled 2026-12-25; Vijay wants to look at them again during the build, so 
 | 2026-12-25 | A mobile panel for the 10 stories that lack one, with the desktop panel's data | Vijay: "create a mobile panel if it does not exist for these episodes for the corresponding desktop panel" |
 | 2026-12-25 | Its own spec, built before `text-labels` | Vijay: "we can have it as the first task we execute before this one. so that all of this info would be available when we implement this" |
 | 2026-12-25 | The three dive gaps belong here; two drawings stay off phones | Vijay: "yes. lets keep them and revise them when we build the spec" |
+| 2026-12-25 | The build order is checked before the build starts | Vijay: "can you add the ordering in the spec.so that we have some check to make sure that they are built in order" |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
