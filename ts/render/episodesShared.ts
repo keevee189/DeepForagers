@@ -19,6 +19,7 @@ import {
   type XrayOrganPillInput,
   type XrayOrganPillLayoutOpts,
   type XrayOrganPillPlaced,
+  isShortSideCard,
 } from "./hudLayout.js";
 import type {
   EpisodeFeatureId,
@@ -649,7 +650,7 @@ export function tiltedLabelRects(
 /** Screen rect of the Electric Ray Bioelectric Scope card (Tier 4). */
 export function electricRayTelemetryCardRect(w: number, h: number): HudRect {
   const boxW = 154;
-  const boxH = 222;
+  const boxH = isShortSideCard(w, h) ? 188 : 222;
   const y = isLandscapePhone(w, h)
     ? landscapePhoneRightCardY(h, boxH)
     : Math.max(96, Math.min(h - 142 - boxH, h * 0.48 - boxH * 0.5));

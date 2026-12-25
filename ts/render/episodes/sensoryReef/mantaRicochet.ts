@@ -541,7 +541,8 @@ function drawMantaTelemetryCard(
     { label: 'STOMACH FILL', val: `${Math.round(ep.stomachFill * 100)}%`, color: '#34d399', frac: ep.stomachFill },
   ];
 
-  rows.forEach((r, idx) => {
+  // The stomach's own label shows the last value too
+  rows.slice(0, cardH < 200 ? -1 : undefined).forEach((r, idx) => {
     const ry = y + 39 + idx * 36.5;
     ctx.font = '700 9.5px Outfit, sans-serif';
     ctx.fillStyle = '#94b8cf';

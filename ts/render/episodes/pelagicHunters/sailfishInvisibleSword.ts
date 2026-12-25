@@ -646,7 +646,7 @@ function drawSailfishTopViewInset(
   ctx.stroke();
 
   // Polished header pill inside Top-View Inset
-  const hdrLabel = w < 700 ? 'TOP VIEW' : 'TOP VIEW • ±40° SLASH';
+  const hdrLabel = rect.w < 160 || (w < 700 && !isLandscapePhone(w, h)) ? 'TOP VIEW' : 'TOP VIEW • ±40° SLASH';
   ctx.font = '800 9.5px Nunito, Outfit, sans-serif';
   const hdrW = ctx.measureText(hdrLabel).width + 14;
   ctx.fillStyle = 'rgba(4, 12, 28, 0.78)';

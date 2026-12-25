@@ -1,5 +1,5 @@
 import { mantaLensShown } from '../episodes/mantaRicochet.js';
-import { HudRect, isCompactCanvas, isLandscapePhone, isUprightPhone, landscapePhoneRightCardY, UPRIGHT_PHONE_PANEL_TOP_PX } from './hudLayout.js';
+import { HudRect, isCompactCanvas, isLandscapePhone, isShortSideCard, isUprightPhone, landscapePhoneRightCardY, UPRIGHT_PHONE_PANEL_TOP_PX } from './hudLayout.js';
 import type { MantaRicochetState } from '../types.js';
 
 /** What the manta story shows beside the animal: phone sizes and places, and the full ones everywhere else. */
@@ -26,7 +26,7 @@ const HIDDEN_ALPHA = 0.02;
 /** Screen rect of the full Manta Hanifaru telemetry card (Tier 4). */
 export function mantaTelemetryCardRect(w: number, h: number): HudRect {
   const cardW = 152;
-  const cardH = 224;
+  const cardH = isShortSideCard(w, h) ? 188 : 224;
   const x = w - cardW - 14;
   if (isUprightPhone(w, h)) return { x, y: UPRIGHT_PHONE_PANEL_TOP_PX, w: cardW, h: cardH };
   const y = isLandscapePhone(w, h)

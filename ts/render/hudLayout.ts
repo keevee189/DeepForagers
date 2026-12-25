@@ -88,12 +88,17 @@ export function isLandscapePhone(viewportWidth: number, viewportHeight?: number)
 
 /**
  * Vertically centers a right-side Tier 4 canvas card between the landscape-phone top bar (~52 px)
- * and the bottom-right Kame button (`h - 82 px`), preventing overlap with either.
+ * and the bottom-right Kame button (44 px, 16 px from the edge) with 22 px of air, preventing overlap with either.
  */
 export function landscapePhoneRightCardY(viewportHeight: number, cardHeight: number): number {
   const safeTop = 52;
   const safeBottom = Math.max(safeTop + cardHeight, viewportHeight - 82);
   return Math.max(safeTop, Math.round((safeTop + safeBottom - cardHeight) / 2));
+}
+
+/** Sideways phones too short for a tall side card above Kame: it leaves out its last line. */
+export function isShortSideCard(viewportWidth: number, viewportHeight: number): boolean {
+  return isLandscapePhone(viewportWidth, viewportHeight) && viewportHeight < 344;
 }
 
 /** Opacity of a story's side card: a sideways phone shows it only with X-Ray on, every other screen always. */

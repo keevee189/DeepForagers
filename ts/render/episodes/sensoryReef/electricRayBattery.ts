@@ -147,7 +147,8 @@ function drawElectricRayTelemetryCard(
     },
   ];
 
-  rows.forEach((r, idx) => {
+  // The label of the Lorenzini organs shows the last value too
+  rows.slice(0, boxH < 200 ? -1 : undefined).forEach((r, idx) => {
     const ry = by + 79 + idx * 35.5;
     ctx.textAlign = 'left';
     ctx.font = '700 9.5px Outfit, sans-serif';

@@ -784,7 +784,7 @@ export function drawDolphinMudRingEpisode(
     ctx.restore();
   };
 
-  if (ep.chapter <= 1 && !(layout.mob && xa > 0.25)) {
+  if (ep.chapter <= 1 && (xa <= 0.25 || (short && !layout.mob))) {
     const sx = ringX - ringRx * 0.45;
     const lx = Math.max(108, sx);
     // Sideways phones: in the sand, because the water there is only as high as the pod.
