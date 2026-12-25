@@ -38,6 +38,8 @@ Too many labels around the animal, they jump, and their text changes while you r
 
 **Example (shark):** Gills, Heart, Electro-Pores and Oily Liver show. "Oahu Seamount" appears, Oily Liver steps out, and returns when "Oahu Seamount" goes.
 
+**Pop-ups (Vijay, 2026-12-25)** are short-lived: about 2 seconds, in a bigger font, then gone. The 3-second rule is for labels, not for pop-ups. Suggested by Claude, not agreed: they do not count towards the 4, only one shows at a time, and they have at most four words.
+
 **Labels whose text changes (Vijay, 2026-12-25)** are removed completely; no plain-text label stays behind. Each one is decided case by case:
 - **A. Duplicate:** a panel already shows it. Drop it.
 - **B. Interesting:** add it to an existing panel, or make one.
@@ -167,4 +169,5 @@ To write once §3 is settled.
 | 2026-12-25 | Slow, rare text switches are allowed | Vijay: "not super frequently. slow changing labels are fine … we cannot make everything static" |
 | 2026-12-25 | Text that a story draws around the actor or the scene counts towards the 4; text in cards does not | Vijay: "anything for the cards do not count. the text that is in the animation itself around the main actor or the scene counts" |
 | 2026-12-25 | Tap-to-learn cards get their own spec after this one | Vijay: "lets first clean up and only have the essential text labels. and lets have a follow up where we also make them info cards" |
+| 2026-12-25 | Pop-ups come and go fast: 2 s, bigger font | Vijay: "let them be short lived and come and go fast". Rejected: 3 s like the labels (Claude) |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
