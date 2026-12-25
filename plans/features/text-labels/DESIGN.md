@@ -38,7 +38,7 @@ Too many labels around the animal, they jump, and their text changes while you r
 
 **Example (shark):** Gills, Heart, Electro-Pores and Oily Liver show. "Oahu Seamount" appears, Oily Liver steps out, and returns when "Oahu Seamount" goes.
 
-**Pop-ups (Vijay, 2026-12-25)** are short-lived: about 2 seconds, in a bigger font, then gone. The 3-second rule is for labels, not for pop-ups. They do not count towards the 4. Suggested by Claude, not agreed: only one shows at a time, they have at most four words, and they are skipped when there is no spot clear of the labels.
+**Pop-ups (Vijay, 2026-12-25)** are short-lived, in a bigger font, then gone. Vijay named 2 seconds "or 1 sec and go"; Claude's split: 1 second for one or two words, 2 seconds for three or four. The 3-second rule is for labels, not for pop-ups. They do not count towards the 4. Suggested by Claude, not agreed: only one shows at a time, they have at most four words, and they are skipped when there is no spot clear of the labels.
 
 **Labels whose text changes (Vijay, 2026-12-25)** are removed completely; no plain-text label stays behind. Each one is decided case by case:
 - **A. Duplicate:** a panel already shows it. Drop it.
