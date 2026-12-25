@@ -148,7 +148,7 @@ From the recording and from the code, so that later parts of long chapters are c
 Not here: `hammerhead-gills-tag-early` and `coral-reef-low-on-phones`.
 
 ## Follow-up: labels become info cards
-Agreed by Vijay 2026-12-25: first clean up and keep only the essential labels, then a second spec where tapping a label opens an info card, the bluefin tuna first. It needs this spec's labels, which stay in place long enough to tap. The approved tuna texts, quiz questions and sources: https://claude.ai/artifact/J6nALNoVKchn39DSZiQ1zN, and §6 of `$AGENT_HOME/scratch/claude/20261225-labels-handoff/labels-handoff.md`. This changes `phone-fixes` §7, which had put the cards into this spec.
+Agreed by Vijay 2026-12-25: first clean up and keep only the essential labels, then a second spec where tapping a label opens an info card, the bluefin tuna first. It needs this spec's labels, which stay in place long enough to tap. The idea, the approved tuna texts, quiz questions and sources are parked in [`label-info-cards`](../label-info-cards/EXPLORATION.md). This changes `phone-fixes` §7, which had put the cards into this spec.
 
 ## 6. Proposed solution & files touched
 To write once §3 is settled.
