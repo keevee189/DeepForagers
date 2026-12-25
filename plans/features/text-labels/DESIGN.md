@@ -38,7 +38,7 @@ Too many labels around the animal, they jump, and their text changes while you r
 
 **Example (shark):** Gills, Heart, Electro-Pores and Oily Liver show. "Oahu Seamount" appears, Oily Liver steps out, and returns when "Oahu Seamount" goes.
 
-**Pop-ups (Vijay, 2026-12-25)** are short-lived, in a bigger font, then gone. Vijay named 2 seconds "or 1 sec and go"; Claude's split: 1 second for one or two words, 2 seconds for three or four. The 3-second rule is for labels, not for pop-ups. They do not count towards the 4. Suggested by Claude, not agreed: only one shows at a time, they have at most four words, and they are skipped when there is no spot clear of the labels.
+**Pop-ups (Vijay, 2026-12-25)** are one or two words, no more, in a bigger font, for about 1 second. The word only has to register. The 3-second rule is for labels, not for pop-ups. They do not count towards the 4. Suggested by Claude, not agreed: only one shows at a time, and they are skipped when there is no spot clear of the labels.
 
 **Labels whose text changes (Vijay, 2026-12-25)** are removed completely; no plain-text label stays behind. Each one is decided case by case:
 - **A. Duplicate:** a panel already shows it. Drop it.
@@ -145,38 +145,51 @@ From the recording and from the code, so that later parts of long chapters are c
 ### Review of every pop-up (suggested, not agreed)
 From a search for every `addPopup()` and `triggerSpotlightOrPopup()` call in `ts/`, and the `popupText` and `firstBreathPopup` lines in `ts/divers.ts`. Sperm whale coda names and prey names are filled in while playing.
 
-**Keep as they are (four words or fewer)**
-SPLASH! · Porpoise Splash! · WHOOSH! 9 m SPOUT · ROCKET +2 m LAUNCH! · BIG RECOVERY BREATH! · Calm Surface Breath! · 💤 · 🧠💤 · 4s Microsleep! · Bubble Flush! · Tusk-Tap Stun! · Flippers tucked! · Piston-tongue suction! · Closing in! · CLICK... 230 dB · 5° Laser Sonar · STOLEN COPEPOD! · ~80 km/h WHIP-CRACK! · SEABED TOUCHDOWN! · Penguins zip past! · Krill swarm (too tiny!) · Lanternfish flash cyan! · Spotted <name>! · Diving to … m! · Rising to … m! · Diving Back Down! · Climbing Closer to Surface! · RARE OCEAN DISCOVERY!
+**Keep as they are**
+SPLASH! · Porpoise Splash! · 💤 · 🧠💤 · Bubble Flush! · Flippers tucked! · Closing in! · STOLEN COPEPOD! · SEABED TOUCHDOWN!
 
-**Shorten**
+**Shorten to one or two words**
 | Today | New |
 | :--- | :--- |
-| Caught <name> (1/3)! | Caught <name>! |
+| WHOOSH! 9 m SPOUT | WHOOSH! |
+| ROCKET +2 m LAUNCH! | ROCKET LAUNCH! |
+| BIG RECOVERY BREATH! | Big breath! |
+| Calm Surface Breath! | Calm breath! |
+| 4s Microsleep! | Microsleep! |
+| Tusk-Tap Stun! | Tusk tap! |
+| Piston-tongue suction! | SLURP! |
+| CLICK... 230 dB | CLICK! |
+| 5° Laser Sonar | Laser sonar! |
+| ~80 km/h WHIP-CRACK! | WHIP-CRACK! |
 | GULP! ~80 TONNES OF WATER | GULP! |
-| BRRR — 27°C. TIME TO GO! | BRRR! Time to go! |
-| 19 G IMPACT • AIRBAGS CUSHION! | 19 G IMPACT! |
-| Orca cruising nearby — Bluefin accelerates! | Orca nearby! |
-| Bull whale clicks — Orca steers clear! | Orca steers clear! |
-| DANGER! Seal dives away from Orcas! | DANGER! Orcas! |
-| Leopard seal steers clear of giant bull! | Leopard seal turns away! |
-| Patrolling Leopard Seal nearby! | Leopard seal nearby! |
+| BRRR — 27°C. TIME TO GO! | BRRR! |
+| 19 G IMPACT • AIRBAGS CUSHION! | IMPACT! |
+| HEAD-FOOT DIP • 165 PSU SHOCK! | Salt shock! |
+| TAIL GRAZED BRINE • AMPULLAE JOLT! | JOLT! |
+| Caught <name> (1/3)! | Caught! |
+| Penguins zip past! | Penguins! |
+| Krill swarm (too tiny!) | Too tiny! |
+| Lanternfish flash cyan! | Cyan flash! |
+| Orca cruising nearby … / Bull whale clicks — Orca steers clear! | Orca nearby! |
+| DANGER! Seal dives away from Orcas! | DANGER! |
+| Leopard seal steers clear … / Patrolling Leopard Seal nearby! | Leopard seal! |
 | Crabeater Seals hunting krill! | Crabeater seals! |
 | Fellow deep-diving Bottlenose Whale! | Bottlenose whale! |
 | Fellow deep-diver! Sleeping Seal | Sleeping seal! |
-| Giant Sea Spider on the shelf! | Giant sea spider! |
+| Giant Sea Spider on the shelf! | Sea spider! |
 | Sleeper shark gives space! / Seal stays alert near Sleeper Shark! | Sleeper shark! |
-| <name> Coda! <pattern> / Sperm Whale Coda: <pattern> | Click-click! Coda! |
-| Icefish X-Ray: 0% Hemoglobin Clear Blood! / Antarctic Icefish — toggle X-Ray … | Antarctic icefish! |
+| <name> Coda! <pattern> / Sperm Whale Coda: <pattern> | Click-click! |
+| Icefish X-Ray … / Antarctic Icefish — toggle X-Ray … | Icefish! |
 | Burglar Alarm! Spinning bioluminescent ring! | Burglar alarm! |
-| Comb Jelly rainbow alarm wave! | Comb jelly alarm! |
-| HEAD-FOOT DIP • 165 PSU SHOCK! | Salt shock! |
-| TAIL GRAZED BRINE • AMPULLAE JOLT! | JOLT! |
-| Zzz... Drift-Dive Sleep Spiral! / Zzz... Under-Ice Float Nap! / Silent Pod Drift Sleep / Half-Brain Ice-Lead Sleep | Zzz... |
+| Comb Jelly rainbow alarm wave! | Comb jelly! |
+| Spotted <name>! | the animal's name, if it has one or two words; else dropped |
+| Zzz... Drift-Dive Sleep Spiral! and the three other falling-asleep lines | Zzz... |
+| RARE OCEAN DISCOVERY! | Rare discovery! |
 
 **Drop: the story panel, a badge, a label or a card already says it**
 - Chapter headlines in `ts/ui/episodeChapterStory.ts`, all except SEABED TOUCHDOWN!: whale fall (3), migration (3), bubble net (3), orca wave (4), brine pool (3), Barreleye (2), hydrothermal (2).
 - Body facts: Heart chilling (ambient)! · Heart Rewarmed (Kuroshio) · Hydraulic 2nd Dorsal Lock! · 24/7 Ram Ventilation · 24/7 Ram-Cruise · Steady Ram-Cruise · 1st Dorsal Folding • Diving · Air Sacs 45% O₂! · Plumage Air-Coat Sealed! · Loading Blood O₂! · Charging Spleen O₂! · Airway Clear • Diving · Sonar ON (~475 m)
-- Plain status lines: Surface Breath · Brief Surface Breath · Surfacing for Air · Resting drift · Resting drift complete · Shallow recovery dive · Silent ascent · Resuming wing-flight · Rising in Kuroshio · the five "waking up" lines
+- Plain status lines: Diving to … m! · Rising to … m! · Diving Back Down! · Climbing Closer to Surface! · Surface Breath · Brief Surface Breath · Surfacing for Air · Resting drift · Resting drift complete · Shallow recovery dive · Silent ascent · Resuming wing-flight · Rising in Kuroshio · the five "waking up" lines
 - Repeats of a badge: the pop-ups in `triggerSpotlightOrPopup()` that stand in when the badge has already shown (trumpet call, lunge, phantom echo, laser trill, spiky throat, suction slurp, micro-bubble turbo, exhale, dragonfish beam).
 
 **Not a pop-up after this:** "TAIL-TIP BUBBLES • 0.25×" and "IF ITS EYES WERE COLD…" announce a slow-motion or what-if scene. They become replay signs, which do not count either.
@@ -223,4 +236,5 @@ To write once §3 is settled.
 | 2026-12-25 | Tap-to-learn cards get their own spec after this one | Vijay: "lets first clean up and only have the essential text labels. and lets have a follow up where we also make them info cards" |
 | 2026-12-25 | Pop-ups come and go fast: 2 s, bigger font | Vijay: "let them be short lived and come and go fast". Rejected: 3 s like the labels (Claude) |
 | 2026-12-25 | Pop-ups do not count towards the 4 | Vijay: "and lets not count them in a group" |
+| 2026-12-25 | Pop-ups are one or two words, about 1 second | Vijay: "all we want is for that word to register. they should be simple one or two words, no more" and "1 sec and go". Rejected: up to four words, 2 s (Claude) |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
