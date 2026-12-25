@@ -14,7 +14,7 @@ Bronze, silver and gold passport stamps look like coins. The blue "Logged" stamp
 - **Governing standards:** none; the look of the stamps comes from [`passport-full-rollout`](../../features/shipped/passport-full-rollout/DESIGN.md)
 - **Source:** Vijay's phone log, 2026-12-24: bug 6 and idea 4
 - **Player impact:** looks wrong · using a feature · stays · everyone
-- **Build after:** nothing; it shares no files with `phone-view` or `phone-fixes`
+- **Build after:** nothing; it shares no files with the other phone specs. Checked against `15fcf95`: the stamps are unchanged
 
 ![Rows 1 and 3: stamps of today. Rows 2 and 4: the same stamps as coins](shots/coin-stamps-phone.webp)
 *Rows 1 and 3 today, rows 2 and 4 as coins. Sample made from the real stamps, liked by Vijay on 2026-12-24*

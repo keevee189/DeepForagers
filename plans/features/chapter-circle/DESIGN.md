@@ -13,11 +13,11 @@ One circle with two large arrows replaces the four small chapter dots, and the S
 - **Track:** `Track A — UI`
 - **Governing standards:** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) §1.1 (it asks for a 4-step stepper, so it changes too), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2
 - **Source:** Vijay's phone log, 2026-12-24: ideas 1, 5 and 6
-- **Build after:** `phone-view`, in the week after it. **Vijay adjusts this draft to the finished Phone view first**
+- **Build after:** nothing left. `phone-view` is merged (`15fcf95`); it kept the white dots, "Ch 3/4" and the switch in Settings, so this spec replaces those directly
 - **Also solves:** `story-stepper-over-heading-tablet`, and the chapter name part of `story-card-caption-overflow-phone`
 
 ## 1. Why
-The dots are tiny and about a finger apart, so taps go wrong. With the panel hidden, there is no way to change the chapter by touch. The switch for the panel is buried in Settings.
+The dots are tiny and about a finger apart, so taps go wrong. Since `phone-view` the panel starts hidden on phones, and then there is no way to change the chapter by touch. The switch for the panel is buried in Settings.
 
 ## 2. The circle (all screens)
 ![Circle at the left of the Story Panel, arrows above and below](shots/circle-panel-on.webp)
@@ -32,20 +32,24 @@ The dots are tiny and about a finger apart, so taps go wrong. With the panel hid
 7. **Screen readers:** two real buttons ("Next chapter: …"); the ring says "Chapter 2 of 4".
 
 ## 3. Panel hidden: circle left, Kame right
+This is what a phone shows first, since the panel starts hidden there.
+
 ![Circle bottom left, chapter name beside it, Kame bottom right](shots/circle-panel-off.webp)
 *Mock-up. Top: `448×893`. Bottom: `320×568`.*
 
 1. The circle mirrors Kame: same size, height and distance from the edge. Kame moves up about 23 px, so that the lower arrow clears the timeline.
 2. A new chapter's name shows for a few seconds **to the right of the circle**, level with it, never above it. Up to two lines, always clear of Kame. This replaces the label beside Kame.
-3. **Sideways phones** have no panel, so this is how they always look, at the smaller size Kame gets in `phone-view`.
+3. **Sideways phones** have no panel, so this is how they always look, with a ring of 44 px like Kame there. The bottom left corner is free: the dive readouts are gone, and `tests/scene-room.test.ts` keeps the first 74 px clear of Sailfish's "TOP VIEW" box. That box starts at 212 px on the smallest screen, so the chapter name gets two lines there.
 4. No captions while the panel is hidden, as today.
-5. The circle is an obstacle for the scene's labels, like Kame.
+5. The circle is an obstacle for the scene's labels, like Kame. Two things to look at: the manta's close-up at `568×320`, which ends 100 px above the bottom edge, and the orca story's scale bar.
 
 ## 4. Story Panel button (all screens except sideways phones)
-It sits right after X-Ray and works exactly like it: lit when the panel is on, dark when it is off. The switch leaves Settings; `B` stays. It uses the saved choice `phone-view` introduces for phones, and today's one elsewhere. Four buttons fit at 320 px.
+It sits right after X-Ray and works exactly like it: lit when the panel is on, dark when it is off. The switch leaves Settings; `B` stays. It uses the two saved choices of today: one for phones (`storyPanelPhone`, starts hidden) and one for everything else (`storyPanel`). The dot on the Settings gear no longer counts the panel, because the button shows it. Four buttons fit at 320 px.
 
 ## 5. Files
 `index.html`, `ts/app/domCache.ts`, `ts/app/bindings.ts`, `ts/app/settings.ts`, `ts/ui/controllers/domRefs.ts`, `ts/ui/controllers/hud.ts`, `ts/ui/controllers/hudLayout.ts`, `styles/02-top-bar-popovers.css`, `styles/04-story-dock-modals.css`, `styles/08-voice-landscape.css`; tests `story-panel-toggle`, `tests/ui/storyPanelContract.ts`, `tests/ui/topBarContract.ts`, `tests/ui/keyboardFocusContract.ts`; docs `REQUIREMENTS.md`, `README.md`, the two standards, `plans/episodes/DESIGN_TEMPLATE.md`, `plans/episodes/preview-base.html`.
+
+After the build, close the card `plans/fixes/micro/story-stepper-over-heading-tablet`.
 
 ## 6. Track Checklists
 ### Track A — UI, Routing & State
@@ -84,4 +88,5 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `568×320`; table
 - 2026-12-24 · Mock-up · Smaller ring, more room around the arrows · Vijay: *"reduce the radius of the circle by a couple of point"*
 - 2026-12-24 · Mock-up · Chapter name beside the circle, not above it · Vijay: *"that way will not encroach into the animation real estate"*, then *"love it"*
 - 2026-12-24 · No captions while the panel is hidden · Vijay: *"we do not show captions if the story board is hidden"*
+- 2026-12-24 · Straight from the white dots to the circle, no numbered dots in between · Vijay: *"that will be awesome"*
 - 2026-12-24 · Moved out of `phone-view` to a follow-up (told to that session)
