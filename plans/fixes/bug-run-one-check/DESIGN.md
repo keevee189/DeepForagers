@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"yeah we will focus on just 5 per night"*) |
-| 2a — Build & Polish | In progress | 2026-12-25 | *"i think you can build them all"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-one-check): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-25 | *"i think you can build them all"* |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | *"Verify all three"* · built by Opus 5.6 · Commit (`fix(bug-run-one-check): implemented`): `92689ca`, `agents@20981b8`; after the review `agents@f94deed` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -151,12 +151,31 @@ The trial showed two flaws, both repaired and tested: the report called a fix *p
 - 2026-12-25 · build: the one check is recorded on each card in the rows `/check-code` and `/check-ui`, because the project's tests ask for them
 - 2026-12-25 · build: the model is named in every call, so the agent file stays as it is
 - 2026-12-25 · build: a new check is needed if the daily branch changed the same files after the check
+- 2026-12-25 · review: `do clear` looks at what is really on the run branch. New check: any code after the checked commit that is neither the daily branch as git merges it nor the plain undo of a left-out fix. Each undo names its merge in the commit
+
+## Also fixed
+
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+| `/check-code` M1: a verdict was accepted on the report of an earlier check | New | `agents@4eb237a` | Test; reviewer's steps again |
+| `/check-code` M2: no way on once the cards were archived | New | `agents@4eb237a` | Test; reviewer's steps again |
+| Trial M1: a left-out fix that was not undone went into the daily branch | New | `agents@3687c17` | Test; reviewer's steps again |
+| Trial M2: *wrong* with the number of an unfixed bug counted as good | New | `agents@3687c17` | Test; reviewer's steps again |
+| Trial M3: code added after the check went unnoticed | New | `agents@3687c17` | Test; reviewer's steps again |
+| Trial M4: after a repair, the check missed the daily branch's change to another fix | New | `agents@3687c17` | Test; reviewer's steps again |
+| Trial S1: any repair settled a batch that was wrong as a whole | New | `agents@3687c17` | Test; reviewer's steps again |
+| Trial S2: `do mark` wrote into the main folder | New | `agents@3687c17` | Test; reviewer's steps again |
+| Trial S3: the builder's pictures went away with its worktree | New | `agents@3687c17` | Test; reviewer |
+| Trial N1: findings of a left-out fix stayed when the source line had a path | New | `agents@3687c17` | Reviewer |
+| Trial N3: the script did not see a busy daily branch | New | `agents@3687c17` | Test; reviewer |
+| Trial M5: the undo of one merge counted as proof for another | New | `agents@f94deed` | Test; reviewer's steps again |
+| Trial S4: extra code inside an undo commit went unnoticed | New | `agents@f94deed` | Test; reviewer's steps again |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
-| Trial (replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit | | | |
-| `/check-code 20261225 plans/fixes/bug-run-one-check` | | | |
-| `/check-ui` | `N/A — nothing shipped changed` | | |
+| Trial (replaces the browser check and `/check-ui`) | PASS | 2026-12-25 | Repeated by an independent reviewer (Claude Opus 5.6) in three rounds on throwaway clones: `agents@4eb237a` FAIL (M1–M4, S1–S3, N1–N3), `agents@bd826fe` FAIL (M5, S4), `agents@f94deed` PASS. Cases 1 to 8 matched; the busy daily branch of case 4 was only a written rule in round 1, since round 2 the script refuses it. Builds, repairs and checks were played, except the real builder of case 1 and the real check of case 6 by earlier sub-agents, which the reviewer read but did not repeat. **Open:** case 9 (needs Vijay and the timer). fixed: M1–M5, S1–S4, N1, N3; listed: S5, N2, N4 (`plans/fixes/findings/20261225-bug-run-one-check/`). Drivers and output: `$AGENT_HOME/scratch/claude/20261225-review-bug-run/` |
+| Local checkpoint commit | Done | 2026-12-25 | `92689ca`, `agents@20981b8` |
+| `/check-code 20261225 plans/fixes/bug-run-one-check` | PASS | 2026-12-25 | Both repos, by the builder. fixed: M1, M2 |
+| `/check-ui` | `N/A — nothing shipped changed` | 2026-12-25 | |
