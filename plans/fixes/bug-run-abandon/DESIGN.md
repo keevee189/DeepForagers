@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"Write the draft"*) |
-| 2a — Build & Polish | In progress | 2026-12-25 | *"ok..lets build verify-build and wait for ship-build"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-abandon): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-25 | *"ok..lets build verify-build and wait for ship-build"* |
+| 2b — Checkpoint & Review | In review | 2026-12-25 | `c4826b3`, `agents@d538ffb`; built by Claude Opus 5.6 |
 | Archived | Pending | | Needs *"archive it"*, and a separate OK for the agents repo |
 
 - **Track:** `Process / Tooling`
@@ -149,8 +149,8 @@ In `$AGENT_HOME/scratch/claude/20261225-bug-run-abandon/`, on clones at `76c1bac
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `node --test $AGENT_HOME/agents/tools/*.test.mjs` | PASS | 2026-12-25 | 269 pass, from the worktree copy at `agents@f373060` |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 762 pass |
 | Trial (§4; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-25 | 8 cases at `agents@f373060`, see the trial record; to be repeated by the reviewer |
-| Local checkpoint commit (`fix(bug-run-abandon): implemented`) | | | Clean git tree before review |
+| Local checkpoint commit (`fix(bug-run-abandon): implemented`) | PASS | 2026-12-25 | `c4826b3`, `agents@d538ffb` (same code as `agents@f373060`) |
 | `/check-code <base-branch> plans/fixes/bug-run-abandon` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui` | N/A — nothing shipped changed | | Process only |
