@@ -695,7 +695,8 @@ export function drawFrameSplash(
   const textW = Math.min(maxW + 12, measuredW + 12);
   const boxH = fontPx * 1.15;
   const rawX = w * 0.5;
-  const topSpot = { cx: rawX, cy: Math.max(minY, 130) };
+  const tiltRise = reducedMotion ? 0 : Math.sin((4 * Math.PI) / 180) * (textW * 0.5);
+  const topSpot = { cx: rawX, cy: Math.max(topInset + 36 + fontPx * 0.6 + tiltRise, 150) };
   const botSpot = { cx: rawX, cy: Math.min(maxY, h - 100) };
   const candidates = preferredSlot === 1 ? [botSpot, topSpot] : [topSpot, botSpot];
   let chosen: { cx: number; cy: number } | null = null;
