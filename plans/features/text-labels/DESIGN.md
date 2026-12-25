@@ -367,7 +367,7 @@ Track A: N/A — no routes, settings or panels change.
 ## 8. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 785/785 tests passed (129 suites, 0 failures), incl. new `tests/scene-labels.test.ts` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 787/787 tests passed (129 suites, 0 failures), incl. `tests/scene-labels.test.ts` |
 | Live browser check (`1280×800`, `390×844`, `844×390`) | Partial | 2026-12-25 | `npm run test:ui` swept all 32 experiences in headless Chromium (`UI_SMOKE_SUMMARY`: 51/52 passed, 0 crash/systemic/layout, `tripped: false`; 1 unrelated pre-existing `depth-column` check). Full visual spot-check on `:8129` ready for Phase 2a inspection / `/check-ui` |
 | Recording before and after, compared per story | PASS | 2026-12-25 | `measure.mjs` (`before.json` → `after.json` in `scratch/antigravity/20261225-text-labels/`): Divers > 4 pills `3 → 0`; Episodes > 4 X-Ray pills `9 → 0` (remaining `recordXrayPillRect` rects in `barreleye_thief`/`coral_spawning` are collision boxes); live-changing text patterns sharply reduced across all stories & divers (remaining live numbers are inside panels/cards at ≤ 2 Hz) |
 | Local checkpoint commit (`feat(text-labels): implemented`) | | | Clean git tree before review |
