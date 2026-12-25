@@ -1,3 +1,4 @@
+import { drawSideCard, hudBelowSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -14,10 +15,11 @@ import {
 import {
   computeBubbleExpansionRadius,
   gannetAltToWorldDepth,
+  setGannetSceneHeight,
   getEpisodeStoryTime,
 } from "../../../episodes.js";
 import { drawEpisodeWaterColumn25d } from "../../depth25d.js";
-import { replayBadgeY } from "../../hudLayout.js";
+import { replayBadgeY, isLandscapePhone } from "../../hudLayout.js";
 import {
   computeBodyRepulsionOffset,
   computeSplashCrown,
@@ -101,6 +103,7 @@ export function drawGannetPlungeEpisode(
   height: number,
   xrayAlpha: number
 ): void {
+  setGannetSceneHeight(ep, height);
   const t = getEpisodeStoryTime(ep);
   // Drive all continuous living/ambient motion from `state.time` so boundary holds never freeze the ocean
   const liveT = Number.isFinite(time) && time > 0 ? time : t;
@@ -940,6 +943,8 @@ export function drawGannetPlungeEpisode(
         color: '#ff9ab6',
       },
     ];
+    // A sideways phone has room for the special organs only: the side card shows the heart rate.
+    if (isLandscapePhone(width, height)) pills.splice(pills.findIndex((p) => p.organ === heartPos), 1);
     if (ep.stomachFill > 0.2) {
       pills.push({
         organ: stomachPos,
@@ -949,7 +954,7 @@ export function drawGannetPlungeEpisode(
       });
     }
     drawXrayOrganPills(ctx, rctx, pills, width, height, xa, {
-      exclusions: [gannetTelemetryCardRect(width, height)],
+      exclusions: [sideCardRect(ep, width, height)],
       onHero: true,
     });
   }
@@ -981,11 +986,13 @@ export function drawGannetPlungeEpisode(
   if (ep.chapter === 1 && ep.ch2Beat === 'rewind') {
     drawReplayPill(ctx, rctx, '↺  REWINDING 98 km/h ENTRY…', replayCenterX, width, height, {
       ...REWIND_PILL_STYLE,
+      hud: hudBelowSideCard(rctx.hudLayout, ep, width, height),
       minW: 216,
     });
   } else if (ep.replayActive) {
     drawReplayPill(ctx, rctx, '↺  SLOW-MO REPLAY • 0.22× IMPACT', replayCenterX, width, height, {
       ...SLOW_MO_PILL_STYLE,
+      hud: hudBelowSideCard(rctx.hudLayout, ep, width, height),
       minW: 246,
       pulseDot: { color: 'rgb(245, 185, 66)', phase: liveT * 5.2 },
     });
@@ -993,13 +1000,13 @@ export function drawGannetPlungeEpisode(
 
   // Tier 3 Kinetic Story-Beat Badges (stacked cleanly below replay pill at y >= 138!)
   if (ep.chapter === 1 && ep.ch2Beat === 'real_speed' && t >= 33.6 && t < 35.9) {
-    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, realSpeedBadgeY(rctx.hudLayout), '1.0× REAL SPEED • 98 km/h IMPACT!', '#38e8ff', width, height);
+    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, realSpeedBadgeY(hudBelowSideCard(rctx.hudLayout, ep, width, height)), '1.0× REAL SPEED • 98 km/h IMPACT!', '#38e8ff', width, height);
   } else if (ep.replayActive && ep.impactPulse > 0.28) {
-    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, replayBadgeY(rctx.hudLayout, width, height), '19 g IMPACT • CHEST AIRBAGS CUSHION', '#fde047', width, height);
+    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, width, height), width, height), '19 g IMPACT • CHEST AIRBAGS CUSHION', '#fde047', width, height);
   }
 
   // 8. Tier 4 Right-Edge Ballistic Telemetry Card
-  gnDrawBallisticTelemetryCard(ctx, rctx, ep, width, height);
+  drawSideCard(ctx, rctx, ep, xa, width, height, () => gnDrawBallisticTelemetryCard(ctx, rctx, ep, width, height));
 
   // 9. Interactive Hover Highlight Ring
   if (hoveredTarget?.kind === 'episode_feature') {
@@ -1090,7 +1097,7 @@ function gnDrawBallisticTelemetryCard(
     [altLabel, `${ep.altM >= 0 ? '+' : ''}${ep.altM.toFixed(1)} m`, false],
     ['Speed', peakHold ? '98 km/h PK' : `${Math.round(ep.speedKmh)} km/h`, peakHold],
     ['Impact', peakHold ? '19.0 g PK' : `${ep.gForce.toFixed(1)} g`, peakHold],
-    ['Heart', `${Math.round(ep.bpm)} bpm`, false],
+    [isLandscapePhone(width, height) ? '♥ Heart' : 'Heart', `${Math.round(ep.bpm)} bpm`, false],
   ];
   let ry = ty + trackH + 17;
   for (const [label, val, isPeak] of rows) {
@@ -1116,7 +1123,9 @@ function gnDrawBallisticTelemetryCard(
           : 'Airbags: Standby';
   ctx.fillStyle = hot ? 'rgba(251, 191, 36, 0.22)' : 'rgba(56, 232, 255, 0.14)';
   ctx.strokeStyle = hot ? 'rgba(251, 191, 36, 0.72)' : 'rgba(56, 232, 255, 0.35)';
-  rctx.roundRect(ctx, bx + 10, ry - 4, boxW - 20, 20, 7);
+  // The longest message is 98 px wide, so the compact card leaves less room beside the badge.
+  const badgePad = boxW >= 140 ? 10 : 3;
+  rctx.roundRect(ctx, bx + badgePad, ry - 4, boxW - badgePad * 2, 20, 7);
   ctx.fill();
   ctx.stroke();
   ctx.textAlign = 'center';

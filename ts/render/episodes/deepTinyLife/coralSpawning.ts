@@ -1,3 +1,4 @@
+import { drawSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -102,8 +103,9 @@ export function drawCoralSpawningEpisode(
 ): void {
   const xa = Math.max(0, Math.min(1, xrayAlpha));
   const skinAlpha = 1 - 0.74 * xa;
+  ep.sceneHeightPx = Math.max(320, h);
   const L = computeCoralSpawningActorScreenCoords(ep, w, h);
-  const card = coralSpawningCardRect(w, h);
+  const card = sideCardRect(ep, w, h);
   const exclusions: HudRect[] = [card];
   const labelRects: HudRect[] = [];
 
@@ -611,7 +613,7 @@ export function drawCoralSpawningEpisode(
   });
 
   // Tier 4 Lunar & Spawn card
-  drawCoralSpawningCard(ctx, rctx, ep, w, h);
+  drawSideCard(ctx, rctx, ep, xa, w, h, () => drawCoralSpawningCard(ctx, rctx, ep, w, h));
 
   // Layer 5: Upright museum pills (DESIGN.md §8) via drawXrayOrganPills
   if (xa > 0.04) {

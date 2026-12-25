@@ -1,4 +1,3 @@
-import { isCompactCanvas, isLandscapePhone } from '../render/hudLayout.js';
 import { gnClamp, gnLerp, gnSmoothstep } from './shared.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { MantaRicochetState } from '../types.js';
@@ -11,12 +10,6 @@ export const MANTA_DURATION_SEC = 96;
 
 /** Where Chapter 3 puts the manta, as a fraction of the width, to leave room for the close-up. */
 const CLOSE_UP_MANTA_X = 0.58;
-/** Telemetry card width (152) plus its right margin (14), in px. */
-const TELEMETRY_CARD_SPAN_PX = 166;
-/** Gap kept between the horn tips and the telemetry card, in px. */
-const HORN_CARD_GAP_PX = 8;
-/** Tip of the unfurled cephalic lobes in the manta's own units (`72 + lobeLen`, `drawReefMantaActor`). */
-const HORN_TIP_LOCAL_X = 114;
 
 export interface MantaRicochetKinematics {
   chapter: 0 | 1 | 2 | 3;
@@ -188,6 +181,36 @@ export function createMantaRicochetState(
   };
 }
 
+/** 0..1 how visible the close-up is on an upright phone: what the player opened or shrank wins over the story. */
+export function mantaLensShown(ep: Pick<MantaRicochetState, 'ricochetLensAlpha' | 'phonePanel' | 'lensShrunk'>): number {
+  if (ep.phonePanel) return ep.phonePanel === 'lens' ? 1 : 0;
+  return ep.lensShrunk ? 0 : ep.ricochetLensAlpha;
+}
+
+/** A tap on the numbers card (or the full card), or on the plankton icon (or the close-up). */
+export function toggleMantaPanel(ep: MantaRicochetState, panel: 'card' | 'lens'): void {
+  const open = panel === 'card' ? ep.phonePanel === 'card' : mantaLensShown(ep) >= 0.5;
+  ep.phonePanel = open ? null : panel;
+  if (panel === 'lens') ep.lensShrunk = open;
+}
+
+/** Shrinks what the player opened. Returns `false` when nothing was open. */
+export function shrinkMantaPanel(ep: MantaRicochetState): boolean {
+  if (!ep.phonePanel) return false;
+  toggleMantaPanel(ep, ep.phonePanel);
+  return true;
+}
+
+/** Chapter 3 opens the close-up by itself, over whatever was open; afterwards its icon stays. */
+function stepMantaPhonePanels(ep: MantaRicochetState, nextLensAlpha: number, dt: number): void {
+  if (ep.ricochetLensAlpha <= 0.02 && nextLensAlpha > 0.02) {
+    ep.phonePanel = null;
+    ep.lensShrunk = false;
+  }
+  if (nextLensAlpha > 0.5) ep.lensSeen = true;
+  if (ep.lensSeen && mantaLensShown(ep) < 0.5) ep.lensIconSec = (ep.lensIconSec ?? 0) + Math.max(0, dt);
+}
+
 export interface MantaRicochetStepResult {
   chapterChanged: boolean;
   lobeUnfurlStarted: boolean;
@@ -222,6 +245,7 @@ export function stepMantaRicochetEpisode(
   ep.pressureAtm = 1 + k.depthM / 10;
   ep.localTempC = 28.0;
   ep.closeUpBlend = k.closeUpBlend;
+  stepMantaPhonePanels(ep, k.ricochetLensAlpha, dt);
   ep.ricochetLensAlpha = k.ricochetLensAlpha;
   ep.companionAlpha = k.companionAlpha;
   ep.cycloneBlend = k.cycloneBlend;
@@ -277,19 +301,14 @@ export interface MantaActorScreenCoords {
 
 /** Projects hero Reef Manta Ray anatomy into screen pixel coordinates. */
 export function computeMantaActorScreenCoords(
-  ep: Pick<MantaRicochetState, 'mantaX' | 'mantaY' | 'pitchRad' | 'closeUpBlend'>,
+  ep: Pick<MantaRicochetState, 'mantaX' | 'mantaY' | 'pitchRad'>,
   w: number,
   h: number
 ): MantaActorScreenCoords {
   const safeW = Math.max(320, w);
   const safeH = Math.max(320, h);
   const scale = Math.min(safeW, safeH) / 480;
-  let cx = safeW * ep.mantaX;
-  // Upright phones: the telemetry card sits on the right, so Chapter 3 keeps the head left of it
-  if (isCompactCanvas(safeW, safeH) && !isLandscapePhone(safeW, safeH)) {
-    const clearCx = safeW - TELEMETRY_CARD_SPAN_PX - HORN_CARD_GAP_PX - HORN_TIP_LOCAL_X * scale;
-    cx -= Math.max(0, safeW * CLOSE_UP_MANTA_X - clearCx) * ep.closeUpBlend;
-  }
+  const cx = safeW * ep.mantaX;
   const cy = safeH * ep.mantaY;
   const cos = Math.cos(ep.pitchRad);
   const sin = Math.sin(ep.pitchRad);

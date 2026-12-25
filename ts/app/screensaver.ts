@@ -14,6 +14,7 @@ import {
 import {
   createDiveTripState,
   seekDiverToStep,
+  episodeAnchorX,
   seekEpisodeToSec,
   type SimRuntime,
 } from '../simEngine.js';
@@ -280,7 +281,7 @@ function loadNextScreensaverClip(host: ScreensaverHost): void {
   } else {
     const spec = SCREENSAVER_CLIPS[clipId];
     host.screensaverClipDurationSec = spec.durationSec;
-    const anchorX = Math.max(260, host.renderer.width * 0.56);
+    const anchorX = episodeAnchorX(host.renderer.width);
     const creatures = host.spawnEpisodeWildlife(clipId, anchorX);
     seekEpisodeToSec(
       host.state,

@@ -1,3 +1,4 @@
+import { drawSideCard, shownCanvasExclusions } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -12,7 +13,6 @@ import {
   computeSailfishActorScreenCoords,
   evaluateSailfishSlash,
   SAILFISH_PACK_SIDES,
-  getEpisodeCanvasExclusions,
   sailfishHuntCardAlpha,
   sailfishHuntCardRect,
   sailfishTopViewRect,
@@ -646,7 +646,7 @@ function drawSailfishTopViewInset(
   ctx.stroke();
 
   // Polished header pill inside Top-View Inset
-  const hdrLabel = w < 700 ? 'TOP VIEW' : 'TOP VIEW • ±40° SLASH';
+  const hdrLabel = rect.w < 160 || (w < 700 && !isLandscapePhone(w, h)) ? 'TOP VIEW' : 'TOP VIEW • ±40° SLASH';
   ctx.font = '800 9.5px Nunito, Outfit, sans-serif';
   const hdrW = ctx.measureText(hdrLabel).width + 14;
   ctx.fillStyle = 'rgba(4, 12, 28, 0.78)';
@@ -1189,7 +1189,7 @@ export function drawSailfishInvisibleSwordEpisode(
 
   // Tier 2 Environmental Callouts (DESIGN.md §9), clear of the Hunt Card / Top-View Inset rects
   // Same rects the spotlight badges avoid (Hunt Card while visible, Top-View Inset while visible)
-  const calloutExclusions: HudRect[] = getEpisodeCanvasExclusions(ep, w, h);
+  const calloutExclusions: HudRect[] = shownCanvasExclusions(ep, w, h);
   // Tier 2 label boxes become pill exclusions so X-Ray organ pills never land on them
   const envLabelRects: HudRect[] = [];
   if (ep.chapter === 0) {
@@ -1227,7 +1227,7 @@ export function drawSailfishInvisibleSwordEpisode(
   }
 
   // Tier 4 Hunt Card & Ch 3 Top-View Inset (passed as exclusions to layoutXrayOrganPills)
-  drawSailfishHuntCard(ctx, rctx, ep, w, h);
+  drawSideCard(ctx, rctx, ep, xrayAlpha, w, h, () => drawSailfishHuntCard(ctx, rctx, ep, w, h));
   // The top-view inset fades while the hero is magnified (Decision 4).
   const insetFade = 1 - heroInspectT(rctx);
   if (insetFade > 0.02) {

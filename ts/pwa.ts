@@ -4,7 +4,7 @@
  * and unit tests share a single source of truth for offline caching and build-version checks.
  */
 
-export const SHELL_CACHE = 'deepforagers-shell-v167';
+export const SHELL_CACHE = 'deepforagers-shell-v175';
 export const AUDIO_CACHE = 'deepforagers-audio-v2';
 export const STAMP_CACHE = 'deepforagers-stamps-v1';
 
@@ -139,6 +139,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/render/episodes/sensoryReef.js',
   '/dist/render/episodes/sensoryReef/barreleyeThief.js',
   '/dist/render/episodes/sensoryReef/cuttlefishHypnosis.js',
+  '/dist/render/episodes/sensoryReef/cuttlefishSeabed.js',
   '/dist/render/episodes/sensoryReef/electricRayBattery.js',
   '/dist/render/episodes/sensoryReef/iguanaColdDive.js',
   '/dist/render/episodes/sensoryReef/mantaRicochet.js',
@@ -154,6 +155,8 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/render/heroOverlays.js',
   '/dist/render/hitTest.js',
   '/dist/render/hudLayout.js',
+  '/dist/render/mantaPanels.js',
+  '/dist/render/sideCards.js',
   '/dist/render/layerDeps.js',
   '/dist/render/portrait.js',
   '/dist/render/sceneMath.js',
@@ -172,6 +175,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/sim/heroForaging.js',
   '/dist/sim/heroSurface.js',
   '/dist/sim/runtime.js',
+  '/dist/sim/refitEpisode.js',
   '/dist/sim/tripState.js',
   '/dist/sim/wildlife.js',
   '/dist/soundscape.js',
@@ -195,6 +199,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/ui/passportWiring.js',
   '/dist/ui/quickTourModal.js',
   '/dist/ui/quizModal.js',
+  '/dist/ui/scenePanels.js',
   '/dist/ui/sceneText.js',
   '/dist/ui/stampArt.js',
 ];

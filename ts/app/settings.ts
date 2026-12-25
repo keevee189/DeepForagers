@@ -23,6 +23,8 @@ export interface SettingsHost {
   readonly selectedMode: DiveMode;
   cinemaMode: boolean;
   storyPanel: boolean;
+  /** The saved Story Panel choices: phones have their own, `undefined` until the player makes one there. */
+  storyPanelChoice?: { wide: boolean; phone?: boolean };
   liveCaptions: boolean;
   speedIdx: number;
   speedMultiplier: number;
@@ -31,6 +33,22 @@ export interface SettingsHost {
   onLiveCaptionsChange?(): void;
   onFastForwardChange?(on: boolean): void;
   markDirty(hud?: boolean): void;
+}
+
+function isPhoneWindow(): boolean {
+  return isCompactCanvas(window.innerWidth, window.innerHeight);
+}
+
+/** On phones the panel starts hidden, everywhere else it starts on. A saved choice always wins. */
+function wantedStoryPanel(host: SettingsHost): boolean {
+  const { wide, phone } = host.storyPanelChoice ?? { wide: true };
+  return isPhoneWindow() ? (phone ?? false) : wide;
+}
+
+/** After a resize: a window that becomes phone-sized, or stops being it, gets that size's own Story Panel choice. */
+export function syncStoryPanelToScreen(host: SettingsHost): void {
+  const wanted = wantedStoryPanel(host);
+  if (wanted !== host.storyPanel) applyStoryPanel(host, wanted, false);
 }
 
 function isPopoverOpen(el: HTMLElement): boolean {
@@ -159,7 +177,8 @@ export function initSavedSettings(host: SettingsHost): void {
     raw = null;
   }
   const saved = parseUserSettings(raw);
-  applyStoryPanel(host, saved.storyPanel, false);
+  host.storyPanelChoice = { wide: saved.storyPanel, phone: saved.storyPanelPhone };
+  applyStoryPanel(host, wantedStoryPanel(host), false);
   applyLiveCaptionsEnabled(host, saved.liveCaptions, false);
   setSpeed(host, saved.speed, false);
   applySoundEnabled(host, saved.sound, false);
@@ -178,7 +197,8 @@ export function persistUserSettings(host: SettingsHost): void {
         narrator: host.narrator.enabled,
         liveCaptions: host.liveCaptions !== false,
         xray: host.state.xrayMode,
-        storyPanel: host.storyPanel,
+        storyPanel: host.storyPanelChoice?.wide ?? host.storyPanel,
+        storyPanelPhone: host.storyPanelChoice?.phone,
       })
     );
   } catch {
@@ -251,21 +271,22 @@ export function applyStoryPanel(host: SettingsHost, enabled: boolean, persist: b
   host.dom.storyPanelNote.classList.toggle('hidden', !enabled);
   syncLiveCaptionsState(host);
   host.onStoryPanelChange?.();
-  syncSettingsBadge(host);
   if (persist) {
+    host.storyPanelChoice = { wide: true, ...host.storyPanelChoice, [isPhoneWindow() ? 'phone' : 'wide']: enabled };
     persistUserSettings(host);
   }
+  syncSettingsBadge(host);
   host.markDirty(true);
 }
 
-/** Lights up the status dot on the Settings gear when speed, audio, narrator, live captions, or Story Panel differs from defaults. */
+/** Lights up the status dot on the Settings gear when speed, audio, narrator, live captions, or Story Panel differs from this screen's defaults. */
 export function syncSettingsBadge(host: SettingsHost): void {
   const isCustom =
     host.speedMultiplier !== 1 ||
     !host.audio.enabled ||
     !host.narrator.enabled ||
     host.liveCaptions === false ||
-    !host.storyPanel;
+    host.storyPanel === isPhoneWindow();
   host.dom.btnSettings.classList.toggle('has-custom-state', isCustom);
 }
 

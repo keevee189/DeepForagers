@@ -1,4 +1,4 @@
-import { isLandscapePhone, landscapePhoneRightCardY } from '../render/hudLayout.js';
+import { isLandscapePhone, isUprightPhone, landscapePhoneRightCardY, topRightOnUprightPhone } from '../render/hudLayout.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { HumboldtCh3Beat, HumboldtSquidState } from '../types.js';
 
@@ -59,12 +59,9 @@ export function humboldtCardRect(
   }
   const mob = w < 700;
   if (mob) {
-    return {
-      x: 12,
-      y: 106,
-      w: 96,
-      h: 122,
-    };
+    const card = topRightOnUprightPhone({ x: 12, y: 106, w: 96, h: 122 }, w, h);
+    // 2 px further out than the others, so that it clears the squid's X-Ray circle in chapter 4
+    return isUprightPhone(w, h) ? { ...card, x: card.x + 2 } : card;
   }
   const cw = 128;
   return {

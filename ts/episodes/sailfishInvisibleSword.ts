@@ -1,4 +1,4 @@
-import { isLandscapePhone, landscapePhoneRightCardY } from '../render/hudLayout.js';
+import { isLandscapePhone, landscapePhoneRightCardY, topRightOnUprightPhone } from '../render/hudLayout.js';
 import { sfClamp, sfLerp, sfSmooth } from './shared.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { SailfishCh3Beat, SailfishInvisibleSwordState } from '../types.js';
@@ -289,12 +289,12 @@ export function sailfishHuntCardRect(
   }
   const mob = w < 700;
   const cw = mob ? 96 : 128;
-  return {
+  return topRightOnUprightPhone({
     x: w - cw - (mob ? 12 : 16),
     y: mob ? 116 : 264,
     w: cw,
     h: mob ? 118 : 148,
-  };
+  }, w, h);
 }
 
 export interface SailfishTopViewLayout {
@@ -324,7 +324,12 @@ export function sailfishTopViewLayout(w: number, h: number): SailfishTopViewLayo
   const mob = w < 700;
   const card = sailfishHuntCardRect(w, h);
   let out: SailfishTopViewLayout;
-  if (mob) {
+  if (isLandscapePhone(w, h)) {
+    // Below the fish, so that the view from above lines up with the side view; the corners belong to other controls
+    const th = Math.min(116, h - 226);
+    const tw = Math.round((th * 190) / 124);
+    out = { x: Math.round((w - tw) / 2), y: h - th - 12, w: tw, h: th, replacesHuntCard: false };
+  } else if (mob) {
     const th = 124;
     out = { x: 12, y: Math.max(116, h - 326 - th - 14), w: 190, h: th, replacesHuntCard: false };
   } else {

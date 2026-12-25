@@ -1,3 +1,4 @@
+import { drawSideCard, hudBelowSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -146,7 +147,8 @@ function drawElectricRayTelemetryCard(
     },
   ];
 
-  rows.forEach((r, idx) => {
+  // The label of the Lorenzini organs shows the last value too
+  rows.slice(0, boxH < 200 ? -1 : undefined).forEach((r, idx) => {
     const ry = by + 79 + idx * 35.5;
     ctx.textAlign = 'left';
     ctx.font = '700 9.5px Outfit, sans-serif';
@@ -193,6 +195,7 @@ export function drawElectricRayBatteryEpisode(
 ): void {
   const xa = Math.max(0, Math.min(1, xrayAlpha));
   const storyT = getEpisodeStoryTime(ep);
+  ep.sceneHeightPx = Math.max(320, h);
   const layout = computeElectricRayActorScreenCoords(ep, w, h);
   const L = layout.L;
   const px = 1 / L;
@@ -1020,7 +1023,7 @@ export function drawElectricRayBatteryEpisode(
         text: `Stomach • ${Math.round(ep.stomachFill * 100)}%`,
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [electricRayTelemetryCardRect(w, h)], onHero: true });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [sideCardRect(ep, w, h)], onHero: true });
   }
 
   // Subtle radial vignette during 25x Slow-Mo Instant Replay
@@ -1052,11 +1055,13 @@ export function drawElectricRayBatteryEpisode(
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
     drawReplayPill(ctx, rctx, '↺  REWINDING 200 V STRIKE…', replayCenterX, w, h, {
       ...REWIND_PILL_STYLE,
+      hud: hudBelowSideCard(rctx.hudLayout, ep, w, h),
       minW: 210,
     });
   } else if (ep.replayActive) {
     drawReplayPill(ctx, rctx, `↺  SLOW-MO REPLAY • 25× SLOWER  (${ep.strikeMs.toFixed(0)} ms)`, replayCenterX, w, h, {
       ...SLOW_MO_PILL_STYLE,
+      hud: hudBelowSideCard(rctx.hudLayout, ep, w, h),
       minW: 280,
       stroke: 'rgba(253, 224, 71, 0.88)',
       pulseDot: { color: 'rgb(253, 224, 71)', phase: time * 5.2 },
@@ -1069,7 +1074,7 @@ export function drawElectricRayBatteryEpisode(
       ctx,
       rctx,
       replayCenterX,
-      realSpeedBadgeY(rctx.hudLayout),
+      realSpeedBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h)),
       '1.0× REAL SPEED • 200 V AMBUSH!',
       '#38e8ff',
       w,
@@ -1080,7 +1085,7 @@ export function drawElectricRayBatteryEpisode(
       ctx,
       rctx,
       replayCenterX,
-      replayBadgeY(rctx.hudLayout, w, h),
+      replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h), w, h),
       '200 V • 200 Hz TETANIC VOLLEY',
       '#fde047',
       w,
@@ -1091,7 +1096,7 @@ export function drawElectricRayBatteryEpisode(
       ctx,
       rctx,
       replayCenterX,
-      replayBadgeY(rctx.hudLayout, w, h),
+      replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h), w, h),
       'SYNC ELECTRIC LOBE COMMAND',
       '#f472b6',
       w,
@@ -1111,5 +1116,5 @@ export function drawElectricRayBatteryEpisode(
   }
 
   // Tier 4 Persistent Right-Edge Bioelectric Oscilloscope Card
-  drawElectricRayTelemetryCard(ctx, rctx, ep, time, w, h);
+  drawSideCard(ctx, rctx, ep, xa, w, h, () => drawElectricRayTelemetryCard(ctx, rctx, ep, time, w, h));
 }

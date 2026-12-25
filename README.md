@@ -44,7 +44,8 @@ npm test
 # One-time Chromium download per machine
 npx playwright install chromium
 
-# Headless Chromium smoke suite (isolated ephemeral server, ~30-90 s)
+# Headless Chromium smoke suite (isolated ephemeral server, three tests at once, about 2 min).
+# Always run it whole: parts picked by name leave tests out
 npm run test:ui
 ```
 
@@ -149,7 +150,7 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to **D
 | **`M`** | Toggle ocean & sonar sound effects (`Audio` / `Muted`) |
 | **`N`** | Toggle **Documentary Voiceover Narrator** (`Voice` / `Off`) |
 | **`H`** | Toggle **Cinema Mode** (hide/show all HUD panels for an unobstructed ocean view) |
-| **`B`** | Show / Hide the **Story Panel** (hidden: only Kame stays, bottom right) |
+| **`B`** | Show / Hide the **Story Panel** (hidden: only Kame stays, bottom right; phones start hidden) |
 | **`F`** | Open / Close the **Polar Field Guide** (from the far-right Explorer menu) |
 | **`P`** | Open / Close **Kame’s Ocean Field Passport** |
 | **`K`** | **Ask Kame** · tap to chat, hold to start talking (when voice is unlocked in Settings) |
@@ -164,7 +165,7 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to **D
 | **`←`** **`→`** **`↑`** **`↓`** / **`Enter`** | Move the focus halo between **Expedition Atlas** markers (wrapping horizontally) or **Depth** icons (`←` `→` along a row, `↑` `↓` shallower or deeper) / open the focused cluster or launch the focused expedition |
 | **`V`** | Start **Episode Highlights** (Atlas landing page) |
 | **`Q`** | Open **Quick Tour** (Atlas & live expeditions; does nothing while the Passport is open). Inside it, `Tab` to the video, then `Space` or `Enter` pauses and resumes |
-| **`Esc`** | Step back one layer: stop an active voice Q&A answer, close any open modal/drawer/fact card/Atlas preview card, exit Cinema Mode, return from a live dive/episode to the **Global Expedition Atlas**, or zoom out from a regional Atlas cluster to **World View** |
+| **`Esc`** | Step back one layer: close any open menu/modal/drawer/fact card/Atlas preview card, shrink an open side card or close-up on a phone, stop an active voice Q&A answer, exit Cinema Mode, return from a live dive/episode to the **Global Expedition Atlas**, or zoom out from a regional Atlas cluster to **World View** |
 
 ### Mouse / Touch Interactions
 - **Click the hero diver, prey, or any sea creature** swimming on screen (highlighted on hover with a glowing aqua halo!) to open a **Fun Fact Card** (pausing automatically while you read, then resuming when closed) and log wildlife/prey in your Field Guide!
@@ -176,7 +177,7 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to **D
 - **Live Captions (`CC`, on by default)**: Lives in **Settings → Audio & Voice** beside Documentary Voiceover. Strict either/or for the Story Dock body slot: when `CC` is ON it shows **only** the voiceover captions (two lines at a time, following the voice; the last lines stay until the next cue; Kame's numeric message counter hidden); when `CC` is OFF it shows the default static chapter summaries. Gemini's Dive Story Log always keeps the full static summaries for Q&A context. Runs silent timed captions when Commentary is off (freezing on pause, skipping at `2×`), and is disabled with **`Needs Story Panel`** while the Story Panel is off without losing your saved choice.
 - **Expedition Mini-Globe ("Where on Earth?") & Shrinking HUD Panels**: Consistently docked on the **right side** across all experiences (top-right during Rare Ocean Episodes and directly beneath the Mission Card during Hero Diver dives) to show where on Earth each diver or episode takes place on an offline 3D orthographic globe—single-click the globe (or zoom pill) to toggle between **Zoomed Region** and **Full Earth (`1.00×`)**, and double-click or click **`↺`** to replay the fly-to animation from North America. On desktop and tablet (`≥ 769 × 601 px`), the HUD panels open big on launch and shrink together after 5 s of unpaused playback; click anywhere on a panel (outside inner controls) or use `Tab` + `Enter`/`Space` to toggle it open or shrunk without toggling Play/Pause.
 - **Bottom Story Dock & Chapter / Phase Jumper**: Displays the active chapter or dive phase, narrative beat, and turn-by-turn **Story Archive** button. On both **Hero Diver** expeditions and **Rare Ocean Episodes**, click any of the 4 steps in the Story Card header (or press `1`–`4` / `[` `]`) to jump directly to that phase or chapter without restarting from the beginning.
-- **Story Panel switch** (`B` / Settings → View & Utilities): turn it off to hide the story text and keep only Kame at the bottom right. Chapter titles then appear beside Kame for a few seconds, and the choice is remembered.
+- **Story Panel switch** (`B` / Settings → View & Utilities): turn it off to hide the story text and keep only Kame at the bottom right. Chapter titles then appear beside Kame for a few seconds, and the choice is remembered. Phones start with it off and remember their own choice.
 - **Cinema Mode (`H`)**: Hides all HUD panels for an unobstructed ocean view, leaving only a compact icon-only eye button in the top-right corner (`Show HUD · H` on hover) to restore the HUD.
 - **Share Episode & Expressive URL Flags**: Open the **Explorer Menu** (`#btn-explorer-menu`) and click **Share Episode** to copy (or natively share on mobile) an exact snapshot link containing `chapter=1..4`, `xray=0|1`, `hud=0|1`, `commentary=0|1`, `audio=0|1`, and `speed=0.5|1|1.5|2`. Live toggles and chapter changes automatically mirror to the address bar via `history.replaceState`. Explicit `xray`, `commentary`, `audio`, and `speed` flags persist as last-viewed preferences; `hud=0` stays session-only (`Esc` restores the HUD). When a shared link explicitly requests `audio=1` or `commentary=1` (below `2×` speed) while browser audio is locked, a small bottom pill prompts a single tap to unlock playback.
 - **Quick Tour (`Q` / Atlas Explorer Menu / Settings)**: A 6-slide onboarding carousel highlights the Atlas, X-Ray & Chapters, clickable sea life, Quizzes & Passport Stamps, Ask Kame voice Q&A, and Settings/Shortcuts. Auto-opens once on the first Atlas visit (suppressed under `?test=true`); replay anytime with **`Q`**, from the Atlas Explorer menu, or from **Settings → Quick Tour**.

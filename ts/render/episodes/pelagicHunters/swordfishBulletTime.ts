@@ -1,3 +1,4 @@
+import { drawSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -1085,13 +1086,13 @@ export function drawSwordfishBulletTimeEpisode(
       });
     }
     drawXrayOrganPills(ctx, rctx, pills, width, height, xa, {
-      exclusions: [swordfishTempPanelRect(width, height)],
+      exclusions: [sideCardRect(ep, width, height)],
       onHero: true,
     });
   }
 
   // 12. Water vs Eye temperature panel (always visible)
-  sfDrawTempPanel(ctx, rctx, ep, width, height);
+  drawSideCard(ctx, rctx, ep, xa, width, height, () => sfDrawTempPanel(ctx, rctx, ep, width, height));
 
   // 13. Hover halos for the 4 clickable features
   if (hoveredTarget?.kind === 'episode_feature') {

@@ -242,6 +242,11 @@ export function buildJaggedCoastlinePoints(
   return pts;
 }
 
+/** Edge of the land ice, right of the story's centre; at least 290 px so that the seal's floe keeps clear of it. */
+export function computeOrcaFastIceEdgeX(viewportWidth: number, anchorX: number): number {
+  return Math.max(290, Math.round(viewportWidth * 0.85 - anchorX));
+}
+
 /** Initializes a fresh 4-chapter aerial Antarctic Orca Wave-Washing episode (`0–40 m`, ~112 s). */
 export function createOrcaWaveWashEpisodeState(
   anchorX: number,
@@ -251,7 +256,7 @@ export function createOrcaWaveWashEpisodeState(
   const totalPasses: 2 | 3 = rng() < 0.5 ? 2 : 3;
   const outcome: WaveWashOutcome = rng() < 0.5 ? 'escape' : 'capture';
   const floeSeed = Math.floor(rng() * 100_000);
-  const fastIceEdgeX = Math.max(290, Math.round(viewportWidth * 0.85 - anchorX));
+  const fastIceEdgeX = computeOrcaFastIceEdgeX(viewportWidth, anchorX);
   const pod: OrcaAgentState[] = [
     { id: 0, x: -126, y: -16, z: -2.6, headingRad: 0.12, speedNorm: 0.35, flukePhase: 0.0, spyHop: 0, underIce: false },
     { id: 1, x: -235, y: -96, z: -3.8, headingRad: 0.18, speedNorm: 0.32, flukePhase: 1.2, spyHop: 0, underIce: false },

@@ -1,3 +1,4 @@
+import { refitEpisodeToWidth, type SimRuntime } from '../simEngine.js';
 import type { OceanAudio } from '../audio.js';
 import { isInspectHeroTarget } from '../data.js';
 import {
@@ -28,6 +29,7 @@ import { handleGlobalKeyDown, type KeyboardHost } from './keyboard.js';
 export interface BindingsHost extends KeyboardHost {
   readonly canvas: HTMLCanvasElement;
   readonly renderer: OceanRenderer;
+  readonly simRuntime: SimRuntime;
   readonly audio: OceanAudio;
   readonly narrator: DocumentaryNarrator;
   readonly hud: HudController;
@@ -48,6 +50,7 @@ export interface BindingsHost extends KeyboardHost {
   syncGlobeCanvasSize(): void;
   syncGlobeDom(settled: boolean): void;
   syncHudPanelsViewport(): void;
+  syncStoryPanelToScreen(): void;
   setHudPanelHover(panel: HudPanelId, hovered: boolean): void;
   engageHudPanel(panel: HudPanelId): void;
   toggleHudPanel(panel: HudPanelId): void;
@@ -103,11 +106,13 @@ export function bindAppEvents(host: BindingsHost): void {
   window.addEventListener('resize', () => {
     host.renderer.resize();
     host.clickTrail.clear();
+    refitEpisodeToWidth(host.state, host.simRuntime, host.renderer.width);
     if (host.state.phase === 'IDLE') {
       host.state.whale.x = host.renderer.width * 0.5;
     }
     host.syncGlobeCanvasSize();
     host.syncHudPanelsViewport();
+    host.syncStoryPanelToScreen();
     if (!host.dom.welcomeOverlay.classList.contains('hidden')) {
       host.atlas.syncLayout(false);
     }

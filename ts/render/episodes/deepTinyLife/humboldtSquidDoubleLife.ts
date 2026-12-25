@@ -1,3 +1,4 @@
+import { drawSideCard, shownCanvasExclusions } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -9,7 +10,6 @@ import {
   evaluateTentacleStrike,
   getEpisodeStoryTime,
   humboldtCardRect,
-  getEpisodeCanvasExclusions,
 } from "../../../episodes.js";
 import {
   computeEpisodeActorDepth,
@@ -510,6 +510,7 @@ export function drawHumboldtSquidEpisode(
   xrayAlpha: number,
   hoveredFeature: EpisodeFeatureId | null
 ): void {
+  ep.sceneHeightPx = Math.max(320, h);
   const coords = computeHumboldtActorScreenCoords(ep, w, h);
   const climbProgress = ep.chapter === 1 ? Math.max(0, Math.min(1, (295 - ep.depthM) / 270)) : 1;
   const targetSurfaceY = Math.max(58, h * 0.14);
@@ -1283,11 +1284,11 @@ export function drawHumboldtSquidEpisode(
   }
 
   // Tier 4 Squid Card (right edge)
-  drawHumboldtSquidCard(ctx, rctx, ep, w, h);
+  drawSideCard(ctx, rctx, ep, xrayAlpha, w, h, () => drawHumboldtSquidCard(ctx, rctx, ep, w, h));
 
   // Layer 5: 4 Upright Museum-Diagram Organ Pills (<= 32 chars, HUD-safe via layoutXrayOrganPills)
   if (xrayAlpha > 0.04) {
-    const exclusions: HudRect[] = [...getEpisodeCanvasExclusions(ep, w, h), ...envLabelRects];
+    const exclusions: HudRect[] = [...shownCanvasExclusions(ep, w, h), ...envLabelRects];
     drawXrayOrganPills(
       ctx,
       rctx,

@@ -12,7 +12,7 @@
  */
 
 import type { HudLayout, HudRect } from './render/hudLayout.js';
-import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, isCompactCanvas, placePopupCallouts, placeSpotlightBadge, usableHudLayout } from './render/hudLayout.js';
+import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, isCompactCanvas, sideCardAlpha, placePopupCallouts, placeSpotlightBadge, usableHudLayout } from './render/hudLayout.js';
 import {
   THERMOCLINE_CENTER_DEPTH_M,
   computeBathymetryBaseDepthAtX,
@@ -22,7 +22,7 @@ import {
 import type { HeroInspectTransform } from './data.js';
 export { depthToScreenY } from './data.js';
 import { DIVER_SPECS } from './divers.js';
-import { getEpisodeCanvasExclusions } from './episodes.js';
+import { shownCanvasExclusions } from './render/sideCards.js';
 import {
   bluefinEngineCardRects,
   drawBeakedWhale,
@@ -272,6 +272,9 @@ export class OceanRenderer {
       },
       get dpr(): number {
         return self.dpr;
+      },
+      get reducedMotion(): boolean {
+        return self.prefersReducedMotion;
       },
       get depthSnow(): readonly DepthSnowParticle[] {
         return self.depthSnow;
@@ -1679,9 +1682,10 @@ export class OceanRenderer {
     const textW = ctx.measureText(sp.badgeText).width;
     const badgeW = textW + 20;
     const badgeH = 24;
+    const sideCard = sideCardAlpha(state.xrayMode ? 1 : 0, width, height) > 0;
     const spotlightExclusions = [
-      ...getEpisodeCanvasExclusions(state.episode, width, height),
-      ...(state.episode?.kind === 'manta_ricochet' ? mantaSpotlightExclusions(width, height, state.episode.ricochetLensAlpha) : []),
+      ...shownCanvasExclusions(state.episode, width, height, sideCard),
+      ...(state.episode?.kind === 'manta_ricochet' ? mantaSpotlightExclusions(state.episode, width, height, sideCard) : []),
       ...(!state.episode && state.diver === 'bluefin_tuna' ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode) : []),
       ...this._placedXrayPillRects,
     ];

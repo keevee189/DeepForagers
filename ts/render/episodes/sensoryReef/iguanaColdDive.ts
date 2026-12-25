@@ -1,3 +1,4 @@
+import { drawSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -1144,13 +1145,13 @@ export function drawIguanaColdDiveEpisode(
       });
     }
     drawXrayOrganPills(ctx, rctx, pills, width, height, xa, {
-      exclusions: [iguanaThermometerRect(width, height)],
+      exclusions: [sideCardRect(ep, width, height)],
       onHero: true,
     });
   }
 
   // 10. Body-heat thermometer: the story's ticking clock (always visible)
-  igDrawThermometer(ctx, rctx, ep, width, height);
+  drawSideCard(ctx, rctx, ep, xa, width, height, () => igDrawThermometer(ctx, rctx, ep, width, height));
 
   // 11. Hover halos for the 4 clickable features
   if (hoveredTarget?.kind === 'episode_feature') {

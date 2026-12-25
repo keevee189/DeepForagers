@@ -19,6 +19,8 @@ interface EpisodeSpotlightBeat {
   featureKey: EpisodeSpotlightFeatureKey;
   badgeText: string;
   xrayOffBadgeText?: string;
+  /** Phones show only the circle: the name tag would cover another label that says nearly the same. */
+  hideBadgeOnPhones?: true;
   accent: string;
   radiusPx: number;
 }
@@ -263,13 +265,13 @@ export const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'hammerhead_breath_hold', chapter: 3, minElapsedSec: 82.0, featureKey: 'hammerhead_290m_gills_open', badgeText: '290 m: Gills Open • -2.8°C Chill!', xrayOffBadgeText: 'Ascent Chill • Press X', accent: '#38bdf8', radiusPx: 92 },
   { episode: 'hammerhead_breath_hold', chapter: 3, minElapsedSec: 90.0, featureKey: 'hammerhead_surface_recharge', badgeText: '26°C Sunlit Warm Recharge', accent: '#ffd166', radiusPx: 90 },
   // 20. Sailfish — The Invisible Sword (12)
-  { episode: 'sailfish_invisible_sword', chapter: 0, minElapsedSec: 1.5, featureKey: 'sailfish_pack_spot', badgeText: 'Yucatán Pack • 6 Hunters', accent: '#38e8ff', radiusPx: 96 },
-  { episode: 'sailfish_invisible_sword', chapter: 0, minElapsedSec: 9.0, featureKey: 'sailfish_small_school', badgeText: 'Small School Split Off', accent: '#fde047', radiusPx: 86 },
+  { episode: 'sailfish_invisible_sword', chapter: 0, minElapsedSec: 1.5, featureKey: 'sailfish_pack_spot', badgeText: 'Yucatán Pack • 6 Hunters', accent: '#38e8ff', radiusPx: 96, hideBadgeOnPhones: true },
+  { episode: 'sailfish_invisible_sword', chapter: 0, minElapsedSec: 9.0, featureKey: 'sailfish_small_school', badgeText: 'Small School Split Off', accent: '#fde047', radiusPx: 86, hideBadgeOnPhones: true },
   { episode: 'sailfish_invisible_sword', chapter: 0, minElapsedSec: 17.5, featureKey: 'sailfish_sails_up', badgeText: 'Dorsal Sails Flared Open', xrayOffBadgeText: 'Sail Rays • Press X', accent: '#60a5fa', radiusPx: 82 },
   { episode: 'sailfish_invisible_sword', chapter: 1, minElapsedSec: 27.5, featureKey: 'sailfish_bill_tip', badgeText: 'Thin Bill • ~0.28 s Stealth', accent: '#fde047', radiusPx: 72 },
   { episode: 'sailfish_invisible_sword', chapter: 1, minElapsedSec: 36.5, featureKey: 'sailfish_calm_school', badgeText: 'No Flinch • Calm School', accent: '#38e8ff', radiusPx: 92 },
   { episode: 'sailfish_invisible_sword', chapter: 1, minElapsedSec: 47.5, featureKey: 'sailfish_dark_flash', badgeText: 'Dark Flank Flash • Before Attack', accent: '#fb923c', radiusPx: 84 },
-  { episode: 'sailfish_invisible_sword', chapter: 2, minElapsedSec: 65.5, featureKey: 'sailfish_slash_arc', badgeText: 'Bill Tip ~6 m/s • ~13 g', xrayOffBadgeText: 'Rostrum Teeth • Press X', accent: '#fde047', radiusPx: 82 },
+  { episode: 'sailfish_invisible_sword', chapter: 2, minElapsedSec: 65.5, featureKey: 'sailfish_slash_arc', badgeText: 'Bill Tip ~6 m/s • ~13 g', xrayOffBadgeText: 'Rostrum Teeth • Press X', accent: '#fde047', radiusPx: 82, hideBadgeOnPhones: true },
   { episode: 'sailfish_invisible_sword', chapter: 2, minElapsedSec: 71.5, featureKey: 'sailfish_top_view', badgeText: 'Top-View ±40° Slash', accent: '#5ce1ff', radiusPx: 96 },
   { episode: 'sailfish_invisible_sword', chapter: 2, minElapsedSec: 82.0, featureKey: 'sailfish_scale_spray', badgeText: '≥ 2 Sardines Clipped', accent: '#fb7185', radiusPx: 84 },
   { episode: 'sailfish_invisible_sword', chapter: 3, minElapsedSec: 96.5, featureKey: 'sailfish_active_attacker', badgeText: 'Lefties & Righties Take Turns', accent: '#fde047', radiusPx: 92 },
@@ -314,7 +316,7 @@ export const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'humboldt_squid_double_life', chapter: 3, minElapsedSec: 73.5, featureKey: 'humboldt_water_push', badgeText: 'Near-Field Water Push', accent: '#38e8ff', radiusPx: 84 },
   { episode: 'humboldt_squid_double_life', chapter: 3, minElapsedSec: 81.5, featureKey: 'humboldt_ink_cloud', badgeText: 'Ink Can’t Fool Sonar', accent: '#94a3b8', radiusPx: 86 },
   { episode: 'humboldt_squid_double_life', chapter: 3, minElapsedSec: 89.5, featureKey: 'humboldt_whale_jaw', badgeText: 'Giant-Nerve Jet • Missed!', xrayOffBadgeText: 'Giant Nerve • Press X', accent: '#facc15', radiusPx: 90 },
-  { episode: 'coral_spawning', chapter: 0, minElapsedSec: 1.5, featureKey: 'coral_moonlight_cue', badgeText: '475 nm Moonlight Cue', accent: '#38bdf8', radiusPx: 88 },
+  { episode: 'coral_spawning', chapter: 0, minElapsedSec: 1.5, featureKey: 'coral_moonlight_cue', badgeText: '475 nm Moonlight Cue', accent: '#38bdf8', radiusPx: 88, hideBadgeOnPhones: true },
   { episode: 'coral_spawning', chapter: 0, minElapsedSec: 9.5, featureKey: 'coral_cryptochrome_ring', badgeText: 'Cryptochrome Blue Sensor', xrayOffBadgeText: 'Moonlight Sensor • Press X', accent: '#38bdf8', radiusPx: 80 },
   { episode: 'coral_spawning', chapter: 0, minElapsedSec: 17.5, featureKey: 'coral_spring_warmth', badgeText: '~27°C Spring Warming', accent: '#f59e0b', radiusPx: 96 },
   { episode: 'coral_spawning', chapter: 1, minElapsedSec: 29.5, featureKey: 'coral_bundle_setting', badgeText: 'Bundles Setting at Mouth', accent: '#fb7185', radiusPx: 78 },
@@ -365,7 +367,7 @@ export function stepEpisodeChapterSpotlights(
         accent = '#ef4444';
       }
     }
-    triggerEpisodeFeatureSpotlight(s, runtime, events, beat.episode, beat.featureKey, badge, accent, beat.radiusPx);
+    triggerEpisodeFeatureSpotlight(s, runtime, events, beat.episode, beat.featureKey, badge, accent, beat.radiusPx, beat.hideBadgeOnPhones);
     return;
   }
 }
@@ -378,13 +380,15 @@ function triggerEpisodeFeatureSpotlight(
   featureKey: EpisodeSpotlightFeatureKey,
   badgeText: string,
   accent: string,
-  radiusPx = 82
+  radiusPx = 82,
+  hideBadgeOnPhones = false
 ): boolean {
   return triggerPhenomenonSpotlight(s, runtime, events, {
     id: featureKey,
     badgeText,
     accent,
     radiusPx,
+    hideBadgeOnPhones,
     anchor: { kind: 'episode_feature', episode, featureKey },
     durationSec: 4.0,
     priority: 'high',

@@ -1,3 +1,4 @@
+import { drawSideCard } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -288,6 +289,7 @@ export function drawHammerheadBreathHoldEpisode(
   xrayAlpha: number,
   hoveredFeature: string | null
 ): void {
+  ep.sceneHeightPx = Math.max(320, h);
   const layout = computeHammerheadActorScreenCoords(ep, w, h);
   const L = layout.L;
   const sway = Math.sin(time * 2.8) * 0.04;
@@ -974,7 +976,7 @@ export function drawHammerheadBreathHoldEpisode(
   }
 
   // Tier 4 Stacked Right-Edge Column (Thermos + Synchronized Top-Down Dorsal Inset)
-  drawHammerheadTelemetryCard(ctx, ep, w, h);
+  drawSideCard(ctx, rctx, ep, xrayAlpha, w, h, () => drawHammerheadTelemetryCard(ctx, ep, w, h));
   // The top-down inset fades while the hero is magnified (Decision 4).
   const insetFade = 1 - heroInspectT(rctx);
   if (insetFade > 0.02) {

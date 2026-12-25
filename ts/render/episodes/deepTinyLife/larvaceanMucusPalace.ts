@@ -1,3 +1,4 @@
+import { drawSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -564,7 +565,7 @@ export function drawLarvaceanEpisode(
   ep.sceneHeightPx = Math.max(320, h);
   const xa = Math.max(0, Math.min(1, xrayAlpha));
   const L = computeLarvaceanActorScreenCoords(ep, w, h);
-  const exclusions: HudRect[] = [larvaceanCardRect(w, h)];
+  const exclusions: HudRect[] = [sideCardRect(ep, w, h)];
   const labelRects: HudRect[] = [];
 
   drawLarvaceanWater(ctx, ep, w, h, time);
@@ -683,7 +684,7 @@ export function drawLarvaceanEpisode(
   ];
   for (const b of badges) if (b) labelRects.push(b);
 
-  drawLarvaceanCard(ctx, rctx, ep, w, h);
+  drawSideCard(ctx, rctx, ep, xa, w, h, () => drawLarvaceanCard(ctx, rctx, ep, w, h));
 
   // Layer 5: upright museum pills (DESIGN.md §8), HUD-safe via layoutXrayOrganPills
   if (xa > 0.04) {

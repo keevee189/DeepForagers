@@ -1,3 +1,4 @@
+import { drawSideCard, hudBelowSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -8,7 +9,6 @@ import {
   drawReplayPill,
   REWIND_PILL_STYLE,
   SLOW_MO_PILL_STYLE,
-  mantisTelemetryCardRect,
   type XrayOrganPillInput,
 } from "../../episodesShared.js";
 import {
@@ -1346,7 +1346,7 @@ export function drawMantisShrimpStrikeEpisode(
         text: 'Pleopod Gills • 26°C',
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [mantisTelemetryCardRect(w, h)], onHero: true });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [sideCardRect(ep, w, h)], onHero: true });
   }
 
   // Subtle cinematic edge vignette during 500x Slow-Mo Instant Replay
@@ -1375,21 +1375,24 @@ export function drawMantisShrimpStrikeEpisode(
 
   // Top-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
   const replayCenterX = Math.min(w * 0.48, w - 178 - 140);
+  const signHud = hudBelowSideCard(rctx.hudLayout, ep, w, h);
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
     drawReplayPill(ctx, rctx, '↺  REWINDING 2.7 ms STRIKE…', replayCenterX, w, h, {
       ...REWIND_PILL_STYLE,
+      hud: signHud,
       minW: 210,
     });
   } else if (ep.replayActive) {
     drawReplayPill(ctx, rctx, `↺  SLOW-MO REPLAY • 500× SLOWER  (${ep.strikeMs.toFixed(2)} ms)`, replayCenterX, w, h, {
       ...SLOW_MO_PILL_STYLE,
+      hud: signHud,
       minW: 280,
       pulseDot: { color: 'rgb(245, 185, 66)', phase: t * 5.2 },
     });
   }
 
   // Tier 3 Transient Kinetic Story-Beat Badges (respects measured top HUD inset on mobile so banner never clips)
-  const mantisSafeTopY = realSpeedBadgeY(rctx.hudLayout);
+  const mantisSafeTopY = realSpeedBadgeY(signHud);
   if (ep.chapter === 2 && ep.ch3Beat === 'real_speed' && storyT >= 49.05 && storyT < 51.65) {
     drawCuttlefishKineticBadge(
       ctx,
@@ -1417,7 +1420,7 @@ export function drawMantisShrimpStrikeEpisode(
       ctx,
       rctx,
       replayCenterX,
-      replayBadgeY(rctx.hudLayout, w, h),
+      replayBadgeY(signHud, w, h),
       'HIT #1 • 1,500 N DIRECT IMPACT (23 m/s)',
       '#38e8ff',
       w,
@@ -1459,5 +1462,5 @@ export function drawMantisShrimpStrikeEpisode(
   }
 
   // Tier 4 Persistent Right-Edge Strike & Strain Telemetry Card
-  drawMantisTelemetryCard(ctx, rctx, ep, storyT, w, h);
+  drawSideCard(ctx, rctx, ep, xa, w, h, () => drawMantisTelemetryCard(ctx, rctx, ep, storyT, w, h));
 }

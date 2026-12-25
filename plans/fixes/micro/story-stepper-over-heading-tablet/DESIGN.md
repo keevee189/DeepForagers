@@ -4,7 +4,7 @@
 - **Track:** B (Visual)
 - **Source:** found while fixing `manta-spotlight-badge-covers-cards` in the bug run `20261223-bugs-1`, 2026-12-23; was there before, not caused by that fix
 - **Player impact:** blocked · on opening · stays · some players
-- **Attached to:** `phone-view`
+- **After `phone-view` (2026-12-24):** still there. The chapter circle, planned for next week, replaces these steps: leave this card until then
 
 ## Goal
 On upright tablets, the Story card's heading can be read whole beside the chapter stepper.

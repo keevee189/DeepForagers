@@ -315,10 +315,14 @@ export function swordfishSceneDepthToWorld(
   return ((depthM - cameraDepthM) * scenePxPerM) / pxPerMeter;
 }
 
+export function computeSwordfishBodyLengthPx(sceneWidthPx: number): number {
+  return Math.round(Math.max(220, Math.min(480, sceneWidthPx * (sceneWidthPx < 640 ? 0.6 : 0.33))));
+}
+
 /** Initializes Episode 13 in the Straits of Florida; the swordfish is drawn ~2× life size for readability. */
 export function createSwordfishBulletTimeState(anchorX: number, viewportWidth?: number): SwordfishBulletTimeState {
   const sceneWidthPx = Math.round(Math.max(320, viewportWidth ?? anchorX / 0.56));
-  const bodyLengthPx = Math.round(Math.max(220, Math.min(480, sceneWidthPx * (sceneWidthPx < 640 ? 0.6 : 0.33))));
+  const bodyLengthPx = computeSwordfishBodyLengthPx(sceneWidthPx);
   const state: SwordfishBulletTimeState = {
     kind: 'swordfish_bullet_time',
     elapsed: 0,

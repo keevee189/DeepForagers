@@ -83,6 +83,7 @@ All X-Ray organ labels MUST render upright in viewport space using the shared pi
   - Clamp against the **live HUD** per [canvas-callouts-spec.md §2](./canvas-callouts-spec.md#2-viewport-safe-zone--collision-contract): pill box inside `[topInset + 8, viewportHeight − bottomInset − 8]` (Story card height varies per chapter), pushed `≥ 8 px` clear of HUD side cards and Tier 4 card rects (`exclusions`), via the shared `layoutXrayOrganPills()`.
   - Horizontal clamp: `x ∈ [bw/2 + 10, viewportWidth - rightMargin - bw/2]`; Tier 4 widgets reserve their own rect, not a full-height strip.
   - Deterministic vertical relaxation: when two pills overlap horizontally, nudge them apart to at least `26 px` desktop (`W > 640`) / `24 px` mobile (`W ≤ 640`) vertical center-to-center separation so steep dives/lunges never stack pills on top of each other.
+- **Sideways phones** (`isLandscapePhone()`): a vital sign that the story's side card shows (heart rate) gets no pill of its own, so fewer than 3 pills are fine there. Its row in the card starts with `♥`; the drawn heart keeps beating. The side card shows only with X-Ray on (`drawSideCard()`).
 - **Count & Brevity:** Show `3–5` concise, live-updating pills (`≤ 32` characters each, e.g., `♥ 32 bpm`, `Vessels: Constricted`, `Eye Heater • 22°C`). Avoid long prose banners duplicating the story dock.
 
 ---

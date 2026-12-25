@@ -9,6 +9,7 @@ import {
   HUD_PILL_PAD,
   isCompactCanvas,
   isLandscapePhone,
+  topRightOnUprightPhone,
   landscapePhoneRightCardY,
   layoutXrayOrganPills,
   replayPillTopY,
@@ -18,6 +19,7 @@ import {
   type XrayOrganPillInput,
   type XrayOrganPillLayoutOpts,
   type XrayOrganPillPlaced,
+  isShortSideCard,
 } from "./hudLayout.js";
 import type {
   EpisodeFeatureId,
@@ -60,6 +62,8 @@ export interface EpisodeRenderContext {
   readonly heroInspectBadge?: HudRect | null;
   /** Optional per-frame collector for placed Tier 1 pill rects so transient popups keep clear. */
   recordXrayPillRect?(rect: HudRect): void;
+  /** The visitor asked their device for less motion. */
+  readonly reducedMotion?: boolean;
   /** Shared deterministic 3D snow/particle field for 2.5D episode water columns. */
   readonly depthSnow?: readonly DepthSnowParticle[];
 }
@@ -413,7 +417,7 @@ export function iguanaThermometerRect(width: number, height: number): HudRect {
     : compact
       ? 118
       : Math.max(250, Math.min(height - h - 150, height * 0.34));
-  return { x, y, w, h };
+  return topRightOnUprightPhone({ x, y, w, h }, width, height);
 }
 
 export function sfLerp(a: number, b: number, t: number): number {
@@ -471,7 +475,7 @@ export function swordfishTempPanelRect(width: number, height: number): HudRect {
     : compact
       ? 100
       : Math.max(250, Math.min(height - h - 150, height * 0.34));
-  return { x, y, w, h };
+  return topRightOnUprightPhone({ x, y, w, h }, width, height);
 }
 
 
@@ -487,7 +491,7 @@ export function gannetTelemetryCardRect(width: number, height: number): HudRect 
     : compact
       ? 100
       : Math.max(230, Math.min(height - h - 148, height * 0.34));
-  return { x, y, w, h };
+  return topRightOnUprightPhone({ x, y, w, h }, width, height);
 }
 
 
@@ -553,7 +557,7 @@ export function cuttlefishTelemetryCardRect(w: number, h: number): HudRect {
     : compact
       ? HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD
       : Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5));
-  return { x, y, w: boxW, h: boxH };
+  return topRightOnUprightPhone({ x, y, w: boxW, h: boxH }, w, h);
 }
 
 
@@ -601,50 +605,7 @@ export function mantisTelemetryCardRect(w: number, h: number): HudRect {
   const y = isLandscapePhone(w, h)
     ? landscapePhoneRightCardY(h, boxH)
     : Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5));
-  return { x: w - boxW - 14, y, w: boxW, h: boxH };
-}
-
-
-/** Screen rect of the Manta Hanifaru telemetry card (Tier 4). */
-export function mantaTelemetryCardRect(w: number, h: number): HudRect {
-  const cardW = 152;
-  const cardH = 224;
-  const y = isLandscapePhone(w, h)
-    ? landscapePhoneRightCardY(h, cardH)
-    : Math.max(324, Math.min(h - cardH - 144, h * 0.46));
-  return { x: w - cardW - 14, y, w: cardW, h: cardH };
-}
-
-
-/** Screen rect of the Manta Ch 3 micro cross-section lens (top left on phones, clear of the card and dive readouts). */
-export function mantaRicochetLensRect(w: number, h: number): HudRect {
-  const boxW = Math.min(340, Math.max(248, w * 0.32));
-  if (isLandscapePhone(w, h)) {
-    // Moves up on short screens (a browser's own bars showing), to stay above the dive readouts at h − 109
-    return { x: 18, y: Math.max(52, Math.min(72, h - 109 - 8 - 168)), w: boxW, h: 168 };
-  }
-  if (isCompactCanvas(w, h)) return { x: 18, y: 112, w: boxW, h: 168 };
-  const boxH = 186;
-  return { x: 18, y: Math.max(356, Math.min(h - boxH - 144, h * 0.48)), w: boxW, h: boxH };
-}
-
-
-/** Boxes the Manta X-Ray labels keep clear of: the telemetry card and, on phones, the Ch 3 lens while it shows. */
-export function mantaXrayLabelExclusions(w: number, h: number, lensAlpha: number): HudRect[] {
-  const card = mantaTelemetryCardRect(w, h);
-  if (!isCompactCanvas(w, h) || lensAlpha <= 0.02) return [card];
-  const lens = mantaRicochetLensRect(w, h);
-  // On the smallest landscape phones no label fits between the two boxes, and all of them would pile up below
-  const widestLabelPx = 190;
-  if (isLandscapePhone(w, h) && card.x - (lens.x + lens.w) < widestLabelPx) return [card];
-  return [card, lens];
-}
-
-
-/** Boxes the Manta spotlight badges keep clear of, on every screen size: the telemetry card and the Ch 3 lens while it shows. */
-export function mantaSpotlightExclusions(w: number, h: number, lensAlpha: number): HudRect[] {
-  const card = mantaTelemetryCardRect(w, h);
-  return lensAlpha > 0.02 ? [card, mantaRicochetLensRect(w, h)] : [card];
+  return topRightOnUprightPhone({ x: w - boxW - 14, y, w: boxW, h: boxH }, w, h);
 }
 
 
@@ -689,11 +650,11 @@ export function tiltedLabelRects(
 /** Screen rect of the Electric Ray Bioelectric Scope card (Tier 4). */
 export function electricRayTelemetryCardRect(w: number, h: number): HudRect {
   const boxW = 154;
-  const boxH = 222;
+  const boxH = isShortSideCard(w, h) ? 188 : 222;
   const y = isLandscapePhone(w, h)
     ? landscapePhoneRightCardY(h, boxH)
     : Math.max(96, Math.min(h - 142 - boxH, h * 0.48 - boxH * 0.5));
-  return { x: w - boxW - 14, y, w: boxW, h: boxH };
+  return topRightOnUprightPhone({ x: w - boxW - 14, y, w: boxW, h: boxH }, w, h);
 }
 
 
@@ -728,6 +689,8 @@ export interface ReplayPillStyle {
   stroke: string;
   text: string;
   pulseDot?: { color: string; phase: number };
+  /** HUD clearance to use instead of the measured one (`hudBelowSideCard`). */
+  hud?: HudLayout | null;
 }
 
 export const REWIND_PILL_STYLE: Omit<ReplayPillStyle, 'minW'> = {
@@ -762,7 +725,7 @@ export function drawReplayPill(
   ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
   const pillW = Math.max(style.minW, ctx.measureText(label).width + style.pad);
   const pillX = Math.max(12, centerX - pillW * 0.5);
-  const pillY = replayPillTopY(rctx.hudLayout, w, h);
+  const pillY = replayPillTopY(style.hud ?? rctx.hudLayout, w, h);
   ctx.fillStyle = style.fill;
   ctx.strokeStyle = style.stroke;
   ctx.lineWidth = 1.4;

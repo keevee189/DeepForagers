@@ -91,8 +91,14 @@ export async function assertAtlasClusterTapContract(
       await page.locator('#btn-atlas-back').click();
       await page.waitForTimeout(750);
       await desktopCluster.waitFor({ state: 'visible' });
-      await desktopCluster.hover();
-      await page.locator('#atlas-preview-card').waitFor({ state: 'visible', timeout: 2000 });
+      // The map ignores the mouse until its zoom has ended, however long that takes here: keep moving, as a hand does
+      const card = page.locator('#atlas-preview-card');
+      for (let i = 0; i < 50 && !(await card.isVisible()); i++) {
+        const at = await desktopCluster.boundingBox();
+        if (at) await page.mouse.move(at.x + at.width / 2 + (i % 2) * 8, at.y + at.height / 2);
+        await page.waitForTimeout(200);
+      }
+      assert.ok(await card.isVisible(), 'A mouse still opens the card after a touch');
     } finally {
       await hybrid.close();
     }

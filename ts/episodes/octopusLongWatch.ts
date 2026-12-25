@@ -1,4 +1,4 @@
-import { isLandscapePhone, landscapePhoneRightCardY } from '../render/hudLayout.js';
+import { isLandscapePhone, landscapePhoneRightCardY, topRightOnUprightPhone } from '../render/hudLayout.js';
 import { sfClamp, sfSmooth } from './shared.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { OctopusLongWatchState, OctopusScene } from '../types.js';
@@ -144,12 +144,16 @@ export function octopusBroodCardRect(w: number, h: number): OctopusRect {
   }
   const mob = w < 700;
   const cw = mob ? 104 : 136;
-  return { x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 132 : 150 };
+  return topRightOnUprightPhone({ x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 132 : 150 }, w, h);
 }
 
-/** Fallback HUD insets (canvas-callouts-spec.md §2) used by the pure layout so sim, hit tests and renderer agree. */
-function octopusStageInsets(w: number): { top: number; bottom: number } {
-  return { top: 104, bottom: w > 768 ? 190 : 380 };
+/**
+ * Room kept free above and below the scene, used by the pure layout so sim, hit tests and renderer agree.
+ * The bottom is a thin strip of seabed: it only has to clear the Story Panel.
+ */
+function octopusStageInsets(w: number, h: number): { top: number; bottom: number } {
+  if (h <= 500) return { top: 62, bottom: Math.round(h * 0.1) - 4 };
+  return { top: 104, bottom: w > 640 ? 146 : Math.max(100, Math.round(h * 0.125) - 4) };
 }
 
 export interface OctopusActorScreenCoords {
@@ -210,11 +214,12 @@ export function computeOctopusActorScreenCoords(
   const W = Math.max(320, w);
   const H = Math.max(320, h);
   const mob = W < 700;
-  const ins = octopusStageInsets(W);
+  const short = H <= 500;
+  const ins = octopusStageInsets(W, H);
   const card = octopusBroodCardRect(W, H);
   const bandTop = ins.top;
   const bandBot = H - ins.bottom;
-  const baseS = Math.max(34, Math.min(W * (mob ? 0.13 : 0.11), H * 0.13, 150));
+  const baseS = Math.max(34, Math.min(W * (mob && !short ? 0.17 : 0.11), H * (short ? 0.165 : 0.13), 150));
 
   // Den cutaway geometry (Ch 2–3; Ch 4 reuses the den floor line)
   const left = 12;
@@ -237,7 +242,7 @@ export function computeOctopusActorScreenCoords(
   let tilt: number;
   if (ep.scene === 'reef') {
     heroX = W * (mob ? 0.46 : 0.42);
-    heroY = mob ? Math.min(H * 0.4, bandBot - s * 2.4) : Math.min(H * 0.44, bandBot - s * 2.35);
+    heroY = mob ? Math.min(H * (short ? 0.42 : 0.58), bandBot - s * 2.4) : Math.min(H * 0.44, bandBot - s * 2.35);
     tilt = OCTOPUS_HUNT_TILT;
   } else if (ep.scene === 'den') {
     s = Math.min(baseS * 1.05, denRy * 0.62);

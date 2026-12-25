@@ -1,4 +1,4 @@
-import { isLandscapePhone, landscapePhoneRightCardY } from '../render/hudLayout.js';
+import { isLandscapePhone, landscapePhoneRightCardY, topRightOnUprightPhone } from '../render/hudLayout.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { DolphinMudRingCh3Beat, DolphinMudRingState } from '../types.js';
 
@@ -270,7 +270,7 @@ export function dolphinHuntCardRect(w: number, h: number): DolphinHuntRect {
   }
   const mob = w < 700;
   const cw = mob ? 112 : 148;
-  return { x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 148 : 156 };
+  return topRightOnUprightPhone({ x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 148 : 156 }, w, h);
 }
 
 export interface DolphinMudRingActorScreenCoords {
@@ -289,6 +289,8 @@ export interface DolphinMudRingActorScreenCoords {
   mulletY: number;
   siltX: number;
   siltY: number;
+  /** Size of the animals, their reach and their hit areas: 1 on the smallest screens, up to 1.9 on tall ones. */
+  k: number;
 }
 
 /**
@@ -303,17 +305,20 @@ export function computeDolphinMudRingActorScreenCoords(
   const H = Math.max(320, h);
   const mob = W < 640;
   const card = dolphinHuntCardRect(W, H);
-  const topInset = 104;
-  const bottomInset = W > 768 ? 190 : 380;
-  const bandBot = Math.max(topInset + 160, H - bottomInset);
 
-  // Split-screen waterline sits high enough for sky leaps while keeping the bank visually knee-deep (< 1 m)
-  const waterlineY = Math.round(topInset + (bandBot - topInset) * 0.48);
-  const seafloorY = Math.round(Math.min(bandBot - (mob ? 14 : 18), waterlineY + (mob ? 72 : 96)));
+  // A thin strip of sand (it only has to clear the Story Panel), then tall water, then sky to leap into.
+  // The water is drawn taller than its true 0.6 m, so that the animals have room; the label says 0.6 m.
+  const short = H <= 500;
+  const sandPx = Math.round(short ? H * 0.12 : W > 640 ? 150 : Math.max(104, H * 0.125));
+  const waterPx = Math.max(mob || short ? 72 : 96, Math.round(H * 0.22));
+  const seafloorY = H - sandPx;
+  const waterlineY = seafloorY - waterPx;
+  const k = Math.max(1, Math.min((waterPx / (mob ? 72 : 96)) * 0.92, W / (mob ? 290 : 640), 1.9));
 
-  const ringX = Math.round(mob ? W * 0.44 : Math.min(W * 0.46, card.x - 190));
+  // Upright phones have the small card above the scene, so the pod can sit in the middle there.
+  const ringX = Math.round(mob ? W * (short ? 0.44 : 0.52) : Math.min(W * 0.46, card.x - 190));
   const ringY = Math.round(dmLerp(waterlineY, seafloorY, 0.56));
-  const ringRx = Math.round(Math.min(W * 0.30, mob ? 108 : 184));
+  const ringRx = Math.round(Math.min(W * 0.30, mob ? 108 : 184 * k));
   const ringRy = Math.round(mob ? 30 : 44);
 
   // Hero Ring-Maker Dolphin: cruises left in Ch 1, circles the mud ring in Ch 2, regroups in Ch 4
@@ -336,7 +341,7 @@ export function computeDolphinMudRingActorScreenCoords(
   const snap = evaluateDolphinSnap(ep.strikeU);
   const catcherBaseX = ringX + Math.round(ringRx * 0.74);
   const catcherBaseY = Math.round(dmLerp(waterlineY, seafloorY, 0.38));
-  const catcherSnapY = waterlineY - snap.catcherSurge * (mob ? 34 : 52);
+  const catcherSnapY = waterlineY - snap.catcherSurge * (mob ? 34 : 52) * k;
   const catcherX = catcherBaseX;
   const catcherY = Math.round(dmLerp(catcherBaseY, catcherSnapY, replayBlend));
 
@@ -344,7 +349,7 @@ export function computeDolphinMudRingActorScreenCoords(
   const mulletStartX = ringX + Math.round(ringRx * 0.16);
   const mulletEndX = catcherX - (mob ? 22 : 30);
   const mulletStartY = Math.round(dmLerp(waterlineY, seafloorY, 0.44));
-  const mulletLeapPeak = mob ? 56 : 86;
+  const mulletLeapPeak = (mob ? 56 : 86) * k;
   const mulletReplayX = dmLerp(mulletStartX, mulletEndX, snap.mulletArcX);
   const mulletReplayY =
     waterlineY - snap.mulletArcY * mulletLeapPeak + (1 - Math.min(1, snap.mulletArcY * 3)) * 14;
@@ -371,6 +376,7 @@ export function computeDolphinMudRingActorScreenCoords(
     mulletY,
     siltX,
     siltY,
+    k,
   };
 }
 

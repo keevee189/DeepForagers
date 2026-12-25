@@ -1,4 +1,4 @@
-import { isLandscapePhone, landscapePhoneRightCardY } from '../render/hudLayout.js';
+import { isLandscapePhone, landscapePhoneRightCardY, topRightOnUprightPhone } from '../render/hudLayout.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { CoralSpawningState } from '../types.js';
 
@@ -133,7 +133,7 @@ export function coralSpawningCardRect(w: number, h: number): CoralSpawningRect {
   }
   const mob = w < 700;
   const cw = mob ? 104 : 136;
-  return { x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 128 : 146 };
+  return topRightOnUprightPhone({ x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 128 : 146 }, w, h);
 }
 
 export interface CoralSpawningActorScreenCoords {
@@ -172,10 +172,12 @@ export function computeCoralSpawningActorScreenCoords(
   const mob = W < 640;
   const card = coralSpawningCardRect(W, H);
   const topInset = 104;
-  const bottomInset = W > 768 ? 190 : 380;
+  // Upright phones: the scene starts below the small side card and ends just above the Story Panel.
+  const upright = W <= 640 && H > 500;
+  const bottomInset = upright ? Math.max(150, Math.round(H * 0.22)) : W > 768 ? 190 : 380;
   const bandBot = Math.max(topInset + 140, H - bottomInset);
 
-  const waterlineY = Math.round(topInset + (bandBot - topInset) * 0.14);
+  const waterlineY = Math.round(upright ? Math.max(186, H * 0.26) : topInset + (bandBot - topInset) * 0.14);
   const moonX = Math.round(W * (mob ? 0.54 : 0.62));
   const moonY = Math.round(Math.max(54, waterlineY - 48));
 

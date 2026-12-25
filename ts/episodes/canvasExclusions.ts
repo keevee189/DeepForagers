@@ -13,13 +13,15 @@ import { dolphinHuntCardRect } from './dolphinMudRing.js';
 /**
  * Screen-space rects an episode draws on its own canvas (Tier 4 cards, insets) that generic overlays
  * such as chapter spotlight badges must avoid. Empty for episodes without such rects.
+ * `sideCard = false` while the side card is hidden (sideways phone with X-Ray off): only insets count then.
  */
 export function getEpisodeCanvasExclusions(
   ep: EpisodeState | null,
   w: number,
-  h: number
+  h: number,
+  sideCard = true
 ): { x: number; y: number; w: number; h: number }[] {
-  if (!ep) return [];
+  if (!ep || (!sideCard && ep.kind !== 'sailfish_invisible_sword')) return [];
   if (ep.kind === 'octopus_long_watch') return [octopusBroodCardRect(w, h)];
   if (ep.kind === 'larvacean_mucus_palace') return [larvaceanCardRect(w, h)];
   if (ep.kind === 'coral_spawning') return [coralSpawningCardRect(w, h)];
@@ -34,7 +36,7 @@ export function getEpisodeCanvasExclusions(
   }
   if (ep.kind !== 'sailfish_invisible_sword') return [];
   const rects: { x: number; y: number; w: number; h: number }[] = [];
-  if (sailfishHuntCardAlpha(ep.topViewAlpha, w, h) > 0.05) rects.push(sailfishHuntCardRect(w, h));
+  if (sideCard && sailfishHuntCardAlpha(ep.topViewAlpha, w, h) > 0.05) rects.push(sailfishHuntCardRect(w, h));
   if (ep.topViewAlpha > 0.05) rects.push(sailfishTopViewRect(w, h));
   return rects;
 }

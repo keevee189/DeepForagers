@@ -77,7 +77,7 @@ import {
   getDiverPhaseStepIndex,
   resetSimRuntime,
   seekDiverToStep,
-  seekEpisodeToChapter,
+  episodeAnchorX, seekEpisodeToChapter,
   seekEpisodeToSec,
   stepSimulation,
   stepSpotlight,
@@ -102,6 +102,7 @@ import {
 import { bindAppEvents, heroInspectPoint, type BindingsHost } from './app/bindings.js';
 import { createHudPanelsState, engageHudPanel, isHudShrinkViewport, launchHudPanelsDom, resetHudPanelsOnAtlas, setHudPanelHover, stepHudPanelsDom, syncHudPanelClasses, toggleHudPanelDom } from './ui/hudPanels.js';
 import { cacheDOM, requireElement } from './app/domCache.js';
+import { ScenePanels } from './ui/scenePanels.js';
 import { showCompleteModal, type CompleteModalHost } from './app/completeModal.js';
 import { spawnEpisodeWildlife, spawnWildlife, type WildlifeHost } from './app/wildlife.js';
 import {
@@ -125,7 +126,7 @@ import {
   applyNarratorEnabled,
   applyStoryPanel,
   applySoundEnabled,
-  initSavedSettings,
+  initSavedSettings, syncStoryPanelToScreen,
   isCompleteOpen,
   isSettingsOpen,
   isShortcutsOpen,
@@ -240,7 +241,7 @@ export class DeepForagersApp {
   /** Touch-only: the hero stays paused at 2× after its card closed, until the next canvas tap or Play. */
   private inspectHeldAfterCard = false;
   private renderDirty = true;
-  private hudDirty = true;
+  private hudDirty = true; private readonly scenePanels: ScenePanels;
   private speedMultiplier = 1;
   private readonly speeds: readonly number[] = [0.5, 1, 1.5, 2];
   private speedIdx = 1;
@@ -294,6 +295,7 @@ export class DeepForagersApp {
   constructor() {
     this.canvas = requireElement<HTMLCanvasElement>('ocean-canvas');
     this.renderer = new OceanRenderer(this.canvas);
+    this.scenePanels = new ScenePanels(this.canvas, () => this._markDirty(true));
     this.renderer.setOnEpisodeChunkLoaded(() => this._markDirty(false));
     this.audio = new OceanAudio();
     this.narrator = new DocumentaryNarrator({
@@ -924,7 +926,7 @@ export class DeepForagersApp {
     this.bindingsHostObj = {
       dom: this.dom,
       canvas: this.canvas,
-      renderer: this.renderer,
+      renderer: this.renderer, simRuntime: this.simRuntime,
       audio: this.audio,
       narrator: this.narrator,
       hud: this.hud,
@@ -958,6 +960,7 @@ export class DeepForagersApp {
       syncGlobeCanvasSize: () => this._syncGlobeCanvasSize(),
       syncGlobeDom: (settled) => this._syncGlobeDom(settled),
       syncHudPanelsViewport: () => syncHudPanelClasses(this.dom.appRoot, this.hudPanels, isHudShrinkViewport(window.innerWidth, window.innerHeight)),
+      shrinkScenePanel: () => this.scenePanels.shrink(), syncStoryPanelToScreen: () => syncStoryPanelToScreen(st),
       setHudPanelHover: (p, h) => { this.hudPanels = setHudPanelHover(this.hudPanels, p, h); },
       engageHudPanel: (p) => { this.hudPanels = engageHudPanel(this.hudPanels, p); },
       toggleHudPanel: (p) => { this.hudPanels = toggleHudPanelDom(this.dom.appRoot, this.hudPanels, p); },
@@ -1072,7 +1075,7 @@ export class DeepForagersApp {
     const ep = this.state.episode;
     let events: SimEvent[];
     if (ep) {
-      const anchorX = Math.max(260, this.renderer.width * 0.56);
+      const anchorX = episodeAnchorX(this.renderer.width);
       const creatures = this._spawnEpisodeWildlife(ep.kind, anchorX);
       events = seekEpisodeToChapter(
         this.state,
@@ -1413,7 +1416,7 @@ export class DeepForagersApp {
     this.heroInspectLatched = false;
     this.pausedByHeroHover = false;
 
-    const anchorX = Math.max(260, this.renderer.width * 0.56);
+    const anchorX = episodeAnchorX(this.renderer.width);
     const creatures = this._spawnEpisodeWildlife(episodeId, anchorX);
     const fresh = createEpisodeTripState(episodeId, this.selectedDiver, {
       viewportWidth: this.renderer.width,
@@ -2100,16 +2103,13 @@ export class DeepForagersApp {
     } else if (targetInspectZoom <= 1 && nextInspectZoom <= 1.001) {
       this.state.heroInspectPivot = null;
     }
-    if (Math.abs(nextInspectZoom - prevInspectZoom) > 1e-4) {
-      this.renderDirty = true;
-    }
+    if (Math.abs(nextInspectZoom - prevInspectZoom) > 1e-4) this.renderDirty = true;
 
-    if (this.renderer.isTransitioning(this.state)) {
-      this.renderDirty = true;
-    }
+    if (this.renderer.isTransitioning(this.state)) this.renderDirty = true;
 
     if (this.renderDirty) {
       this.renderer.render(this.state);
+      this.scenePanels.sync(this.state, this.renderer.width, this.renderer.height, this.started && !this.screensaverActive);
       this.renderDirty = false;
     }
     this.hud.syncCaptionProgress(this.narrator.captionProgress);
