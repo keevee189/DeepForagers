@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import type { BrowserContext, Page } from 'playwright';
+import { settled } from './depthColumnContract.js';
 
 interface ContractSession {
   context: BrowserContext;
@@ -20,6 +21,11 @@ export async function assertPhoneViewContract(
   const isOff = (): Promise<boolean> =>
     page.evaluate(() => document.getElementById('app')?.classList.contains('story-panel-off') ?? false);
   const ready = (): Promise<void> => page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
+  /** The app hears of a new size one frame later: wait for it before the next key or check. */
+  const resize = async (size: { width: number; height: number }): Promise<void> => {
+    await page.setViewportSize(size);
+    await settled(page);
+  };
   const card = page.locator('#btn-scene-card');
   const lens = page.locator('#btn-scene-lens');
   const expanded = async (value: 'true' | 'false', which = card): Promise<void> => {
@@ -73,16 +79,16 @@ export async function assertPhoneViewContract(
     // The panel's choice belongs to the phone: turning keeps it, a larger window has its own, a reload remembers it.
     await page.keyboard.press('b');
     assert.equal(await isOff(), false);
-    await page.setViewportSize({ width: 844, height: 390 });
+    await resize({ width: 844, height: 390 });
     assert.equal(await isOff(), false, 'Turning the phone keeps the choice');
     // No buttons on a sideways phone (they go with the next drawn frame)
     await card.waitFor({ state: 'hidden' });
     await lens.waitFor({ state: 'hidden' });
-    await page.setViewportSize({ width: 390, height: 844 });
+    await resize({ width: 390, height: 844 });
     await page.keyboard.press('b');
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resize({ width: 1280, height: 800 });
     assert.equal(await isOff(), false, 'Desktop keeps its own choice');
-    await page.setViewportSize({ width: 390, height: 844 });
+    await resize({ width: 390, height: 844 });
     assert.equal(await isOff(), true);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await ready();
@@ -97,9 +103,9 @@ export async function assertPhoneViewContract(
     const small = await card.boundingBox();
     assert.ok(small && small.y === 112 && small.height >= 44 && small.x + small.width === 390 - 14, `Small card: ${JSON.stringify(small)}`);
     // Untapped, turned away and back: it glowed once, so not again.
-    await page.setViewportSize({ width: 844, height: 390 });
+    await resize({ width: 844, height: 390 });
     await card.waitFor({ state: 'hidden' });
-    await page.setViewportSize({ width: 390, height: 844 });
+    await resize({ width: 390, height: 844 });
     await card.waitFor({ state: 'visible' });
     assert.equal(await glow(), 'none', 'An untapped card does not glow again after turning the phone');
     await card.focus();
@@ -108,9 +114,9 @@ export async function assertPhoneViewContract(
     assert.equal(await page.locator('#btn-play-pause').getAttribute('aria-label'), 'Pause simulation', 'Space on the card opens it and pauses nothing');
     const full = await card.boundingBox();
     assert.ok(full && full.y === 112 && full.height > small.height && full.x + full.width === 390 - 14, `Full card: ${JSON.stringify(full)}`);
-    await page.setViewportSize({ width: 844, height: 390 });
+    await resize({ width: 844, height: 390 });
     await card.waitFor({ state: 'hidden' });
-    await page.setViewportSize({ width: 390, height: 844 });
+    await resize({ width: 390, height: 844 });
     await expanded('true');
     await page.keyboard.press('Escape');
     await expanded('false');
@@ -134,7 +140,7 @@ export async function assertPhoneViewContract(
     }
 
     // Sideways: no dive readouts, a smaller Kame, and the side card only with X-Ray on.
-    await page.setViewportSize({ width: 844, height: 390 });
+    await resize({ width: 844, height: 390 });
     await page.goto(`${baseUrl}/?episode=gannet_plunge_dive&xray=0&test=true`, { waitUntil: 'domcontentloaded' });
     await ready();
     assert.equal(await page.locator('#mobile-telemetry-bar').isVisible(), false, 'No dive readouts on a sideways phone');
@@ -151,7 +157,7 @@ export async function assertPhoneViewContract(
     // Turning the phone moves the story to the new middle.
     await page.goto(`${baseUrl}/?episode=barreleye_thief&test=true`, { waitUntil: 'domcontentloaded' });
     await ready();
-    await page.setViewportSize({ width: 390, height: 844 });
+    await resize({ width: 390, height: 844 });
     assert.equal(await page.locator('#mobile-telemetry-bar').isVisible(), true, 'Upright phones keep the readouts');
 
     // Stories without a side card, and the map, have no such buttons.
