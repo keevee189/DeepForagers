@@ -9,7 +9,7 @@
 | 2a — Step 1: manta, upright phone | Built | 2026-12-24 | Started on the same words. Built. Vijay, before looking: *"pls implement what is in your spec"* |
 | 2a — Step 2: sideways phone, turning | Built | 2026-12-24 | Built. Can ship without step 3 |
 | 2a — Step 3: side cards of the other stories | Built | 2026-12-24 | Table agreed with Vijay. 749 unit and 62 browser tests pass. Vijay checked all three steps on his Pixel |
-| 2b — Checkpoint & Review | In progress | 2026-12-24 | Commit (`feat(phone-view): implemented`): |
+| 2b — Checkpoint & Review | In progress | 2026-12-24 | Commit (`feat(phone-view): implemented`): `94de14a`; built by Opus 5.6. `/check-code` done; the `/check-ui` test plan waits for Vijay's OK |
 | Archived | Pending | | |
 
 - **Track:** `Both`
@@ -125,16 +125,23 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568�
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| M1 of `/check-code`: a small card nobody had tapped glowed again after turning the phone, the manta's also after its close-up | New | `ffbdb14` | Browser case; repeated by script on the manta and the Mantis Shrimp |
+| M2 of `/check-code`: no test that a spotlight moves along when the phone is turned | New | `ffbdb14` | Unit case; fails without the code |
+| S1 of `/check-code`: Space on a focused card paused the story instead of opening the card | New | `ffbdb14` | Browser case |
+| S2 of `/check-code`: switching on reduced motion during a story did not stop the plankton icon's pulse | New | `ffbdb14` | By script: 54 rings drawn before, none after |
+| S3 of `/check-code`: only 6 of 12 small cards were compared with the full card | New | `ffbdb14` | Browser case, all 12, some in a second chapter |
+| S4 of `/check-code`: the episode template did not mention small cards | New | `ffbdb14` | Read |
+| S6 of `/check-code`: comments above the wrong function, one empty import | New | `ffbdb14` | Read |
 
 ## 10. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | At ffbdb14: 749 tests; browser suite 62 of 62 |
 | Live browser check (screens in §8) | | | |
-| Real phone, by Vijay (after each step) | | | |
+| Real phone, by Vijay (after each step) | PASS | 2026-12-24 | All three steps on his Pixel: *"checked all of them on my pixel. they look good."* |
 | Attached bugs checked against their pictures | | | |
-| Local checkpoint commit (`feat(phone-view): implemented`) | | | |
-| `/check-code <base-branch> plans/features/phone-view` | | | |
+| Local checkpoint commit (`feat(phone-view): implemented`) | Done | 2026-12-24 | `94de14a` |
+| `/check-code 20261223 plans/features/phone-view` | PASS | 2026-12-24 | Reviewed 94de14a, fixes verified at ffbdb14; fixed: M1, M2, S1, S2, S3, S4, S6; to consult: S5 (turning while zoomed in on an animal keeps the old zoom point); listed: N1, N2, N3 (`plans/fixes/findings/20261224-phone-view`) |
 | `/check-ui plans/features/phone-view <base-branch> <url>` | | | |
 
 ## Decision Log
