@@ -53,7 +53,7 @@ A panel row that replaces a label names the organ and uses its color. The migrat
 | Q3 | Settled 2026-12-25: yes, a label may switch between fixed texts at a story moment, if that is rare. Each text keeps the 3 s and swaps with the fade; no live numbers. Suggested limit (Claude): once per chapter, never back and forth | |
 | Q4 | Settled 2026-12-25: a panel, or dropped; see §2 | |
 | Q5 | Do the tap-to-learn cards belong here? `phone-fixes` §7 puts them here; Vijay's 2026-12-25 note says text badges only | A spec of their own |
-| Q6 | Which of the texts that stories draw themselves count as labels? | |
+| Q6 | Settled 2026-12-25: text in the animation around the main actor or the scene counts, gets the normal label look and stays level. Text in cards and small drawings does not count, nor do depth lines and replay signs | |
 | Q8 | Should numbers inside panels also change more slowly? | |
 | Q7 | Does this spec replace the draft `plans/fixes/xray-labels-tight-landscape`? | Yes |
 
@@ -161,4 +161,5 @@ To write once §3 is settled.
 | 2026-12-25 | With four young labels on screen, badges wait and pop-ups are dropped | Vijay: "sure" |
 | 2026-12-25 | An old label goes after its 3 s; 5 labels only during the swap | Vijay: "lets evict the old ones after 3 secs that we originally planned for. for that brief time we will have 5" |
 | 2026-12-25 | Slow, rare text switches are allowed | Vijay: "not super frequently. slow changing labels are fine … we cannot make everything static" |
+| 2026-12-25 | Text that a story draws around the actor or the scene counts towards the 4; text in cards does not | Vijay: "anything for the cards do not count. the text that is in the animation itself around the main actor or the scene counts" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
