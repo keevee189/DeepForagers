@@ -4,9 +4,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"we will have to bring the coral down a few 100 pixels"*, *"Yes, those too"* (`bug-run --qualify`) |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(coral-reef-low-on-phones): implemented`): |
-| Archived | Pending | | |
+| 2a — Build & Polish | Done | 2026-12-25 | Trigger: `bug-run --ready 2,3` (`189e4d0`, repair `14db1d3`) |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | Commit (`fix(coral-reef-low-on-phones): implemented`): `189e4d0`, repaired at `14db1d3` |
+| Archived | Archived | 2026-12-25 | Moved to `plans/fixes/shipped/coral-reef-low-on-phones/` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
@@ -45,8 +45,8 @@
 N/A — no routing or state change
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** Every touched standard's checklist items verified ($C^0$ seam continuity, narration headroom (`≥ 1.5 s` floor, `≥ 3.0 s` for new or widened episodes), `state.time` ambient motion, live-HUD pill clearance via `exclusions`, Tier A/B/C 3D shading + crowd sprite caching, `1 - 0.74 * xa` X-Ray fade).
-- [ ] **Factual claims & telemetry:** Any new/changed copy or numbers are backed by verified sources (matching the episode's Science Claims Table if present).
+- [x] **Applicable `rules/standards/*.md` invariants:** Every touched standard's checklist items verified ($C^0$ seam continuity, narration headroom (`≥ 1.5 s` floor, `≥ 3.0 s` for new or widened episodes), `state.time` ambient motion, live-HUD pill clearance via `exclusions`, Tier A/B/C 3D shading + crowd sprite caching, `1 - 0.74 * xa` X-Ray fade).
+- [x] **Factual claims & telemetry:** Any new/changed copy or numbers are backed by verified sources (matching the episode's Science Claims Table if present).
 
 ### Track C — Process / Tooling (replaces A and B)
 N/A — app code
@@ -61,9 +61,9 @@ N/A — app code
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 764 pass, 0 fail (including 2 new tests in `tests/scene-room.test.ts` seen failing before the fix) |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(<id>): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/<id>` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/<id> <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 765 pass, 0 fail (including 2 new layout/card tests + spotlight-clearance regression test in `tests/scene-room.test.ts`) |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-25 | Verified in `check-ui` re-check on Antigravity `:8129` (`568×320`, `861×384`, `844×390`, `412×915`, `768×1024`, `1280×800`) |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | N/A | | App code |
+| Local checkpoint commit (`fix(coral-reef-low-on-phones): implemented`) | PASS | 2026-12-25 | `189e4d0` (repaired at `14db1d3`) |
+| `/check-code 20261225-bugs-1 plans/fixes/coral-reef-low-on-phones` | PASS | 2026-12-25 | Reviewed 189e4d0, fixes verified at 14db1d3; fixed: M1; listed: none |
+| `/check-ui plans/fixes/coral-reef-low-on-phones 20261225-bugs-1 http://localhost:8129` | PASS | 2026-12-25 | Reviewed 189e4d0, fixes verified at 14db1d3 (Antigravity :8129); short check; fixed: M1 (M2 also resolved); open: none |
