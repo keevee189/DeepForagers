@@ -9,4 +9,4 @@
 
 ![F1: the end card's top is cut off](F1-landscape.jpg) *844×390 · end of the Tuna dive*
 
-- **F2:** `merge` /check-ui N2, caused by this change. No picture: it is speed
+- **F2:** `merge` /check-ui N2, caused by this change. No picture: it is speed → dropped: "Yes, drop and write" (speed, measured without a graphics card)

@@ -14,15 +14,15 @@
 | F10 | Hidden chips can be clicked | Atlas map, region card, phone-sized window with a mouse | Animal names under the fade can't be seen, but a click beside `Zoom In →` starts a dive | `390×844`, mouse · `/` · point at Indo-Pacific, click left of the button | The fade only hides them; not looked into |
 
 - **F1:** `map-card-button-cut-off-phone` /check-ui S3, was there before → atlas-card-moves-into-view
-- **F2:** `map-card-button-cut-off-phone` /check-ui N1, caused by this change
-- **F3:** `map-card-button-cut-off-phone` /check-ui N2, caused by this change
-- **F4:** `map-card-button-cut-off-phone` /check-ui N3, was there before; no picture, focus cannot be seen
+- **F2:** `map-card-button-cut-off-phone` /check-ui N1, caused by this change → dropped: "Yes, drop and write" (only with a mouse in a small window)
+- **F3:** `map-card-button-cut-off-phone` /check-ui N2, caused by this change → dropped: "Yes, drop and write" (only with a keyboard in a small window)
+- **F4:** `map-card-button-cut-off-phone` /check-ui N3, was there before; no picture, focus cannot be seen → dropped: "lets drop it for now"
 - **F5:** `map-card-button-cut-off-phone` /check-ui N4, caused by this change → atlas-card-moves-into-view
 - **F6:** `map-card-button-cut-off-phone` /check-ui N5, caused by this change; no picture, it is about the tap → atlas-card-moves-into-view
 - **F7:** `map-card-button-cut-off-phone` /check-ui N6, was there before → atlas-card-moves-into-view
-- **F8:** `map-card-button-cut-off-phone` /check-code S4, was there before; no picture, the card never shows
+- **F8:** `map-card-button-cut-off-phone` /check-code S4, was there before; no picture, the card never shows → dropped: "i dont think it is a bug"
 - **F9:** `map-card-button-cut-off-phone` /check-code N1, caused by this change; no picture taken → atlas-card-moves-into-view
-- **F10:** `map-card-button-cut-off-phone` /check-code S1 (trial of the faster review), caused by this change; no picture, the chips can't be seen
+- **F10:** `map-card-button-cut-off-phone` /check-code S1 (trial of the faster review), caused by this change; no picture, the chips can't be seen → dropped: only with a mouse in a small window; tried by Vijay on a laptop at many widths, "no issues"
 
 ![F1: the map card runs below the screen](F1-landscape.jpg) *667×375 · after the tap*
 ![F2: the coordinates on two lines](F2-phone.jpg) *412×915 · mouse on Indo-Pacific*

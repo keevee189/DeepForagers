@@ -18,7 +18,7 @@
 - **F5:** `phone-view` /check-ui re-check, was there before → coral-reef-low-on-phones
 - **F6:** `phone-view` /check-ui re-check, was there before → coral-reef-low-on-phones
 - **F7:** `phone-view` /check-ui consultation, was there before → later: one piece of work right after Phone view → feature spec `plans/features/low-seabeds` (approved): "seabeds should be a feature enhancement"
-- **F8:** `phone-view` /check-feature sign-off, caused by this change. No picture: test only. The next run passed 62 of 62
+- **F8:** `phone-view` /check-feature sign-off, caused by this change. No picture: test only. The next run passed 62 of 62 → dropped: "we can safely drop it. since it was not reproducible"
 
 ![F4: the sign under the labels](F4-landscape.webp) *844×390 · Swordfish, chapter 3*
 

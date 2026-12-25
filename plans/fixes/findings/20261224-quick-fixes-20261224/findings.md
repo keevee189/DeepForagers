@@ -12,15 +12,15 @@
 | F8 | Waiting line lost when captions go off | Any story, voice just switched on | The next chapter's line is never spoken | Voice off, wait until the next line waits, voice on, captions off | `setLiveCaptionsEnabled` drops the waiting line |
 | F9 | Tuna's chapter name says "24/7" too | Tuna, first 6 s, phone | "KUROSHIO CURRENT • 24/7 RAM SWIM" repeats the gill label or the card. The sleep dive: "24/7 FLOW" | `390×844` · `/?diver=bluefin_tuna&xray=1` · from the start | The chapter name's text, `ts/divers.ts` |
 
-- **F1:** `quick-fixes-20261224` /check-ui S1, was there before
+- **F1:** `quick-fixes-20261224` /check-ui S1, was there before → later: part of the text badge spec, planned for 2026-12-26: "we can tag this fix to that"
 - **F2:** `quick-fixes-20261224` /check-ui S2, was there before → dropped: fixed, bf1741a (seen by the re-check)
 - **F3:** `quick-fixes-20261224` /check-ui N1, was there before → hammerhead-gills-tag-early
-- **F4:** `quick-fixes-20261224` /check-ui N2, was there before
-- **F5:** `quick-fixes-20261224` /check-code N1, caused by this change; no picture, found in the code
+- **F4:** `quick-fixes-20261224` /check-ui N2, was there before → dropped: "Yes, drop and write" (looks solved, the labels are far from Kame now)
+- **F5:** `quick-fixes-20261224` /check-code N1, caused by this change; no picture, found in the code → later: part of the text badge spec, planned for 2026-12-26: "Yes, drop and write"
 - **F6:** `quick-fixes-20261224` /check-code N2, caused by this change; no picture, not visible → unused-kame-story-text-mode
-- **F7:** `quick-fixes-20261224` /check-code N3, was there before; no picture, found in the code
+- **F7:** `quick-fixes-20261224` /check-code N3, was there before; no picture, found in the code → dropped: "Yes, drop and write" (looks solved, the badge is just below the bar)
 - **F8:** `quick-fixes-20261224` /check-code N4, was there before; no picture, sound only → waiting-line-lost-captions-off
-- **F9:** `quick-fixes-20261224` /check-ui N3, was there before; no picture, text only
+- **F9:** `quick-fixes-20261224` /check-ui N3, was there before; no picture, text only → dropped: "Yes, drop and write" (only a repeated phrase)
 
 ![F1: the same badge on the right, then on the left](F1-desktop.jpg) *1280×800 · two moments in chapter 3*
 
