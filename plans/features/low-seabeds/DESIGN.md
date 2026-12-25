@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(low-seabeds): approved`. Question Q3 is open |
+| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(low-seabeds): approved`. No open questions |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(low-seabeds): implemented`): |
 | Archived | Pending | | |
@@ -77,13 +77,15 @@ Share of the screen below the floor line, chapter 3:
 **Biggest risk:** the Brinicle's pixels per meter are also used by the simulation. If the build shows that animals move differently or taps miss, only the drawing gets stretched instead.
 
 ## 4. How it is checked
-- **Unit tests:** the floor line of all five on eight screen sizes, upright, sideways, tablet and desktop: strip at most 22 %, never less than the Story Panel needs; animals inside the picture on `360×640` and `390×844`; the whole skeleton and all three vents inside the picture; the crabs on the vents; the floor line does not jump between chapters or when a phone is turned.
+- **Unit tests:** the floor line of all five on eight screen sizes, upright, sideways, tablet and desktop: strip at most 22 % on screens at least 800 px high (a lower window needs a bit more, because the Story Panel does not shrink), never less than the Story Panel needs; animals inside the picture on `360×640` and `390×844`; the whole skeleton and all three vents inside the picture; the crabs on the vents; the floor line does not jump between chapters or when a phone is turned (the dive from the surface in Whale Fall and the descent in the Vents stay smooth, as today).
 - **Unit tests:** taps and spotlight circles hit their targets at the new places; leaving the Brinicle brings back `4.5`.
 - **Pictures:** all chapters of the five stories, X-Ray on and off, on those sizes; X-Ray labels and replay signs clear of the Story Panel and of each other.
 - **Smoothness:** compared with the build before the change.
 
 ## 5. Open questions
-- **Q3 — Corals above the water (F5)?** *Suggested:* not here. It is a bug and waits for `bug-run --qualify`.
+None.
+
+**Not in this spec:** the corals above the water on sideways phones (F5 in the `phone-view` findings). It is a bug and waits for `bug-run --qualify`, together with F6 on the same screen.
 
 ## 6. Track Checklists
 ### Track A — UI, Routing & State
@@ -114,3 +116,4 @@ N/A — no controls, links or saved settings change.
 - 2026-12-24 · Ideation · The goal comes from the Phone view consultation · Vijay: *"lets keep the sand to < 20% or even ideally 10%"*, *"exactly more space to tell the story and make the dolphins look even larger potentially"*
 - 2026-12-24 · Ideation · Q1: low floors on every screen, as for the Dolphin, Octopus and Cuttlefish · rejected: phones only · Vijay: *"Every screen"*
 - 2026-12-24 · Ideation · Q2: the whale skeleton and the vents get bigger too; on upright phones the vents only get higher · rejected: low floor only, which leaves empty black water above · Vijay, after seeing the trial pictures: *"Yes, bigger"*
+- 2026-12-24 · Ideation · Q3: the Coral bug (F5) stays out · rejected: fixing it here · Vijay: *"Yes, leave it out"*
