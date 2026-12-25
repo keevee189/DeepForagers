@@ -235,7 +235,11 @@ Found by Vijay in the hammerhead: "GILLS SEALED • THERMOS LOCKED". Stories dra
 **Signs stay and do not count:** REAL SPEED, REWIND, SLOW-MO REPLAY and "Time-lapse: days". REAL SPEED loses its extra facts ("• 98 km/h IMPACT!").
 
 ### Look of the splash message
-Size and place agreed by Vijay 2026-12-25 on a mock-up ("love it"): above the animal, about 52 px on a laptop and 40 px on a phone. Wanted: colorful and a playful font ("this font is so serious"). Open: which of four styles (Bangers, Luckiest Guy, Fredoka, Chewy). None of the four fonts is in `fonts/`, so the chosen one is added there, after its license is checked. Today's pop-ups ask for Fredoka (`ts/renderer.ts:1753`), which the app does not ship, so on a device without that font they show in a plain one.
+Size and place agreed by Vijay 2026-12-25 on a mock-up ("love it"): above the animal, about 52 px on a laptop and 40 px on a phone. Style chosen by Vijay 2026-12-25: the font **Chewy**, tilted 4° up to the right, letters from `#a8fff0` through `#38d6ff` to `#5b7bff` (top to bottom), a light gray edge `#d5dbe3`, a dark shadow `#071a33`. Mock-up:
+
+![The splash message GILLS SHUT! in ice blue on a laptop and a phone](shots/splash-style.jpg)
+
+Chewy is not in `fonts/` yet. The build adds it as a Latin `woff2` with its license text: Apache License 2.0 according to fontsource.org and others; the build checks the license file itself. Characters Chewy lacks, such as emoji, fall back to the system font. Open: the same ice blue for every message, or a color per moment. Today's pop-ups ask for Fredoka (`ts/renderer.ts:1753`), which the app does not ship, so on a device without that font they show in a plain one.
 
 ### Order of the X-Ray labels (agreed by Vijay 2026-12-25)
 Only the animals that keep four or more need an order. The last one steps out first. All others fit next to a badge.
@@ -294,4 +298,5 @@ To write once §3 is settled.
 | 2026-12-25 | The spec gets a task with every desktop panel and its mobile panel | Vijay: "which we should have as a task. for every episode, which desktop panel should have a corresponding mobile panel." |
 | 2026-12-25 | The panels are a spec of their own, `mobile-panels`, built before this one | Vijay: "we can have it as the first task we execute before this one. so that all of this info would be available when we implement this" |
 | 2026-12-25 | Splash message: size and place as in the mock-up, colorful, with a playful font | Vijay: "love it. may be a colorful color and good looking fonr. this font is so serious :)" |
+| 2026-12-25 | Splash style: Chewy, ice blue, light gray edge | Vijay: "i will go with 4. but blue color from 2 instead of pink and may be a light gray background instead of white". Rejected: Bangers in yellow to red (Claude's pick), Luckiest Guy, Fredoka in rainbow |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
