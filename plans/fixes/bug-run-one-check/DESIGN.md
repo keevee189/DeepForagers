@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-25 | Draft: *"yeah we will focus on just 5 per night"* |
+| Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"yeah we will focus on just 5 per night"*) |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-one-check): implemented`): |
 | Archived | Pending | | |
@@ -126,7 +126,7 @@ Cases 1 to 8 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-bug
 - 2026-12-25 · bugs from about 8 pm, checks at 2 or 3 am by a timer · *"the automations kick start at 2, 3am"*, *"a good 4-6 hrs for bugs (8pm - 2am)"* · rejected: a command before bed, because the run may still be going
 - 2026-12-25 · the check stays at 2:00 also when the run finishes early · *"gives us time to fix them, if the automation starts at 2am"*
 - 2026-12-25 · five bugs a night · *"we will focus on just 5 per night"*
-- Claude's choices, to confirm with the spec: the stronger model builds; Antigravity builds and Claude checks; 2:00 and not after 6:00; cards are archived after the check; a browser test that passes three times alone does not stop the batch
+- 2026-12-25 · Claude's choices, confirmed with *"Spec approved"*: the stronger model builds; Antigravity builds and Claude checks; 2:00 and not after 6:00; cards are archived after the check; a browser test that passes three times alone does not stop the batch
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
