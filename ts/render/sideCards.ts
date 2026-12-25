@@ -200,7 +200,7 @@ export function drawSideCard(
   ctx.restore();
 }
 
-function drawSmallCard(ctx: CanvasRenderingContext2D, rctx: EpisodeRenderContext, { x, y, w, h }: HudRect, rows: readonly SideCardRow[]): void {
+export function drawSmallCard(ctx: CanvasRenderingContext2D, rctx: EpisodeRenderContext, { x, y, w, h }: HudRect, rows: readonly SideCardRow[]): void {
   ctx.save();
   rctx.roundRect(ctx, x, y, w, h, 12);
   ctx.fillStyle = 'rgba(4, 12, 28, 0.72)';

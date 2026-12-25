@@ -340,9 +340,12 @@ export class OceanRenderer {
     this._hudLayout = layout;
   }
 
-  /** Resizes the backing canvas to match CSS viewport dimensions scaled by `devicePixelRatio` (capped at 2). */
+  /** Resizes the backing canvas to match `#app` dimensions scaled by `devicePixelRatio` (capped at 2). */
   public resize(): void {
-    this.setExplicitSize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2));
+    const appRect = this.canvas.parentElement?.getBoundingClientRect();
+    const w = appRect && appRect.width > 0 ? Math.round(appRect.width) : window.innerWidth;
+    const h = appRect && appRect.height > 0 ? Math.round(appRect.height) : window.innerHeight;
+    this.setExplicitSize(w, h, Math.min(window.devicePixelRatio || 1, 2));
   }
 
   /** Resizes the backing canvas to an explicit CSS size and DPR (used by offscreen snapshots). */
@@ -677,7 +680,10 @@ export class OceanRenderer {
     }
 
     // 4. Subtle Depth Milestone Lines in background
-    this._drawDepthMarkers(ctx, width, height, cameraDepth, pxPerMeter, state.episode ? null : state.diver);
+    const depthMarkerExclusions = state.episode
+      ? shownCanvasExclusions(state.episode, width, height, sideCardAlpha(this.xrayAlpha, width, height) > 0.02)
+      : [];
+    this._drawDepthMarkers(ctx, width, height, cameraDepth, pxPerMeter, state.episode ? null : state.diver, depthMarkerExclusions);
 
     // 4.5 Polar Thermocline / Halocline Shimmer (200–260 m density boundary; polar waters only)
     if (diverSpec.region === 'antarctic' || diverSpec.region === 'arctic') {
@@ -791,7 +797,9 @@ export class OceanRenderer {
         cameraDepth,
         pxPerMeter,
         time,
-        width
+        width,
+        height,
+        this.xrayAlpha
       );
     } else if (state.episode?.kind === 'bubble_net') {
       episodeDrawers.drawBubbleNetEpisode?.(
@@ -1309,9 +1317,10 @@ export class OceanRenderer {
     height: number,
     cameraDepth: number,
     pxPerMeter: number,
-    diver: DiverSpecies | null = 'whale'
+    diver: DiverSpecies | null = 'whale',
+    exclusions: readonly { x: number; y: number; w: number; h: number }[] = []
   ): void {
-    drawDepthMarkers(this._layerDeps, ctx, width, height, cameraDepth, pxPerMeter, diver);
+    drawDepthMarkers(this._layerDeps, ctx, width, height, cameraDepth, pxPerMeter, diver, exclusions);
   }
 
   /** Draws parallax organic marine-snow flecks (and deep bioluminescent bokeh) drifting through the water column. */

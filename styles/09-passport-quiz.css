@@ -1071,8 +1071,23 @@
 
 @media (max-width: 639px) {
   .passport-header {
+    position: relative;
     flex-direction: column;
     align-items: flex-start;
+  }
+  .passport-header-left {
+    width: 100%;
+    padding-right: 44px;
+  }
+  .passport-close-btn {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+  }
+  .passport-close-btn::before {
+    content: '';
+    position: absolute;
+    inset: -7px;
   }
   .passport-header-right {
     width: 100%;

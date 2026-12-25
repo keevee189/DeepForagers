@@ -81,6 +81,8 @@ export class DepthColumnController<E extends DepthColumnEntry> {
   private tappedId: string | null = null;
   private openCluster: PlacedDepthCluster | null = null;
   private lastPointerType = '';
+  /** Touch pointer currently sliding along the left depth scale. */
+  private scaleScrubPointerId: number | null = null;
   private closeTimer: number | null = null;
   private keyboardPreviewTimer: number | null = null;
   private quietFocus = false;
@@ -264,13 +266,32 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     if (restoreFocus) this._focusQuietly(badge);
   }
 
+  private _showCursorAtClientY(clientY: number): void {
+    const y = Math.max(0, Math.min(this.height, clientY - this.dom.atlasDepthWrap.getBoundingClientRect().top));
+    const depth = yFractionToDepth(y / this.height, this.bands);
+    this._showCursor(y, depth > 3000 ? '3,000 m+' : formatDepthM(Math.round(depth)));
+  }
+
   private _bindEvents(): void {
     const wrap = this.dom.atlasDepthWrap;
     wrap.addEventListener('pointerdown', (ev) => {
       this.lastPointerType = ev.pointerType;
+      const target = ev.target as HTMLElement | null;
+      if (ev.pointerType === 'touch' && target?.classList.contains('atlas-depth-rail')) {
+        this.scaleScrubPointerId = ev.pointerId;
+        target.setPointerCapture?.(ev.pointerId);
+        this.clearSelection();
+        this.closeCluster(false);
+        this._showCursorAtClientY(ev.clientY);
+      }
     }, true);
     wrap.addEventListener('pointermove', (ev) => {
-      if (ev.pointerType === 'touch') return;
+      if (ev.pointerType === 'touch') {
+        if (this.scaleScrubPointerId === ev.pointerId) {
+          this._showCursorAtClientY(ev.clientY);
+        }
+        return;
+      }
       const target = ev.target as HTMLElement;
       const marker = target.closest<HTMLElement>('.depth-marker');
       const heading = this._isHeadingToCard(ev);
@@ -296,10 +317,15 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       // A pending close waits until the mouse stops
       if (this.closeTimer !== null && this._usesFixedPlace()) this._scheduleClose();
       if (this.selectedId || this.openCluster) return;
-      const y = ev.clientY - wrap.getBoundingClientRect().top;
-      const depth = yFractionToDepth(y / this.height, this.bands);
-      this._showCursor(y, depth > 3000 ? '3,000 m+' : formatDepthM(Math.round(depth)));
+      this._showCursorAtClientY(ev.clientY);
     });
+    const endScaleScrub = (ev: PointerEvent): void => {
+      if (this.scaleScrubPointerId === ev.pointerId) {
+        this.scaleScrubPointerId = null;
+      }
+    };
+    wrap.addEventListener('pointerup', endScaleScrub, true);
+    wrap.addEventListener('pointercancel', endScaleScrub, true);
     // Focus arriving (for example by Tab from outside) always shows its ring
     wrap.addEventListener('focusin', () => wrap.classList.remove('is-mouse-preview'));
     // The next key brings the focus ring back. If it was hidden, Enter or Space only shows where focus is.
@@ -309,17 +335,21 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       const marker = (ev.target as HTMLElement).closest<HTMLElement>('.depth-marker');
       if (marker && !marker.classList.contains('is-selected') && (ev.key === 'Enter' || ev.key === ' ')) ev.preventDefault();
     }, true);
-    wrap.addEventListener('pointerleave', () => {
+    wrap.addEventListener('pointerleave', (ev) => {
+      if (ev.pointerType === 'touch') return;
       this.trail = [];
       this._cancelPassing();
       if (!this.selectedId) this.dom.atlasDepthCursor.classList.add('hidden');
     });
-    // A click on open water closes the preview, then the cluster panel
+    // A click on open water closes the preview, then the cluster panel; on touch, it also shows the depth there
     wrap.addEventListener('click', (ev) => {
       const target = ev.target as HTMLElement;
       if (target.closest('.depth-marker, .atlas-preview-card, .atlas-depth-panel')) return;
       this.clearSelection();
       this.closeCluster(true);
+      if (this.lastPointerType === 'touch') {
+        this._showCursorAtClientY(ev.clientY);
+      }
     });
     this.dom.atlasPreviewCard.addEventListener('mouseenter', () => this._cancelClose());
     this.dom.atlasPreviewCard.addEventListener('mouseleave', () => this._scheduleClose());
@@ -336,6 +366,10 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     const wrap = this.dom.atlasDepthWrap;
     const scale = this.dom.atlasDepthScale;
     scale.textContent = '';
+    const rail = document.createElement('div');
+    rail.className = 'atlas-depth-rail';
+    rail.setAttribute('aria-hidden', 'true');
+    scale.appendChild(rail);
     const add = (cls: string, topFraction: number, text = ''): HTMLElement => {
       const el = document.createElement('span');
       el.className = cls;

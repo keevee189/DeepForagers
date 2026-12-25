@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEpisodeTripState, createSimRuntime, seekEpisodeToChapter } from '../ts/simEngine.js';
 import { hasSideCard, sideCardRect, smallSideCard } from '../ts/render/sideCards.js';
+import { UPRIGHT_PHONE_PANEL_TOP_PX } from '../ts/render/hudLayout.js';
 
 /** `plans/features/phone-view` §4: a small card at the top right and a tap for the full one. */
 describe('side cards on an upright phone', () => {
@@ -27,7 +28,7 @@ describe('side cards on an upright phone', () => {
           const full = sideCardRect(ep, w, h);
           assert.ok(small.h >= 44 && small.w >= 44, 'large enough for a finger');
           assert.ok(small.h < full.h, 'the full card is taller');
-          assert.ok(small.y === 112 && full.y === 112 && Math.abs(small.x + small.w - full.x - full.w) <= 2, 'the same corner');
+          assert.ok(small.y === UPRIGHT_PHONE_PANEL_TOP_PX && full.y === UPRIGHT_PHONE_PANEL_TOP_PX && Math.abs(small.x + small.w - full.x - full.w) <= 2, 'the same corner');
           assert.ok(small.x >= 0 && full.x >= 0, 'on screen');
         }
       }

@@ -1,4 +1,64 @@
+import { isLandscapePhone, landscapePhoneRightCardY, topRightOnUprightPhone, type HudRect } from '../render/hudLayout.js';
 import type { DvmState } from '../types.js';
+
+/** Fixed-size Tier 4 card for Vertical Migration (`Time`, `Belly glow`, phase name). */
+export function dvmCardRect(w: number, h: number): HudRect {
+  const cw = 152;
+  const ch = 66;
+  if (isLandscapePhone(w, h)) {
+    return { x: w - cw - 14, y: landscapePhoneRightCardY(h, ch), w: cw, h: ch };
+  }
+  return topRightOnUprightPhone({ x: w - cw - 14, y: 264, w: cw, h: ch }, w, h);
+}
+
+/** Expresses the lanternfish ventral glow intensity in plain words instead of a faux-exact percentage. */
+export function dvmBellyGlowLabel(counterIllumAlpha: number): 'Faint' | 'Brighter' | 'Bright' {
+  if (counterIllumAlpha < 0.38) return 'Faint';
+  if (counterIllumAlpha < 0.72) return 'Brighter';
+  return 'Bright';
+}
+
+/** Splits `timeOfDayLabel` (e.g. `'Starlight Midnight (00:30)'`) into phase name and clock time. */
+export function parseDvmTimeLabel(label: string): { name: string; clock: string } {
+  const m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(label);
+  return m ? { name: m[1]!.trim(), clock: m[2]!.trim() } : { name: label, clock: '' };
+}
+
+/**
+ * Places the "Phantom Seafloor Echo" callout pill above the isolume while keeping clear
+ * of the fixed top-right `dvmCardRect` when visible.
+ */
+export function dvmEchoCalloutPos(
+  echoCenterX: number,
+  isolumeY: number,
+  halfBandPx: number,
+  labelW: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  cardVisible: boolean
+): { lx: number; ly: number } {
+  let lx = Math.max(labelW * 0.5 + 14, Math.min(viewportWidth - labelW * 0.5 - 14, echoCenterX + 56));
+  let ly = Math.max(80, isolumeY - halfBandPx - 68);
+  if (cardVisible) {
+    const card = dvmCardRect(viewportWidth, viewportHeight);
+    const pad = 8;
+    const halfH = 12;
+    const overlaps =
+      lx + labelW * 0.5 > card.x - pad &&
+      lx - labelW * 0.5 < card.x + card.w + pad &&
+      ly + halfH > card.y - pad &&
+      ly - halfH < card.y + card.h + pad;
+    if (overlaps) {
+      const leftX = card.x - pad - labelW * 0.5;
+      if (leftX - labelW * 0.5 >= 14) {
+        lx = leftX;
+      } else {
+        ly = card.y + card.h + pad + halfH;
+      }
+    }
+  }
+  return { lx, ly };
+}
 
 /**
  * Computes the isolume comfort-light depth (m) tracked by the Deep Scattering Layer (DSL)

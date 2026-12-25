@@ -319,7 +319,7 @@ export function computeHumboldtActorScreenCoords(
   const k = L / 180;
 
   const heroX = safeW * ep.heroX;
-  const heroY = safeH * (mob ? ep.heroY * 0.80 : ep.heroY);
+  const heroY = safeH * (mob ? ep.heroY * 0.82 : ep.heroY);
   const cos = Math.cos(ep.heroPitchRad);
   const sin = Math.sin(ep.heroPitchRad);
   // Squid faces left (arms on -u, mantle/fins on +u)

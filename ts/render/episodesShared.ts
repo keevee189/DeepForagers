@@ -10,6 +10,7 @@ import {
   isCompactCanvas,
   isLandscapePhone,
   topRightOnUprightPhone,
+  UPRIGHT_PHONE_PANEL_TOP_PX,
   landscapePhoneRightCardY,
   layoutXrayOrganPills,
   replayPillTopY,
@@ -615,7 +616,7 @@ export function barreleyeLensGeometry(
   h: number
 ): { cx: number; cy: number; r: number; upright: boolean; rect: HudRect } {
   const upright = isCompactCanvas(w, h) && !isLandscapePhone(w, h);
-  if (upright) return { cx: 74, cy: 172, r: 60, upright, rect: { x: 14, y: 112, w: 120, h: 156 } };
+  if (upright) return { cx: 74, cy: UPRIGHT_PHONE_PANEL_TOP_PX + 60, r: 60, upright, rect: { x: 14, y: UPRIGHT_PHONE_PANEL_TOP_PX, w: 120, h: 156 } };
   const r = 74;
   const cx = Math.min(w - 102, Math.max(r + 24, w - 98));
   const globeClearCy = h > 580 ? 316 : 216;

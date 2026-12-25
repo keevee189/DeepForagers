@@ -732,8 +732,8 @@ export function placePopupCallouts(
   return placed;
 }
 
-/** First free line under the dive readouts of an upright phone, which end at 104 px. */
-export const UPRIGHT_PHONE_PANEL_TOP_PX = 112;
+/** First free line 16 px under the dive readouts of an upright phone, which end at 104 px. */
+export const UPRIGHT_PHONE_PANEL_TOP_PX = 120;
 
 export function isUprightPhone(w: number, h: number): boolean {
   return isCompactCanvas(w, h) && !isLandscapePhone(w, h);

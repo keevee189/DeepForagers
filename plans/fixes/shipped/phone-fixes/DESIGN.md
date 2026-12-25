@@ -6,9 +6,9 @@ Five bugs and one small idea from Vijay's phone, decided one by one on 2026-12-2
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | Vijay: *"yes three are approved too"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(phone-fixes): implemented`): |
-| Archived | Pending | | |
+| 2a — Build & Polish | Done | 2026-12-25 | Trigger: `bug-run --ready 2,3` (`da2668e`, repair `fb85560`) |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | Commit (`fix(phone-fixes): implemented`): `da2668e`, repaired at `fb85560` |
+| Archived | Archived | 2026-12-25 | Moved to `plans/fixes/shipped/phone-fixes/` |
 
 - **Track:** `Both`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2, [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
@@ -48,6 +48,7 @@ Picture B.
 **Fix.** The constant becomes **120**. That moves the small and the opened cards of 13 stories, and the manta's close-up and icon. Barreleye's lens has its own 112 (`barreleyeLensGeometry`); it uses the constant too, and its circle moves with it.
 - Labels, spotlight badges, taps and the invisible buttons read the same boxes, so they follow by themselves.
 - Coral places its water surface 8 px below the card (`tests/scene-room.test.ts`). It must still do so.
+- Humboldt Squid shifts its mobile `heroY` factor slightly from `0.80` to `0.82` (`ts/episodes/humboldtSquidDoubleLife.ts`) so the squid stays clear of the 8 px lower opened card on narrow upright phones.
 - The manta stayed at 112 in `phone-view` (Vijay: *"Leave as is"*), so that the two sessions did not get in each other's way. Vijay then told this session: *"you can update that once it is done as per the new spec that you will be writing"*.
 - **Not touched:** the tuna's card (it measures the readouts), sideways phones, tablets, desktop.
 
@@ -98,14 +99,14 @@ Picture D.
 
 ## Track Checklists
 ### Track A — UI, Routing & State
-- [ ] **Omitted vs. Explicit Inputs:** N/A, no setting changes.
-- [ ] **Idempotency & Re-Entry:** a new height never restarts a story or changes its chapter.
-- [ ] **History & Focus Hygiene:** the depth label adds no history entry; the passport's focus order stays.
-- [ ] **Panel-Swap Consistency:** N/A.
+- [x] **Omitted vs. Explicit Inputs:** N/A, no setting changes.
+- [x] **Idempotency & Re-Entry:** a new height never restarts a story or changes its chapter.
+- [x] **History & Focus Hygiene:** the depth label adds no history entry; the passport's focus order stays.
+- [x] **Panel-Swap Consistency:** N/A.
 
 ### Track B — Visual, Simulation & Standards
-- [ ] **Applicable invariants:** label clearance uses the moved boxes; the new card is a Tier 4 card with an exclusion box. Update `canvas-callouts-spec.md` §2 (16 px) and `plans/episodes/preview-base.html`.
-- [ ] **Factual claims:** check "Isolume • the light level they follow" against the story's sources and its fact card.
+- [x] **Applicable invariants:** label clearance uses the moved boxes; the new card is a Tier 4 card with an exclusion box. Update `canvas-callouts-spec.md` §2 (16 px) and `plans/episodes/preview-base.html`.
+- [x] **Factual claims:** check "Isolume • the light level they follow" against the story's sources and its fact card.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -114,12 +115,12 @@ Picture D.
 ## Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check | | | |
-| Real phone, by Vijay (§2 and §4) | | | |
-| Local checkpoint commit (`fix(phone-fixes): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/phone-fixes` | | | |
-| `/check-ui plans/fixes/phone-fixes <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 768/768 passing (including new `tests/app-height.test.ts` and updated upright-phone/DVM assertions) |
+| Live browser check | PASS | 2026-12-25 | Antigravity `:8129` (Playwright headless Chromium): mobile resize `844→790→844` (Story Panel on), real touch tap/scale-slide/open-water scroll, cluster shadows, passport button at `390×844` & `320×568`, DVM fixed card & static label at `390×844`, `844×390`, `1280×800` |
+| Real phone, by Vijay (§2 and §4) | Pending | | Manual check on Vijay's phone (`Only you can check`) |
+| Local checkpoint commit (`fix(phone-fixes): implemented`) | PASS | 2026-12-25 | `da2668e` (repaired at `fb85560`) |
+| `/check-code 20261225-bugs-1 plans/fixes/phone-fixes` | PASS | 2026-12-25 | Reviewed da2668e, fixes verified at fb85560; fixed: M1, M2, M3, S1; listed: F1 |
+| `/check-ui plans/fixes/phone-fixes 20261225-bugs-1 http://localhost:8129` | PASS | 2026-12-25 | Reviewed da2668e, fixes verified at fb85560 (Antigravity :8129, short check); fixed: M1, M2; open: S1 (was there before, listed: F1); blocked: T7 (real phone manual check) |
 
 ## Decision Log
 - 2026-12-24 · Bug 1 · Only the space that is really there · Vijay: *"Lets only use what is actually available. sometimes the bottom panel takes a few 10s of pixels"*

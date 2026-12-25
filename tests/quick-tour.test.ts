@@ -239,15 +239,15 @@ test('Quick Tour stage has keyboard accessibility attributes and keydown listene
 test('Settings ends above the story panel (parental-gate-popover-overlap)', () => {
   const css = fs.readFileSync(path.join(repoRoot(), 'styles/02-top-bar-popovers.css'), 'utf8');
   const top = Number(css.match(/\.settings-popover \{[^}]*?\btop: (\d+)px;/)?.[1]);
-  const base = Number(css.match(/\.settings-popover \{[^}]*?max-height: calc\(100vh - (\d+)px\);/)?.[1]);
+  const base = Number(css.match(/\.settings-popover \{[^}]*?max-height: calc\(var\(--app-h, 100dvh\) - (\d+)px\);/)?.[1]);
   const inMedia = (query: string): number => {
     const at = css.indexOf(`@media ${query} {\n  .settings-popover {`);
     assert.ok(at !== -1, `no .settings-popover rule for ${query}`);
-    return Number(css.slice(at).match(/max-height: calc\(100vh - (\d+)px\);/)?.[1]);
+    return Number(css.slice(at).match(/max-height: calc\(var\(--app-h, 100dvh\) - (\d+)px\);/)?.[1]);
   };
   // Short windows and landscape phones keep the full height under the top bar
   assert.equal(base, 80);
-  // Panel bottom = top + 100vh − n, so it clears a story panel that starts s px above the bottom when n − top ≥ s
+  // Panel bottom = top + --app-h − n, so it clears a story panel that starts s px above the bottom when n − top ≥ s
   const desktop = inMedia('(min-height: 601px)');
   const phone = inMedia('(min-height: 601px) and (max-width: 768px)');
   assert.ok(desktop - top >= 139, `desktop: Settings ends ${desktop - top} px above the bottom, the story panel starts at 139`);

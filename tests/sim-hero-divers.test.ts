@@ -534,7 +534,7 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
       assert.ok(badgeBottom <= C.h, `status badge ends at ${badgeBottom}, card is ${C.h} tall`);
     }
     const rect = cuttlefishTelemetryCardRect(390, 844);
-    assert.equal(rect.y, HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD);
+    assert.equal(rect.y, HUD_FALLBACK_TOP_INSET + 16);
     assert.ok(rect.x >= 10, 'card fits on a 390 px phone');
   });
 });

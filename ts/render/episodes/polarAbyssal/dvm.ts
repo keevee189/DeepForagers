@@ -12,6 +12,9 @@ import {
   computeWakeTrailPoints,
   type RepulsorActor,
 } from "../../../episodePhysics.js";
+import { dvmBellyGlowLabel, dvmCardRect, dvmEchoCalloutPos, parseDvmTimeLabel } from "../../../episodes/dvm.js";
+import { sideCardAlpha } from "../../hudLayout.js";
+import { drawSmallCard } from "../../sideCards.js";
 import type {
   DvmState,
   HoveredTarget,
@@ -299,7 +302,9 @@ export function drawDvmEpisode(
   cameraDepth: number,
   pxPerMeter: number,
   time: number,
-  viewportWidth: number
+  viewportWidth: number,
+  viewportHeight = 800,
+  xrayAlpha = 1
 ): void {
   const isolumeY = rctx.depthToY(ep.isolumeDepthM, cameraDepth, pxPerMeter);
   const halfBandPx = Math.max(46, (ep.layerThicknessM * 0.5) * pxPerMeter);
@@ -456,6 +461,8 @@ export function drawDvmEpisode(
     ctx.restore();
   }
 
+  const cardAlpha = sideCardAlpha(xrayAlpha, viewportWidth, viewportHeight);
+
   // 5. "Phantom Seafloor" Acoustic Backscatter Ripple across the packed swim-bladder band
   if (ep.sonarEchoStrength > 0.02) {
     const echoA = ep.sonarEchoStrength;
@@ -487,19 +494,19 @@ export function drawDvmEpisode(
     }
     ctx.stroke();
 
-    // Crisp floating callout parked safely above the acoustic reflection with dotted leader
+    // Crisp floating callout parked safely above the acoustic reflection (and clear of the fixed card) with dotted leader
     const echoLabel = '📡 PHANTOM SEAFLOOR ECHO • 100% LIVING SWIM BLADDERS';
     ctx.font = '700 10.5px Plus Jakarta Sans, sans-serif';
     const lw = ctx.measureText(echoLabel).width + 18;
-    const lx = Math.max(lw * 0.5 + 14, Math.min(viewportWidth - lw * 0.5 - 14, echoCenterX + 56));
-    const ly = Math.max(80, isolumeY - halfBandPx - 68);
+    const { lx, ly } = dvmEchoCalloutPos(echoCenterX, isolumeY, halfBandPx, lw, viewportWidth, viewportHeight, cardAlpha > 0.02);
+    const echoTargetY = isolumeY - halfBandPx + 6;
     ctx.globalAlpha = Math.min(1, echoA * 1.4);
     drawDottedCalloutLeader(
       ctx,
       lx,
-      ly + 12,
+      ly > echoTargetY ? ly - 12 : ly + 12,
       echoCenterX,
-      isolumeY - halfBandPx + 6,
+      echoTargetY,
       'rgba(56, 232, 255, 0.74)',
       '#38e8ff'
     );
@@ -527,8 +534,8 @@ export function drawDvmEpisode(
   // 6. Snoozing "Feared" Polar Predators above the rising wave
   drawDvmSleepingPredators(ctx, rctx, ep, cameraX, cameraDepth, pxPerMeter, time);
 
-  // 7. Compact Isolume & Time-of-Day Scientific Pill parked well below the DSL with dotted leader
-  const badgeText = `🌌 ${ep.timeOfDayLabel} • Isolume ${Math.round(ep.isolumeDepthM)} m • Counter-Illum ${Math.round(ep.counterIllumAlpha * 100)}%`;
+  // 7. Static Isolume label parked below the DSL with dotted leader
+  const badgeText = 'Isolume • the light level they follow';
   ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
   const boxW = ctx.measureText(badgeText).width + 26;
   const boxX = Math.max(18, Math.min(viewportWidth - boxW - 18, anchorSx - boxW * 0.5));
@@ -551,6 +558,20 @@ export function drawDvmEpisode(
   ctx.fillStyle = '#f1f5ff';
   ctx.textAlign = 'center';
   ctx.fillText(badgeText, boxX + boxW * 0.5, badgeY + 4.5);
+
+  // 8. Fixed-size status card (same look as upright-phone small side cards; no corner mark, does not open)
+  if (cardAlpha > 0.02) {
+    const { name, clock } = parseDvmTimeLabel(ep.timeOfDayLabel);
+    const card = dvmCardRect(viewportWidth, viewportHeight);
+    ctx.save();
+    ctx.globalAlpha *= cardAlpha;
+    drawSmallCard(ctx, rctx, card, [
+      { label: 'Time', value: clock || name },
+      { label: 'Belly glow', value: dvmBellyGlowLabel(ep.counterIllumAlpha) },
+      { label: '', value: name },
+    ]);
+    ctx.restore();
+  }
 
   ctx.restore();
 }

@@ -101,7 +101,7 @@ export async function assertPhoneViewContract(
     const glow = (): Promise<string> => card.evaluate((el) => getComputedStyle(el).animationName);
     assert.equal(await glow(), 'scene-panel-hint', 'The card glows when the story starts');
     const small = await card.boundingBox();
-    assert.ok(small && small.y === 112 && small.height >= 44 && small.x + small.width === 390 - 14, `Small card: ${JSON.stringify(small)}`);
+    assert.ok(small && small.y === 120 && small.height >= 44 && small.x + small.width === 390 - 14, `Small card: ${JSON.stringify(small)}`);
     // Untapped, turned away and back: it glowed once, so not again.
     await resize({ width: 844, height: 390 });
     await card.waitFor({ state: 'hidden' });
@@ -113,7 +113,7 @@ export async function assertPhoneViewContract(
     await expanded('true');
     assert.equal(await page.locator('#btn-play-pause').getAttribute('aria-label'), 'Pause simulation', 'Space on the card opens it and pauses nothing');
     const full = await card.boundingBox();
-    assert.ok(full && full.y === 112 && full.height > small.height && full.x + full.width === 390 - 14, `Full card: ${JSON.stringify(full)}`);
+    assert.ok(full && full.y === 120 && full.height > small.height && full.x + full.width === 390 - 14, `Full card: ${JSON.stringify(full)}`);
     await resize({ width: 844, height: 390 });
     await card.waitFor({ state: 'hidden' });
     await resize({ width: 390, height: 844 });
@@ -164,6 +164,43 @@ export async function assertPhoneViewContract(
     await page.goto(`${baseUrl}/?episode=brinicle&test=true`, { waitUntil: 'domcontentloaded' });
     await ready();
     assert.deepEqual([await card.isVisible(), await lens.isVisible()], [false, false]);
+
+    // phone-fixes §2: height changes (844 -> 790 -> 844) keep visible story panel, Kame and timeline inside #app
+    await page.goto(`${baseUrl}/?episode=gannet_plunge_dive&test=true`, { waitUntil: 'domcontentloaded' });
+    await ready();
+    if (await isOff()) await page.keyboard.press('b');
+    assert.equal(await isOff(), false, 'Story panel is ON for the height-change check');
+    for (const h of [844, 790, 844] as const) {
+      await resize({ width: 390, height: h });
+      const bounds = await page.evaluate(() => {
+        const app = document.getElementById('app')!.getBoundingClientRect();
+        const dock = document.querySelector('.story-dock')?.getBoundingClientRect() ?? null;
+        const cardEl = document.querySelector('.story-card')?.getBoundingClientRect() ?? null;
+        const kame = document.getElementById('btn-story-archive')?.getBoundingClientRect() ?? null;
+        const rail = document.querySelector('.episode-progress-rail')?.getBoundingClientRect() ?? null;
+        return {
+          appBottom: app.bottom,
+          innerH: window.innerHeight,
+          dockH: dock?.height ?? 0,
+          dockBottom: dock?.bottom ?? 0,
+          cardH: cardEl?.height ?? 0,
+          cardBottom: cardEl?.bottom ?? 0,
+          kameH: kame?.height ?? 0,
+          kameBottom: kame?.bottom ?? 0,
+          railH: rail?.height ?? 0,
+          railBottom: rail?.bottom ?? 0,
+        };
+      });
+      assert.ok(bounds.dockH > 0, `h=${h}: .story-dock must be visible (height=${bounds.dockH})`);
+      assert.ok(bounds.cardH > 0, `h=${h}: .story-card must be visible (height=${bounds.cardH})`);
+      assert.ok(bounds.kameH > 0, `h=${h}: Kame must be visible (height=${bounds.kameH})`);
+      assert.ok(bounds.railH > 0, `h=${h}: timeline must be visible (height=${bounds.railH})`);
+      assert.ok(bounds.appBottom <= bounds.innerH + 0.5, `h=${h}: #app bottom ${bounds.appBottom} > ${bounds.innerH}`);
+      assert.ok(bounds.dockBottom <= bounds.innerH + 0.5, `h=${h}: .story-dock bottom ${bounds.dockBottom} > ${bounds.innerH}`);
+      assert.ok(bounds.cardBottom <= bounds.innerH + 0.5, `h=${h}: .story-card bottom ${bounds.cardBottom} > ${bounds.innerH}`);
+      assert.ok(bounds.kameBottom <= bounds.innerH + 0.5, `h=${h}: Kame bottom ${bounds.kameBottom} > ${bounds.innerH}`);
+      assert.ok(bounds.railBottom <= bounds.innerH + 0.5, `h=${h}: timeline bottom ${bounds.railBottom} > ${bounds.innerH}`);
+    }
     session.assertClean('[interaction] phone-view');
   } finally {
     await context.close();

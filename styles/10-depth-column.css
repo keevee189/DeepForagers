@@ -90,13 +90,14 @@
   --ruler-w: 52px;
 }
 
-.atlas-depth-scale::before {
-  content: '';
+.atlas-depth-rail {
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--ruler-w);
   background: rgba(3, 14, 32, 0.66);
   border-right: 1px solid rgba(190, 236, 255, 0.4);
+  pointer-events: auto;
+  touch-action: none;
 }
 
 .depth-tick-label {
@@ -364,7 +365,12 @@
 
 .depth-marker.is-cluster .depth-marker-disc {
   border: 2px solid #e6fcff;
-  box-shadow: 4px -3px 0 -1px rgba(5, 20, 42, 0.95), 4px -3px 0 0.5px rgba(230, 252, 255, 0.6), 0 4px 12px rgba(0, 10, 26, 0.5);
+  box-shadow:
+    5px -3px 0 -1px rgba(5, 20, 42, 0.96),
+    5px -3px 0 0.5px rgba(230, 252, 255, 0.78),
+    10px -6px 0 -1px rgba(5, 20, 42, 0.92),
+    10px -6px 0 0.5px rgba(230, 252, 255, 0.55),
+    0 4px 12px rgba(0, 10, 26, 0.5);
 }
 
 .depth-cluster-count {
