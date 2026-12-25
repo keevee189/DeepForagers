@@ -601,6 +601,7 @@ export function drawCoralSpawningEpisode(
     drawOctopusBadge(ctx, rctx, w * 0.45, 0, '⏩ Time-lapse: days', '#cbd5e1', ep.timeLapseAlpha, w, h, badgeEx),
   ];
   for (const b of badges) if (b) labelRects.push(b);
+  for (const r of labelRects) rctx.recordXrayPillRect?.(r);
 
   drawEpisodeWaterColumn25d(ctx, rctx, {
     width: w,
