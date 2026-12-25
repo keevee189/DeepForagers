@@ -121,7 +121,7 @@ On a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-night-feature-ch
 - 2026-12-25 · after the approval: the night ends at 8:00, not 6:00; room for about six feature checks after the bugs · *"2am - 8am is six hours"*
 
 - 2026-12-25 · built now instead of after a few nights with bugs alone · *"i think you can build them all"*
-- 2026-12-25 · build: **it is off until the repo has `rules/skills/check-night.md`.** Without that file `/build` and `/ship-build` do as before, so the skills can go live before the timer has worked for a few nights, and other projects are not touched. Switching on means adding the file on Vijay's word
+- 2026-12-25 · build: **it is off until the repo has `rules/skills/check-night.md`.** Without that file `/build` and `/ship-build` do as before, so the skills can go live before the timer has worked for a few nights, and other projects are not touched. Switching on means adding the file on Vijay's word, **and in the same commit the line in DeepForagers' `AGENTS.md` that names it** (`tests/standards-sync.test.ts` asks for it, or the first night fails on a red test)
 - 2026-12-25 · build: a small script more than in §2.5, `tools/night.mjs`: it picks the next feature to check, knows who built it, refuses the merge while one feature is unchecked or wrong, and writes the report
 - 2026-12-25 · build: the timer types `/check-night --night`; only then does the clock count. By hand it works at any time
 
