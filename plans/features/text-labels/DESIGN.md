@@ -32,9 +32,11 @@ Too many labels around the animal, they jump, and their text changes while you r
 1. The text of a label on the scene does not change, except for a rare switch between fixed texts at a story moment (Q3).
 2. At most 4 labels around the animal, X-Ray labels included. They are ranked.
 3. The 4 labels have fixed places. A new one takes the freed place, so the others do not move.
-4. Each label shows for at least 3 seconds.
-5. With 4 on screen, a new one replaces an old one.
-6. The old one can come back when the short-lived one is done.
+4. A label may stay as long as no new one needs its place.
+5. When a new label comes and four are showing, an old one goes as soon as it is at least 3 seconds old. If several are, the least important goes (order in §4).
+6. The old one can come back later when a place is free again and it still makes sense.
+
+A story badge still leaves together with its ring, after 4 seconds (Claude's reading, told to Vijay).
 
 **Example (shark):** Gills, Heart, Electro-Pores and Oily Liver show. "Oahu Seamount" appears, Oily Liver steps out, and returns when "Oahu Seamount" goes.
 
@@ -237,4 +239,5 @@ To write once §3 is settled.
 | 2026-12-25 | Pop-ups come and go fast: 2 s, bigger font | Vijay: "let them be short lived and come and go fast". Rejected: 3 s like the labels (Claude) |
 | 2026-12-25 | Pop-ups do not count towards the 4 | Vijay: "and lets not count them in a group" |
 | 2026-12-25 | Pop-ups are one or two words, about 1 second | Vijay: "all we want is for that word to register. they should be simple one or two words, no more" and "1 sec and go". Rejected: up to four words, 2 s (Claude) |
+| 2026-12-25 | 3-second rule made exact: a label stays until a new one needs its place, and goes only once it is 3 s old | Vijay: "It an be there as long as there is no new candidate. If a new candidate comes, an old candidate has to be removed after it is 3 seconds old. it can come back later if that makes sense" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
