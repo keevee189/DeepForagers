@@ -30,7 +30,7 @@ Too many labels around the animal, they jump, and their text changes while you r
 
 ## 2. Settled rules (Vijay)
 1. The text of a label on the scene does not change.
-2. At most 4 labels around the animal. They are ranked.
+2. At most 4 labels around the animal, X-Ray labels included. They are ranked.
 3. The 4 labels have fixed places. A new one takes the freed place, so the others do not move.
 4. Each label shows for at least 3 seconds.
 5. With 4 on screen, a new one replaces an old one.
@@ -48,7 +48,7 @@ A panel row that replaces a label names the organ and uses its color. The migrat
 ## 3. Open questions
 | # | Question | Suggestion (Claude, not agreed) |
 | :-: | :--- | :--- |
-| Q1 | Do X-Ray labels count towards the 4? | Yes |
+| Q1 | Settled 2026-12-25: X-Ray labels count towards the 4 | |
 | Q2 | A fifth label comes while all four are younger than 3 s: wait or drop? | |
 | Q3 | May a label change once at a story moment ("Gills: OPEN" to "Gills: SEALED")? | Yes, once, as a swap that keeps the 3 s |
 | Q4 | Settled 2026-12-25: a panel, or dropped; see §2 | |
@@ -157,4 +157,5 @@ To write once §3 is settled.
 | 2026-12-25 | Changing labels are removed; duplicate, interesting or trivial decides what happens to the value | Vijay. Rejected: keeping the label with plain text (Claude) |
 | 2026-12-25 | The iguana's salt gland stays, as a panel row | Vijay: "lets keep it". It leads to the salt sneeze; it does not limit the dive |
 | 2026-12-25 | Groups B and C of the label review | Vijay: "Sure. sounds good" |
+| 2026-12-25 | X-Ray labels count towards the 4 | Vijay: "4 seems just right , anything more it is hard to read them all together" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
