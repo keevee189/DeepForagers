@@ -49,7 +49,7 @@ A panel row that replaces a label names the organ and uses its color. The migrat
 | # | Question | Suggestion (Claude, not agreed) |
 | :-: | :--- | :--- |
 | Q1 | Settled 2026-12-25: X-Ray labels count towards the 4 | |
-| Q2 | A fifth label comes while all four are younger than 3 s: wait or drop? | |
+| Q2 | Settled 2026-12-25: story badges wait for the first label to reach 3 s, quick pop-ups are dropped. Still open: may a fifth label show for about 1 s? | Keep 4; the old one fades out first, then the new one fades in |
 | Q3 | May a label change once at a story moment ("Gills: OPEN" to "Gills: SEALED")? | Yes, once, as a swap that keeps the 3 s |
 | Q4 | Settled 2026-12-25: a panel, or dropped; see §2 | |
 | Q5 | Do the tap-to-learn cards belong here? `phone-fixes` §7 puts them here; Vijay's 2026-12-25 note says text badges only | A spec of their own |
@@ -158,4 +158,5 @@ To write once §3 is settled.
 | 2026-12-25 | The iguana's salt gland stays, as a panel row | Vijay: "lets keep it". It leads to the salt sneeze; it does not limit the dive |
 | 2026-12-25 | Groups B and C of the label review | Vijay: "Sure. sounds good" |
 | 2026-12-25 | X-Ray labels count towards the 4 | Vijay: "4 seems just right , anything more it is hard to read them all together" |
+| 2026-12-25 | With four young labels on screen, badges wait and pop-ups are dropped | Vijay: "sure" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
