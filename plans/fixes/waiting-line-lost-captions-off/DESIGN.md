@@ -1,0 +1,59 @@
+# Fix Spec: A waiting line of narration is lost when captions are switched off (`waiting-line-lost-captions-off`)
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Implementation Ready | 2026-12-25 | *"Yes, both"* (`bug-run --qualify`) |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(waiting-line-lost-captions-off): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Track A — UI / Routing / State`
+- **Source:** `20261224-quick-fixes-20261224` F8
+- **Player impact:** blocked · unusual steps · stays · everyone
+- **Prepared:** 2026-12-25, claude, at b1fd979
+
+## 1. Problem & Root Cause
+With the voice just switched on, the next chapter's line can still be waiting for a silent caption to end. If captions are switched off in that moment, the line is never spoken.
+- Cause: `ts/narrator.ts`, `setLiveCaptionsEnabled(false)` calls `stop()`, and `_halt()` clears `deferredMajorCue`. Read in the code, not heard.
+- `syncLiveCaptionsState` (`ts/app/settings.ts`) calls the same function when the Story Panel is hidden, so hiding the panel does it too.
+
+## 2. Proposed Fix & Files Touched
+**Decided** (2026-12-25, --qualify): the waiting line is kept and spoken. Vijay: *"Yes, both"*. The approval covers only this.
+
+- Keep the waiting line when captions go off with the voice on, and speak it once, through `_flushDeferredMajorCue()`.
+- With the voice off, or after a real stop (leaving the story, new trip), it is still dropped, as today.
+- Files: `ts/narrator.ts`.
+
+## Must-run tests
+- `tests/liveCaptions.test.ts`: voice off, silent caption active, next line waits, voice on, captions off: the waiting line is spoken exactly once. Fails today.
+- `tests/liveCaptions.test.ts`: the same with the voice off, and after leaving the story: nothing is spoken.
+- `1280×800`, any story: captions off and on again during a line; no line is spoken twice, no error.
+
+## 3. Track Checklists
+### Track A — UI, Routing & State Edge Cases
+- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false`.
+- [ ] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state (chapter, elapsed progress).
+- [ ] **History & Focus Hygiene:** Subsidiary/overlay transitions avoid flooding browser history and move focus out of newly hidden elements.
+- [ ] **Panel-Swap Consistency:** When an action swaps one floating panel for another, align anchor offsets (`bottom`/`right`), surface tone, and width transitions.
+
+### Track B — Visual, Simulation & Standards Retrofit
+N/A — nothing drawn changes
+
+### Track C — Process / Tooling (replaces A and B)
+N/A — app code
+
+## Also fixed
+*(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## 4. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Local checkpoint commit (`fix(<id>): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/fixes/<id>` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-ui plans/fixes/<id> <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
