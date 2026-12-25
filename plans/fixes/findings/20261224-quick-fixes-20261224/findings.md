@@ -17,7 +17,7 @@
 - **F3:** `quick-fixes-20261224` /check-ui N1, was there before
 - **F4:** `quick-fixes-20261224` /check-ui N2, was there before
 - **F5:** `quick-fixes-20261224` /check-code N1, caused by this change; no picture, found in the code
-- **F6:** `quick-fixes-20261224` /check-code N2, caused by this change; no picture, not visible
+- **F6:** `quick-fixes-20261224` /check-code N2, caused by this change; no picture, not visible → unused-kame-story-text-mode
 - **F7:** `quick-fixes-20261224` /check-code N3, was there before; no picture, found in the code
 - **F8:** `quick-fixes-20261224` /check-code N4, was there before; no picture, sound only → waiting-line-lost-captions-off
 - **F9:** `quick-fixes-20261224` /check-ui N3, was there before; no picture, text only
