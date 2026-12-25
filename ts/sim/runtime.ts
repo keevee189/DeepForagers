@@ -533,7 +533,7 @@ export function stepSpotlight(
   return events;
 }
 
-/** Spawns a short-lived floating world-space callout badge at `(x, depth)`. */
+/** Spawns a short-lived splash message at `(x, depth)` (1 s lifetime, one at a time; replaces any active message). */
 export function addPopup(
   state: SimulationState,
   x: number,
@@ -542,7 +542,8 @@ export function addPopup(
   color = '#38e8ff',
   hideOnPhones = false
 ): void {
-  state.popups.push({ x, depth, text, color, life: 2.3, ...(hideOnPhones && { hideOnPhones }) });
+  state.popups.length = 0;
+  state.popups.push({ x, depth, text, color, life: 1.0, ...(hideOnPhones && { hideOnPhones }) });
 }
 
 /** Emits celebratory discovery sparkles when clicking a creature or reaching a milestone. */

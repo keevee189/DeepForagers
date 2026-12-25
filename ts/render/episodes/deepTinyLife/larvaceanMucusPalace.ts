@@ -676,7 +676,6 @@ export function drawLarvaceanEpisode(
   // Tier 3 story-beat badges (≤ 5 words, < 4 s) and the Ch 4 time-lapse pill
   const badgeEx = [...exclusions, ...labelRects];
   const badges: (HudRect | null)[] = [
-    drawOctopusBadge(ctx, rctx, L.houseCx, L.houseCy - L.houseRy - 30, 'A 1 m palace!', '#67e8f9', ep.palaceBadgeAlpha, w, h, badgeEx),
     drawOctopusBadge(ctx, rctx, L.houseCx - L.houseRx * 0.6, L.houseCy - L.houseRy * 0.9, 'Pump on!', '#38bdf8', ep.pumpBadgeAlpha, w, h, badgeEx),
     // Below the hero: the getaway spotlight badge opens above it half a second later
     drawOctopusBadge(ctx, rctx, Math.min(w * 0.7, L.heroX), L.heroY + L.heroL * 0.8, 'Wriggle out!', '#38bdf8', ep.wriggleBadgeAlpha, w, h, badgeEx),

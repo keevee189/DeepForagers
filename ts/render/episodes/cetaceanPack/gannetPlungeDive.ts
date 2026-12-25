@@ -986,7 +986,7 @@ export function drawGannetPlungeEpisode(
 
   // Tier 3 Kinetic Story-Beat Badges (stacked cleanly below replay pill at y >= 138!)
   if (ep.chapter === 1 && ep.ch2Beat === 'real_speed' && t >= 33.6 && t < 35.9) {
-    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, realSpeedBadgeY(hudBelowSideCard(rctx.hudLayout, ep, width, height)), '1.0× REAL SPEED • 98 km/h IMPACT!', '#38e8ff', width, height);
+    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, realSpeedBadgeY(hudBelowSideCard(rctx.hudLayout, ep, width, height)), '1.0× REAL SPEED', '#38e8ff', width, height);
   } else if (ep.replayActive && ep.impactPulse > 0.28) {
     drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, width, height), width, height), '19 g IMPACT • CHEST AIRBAGS CUSHION', '#fde047', width, height);
   }

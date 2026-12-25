@@ -35,6 +35,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/fonts/outfit-latin.woff2',
   '/fonts/plus-jakarta-sans-latin.woff2',
   '/fonts/nunito-latin.woff2',
+  '/fonts/chewy-latin.woff2',
   '/icons/icon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',

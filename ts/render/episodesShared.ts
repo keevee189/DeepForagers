@@ -599,6 +599,55 @@ export function realSpeedBadgeY(hud: HudLayout | null | undefined): number {
 }
 
 
+export function drawSplashText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  cx: number,
+  cy: number,
+  viewportWidth: number,
+  alpha = 1,
+  reducedMotion = false
+): void {
+  if (alpha <= 0.02) return;
+  const compact = viewportWidth <= 640;
+  const fontPx = compact ? 40 : 52;
+  ctx.save();
+  ctx.globalAlpha *= Math.max(0, Math.min(1, alpha));
+  ctx.font = `400 ${fontPx}px Chewy, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.translate(cx, cy);
+  if (!reducedMotion) {
+    ctx.rotate((-4 * Math.PI) / 180);
+  }
+  const grad = ctx.createLinearGradient(0, -fontPx * 0.5, 0, fontPx * 0.5);
+  grad.addColorStop(0, '#6fdcee');
+  grad.addColorStop(0.5, '#2fb4e6');
+  grad.addColorStop(1, '#4a74e0');
+
+  ctx.shadowColor = 'rgba(7, 26, 51, 0.85)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 5;
+  ctx.lineJoin = 'round';
+  ctx.miterLimit = 2;
+  ctx.strokeStyle = '#071a33';
+  ctx.lineWidth = compact ? 7 : 9;
+  ctx.strokeText(text, 0, 0);
+
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.fillStyle = grad;
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+
+function isReplaySignText(text: string): boolean {
+  return /REAL SPEED|REWIND|SLOW-MO|Time-lapse|0\.25×/i.test(text);
+}
+
+
 export function drawCuttlefishKineticBadge(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
@@ -609,6 +658,12 @@ export function drawCuttlefishKineticBadge(
   w: number,
   h: number
 ): void {
+  if (!isReplaySignText(text)) {
+    const cx = Math.max(96, Math.min(w - 96, x));
+    const cy = Math.max(96, Math.min(h - 110, y));
+    drawSplashText(ctx, text, cx, cy, w, 1, rctx.reducedMotion ?? false);
+    return;
+  }
   ctx.save();
   ctx.font = '800 11.5px Nunito, sans-serif';
   const tw = ctx.measureText(text).width;

@@ -1387,7 +1387,7 @@ export function drawMantisShrimpStrikeEpisode(
       rctx,
       replayCenterX,
       mantisSafeTopY,
-      w < 500 ? '1.0× REAL SPEED • 2.7 ms!' : '1.0× REAL SPEED • 2.7 ms (50× FASTER THAN A BLINK!)',
+      '1.0× REAL SPEED',
       '#38e8ff',
       w,
       h

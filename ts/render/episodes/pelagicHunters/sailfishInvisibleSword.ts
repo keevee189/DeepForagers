@@ -1210,7 +1210,7 @@ export function drawSailfishInvisibleSwordEpisode(
   const centerX = Math.min(w * 0.48, (w - (w >= 700 ? 156 : 112)) * 0.52);
   if (ep.chapter === 2) {
     if (ep.ch3Beat === 'real_speed' && ep.strikeU > 0.5) {
-      drawCuttlefishKineticBadge(ctx, rctx, centerX, topBadgeY, '1.0× REAL SPEED • SLASH', '#fde047', w, h);
+      drawCuttlefishKineticBadge(ctx, rctx, centerX, topBadgeY, '1.0× REAL SPEED', '#fde047', w, h);
     } else if (ep.ch3Beat === 'rewind') {
       drawCuttlefishKineticBadge(ctx, rctx, centerX, topBadgeY, '↺ REWIND', '#38e8ff', w, h);
     } else if (ep.ch3Beat === 'slow_mo') {

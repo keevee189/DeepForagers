@@ -1048,7 +1048,7 @@ export function drawElectricRayBatteryEpisode(
       rctx,
       replayCenterX,
       realSpeedBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h)),
-      '1.0× REAL SPEED • 200 V AMBUSH!',
+      '1.0× REAL SPEED',
       '#38e8ff',
       w,
       h

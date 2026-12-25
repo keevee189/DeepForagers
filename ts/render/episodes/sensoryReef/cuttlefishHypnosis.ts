@@ -1409,7 +1409,7 @@ export function drawCuttlefishHypnosisEpisode(
 
   // Tier 3 Transient Kinetic Story-Beat Badges (stacked cleanly below replay pill at y >= 138!)
   if (ep.chapter === 2 && ep.ch3Beat === 'real_speed' && storyT >= 49.6 && storyT < 52.1) {
-    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, realSpeedBadgeY(signHud), '1.0× REAL SPEED • 25 ms STRIKE!', '#38e8ff', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, realSpeedBadgeY(signHud), '1.0× REAL SPEED', '#38e8ff', w, h);
   } else if (ep.replayActive && ep.strikeU >= 0.22 && ep.strikeU <= 0.52) {
     // Sideways phones have no room for it above the labels, and the tentacles' label shows the 25 ms
     if (!isLandscapePhone(w, h))
