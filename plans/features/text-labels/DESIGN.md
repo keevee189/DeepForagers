@@ -356,6 +356,7 @@ Track A: N/A — no routes, settings or panels change.
 | 2026-12-25 | Live polish: splash font reduced to `32 px` desktop / `22 px` mobile (outline `5.5 / 4`, softer shadow) | Vijay: *"ok..lets go 32 o desktop and 22 on mobile."* |
 | 2026-12-25 | Live polish: `SceneLabelManager` retires withdrawn/off-screen spotlights immediately and places distant spotlight badges (`> 220 px` from hero slot) locally beside their target instead of stretching cross-screen leader lines | Vijay shared trimmed screen recording showing long leader lines to off-screen / distant spotlight targets |
 | 2026-12-25 | Live polish: episode 4-slot labels anchor on the centroid of the episode hero's on-screen X-Ray organs (instead of unused `state.whale`), with slightly tighter slot offsets (`165×92` desktop, `115×82` mobile, `68` landscape) | Vijay shared screenshot of Mantis Shrimp showing labels anchored far upper-left away from the animal |
+| 2026-12-25 | Live polish: generalized local proximity placement (`≤ 200 px`) to ALL label kinds (`xray`, `scene`, and `spotlight`) in `SceneLabelManager` with tighter slot offsets (`145×84` desktop, `105×76` mobile, `64` landscape) so no label stretches across the viewport | Vijay: *"i am also seeing it in other episodes. can you do a check across to make sure that the text labels are kept close to the subjects and activities"* |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |

@@ -243,8 +243,8 @@ export function computeFixedSlots(
   const obstacles: HudRect[] = [...(hud ? hud.obstacles : []), ...(opts.exclusions ?? [])];
   const zoomT = Math.max(0, Math.min(1, Math.max(1, opts.inspectZoom ?? 1) - 1));
   const compact = viewportWidth <= 640 || isLandscapePhone(viewportWidth, viewportHeight);
-  const baseDx = opts.offsetX ?? (compact ? Math.min(115, viewportWidth * 0.25) : Math.min(165, viewportWidth * 0.14));
-  const baseDy = opts.offsetY ?? (isLandscapePhone(viewportWidth, viewportHeight) ? 68 : compact ? 82 : 92);
+  const baseDx = opts.offsetX ?? (compact ? Math.min(105, viewportWidth * 0.24) : Math.min(145, viewportWidth * 0.12));
+  const baseDy = opts.offsetY ?? (isLandscapePhone(viewportWidth, viewportHeight) ? 64 : compact ? 76 : 84);
   const dx = baseDx * (1 + zoomT * 0.45);
   const dy = baseDy * (1 + zoomT * 0.45);
 
@@ -551,7 +551,7 @@ export class SceneLabelManager {
     }
 
     // 5. Build placed output list (active + currently fading-out).
-    // For distant spotlight targets (> 220 px from the hero slot), place the badge locally beside the target
+    // For ANY distant target (> 200 px from its assigned slot), place the pill locally beside its target
     // instead of stretching a long leader line across the viewport.
     const hud = usableHudLayout(opts.hud, viewportWidth, viewportHeight);
     const pad = opts.pad ?? HUD_PILL_PAD;
@@ -560,8 +560,9 @@ export class SceneLabelManager {
     const minY = topInset + pad + defaultBh / 2;
     const maxY = viewportHeight - bottomInset - pad - defaultBh / 2;
     const obstacles: HudRect[] = [...(hud ? hud.obstacles : []), ...(opts.exclusions ?? [])];
+    const placedBoxes: HudRect[] = [];
 
-    const resolveSpotlightPos = (
+    const resolveLabelPos = (
       base: SlotPos,
       anchor: { readonly x: number; readonly y: number },
       bw: number,
@@ -569,52 +570,35 @@ export class SceneLabelManager {
     ): { lx: number; ly: number } | null => {
       if (!isOnScreen(anchor)) return null;
       const dist = Math.hypot(base.lx - anchor.x, base.ly - anchor.y);
-      if (dist <= 220) return { lx: base.lx, ly: base.ly };
+      if (dist <= 200 && !placedBoxes.some((r) => pillHitsRect(base.lx, base.ly, bw, bh, r, 4))) {
+        return { lx: base.lx, ly: base.ly };
+      }
       const sx = anchor.x > viewportWidth * 0.5 ? -1 : 1;
       const sy = anchor.y > viewportHeight * 0.5 ? -1 : 1;
       const minX = (opts.leftMargin ?? 10) + bw / 2;
       const maxX = Math.max(minX, viewportWidth - (opts.rightMargin ?? 10) - bw / 2);
       const candidates = [
-        { lx: Math.max(minX, Math.min(maxX, anchor.x + sx * 90)), ly: Math.max(minY, Math.min(maxY, anchor.y + sy * 54)) },
-        { lx: Math.max(minX, Math.min(maxX, anchor.x + sx * 90)), ly: Math.max(minY, Math.min(maxY, anchor.y - sy * 54)) },
-        { lx: Math.max(minX, Math.min(maxX, anchor.x - sx * 90)), ly: Math.max(minY, Math.min(maxY, anchor.y + sy * 54)) },
+        { lx: Math.max(minX, Math.min(maxX, anchor.x + sx * 85)), ly: Math.max(minY, Math.min(maxY, anchor.y + sy * 52)) },
+        { lx: Math.max(minX, Math.min(maxX, anchor.x + sx * 85)), ly: Math.max(minY, Math.min(maxY, anchor.y - sy * 52)) },
+        { lx: Math.max(minX, Math.min(maxX, anchor.x - sx * 85)), ly: Math.max(minY, Math.min(maxY, anchor.y + sy * 52)) },
+        { lx: Math.max(minX, Math.min(maxX, anchor.x - sx * 85)), ly: Math.max(minY, Math.min(maxY, anchor.y - sy * 52)) },
       ];
       for (const c of candidates) {
-        if (!obstacles.some((o) => pillHitsRect(c.lx, c.ly, bw, bh, o, pad))) return c;
+        const hitsObs = obstacles.some((o) => pillHitsRect(c.lx, c.ly, bw, bh, o, pad));
+        const hitsSibling = placedBoxes.some((r) => pillHitsRect(c.lx, c.ly, bw, bh, r, 4));
+        if (!hitsObs && !hitsSibling) return c;
       }
-      return null;
+      return candidates[0]!;
     };
 
     const out: PlacedSceneLabel[] = [];
-    for (const ex of this._exiting) {
-      if (!isOnScreen(ex.anchor)) continue;
-      const pos = openSlots.get(ex.slotId);
-      if (!pos) continue;
-      const p = ex.kind === 'spotlight' ? resolveSpotlightPos(pos, ex.anchor, ex.bw, ex.bh) : pos;
-      if (!p) continue;
-      const t = Math.max(0, Math.min(1, (nowSec - ex.exitStartSec) / LABEL_SWAP_FADE_SEC));
-      out.push({
-        id: ex.id,
-        slotId: ex.slotId,
-        kind: ex.kind,
-        text: ex.text,
-        color: ex.color,
-        anchor: ex.anchor,
-        lx: p.lx,
-        ly: p.ly,
-        bw: ex.bw,
-        bh: ex.bh,
-        alpha: 1 - t,
-        fadingOut: true,
-        shownAtSec: ex.exitStartSec,
-      });
-    }
     for (const occ of this._active.values()) {
       if (!isOnScreen(occ.anchor)) continue;
       const pos = openSlots.get(occ.slotId);
       if (!pos) continue;
-      const p = occ.kind === 'spotlight' ? resolveSpotlightPos(pos, occ.anchor, occ.bw, occ.bh) : pos;
+      const p = resolveLabelPos(pos, occ.anchor, occ.bw, occ.bh);
       if (!p) continue;
+      placedBoxes.push({ x: p.lx - occ.bw / 2, y: p.ly - occ.bh / 2, w: occ.bw, h: occ.bh });
       const fadeIn = Math.max(0, Math.min(1, (nowSec - occ.enterStartSec) / LABEL_SWAP_FADE_SEC));
       // Fixed-TTL labels also fade out smoothly in the final 0.5 s of their lifetime.
       const fadeOut = occ.ttlSec !== null
@@ -634,6 +618,29 @@ export class SceneLabelManager {
         alpha: Math.min(fadeIn, fadeOut),
         fadingOut: false,
         shownAtSec: occ.shownAtSec,
+      });
+    }
+    for (const ex of this._exiting) {
+      if (!isOnScreen(ex.anchor)) continue;
+      const pos = openSlots.get(ex.slotId);
+      if (!pos) continue;
+      const p = resolveLabelPos(pos, ex.anchor, ex.bw, ex.bh);
+      if (!p) continue;
+      const t = Math.max(0, Math.min(1, (nowSec - ex.exitStartSec) / LABEL_SWAP_FADE_SEC));
+      out.push({
+        id: ex.id,
+        slotId: ex.slotId,
+        kind: ex.kind,
+        text: ex.text,
+        color: ex.color,
+        anchor: ex.anchor,
+        lx: p.lx,
+        ly: p.ly,
+        bw: ex.bw,
+        bh: ex.bh,
+        alpha: 1 - t,
+        fadingOut: true,
+        shownAtSec: ex.exitStartSec,
       });
     }
     return out;

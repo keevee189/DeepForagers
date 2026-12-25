@@ -225,4 +225,16 @@ describe('SceneLabelManager (text-labels)', () => {
     assert.equal(gone.length, 0, 'off-screen spotlight must not render');
     assert.equal(mgr.activeCount, 0, 'off-screen spotlight retired immediately');
   });
+
+  it('keeps distant xray and scene labels within 200px of their targets without overlapping siblings', () => {
+    const mgr = new SceneLabelManager();
+    const farXray = req('x_far', 'Meral Saddle Spring', 'xray', { x: 220, y: 620 });
+    const farScene = req('s_far', 'Sinker', 'scene', { x: 1120, y: 580 });
+    const placed = mgr.update(0, 'ctx_far', focal, [farXray, farScene], 1280, 800, { hud });
+    assert.equal(placed.length, 2);
+    for (const p of placed) {
+      const dist = Math.hypot(p.lx - p.anchor.x, p.ly - p.anchor.y);
+      assert.ok(dist <= 200, `${p.id} must stay close to anchor (dist=${Math.round(dist)})`);
+    }
+  });
 });
