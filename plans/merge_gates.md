@@ -15,3 +15,4 @@ One row per `/ship-build merge-gate` run (Mode B) and per `/ship-build merge-mai
 | 2026-12-22 23:42 EST | 20261222 | 95988fa | 649/649 | 60/60 (run at 947b6b4; only plans/ changed since) | PASS (Vijay accepted: tapping an Atlas group on an upright phone can open a dive, pre-existing; carded: atlas-group-tap-opens-dive; blocked: smoothness (rig-throttled rAF), real phone) | PASS |
 | 2026-12-22 23:44 EST | main ← 20261222 | 171984d | | | | merged (ff) |
 | 2026-12-24 23:42 EST | 20261223 | 4de9826 | 762/762 | 62/62 (run at b6f8ecd; only plans/ changed since) | PASS (no Must-Fix; listed: N1, N2 (plans/fixes/findings/20261224-merge); simulated input; blocked: smoothness of Atlas and Depth (no real GPU), real mic & phone long press) | PASS |
+| 2026-12-24 23:42 EST | main ← 20261223 | e79c13c | | | | merged (ff) |
