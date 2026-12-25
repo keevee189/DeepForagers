@@ -615,7 +615,7 @@ export function drawSplashText(
 ): void {
   if (alpha <= 0.02) return;
   const compact = viewportWidth <= 640;
-  let fontPx = compact ? 32 : 47;
+  let fontPx = compact ? 22 : 32;
   const maxW = Math.max(120, viewportWidth - 36);
   ctx.save();
   ctx.globalAlpha *= Math.max(0, Math.min(1, alpha));
@@ -641,13 +641,13 @@ export function drawSplashText(
   }
 
   ctx.shadowColor = 'rgba(7, 26, 51, 0.85)';
-  ctx.shadowBlur = 10;
+  ctx.shadowBlur = 7;
   ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = 5;
+  ctx.shadowOffsetY = 3.5;
   ctx.lineJoin = 'round';
   ctx.miterLimit = 2;
   ctx.strokeStyle = '#071a33';
-  ctx.lineWidth = compact ? 5.5 : 8;
+  ctx.lineWidth = compact ? 4 : 5.5;
   ctx.strokeText(text, 0, 0);
 
   ctx.shadowBlur = 0;
@@ -676,7 +676,7 @@ export function drawFrameSplash(
   const topInset = usable ? usable.topInset : HUD_FALLBACK_TOP_INSET;
   const bottomInset = usable ? usable.bottomInset : (compact ? 380 : 190);
   const allObs: HudRect[] = [...(usable ? usable.obstacles : []), ...obstacles];
-  let fontPx = compact ? 32 : 47;
+  let fontPx = compact ? 22 : 32;
   const pad = 8;
   const minY = topInset + pad + fontPx * 0.6;
   const maxY = h - bottomInset - pad - fontPx * 0.6;
