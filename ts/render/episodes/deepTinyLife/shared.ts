@@ -1,7 +1,7 @@
 import {
   EpisodeRenderContext,
   drawDottedCalloutLeader,
-  drawSplashText,
+  drawFrameSplash,
 } from "../../episodesShared.js";
 import {
   HUD_FALLBACK_TOP_INSET,
@@ -116,9 +116,7 @@ export function drawOctopusBadge(
 ): HudRect | null {
   if (alpha <= 0.03) return null;
   if (!/Time-lapse/i.test(text)) {
-    const cx = Math.max(96, Math.min(w - 96, x));
-    const cy = Math.max(96, Math.min(h - 110, y));
-    drawSplashText(ctx, text, cx, cy, w, alpha, rctx.reducedMotion ?? false);
+    drawFrameSplash(ctx, text, w * 0.5, 100, alpha, w, h, rctx.hudLayout, exclusions, rctx.reducedMotion ?? false);
     return null;
   }
   ctx.save();

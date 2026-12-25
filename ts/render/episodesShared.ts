@@ -655,8 +655,8 @@ export function drawSplashText(
 export function drawFrameSplash(
   ctx: CanvasRenderingContext2D,
   text: string,
-  rawWorldX: number,
-  anchorY: number,
+  _rawWorldX: number,
+  _anchorY: number,
   life: number,
   w: number,
   h: number,
@@ -680,10 +680,11 @@ export function drawFrameSplash(
   const textW = Math.min(w - 24, ctx.measureText(text).width + 14);
   ctx.restore();
   const boxH = fontPx * 1.15;
-  const rawX = Math.max(12 + textW * 0.5, Math.min(w - 12 - textW * 0.5, rawWorldX));
+  const rawX = Math.max(12 + textW * 0.5, Math.min(w - 12 - textW * 0.5, w * 0.5));
+  // Preferred spot: 100 px down from top; fallback: 100 px up from bottom.
   const candidates = [
-    { cx: rawX, cy: anchorY - (compact ? 62 : 84) },
-    { cx: rawX, cy: anchorY + (compact ? 62 : 84) },
+    { cx: rawX, cy: Math.max(minY, 100) },
+    { cx: rawX, cy: Math.min(maxY, h - 100) },
   ];
   let chosen: { cx: number; cy: number } | null = null;
   for (const c of candidates) {
@@ -823,9 +824,7 @@ export function drawCuttlefishKineticBadge(
   h: number
 ): void {
   if (!isReplaySignText(text)) {
-    const cx = Math.max(96, Math.min(w - 96, x));
-    const cy = Math.max(96, Math.min(h - 110, y));
-    drawSplashText(ctx, text, cx, cy, w, 1, rctx.reducedMotion ?? false);
+    drawFrameSplash(ctx, text, w * 0.5, 100, 1.0, w, h, rctx.hudLayout, [], rctx.reducedMotion ?? false);
     return;
   }
   ctx.save();
