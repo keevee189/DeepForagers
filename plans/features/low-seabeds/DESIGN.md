@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(low-seabeds): approved`. Questions Q2 and Q3 are open |
+| Feature Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(low-seabeds): approved`. Question Q3 is open |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(low-seabeds): implemented`): |
 | Archived | Pending | | |
@@ -19,6 +19,12 @@
 
 ![Top: Electric Ray, Mantis Shrimp and Whale Fall today. Bottom: the trial](shots/desktop-before-after.webp)
 *`1280×800`, chapter 3, top row today, bottom row the trial*
+
+![Whale Fall and Hydrothermal Vents on a phone: today, low floor only, low floor and bigger](shots/bigger-phone.webp)
+*`390×844`, chapter 3, left to right: today, low floor only, low floor and bigger. The stretched signs are only in the trial*
+
+![The same on desktop, top to bottom](shots/bigger-desktop.webp)
+*`1280×800`, chapter 3, top to bottom: today, low floor only, low floor and bigger*
 
 ## 1. Today
 Share of the screen below the floor line, chapter 3:
@@ -51,8 +57,9 @@ Share of the screen below the floor line, chapter 3:
 **Story by story:**
 1. **Electric Ray:** low floor; on upright phones the scene moves to the middle, so that the whole ray is in view, and the ray is about 14 % bigger on every screen. The sand reaches the right edge.
 2. **Mantis Shrimp:** low floor; on upright phones it moves to the middle. The sea fans stand on the new floor. The burrow rock gets a natural foot instead of a block. Same size, because shrimp, club and snail already fill the width of a phone.
-3. **Whale Fall:** low floor from chapter 2 on; chapter 1 at the surface stays as it is. On upright phones the whole skeleton is in view, and the sign stays inside the screen. Size: Q2.
-4. **Hydrothermal Vents:** low floor; the feet of the vents are always in view, sideways too. The slow descent at the start stays. Size: Q2.
+3. **Whale Fall:** low floor from chapter 2 on; chapter 1 at the surface stays as it is. On upright phones the whole skeleton is in view, and the sign stays inside the screen. The skeleton, with its bone-eaters and the mats around it, gets bigger: about 2 times on desktop, 1.9 on tablets, 1.3 on sideways phones, and on upright phones as wide as the screen allows (about 1.15). The carcass in chapter 2 grows the same way, so nothing jumps when it becomes the skeleton. The other deep-sea animals keep their size.
+4. **Hydrothermal Vents:** low floor; the feet of the vents are always in view, sideways too. The slow descent at the start stays. Vents and smoke get bigger: about 1.5 times on desktop, 1.5 wide and 1.9 high on tablets, 1.15 on sideways phones. On upright phones they get about 1.75 times as high but slightly narrower, so that all three are in view. The yeti crabs stay on the vents.
+   For Whale Fall and the Vents the factors come from the trial; the build may adjust them a little on each screen. Signs keep their normal text size.
 5. **Brinicle:** the ice at the top stays where it is and the floor goes down, so the water and the icicle get longer: about 38 % longer on upright phones. This works by drawing more pixels per meter in this story; the 85 m on the readout stay true.
 
 **Must not change:** story texts, numbers and timing, the real-speed action and its replay, and every other story.
@@ -70,13 +77,12 @@ Share of the screen below the floor line, chapter 3:
 **Biggest risk:** the Brinicle's pixels per meter are also used by the simulation. If the build shows that animals move differently or taps miss, only the drawing gets stretched instead.
 
 ## 4. How it is checked
-- **Unit tests:** the floor line of all five on eight screen sizes, upright, sideways, tablet and desktop: strip at most 22 %, never less than the Story Panel needs; animals inside the picture on `360×640` and `390×844`; the floor line does not jump between chapters or when a phone is turned.
+- **Unit tests:** the floor line of all five on eight screen sizes, upright, sideways, tablet and desktop: strip at most 22 %, never less than the Story Panel needs; animals inside the picture on `360×640` and `390×844`; the whole skeleton and all three vents inside the picture; the crabs on the vents; the floor line does not jump between chapters or when a phone is turned.
 - **Unit tests:** taps and spotlight circles hit their targets at the new places; leaving the Brinicle brings back `4.5`.
 - **Pictures:** all chapters of the five stories, X-Ray on and off, on those sizes; X-Ray labels and replay signs clear of the Story Panel and of each other.
 - **Smoothness:** compared with the build before the change.
 
 ## 5. Open questions
-- **Q2 — Whale Fall and Vents: also bigger?** In the trial, a lower floor alone leaves more empty black water above. *Suggested:* yes: the vents and their smoke grow taller to fill the height, and the skeleton gets as wide as the screen allows. On a phone the skeleton can hardly grow, as it already touches both sides.
 - **Q3 — Corals above the water (F5)?** *Suggested:* not here. It is a bug and waits for `bug-run --qualify`.
 
 ## 6. Track Checklists
@@ -107,3 +113,4 @@ N/A — no controls, links or saved settings change.
 - 2026-12-24 · Ideation · A feature, not a fix · Vijay: *"seabeds should be a feature enhancement. it is a not a bug perse."*
 - 2026-12-24 · Ideation · The goal comes from the Phone view consultation · Vijay: *"lets keep the sand to < 20% or even ideally 10%"*, *"exactly more space to tell the story and make the dolphins look even larger potentially"*
 - 2026-12-24 · Ideation · Q1: low floors on every screen, as for the Dolphin, Octopus and Cuttlefish · rejected: phones only · Vijay: *"Every screen"*
+- 2026-12-24 · Ideation · Q2: the whale skeleton and the vents get bigger too; on upright phones the vents only get higher · rejected: low floor only, which leaves empty black water above · Vijay, after seeing the trial pictures: *"Yes, bigger"*
