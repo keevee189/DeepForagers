@@ -5,7 +5,7 @@ More water between the seal's ice and the coast, orcas that stay off the land, a
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(wave-scene-orcas): approved` |
+| Fix Spec | Implementation Ready | 2026-12-25 | Vijay: *"yes three are approved too"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(wave-scene-orcas): implemented`): |
 | Archived | Pending | | |
@@ -78,3 +78,4 @@ Only this story.
 - 2026-12-24 · Bug 4 · Land at most about 20 %, and more water by the seal's ice · Vijay: *"the ice the seal is on can be a bit farther from land so that there is space between the ice and land"*
 - 2026-12-24 · After `phone-view` · Land after turning is solved there; water, orcas on land and the camera stay here
 - 2026-12-24 · Bug 5, idea 3 · Camera follows the orcas, limited drag upright · Vijay: *"agree here"*, *"agreed"*
+- 2026-12-25 · Spec approved · Vijay: *"yes three are approved too"*

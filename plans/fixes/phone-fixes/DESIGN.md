@@ -5,7 +5,7 @@ Five bugs and one small idea from Vijay's phone, decided one by one on 2026-12-2
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(phone-fixes): approved` |
+| Fix Spec | Implementation Ready | 2026-12-25 | Vijay: *"yes three are approved too"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(phone-fixes): implemented`): |
 | Archived | Pending | | |
@@ -84,8 +84,8 @@ Picture D.
 
 **Follow-up, asked for by Vijay:** the same problem exists in 6 of the 8 dives and at least 12 of the 24 stories, this one included. Bubble net is the clearest: its label even shows "Net Ø … px". They get one spec of their own, together with his two label rules, his limit of four tags on screen and the tap-to-learn cards. It starts with the exact list.
 
-## 8. Open question
-- **Q1. Belly glow.** The mock-up shows "8%", like the label today. That number is the drawing's own brightness value, not a measurement, so it looks more exact than it is. *Suggestion: three words. They also change less often, which was the point of the bug.*
+## 8. Settled question
+- **Q1. Belly glow.** Three words instead of a percentage. The number was the drawing's own brightness value, not a measurement, so it looked more exact than it is.
 
 ## Must-run tests
 - `tests/app-height.test.ts` *(new)*: no `100vh` is left in `styles/`, and `#app` has no `vh` height. Fails today.
@@ -129,3 +129,4 @@ Picture D.
 - 2026-12-24 · Idea 2 · Plain circles behind, about 5 px apart · rejected: three real animals (hardly visible) · Vijay: *"I suggested it to make it look like it is a group and not a single icon"*
 - 2026-12-24 · Bug 7 · Vijay: *"we can float it on top. so that it gets pinned exactly there"*
 - 2026-12-24 · Bug 8 · Fixed panel and static label, the rest as a follow-up · Vijay: *"lets also note in the bug that there will be a followup with the rest of the episodes"*
+- 2026-12-25 · Spec approved, with the belly glow in words · rejected: a percentage · Vijay: *"yes three are approved too"*

@@ -5,7 +5,7 @@ Bronze, silver and gold passport stamps look like coins. The blue "Logged" stamp
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(coin-stamps): approved` |
+| Fix Spec | Implementation Ready | 2026-12-25 | Vijay: *"yes three are approved too"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(coin-stamps): implemented`): |
 | Archived | Pending | | |
@@ -61,3 +61,4 @@ Differences between the stamps' drawing styles are intended and stay.
 ## Decision Log
 - 2026-12-24 · Idea 4 · The silver penguin is the model; all 128 stamps are looked at · Vijay: *"we should go through every one of these stamps and grade the correctly"*
 - 2026-12-24 · Sample · Metal under the existing drawings · rejected: drawing the stamps again · Vijay: *"they look fantastic"*
+- 2026-12-25 · Spec approved · Vijay: *"yes three are approved too"*
