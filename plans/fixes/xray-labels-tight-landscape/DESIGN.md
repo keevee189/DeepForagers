@@ -12,7 +12,7 @@
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2 rules 1 and 3, [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) §4
 - **Source:** `gannet-landscape-telemetry-overlap` `/check-code` 2026-12-22 (Should-Fix S1) and `/check-ui` 2026-12-22 (Should-Fix S1)
 - **Player impact:** looks wrong · on opening · stays · some players
-- **Attached to:** `phone-view`
+- **After `phone-view` (2026-12-24):** still there in part: sideways phones now hide the readouts and the heart label, but the X-Ray labels stay crowded
 
 ![The Lungs label covers the start of the Sealed Nostrils label](shots/xray-labels-tight-landscape-landscape.jpg)
 *`568×320` · `/?episode=gannet_plunge_dive&test=true&mockVoice=1`, hold `K` · while Kame is listening, chapter 1 · `6f8096c` · 2026-12-22*

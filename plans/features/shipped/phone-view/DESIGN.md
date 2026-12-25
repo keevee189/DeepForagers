@@ -5,15 +5,15 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"do not worry about the chapter thing. It is a follow up. we will do it next week. You can go ahead and fix based on your spec"* |
+| Feature Spec | Implemented | 2026-12-24 | Vijay: *"do not worry about the chapter thing. It is a follow up. we will do it next week. You can go ahead and fix based on your spec"* |
 | 2a — Step 1: manta, upright phone | Built | 2026-12-24 | Started on the same words. Built. Vijay, before looking: *"pls implement what is in your spec"* |
 | 2a — Step 2: sideways phone, turning | Built | 2026-12-24 | Built. Can ship without step 3 |
 | 2a — Step 3: side cards of the other stories | Built | 2026-12-24 | Table agreed with Vijay. 749 unit and 62 browser tests pass. Vijay checked all three steps on his Pixel |
 | 2b — Checkpoint & Review | PASS | 2026-12-24 | Commit (`feat(phone-view): implemented`): `94de14a`; built by Opus 5.6. `/check-code` and `/check-ui` PASS at `0fe2327`; one check on Vijay's phone is left (voice question, long press). **Agreed in the consultation:** 1. Dolphin: thin sand, taller water, richer colours, bigger animals, signs below the small card (*"yes please"*) · 2. Octopus back in view, thin floor (*"sure we can keep those floors really small"*) · 3. Cuttlefish scene lower, natural seabed (*"yes please. cuttle fish too"*) · 4. name tags off the side cards (*"Yes, add it"*) · 5. spotlight circles on target in Dolphin, Electric Ray, Coral, Humboldt Squid, Hammerhead · 6. Coral lower on upright phones · 7. Gannet airbags badge wider · 8. Orca scale bar above the Story Panel (5 to 8: *"Yes, 1 to 4 now"*). Not now: turning while zoomed (own card), X-Ray labels that hop (own card), five other thick floors, Swordfish chapter 3 sign, F1 to F3 |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-24 | Vijay: *"Yes, archive it"* |
 
 - **Track:** `Both`
-- **Governing standards:** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) §1.1, [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) §4
+- **Governing standards:** [`episode-platform-and-ux-spec.md`](../../../../rules/standards/episode-platform-and-ux-spec.md) §1.1, [`canvas-callouts-spec.md`](../../../../rules/standards/canvas-callouts-spec.md), [`x-ray-spec.md`](../../../../rules/standards/x-ray-spec.md) §4
 - **Source:** triage of the layout bugs with Vijay, 2026-12-24
 - **Build after:** `quick-fixes-20261224`, `depth-view-preview` and `map-card-button-cut-off-phone`, all merged
 - **Next week, not here:** the chapter circle, the chapter name beside it and the Story Panel button beside X-Ray. The dots, "Ch 3/4" and the switch in Settings stay as they are until then
@@ -47,7 +47,7 @@ Item 1 applies to every story and dive, items 2 to 4 to the manta only.
 ## 3. Step 2: sideways phone
 
 1. **Sideways phone (height up to 500 px, as today):**
-   - The top bar stays: its left side as in [`story-top-bar`](../shipped/story-top-bar/DESIGN.md), then pause, X-Ray, user icon.
+   - The top bar stays: its left side as in [`story-top-bar`](../story-top-bar/DESIGN.md), then pause, X-Ray, user icon.
    - Kame shrinks at the right edge, with a tap area of about 44 px.
    - The dive readouts are hidden, and so is the heart rate.
    - The story's side card shows only with X-Ray on.
@@ -205,3 +205,4 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `667×375`, `568�
 - 2026-12-24 · Feature check M2 · Four spotlight name tags are left out on phones: Sailfish "Yucatán Pack • 6 Hunters", "Small School Split Off" and "Bill Tip ~6 m/s" (with X-Ray off "Rostrum Teeth • Press X"), Coral "475 nm Moonlight Cue". The circles stay; tablets and desktop keep the tags · rejected: moving them aside · Vijay: *"too many tags, leave them out. I already have a feature request to limit tags to no more than 4 at any time"*
 - 2026-12-24 · Feature check M1, M4, S2 · Leave out what is on screen twice: the "SUCKER-PAD LOCK" sign on sideways phones, the last line of the Manta and Electric Ray cards on the smallest ones, and the mud bank label while X-Ray is on · Vijay: *"ok"*
 - 2026-12-24 · Feature check N1 · Right as it is: `Esc` does not shrink the Manta close-up that chapter 3 opens by itself, a tap does · Vijay: *"ok"*
+- 2026-12-24 · Archived · Ten attached cards closed as solved; `xray-labels-tight-landscape` and `story-stepper-over-heading-tablet` are normal bugs again; findings F5, F6 and F8 are not answered yet · Vijay: *"Yes, archive it"*

@@ -1,5 +1,5 @@
 # Micro-Spec: Voice panel overlaps the dive readouts on very small landscape phones (`voice-panel-narrow-phone-readouts`)
-- **Status:** Exploring
+- **Status:** Implemented (2026-12-24, solved by `phone-view`; Vijay: "Yes, archive it")
 - **Suitability:** needs bigger model — the cached file version may need raising, which takes it past 3 files
 - **Track:** A (UI / Routing / State)
 - **Source:** `gannet-landscape-telemetry-overlap` `/check-code` 2026-12-22 (Should-Fix S2)
@@ -37,6 +37,6 @@ The panel's text no longer fits between the top bar and Kame at `568×320`.
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-code <base-branch> plans/fixes/micro/voice-panel-narrow-phone-readouts` | | | |
-| `/check-ui` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 762 of 762, browser suite 62 of 62, with `phone-view` |
+| `/check-code 20261223 plans/features/phone-view` | PASS | 2026-12-24 | Reviewed 94de14a, fixes verified at 8f4b8de; solved by phone-view |
+| `/check-ui plans/features/phone-view 20261223 http://localhost:8124` | PASS | 2026-12-24 | Reviewed 09f166a, fixes verified at 8f4b8de; solved by phone-view; compared with the old picture in the finished app |

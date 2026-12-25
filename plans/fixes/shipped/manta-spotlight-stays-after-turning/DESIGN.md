@@ -1,5 +1,5 @@
 # Micro-Spec: The spotlight ring stays at the manta's old place after turning the phone (`manta-spotlight-stays-after-turning`)
-- **Status:** Exploring
+- **Status:** Implemented (2026-12-24, solved by `phone-view`; Vijay: "Yes, archive it")
 - **Suitability:** needs bigger model — the cause is not confirmed
 - **Track:** B (Visual)
 - **Source:** `manta-lens-mobile-telemetry-overlap /check-ui 2026-12-22`, split from `manta-spotlight-badge-covers-cards` on 2026-12-23
@@ -20,6 +20,6 @@ After turning the phone, the spotlight ring is on the part of the manta it point
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-code <base-branch> plans/fixes/micro/manta-spotlight-stays-after-turning` | | | |
-| `/check-ui` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 762 of 762, browser suite 62 of 62, with `phone-view` |
+| `/check-code 20261223 plans/features/phone-view` | PASS | 2026-12-24 | Reviewed 94de14a, fixes verified at 8f4b8de; solved by phone-view |
+| `/check-ui plans/features/phone-view 20261223 http://localhost:8124` | PASS | 2026-12-24 | Reviewed 09f166a, fixes verified at 8f4b8de; solved by phone-view; compared with the old picture in the finished app |

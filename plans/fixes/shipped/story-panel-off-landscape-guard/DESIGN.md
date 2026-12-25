@@ -1,5 +1,5 @@
 # Micro-Spec: Guard `isStoryPanelOff` on landscape phones (`story-panel-off-landscape-guard`)
-- **Status:** Approved (2026-12-22, Vijay: "spec approved")
+- **Status:** Implemented (2026-12-24, solved by `phone-view`; Vijay: "Yes, archive it")
 - **Suitability:** local-ok — one-line guard in `VoiceDockController` plus one unit test
 - **Track:** A (UI / Routing / State)
 - **Source:** `/check-feature plans/features/shipped/story-panel-toggle` (2026-12-21, Should-Fix #1 & #4)
@@ -52,6 +52,6 @@ In `tests/story-panel-toggle.test.ts`, inside `describe('Story Panel off: two-li
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-fixes <batch>` | | | |
-| `/check-ui` | | | `N/A — nothing shipped changed` (landscape already single-line) |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-24 | 762 of 762, browser suite 62 of 62, with `phone-view` |
+| `/check-code 20261223 plans/features/phone-view` | PASS | 2026-12-24 | Reviewed 94de14a, fixes verified at 8f4b8de; solved by phone-view |
+| `/check-ui plans/features/phone-view 20261223 http://localhost:8124` | PASS | 2026-12-24 | Reviewed 09f166a, fixes verified at 8f4b8de; solved by phone-view; nothing left to see: sideways phones have no Story Panel any more |
