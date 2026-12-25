@@ -12,6 +12,9 @@ import {
   computeWakeTrailPoints,
   type RepulsorActor,
 } from "../../../episodePhysics.js";
+import { dvmBellyGlowLabel, dvmCardRect, parseDvmTimeLabel } from "../../../episodes/dvm.js";
+import { sideCardAlpha } from "../../hudLayout.js";
+import { drawSmallCard } from "../../sideCards.js";
 import type {
   DvmState,
   HoveredTarget,
@@ -299,7 +302,9 @@ export function drawDvmEpisode(
   cameraDepth: number,
   pxPerMeter: number,
   time: number,
-  viewportWidth: number
+  viewportWidth: number,
+  viewportHeight = 800,
+  xrayAlpha = 1
 ): void {
   const isolumeY = rctx.depthToY(ep.isolumeDepthM, cameraDepth, pxPerMeter);
   const halfBandPx = Math.max(46, (ep.layerThicknessM * 0.5) * pxPerMeter);
@@ -527,8 +532,8 @@ export function drawDvmEpisode(
   // 6. Snoozing "Feared" Polar Predators above the rising wave
   drawDvmSleepingPredators(ctx, rctx, ep, cameraX, cameraDepth, pxPerMeter, time);
 
-  // 7. Compact Isolume & Time-of-Day Scientific Pill parked well below the DSL with dotted leader
-  const badgeText = `🌌 ${ep.timeOfDayLabel} • Isolume ${Math.round(ep.isolumeDepthM)} m • Counter-Illum ${Math.round(ep.counterIllumAlpha * 100)}%`;
+  // 7. Static Isolume label parked below the DSL with dotted leader
+  const badgeText = 'Isolume • the light level they follow';
   ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
   const boxW = ctx.measureText(badgeText).width + 26;
   const boxX = Math.max(18, Math.min(viewportWidth - boxW - 18, anchorSx - boxW * 0.5));
@@ -551,6 +556,21 @@ export function drawDvmEpisode(
   ctx.fillStyle = '#f1f5ff';
   ctx.textAlign = 'center';
   ctx.fillText(badgeText, boxX + boxW * 0.5, badgeY + 4.5);
+
+  // 8. Fixed-size status card (same look as upright-phone small side cards; no corner mark, does not open)
+  const cardAlpha = sideCardAlpha(xrayAlpha, viewportWidth, viewportHeight);
+  if (cardAlpha > 0.02) {
+    const { name, clock } = parseDvmTimeLabel(ep.timeOfDayLabel);
+    const card = dvmCardRect(viewportWidth, viewportHeight);
+    ctx.save();
+    ctx.globalAlpha *= cardAlpha;
+    drawSmallCard(ctx, rctx, card, [
+      { label: 'Time', value: clock || name },
+      { label: 'Belly glow', value: dvmBellyGlowLabel(ep.counterIllumAlpha) },
+      { label: '', value: name },
+    ]);
+    ctx.restore();
+  }
 
   ctx.restore();
 }

@@ -340,9 +340,12 @@ export class OceanRenderer {
     this._hudLayout = layout;
   }
 
-  /** Resizes the backing canvas to match CSS viewport dimensions scaled by `devicePixelRatio` (capped at 2). */
+  /** Resizes the backing canvas to match `#app` dimensions scaled by `devicePixelRatio` (capped at 2). */
   public resize(): void {
-    this.setExplicitSize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2));
+    const appRect = this.canvas.parentElement?.getBoundingClientRect();
+    const w = appRect && appRect.width > 0 ? Math.round(appRect.width) : window.innerWidth;
+    const h = appRect && appRect.height > 0 ? Math.round(appRect.height) : window.innerHeight;
+    this.setExplicitSize(w, h, Math.min(window.devicePixelRatio || 1, 2));
   }
 
   /** Resizes the backing canvas to an explicit CSS size and DPR (used by offscreen snapshots). */
@@ -791,7 +794,9 @@ export class OceanRenderer {
         cameraDepth,
         pxPerMeter,
         time,
-        width
+        width,
+        height,
+        this.xrayAlpha
       );
     } else if (state.episode?.kind === 'bubble_net') {
       episodeDrawers.drawBubbleNetEpisode?.(

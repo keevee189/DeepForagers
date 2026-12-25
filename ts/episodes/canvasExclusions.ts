@@ -9,6 +9,7 @@ import { humboldtCardRect } from './humboldtSquidDoubleLife.js';
 import { larvaceanCardRect } from './larvaceanMucusPalace.js';
 import { coralSpawningCardRect } from './coralSpawning.js';
 import { dolphinHuntCardRect } from './dolphinMudRing.js';
+import { dvmCardRect } from './dvm.js';
 
 /**
  * Screen-space rects an episode draws on its own canvas (Tier 4 cards, insets) that generic overlays
@@ -26,6 +27,7 @@ export function getEpisodeCanvasExclusions(
   if (ep.kind === 'larvacean_mucus_palace') return [larvaceanCardRect(w, h)];
   if (ep.kind === 'coral_spawning') return [coralSpawningCardRect(w, h)];
   if (ep.kind === 'dolphin_mud_ring') return [dolphinHuntCardRect(w, h)];
+  if (ep.kind === 'dvm') return [dvmCardRect(w, h)];
   if (ep.kind === 'mantis_shrimp_strike') {
     const boxW = 152;
     const boxH = 204;

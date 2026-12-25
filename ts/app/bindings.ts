@@ -103,12 +103,23 @@ function sameHoveredTarget(a: HoveredTarget | null, b: HoveredTarget | null): bo
 
 /** Wires all button clicks, canvas hover/click handlers, Gemini drawer forms, and global keyboard shortcuts. */
 export function bindAppEvents(host: BindingsHost): void {
-  window.addEventListener('resize', () => {
+  const appEl = host.canvas.parentElement;
+  const syncAppHeightVar = (): void => {
+    const h = appEl?.getBoundingClientRect().height ?? 0;
+    if (h > 0) {
+      document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
+    }
+  };
+  const onResize = (): void => {
+    const prevWidth = host.renderer.width;
+    syncAppHeightVar();
     host.renderer.resize();
     host.clickTrail.clear();
-    refitEpisodeToWidth(host.state, host.simRuntime, host.renderer.width);
-    if (host.state.phase === 'IDLE') {
-      host.state.whale.x = host.renderer.width * 0.5;
+    if (host.renderer.width !== prevWidth) {
+      refitEpisodeToWidth(host.state, host.simRuntime, host.renderer.width);
+      if (host.state.phase === 'IDLE') {
+        host.state.whale.x = host.renderer.width * 0.5;
+      }
     }
     host.syncGlobeCanvasSize();
     host.syncHudPanelsViewport();
@@ -121,7 +132,12 @@ export function bindAppEvents(host: BindingsHost): void {
     }
     // Also refresh the HUD: rotating a paused phone changes which chapter names can take focus.
     host.markDirty(true);
-  });
+  };
+  syncAppHeightVar();
+  window.addEventListener('resize', onResize);
+  if (appEl && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(onResize).observe(appEl);
+  }
 
   const handleGlobeZoomToggle = (): void => {
     if (toggleGeoGlobeZoom(host.geoGlobe, { reducedMotion: host.reducedMotionQuery.matches })) {

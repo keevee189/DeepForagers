@@ -6,7 +6,7 @@
   right: 18px;
   bottom: 18px;
   width: min(272px, calc(100vw - 32px));
-  max-height: calc(100vh - 116px);
+  max-height: calc(var(--app-h, 100dvh) - 116px);
   background: var(--gd-paper);
   background-clip: padding-box;
   border: 3px dashed var(--gd-border);
@@ -331,7 +331,7 @@
   bottom: 18px;
   width: min(404px, calc(100vw - 32px));
   height: auto;
-  max-height: min(580px, calc(100vh - 92px));
+  max-height: min(580px, calc(var(--app-h, 100dvh) - 92px));
   background: var(--gd-frame);
   border: 1.5px solid var(--gd-border);
   box-shadow:
@@ -387,8 +387,8 @@
 .gemini-drawer.is-expanded {
   width: min(808px, calc(100vw - 36px));
   height: auto;
-  min-height: min(460px, calc(100vh - 88px));
-  max-height: min(920px, calc(100vh - 88px));
+  min-height: min(460px, calc(var(--app-h, 100dvh) - 88px));
+  max-height: min(920px, calc(var(--app-h, 100dvh) - 88px));
   z-index: 52;
 }
 

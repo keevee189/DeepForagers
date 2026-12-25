@@ -965,7 +965,7 @@
 @media (max-height: 600px) {
   .fact-popup {
     bottom: 10px;
-    max-height: calc(100vh - 96px);
+    max-height: calc(var(--app-h, 100dvh) - 96px);
   }
   .fact-paper {
     padding: 24px 13px 48px;
@@ -1094,7 +1094,7 @@
   .atlas-preview-card.experience-card {
     left: 0;
     width: min(320px, calc(100vw - 24px));
-    max-height: calc(100vh - 64px);
+    max-height: calc(var(--app-h, 100dvh) - 64px);
   }
 }
 
@@ -1266,7 +1266,7 @@
 
   .fact-popup,
   .gemini-drawer {
-    max-height: calc(100vh - 60px);
+    max-height: calc(var(--app-h, 100dvh) - 60px);
   }
 }
 

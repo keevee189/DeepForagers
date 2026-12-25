@@ -1,4 +1,28 @@
+import { isLandscapePhone, landscapePhoneRightCardY, topRightOnUprightPhone, type HudRect } from '../render/hudLayout.js';
 import type { DvmState } from '../types.js';
+
+/** Fixed-size Tier 4 card for Vertical Migration (`Time`, `Belly glow`, phase name). */
+export function dvmCardRect(w: number, h: number): HudRect {
+  const cw = 152;
+  const ch = 66;
+  if (isLandscapePhone(w, h)) {
+    return { x: w - cw - 14, y: landscapePhoneRightCardY(h, ch), w: cw, h: ch };
+  }
+  return topRightOnUprightPhone({ x: w - cw - 14, y: 264, w: cw, h: ch }, w, h);
+}
+
+/** Expresses the lanternfish ventral glow intensity in plain words instead of a faux-exact percentage. */
+export function dvmBellyGlowLabel(counterIllumAlpha: number): 'Faint' | 'Brighter' | 'Bright' {
+  if (counterIllumAlpha < 0.38) return 'Faint';
+  if (counterIllumAlpha < 0.72) return 'Brighter';
+  return 'Bright';
+}
+
+/** Splits `timeOfDayLabel` (e.g. `'Starlight Midnight (00:30)'`) into phase name and clock time. */
+export function parseDvmTimeLabel(label: string): { name: string; clock: string } {
+  const m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(label);
+  return m ? { name: m[1]!.trim(), clock: m[2]!.trim() } : { name: label, clock: '' };
+}
 
 /**
  * Computes the isolume comfort-light depth (m) tracked by the Deep Scattering Layer (DSL)

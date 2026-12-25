@@ -68,9 +68,8 @@ html, body {
 }
 
 #app {
-  position: relative;
-  width: 100vw;
-  height: 100vh;
+  position: fixed;
+  inset: 0;
   overflow: hidden;
 }
 
@@ -137,7 +136,7 @@ html, body {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: env(safe-area-inset-bottom, 0px);
   height: 5px;
   z-index: 42;
   pointer-events: none;

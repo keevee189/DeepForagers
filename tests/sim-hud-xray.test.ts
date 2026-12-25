@@ -37,7 +37,9 @@ import {
   type XrayOrganPillPlaced,
 } from '../ts/render/hudLayout.js';
 import { applyHeroInspect, WHALE_ADAPTATIONS } from '../ts/data.js';
-import { createDiveTripState, createSimRuntime, stepSimulation } from '../ts/simEngine.js';
+import { createDiveTripState, createEpisodeTripState, createSimRuntime, stepSimulation } from '../ts/simEngine.js';
+import { dvmBellyGlowLabel, dvmCardRect } from '../ts/episodes/dvm.js';
+import { sideCardRect, type SideCardEpisode } from '../ts/render/sideCards.js';
 import {
   dolphinHuntCardRect,
   humboldtCardRect,
@@ -688,7 +690,7 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
         assert.ok(lens.y >= 52, `${w}x${h}: top ${lens.y} must clear the top bar`);
         assert.ok(lens.y + lens.h <= h - 109 - (h >= 345 ? 8 : 0), `${w}x${h}: bottom ${lens.y + lens.h} must clear the dive readouts`);
       } else {
-        assert.ok(lens.y >= 104 + 8, `${w}x${h}: top ${lens.y} must clear the dive readouts`);
+        assert.ok(lens.y >= 104 + 16, `${w}x${h}: top ${lens.y} must clear the dive readouts by 16 px`);
       }
     }
     // Wide screens keep their place
@@ -780,10 +782,10 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
     };
     for (const [w, h] of [[320, 568], [360, 640], [390, 844], [430, 932], [600, 960]] as const) {
       const { at, disc, boxes } = draw(w, h);
-      assert.deepEqual(disc, [74, 172, 60], `${w}x${h}: disc`);
-      assert.deepEqual([at('THROUGH THE'), at('EMERALD LENS')], [[74, 249], [74, 263]], `${w}x${h}: caption`);
-      assert.deepEqual([at('475nm'), at('FILTER')], [[33, 209], [78, 209]], `${w}x${h}: labels`);
-      assert.deepEqual(boxes.at(-1), { x: 14, y: 112, w: 120, h: 156 }, `${w}x${h}: box`);
+      assert.deepEqual(disc, [74, 180, 60], `${w}x${h}: disc`);
+      assert.deepEqual([at('THROUGH THE'), at('EMERALD LENS')], [[74, 257], [74, 271]], `${w}x${h}: caption`);
+      assert.deepEqual([at('475nm'), at('FILTER')], [[33, 217], [78, 217]], `${w}x${h}: labels`);
+      assert.deepEqual(boxes.at(-1), { x: 14, y: 120, w: 120, h: 156 }, `${w}x${h}: box`);
     }
     for (const [w, h, cx, cy] of [[568, 320, 466, 145], [667, 375, 565, 200], [844, 390, 742, 215], [768, 1024, 666, 336], [1280, 800, 1178, 336]] as const) {
       const { at, disc, boxes } = draw(w, h);
@@ -1021,5 +1023,39 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
       assert.equal(pillHitsRect(pop.cx, pop.cy, pop.w, pop.h, vitalsRect, HUD_PILL_PAD), false);
       assert.equal(pillHitsRect(pop.cx, pop.cy, pop.w, pop.h, kameRect, HUD_PILL_PAD), false);
     }
+  });
+
+  it('starts every upright-phone side card and lens at least 16 px below the 104 px readouts (phone-fixes)', () => {
+    const sideCardIds = [
+      'gannet_plunge_dive',
+      'cuttlefish_hypnosis',
+      'mantis_shrimp_strike',
+      'electric_ray_battery',
+      'iguana_cold_dive',
+      'swordfish_bullet_time',
+      'sailfish_invisible_sword',
+      'octopus_long_watch',
+      'humboldt_squid_double_life',
+      'larvacean_mucus_palace',
+      'coral_spawning',
+      'dolphin_mud_ring',
+    ] as const;
+    for (const [w, h] of [[390, 844], [432, 861], [320, 568]] as const) {
+      for (const id of sideCardIds) {
+        const ep = createEpisodeTripState(id, 'whale', { viewportWidth: w }).episode as SideCardEpisode;
+        const small = sideCardRect({ ...ep, sideCardOpen: false }, w, h);
+        const full = sideCardRect({ ...ep, sideCardOpen: true }, w, h);
+        assert.ok(small.y >= 120, `${id} small at ${w}x${h}: y=${small.y}`);
+        assert.ok(full.y >= 120, `${id} opened at ${w}x${h}: y=${full.y}`);
+      }
+      assert.ok(dvmCardRect(w, h).y >= 120, `dvm card at ${w}x${h}`);
+      assert.ok(mantaTelemetryCardRect(w, h).y >= 120, `manta card at ${w}x${h}`);
+      assert.ok(mantaRicochetLensRect(w, h).y >= 120, `manta lens at ${w}x${h}`);
+      assert.ok(barreleyeLensGeometry(w, h).rect.y >= 120, `barreleye lens at ${w}x${h}`);
+    }
+    assert.equal(dvmBellyGlowLabel(0.1), 'Faint');
+    assert.equal(dvmBellyGlowLabel(0.55), 'Brighter');
+    assert.equal(dvmBellyGlowLabel(0.9), 'Bright');
+    assert.equal(dvmCardRect(1280, 800).y, 264);
   });
 });

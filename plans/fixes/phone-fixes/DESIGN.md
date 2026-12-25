@@ -114,10 +114,10 @@ Picture D.
 ## Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check | | | |
-| Real phone, by Vijay (§2 and §4) | | | |
-| Local checkpoint commit (`fix(phone-fixes): implemented`) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 768/768 passing (including new `tests/app-height.test.ts` and updated upright-phone/DVM assertions) |
+| Live browser check | PASS | 2026-12-25 | Antigravity `:8129` (Playwright headless Chromium): mobile resize `844→790→844`, depth touch tap/scrub, cluster shadows, passport button at `390×844` & `320×568`, DVM fixed card & static label at `390×844`, `844×390`, `1280×800` |
+| Real phone, by Vijay (§2 and §4) | Pending | | Manual check on Vijay's phone |
+| Local checkpoint commit (`fix(phone-fixes): implemented`) | Pending | 2026-12-25 | |
 | `/check-code <base-branch> plans/fixes/phone-fixes` | | | |
 | `/check-ui plans/fixes/phone-fixes <base-branch> <url>` | | | |
 
