@@ -39,7 +39,7 @@ The timer of `bug-run-one-check` (2:00, in Claude, §2.4 there) starts **`/check
 
 **What counts as wrong** is the table of the bug run: something in the spec is missing or does not work, something players can see or use is broken, a test fails, or something that had to be checked could not be. Small flaws go on the findings list and stop nothing.
 
-**The limits** are those of the bug run: never a question, never `main`, never a push, no start after 6:00. After 6:00 no *new* feature check begins either; what is left waits, and the report names it. A feature that Claude built is not checked by Claude: the report gives the command for Antigravity, and the features wait. Vijay can also type `/check-night` himself, at any time.
+**The limits** are those of the bug run: never a question, never `main`, never a push, no start after 7:00. **The night ends at 8:00:** the last feature check begins by 7:15; what is left waits, and the report names it. A feature that Claude built is not checked by Claude: the report gives the command for Antigravity, and the features wait. Vijay can also type `/check-night` himself, at any time.
 
 **The approval** is the same standing OK, given by switching on the timer, now also for the collecting branch.
 
@@ -96,7 +96,7 @@ On a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-night-feature-ch
 | 6 | After case 5: answer, sign-off | Both features go in after the tests |
 | 7 | An urgent bug that exists only in the first feature | Fixed on the collecting branch, with its two reviews |
 | 8 | The next day begins with features still waiting | The new collecting branch has them; the new daily branch does not |
-| 9 | A feature built by Claude; 6:00 passes in between | Not checked, named in the report, nothing merged |
+| 9 | A feature built by Claude; 7:15 passes in between | Not checked, named in the report, nothing merged |
 | 10 | One real night, with a real feature | The morning report agrees with what is in the daily branch |
 
 ## 5. Decision Log
@@ -105,6 +105,7 @@ On a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-night-feature-ch
 - 2026-12-25 · a failure waits for the morning, nothing is undone automatically · Vijay's rule for the whole night
 - 2026-12-25 · urgent bugs at once, with their own reviews · *"build -> verify-build -> ship & archive will happen right then and there"*
 - 2026-12-25 · Claude's choices, confirmed with *"Spec approved"*: one timer for both, bugs first; if one feature is wrong, none is merged; the new `/check-night` command; built last, after a few nights with bugs alone
+- 2026-12-25 · after the approval: the night ends at 8:00, not 6:00; room for about six feature checks after the bugs · *"2am - 8am is six hours"*
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |

@@ -69,7 +69,7 @@ The batch waits as it is. `bug-run --merge`, typed by Vijay, first shows what wa
 ### 2.4 The night: a timer
 - **A scheduled task in the Claude app, every night at 2:00,** runs `bug-run --merge --night`. So Antigravity builds and Claude checks. Vijay can type `--merge` himself at any other time.
 - **`--night` never asks.** Where `--merge` would ask, it stops, changes nothing more, and writes it into the report.
-- **It does nothing** if there is no finished run, if Claude built the run, or if it is later than 6:00: a task that was missed starts when the app is next opened, and by then Vijay may be working.
+- **It does nothing** if there is no finished run, if Claude built the run, or if it is later than 7:00, because the night ends at 8:00 and the check takes about an hour: a task that was missed starts when the app is next opened, and by then Vijay may be working.
 - **What it needs:** the computer awake, the app open, and no permission prompts. The timer is switched on only after a trial by day with Vijay there (§4, case 9).
 - **The approval:** switching the timer on is Vijay's standing OK to merge a finished, clean batch into the daily branch. It covers nothing else, and ends when he switches it off. Global `AGENTS.md`, Guardrails 2 and 3, say so.
 - **The report,** `.reports/bug-run/<run>.md`, begins with one line: *merged*, *waits for you: bug 3*, or *nothing done, because …*. The good-morning line of `bug-run` shows it too.
@@ -115,7 +115,7 @@ Cases 1 to 8 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-bug
 | 5 | A clean batch | Merged; cards archived with their review row; findings listed; all tests pass; worktree and branch gone |
 | 6 | The water line of `20261225-bugs-1` (the clone starts before F2 was found) | Found, counted as *wrong*, nothing merged |
 | 7 | After case 6: repair; leave out; fine as it is | Each ends as in §2.3 |
-| 8 | `--night` with no run, with a wrong batch, and after 6:00 | Never asks, merges nothing, and the report's first line says why |
+| 8 | `--night` with no run, with a wrong batch, and after 7:00 | Never asks, merges nothing, and the report's first line says why |
 | 9 | The timer, once by day, with Vijay there and a real finished run in a worktree of `vijay_oci` | Runs to the end without a prompt, or every prompt is noted and settled |
 
 ## 5. Decision Log
@@ -126,7 +126,8 @@ Cases 1 to 8 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-bug
 - 2026-12-25 · bugs from about 8 pm, checks at 2 or 3 am by a timer · *"the automations kick start at 2, 3am"*, *"a good 4-6 hrs for bugs (8pm - 2am)"* · rejected: a command before bed, because the run may still be going
 - 2026-12-25 · the check stays at 2:00 also when the run finishes early · *"gives us time to fix them, if the automation starts at 2am"*
 - 2026-12-25 · five bugs a night · *"we will focus on just 5 per night"*
-- 2026-12-25 · Claude's choices, confirmed with *"Spec approved"*: the stronger model builds; Antigravity builds and Claude checks; 2:00 and not after 6:00; cards are archived after the check; a browser test that passes three times alone does not stop the batch
+- 2026-12-25 · Claude's choices, confirmed with *"Spec approved"*: the stronger model builds; Antigravity builds and Claude checks; 2:00 and not after 6:00 (changed, next line); cards are archived after the check; a browser test that passes three times alone does not stop the batch
+- 2026-12-25 · after the approval: the night ends at 8:00, so the check starts at 7:00 at the latest, not 6:00 · *"2am - 8am is six hours"*
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
