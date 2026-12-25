@@ -7,6 +7,7 @@ import { computeCoralSpawningActorScreenCoords } from '../ts/episodes/coralSpawn
 import { computeDolphinMudRingActorScreenCoords } from '../ts/episodes/dolphinMudRing.js';
 import { computeSailfishActorScreenCoords, evaluateSailfishState, sailfishHuntCardRect, sailfishTopViewLayout } from '../ts/episodes/sailfishInvisibleSword.js';
 import { EPISODE_SPOTLIGHT_BEATS } from '../ts/sim/episodeSpotlights.js';
+import { drawCoralSpawningEpisode } from '../ts/render/episodes/deepTinyLife/coralSpawning.js';
 import { drawDolphinMudRingEpisode } from '../ts/render/episodes/cetaceanPack/dolphinMudRing.js';
 import { drawCuttlefishHypnosisEpisode } from '../ts/render/episodes/sensoryReef/cuttlefishHypnosis.js';
 import { drawElectricRayBatteryEpisode } from '../ts/render/episodes/sensoryReef/electricRayBattery.js';
@@ -14,7 +15,7 @@ import { drawMantaRicochetEpisode } from '../ts/render/episodes/sensoryReef/mant
 import type { EpisodeRenderContext } from '../ts/render/episodesShared.js';
 import { mantaTelemetryCardRect } from '../ts/render/mantaPanels.js';
 import { computeOctopusActorScreenCoords } from '../ts/episodes/octopusLongWatch.js';
-import { aerialScaleBarY, cuttlefishStageLift, type HudLayout } from '../ts/render/hudLayout.js';
+import { aerialScaleBarY, cuttlefishStageLift, pillHitsRect, placeSpotlightBadge, type HudLayout, type HudRect } from '../ts/render/hudLayout.js';
 import { hasSideCard, shownCanvasExclusions, sideCardRect } from '../ts/render/sideCards.js';
 import type {
   CoralSpawningState, CuttlefishHypnosisState, DolphinMudRingState, ElectricRayBatteryState, MantaRicochetState,
@@ -69,6 +70,151 @@ describe('Room for the story: thin seabeds and scenes that stay in view', () => 
       const c = computeCoralSpawningActorScreenCoords(ep, w, h);
       assert.ok(c.waterlineY >= card.y + card.h + 8, `${w}x${h}: surface ${c.waterlineY}, card ends ${card.y + card.h}`);
       assert.ok(c.colonyY < h - 130, `${w}x${h}: the reef stays above the Story Panel`);
+    }
+  });
+
+  it('Coral: stays under water on sideways phones, sits lower on upright phones and tablets, and leaves desktop unchanged', () => {
+    for (const [w, h] of [[861, 384], [844, 390], [667, 375], [568, 320]] as const) {
+      const ep = story<CoralSpawningState>('coral_spawning', w);
+      const c = computeCoralSpawningActorScreenCoords(ep, w, h);
+      const tallestTipY = c.colonyY - Math.round(c.colonyRy * 0.86);
+      assert.ok(tallestTipY > c.waterlineY + 8, `${w}x${h}: coral tip ${tallestTipY} must be below waterline ${c.waterlineY}`);
+    }
+    const phone412 = computeCoralSpawningActorScreenCoords(story<CoralSpawningState>('coral_spawning', 412), 412, 915);
+    assert.ok(phone412.colonyY > 680, `412x915: colonyY ${phone412.colonyY} should be lower than old 680`);
+    assert.ok(phone412.colonyY < 915 - 130, `412x915: colonyY ${phone412.colonyY} should stay above Story Panel`);
+    const tablet768 = computeCoralSpawningActorScreenCoords(story<CoralSpawningState>('coral_spawning', 768), 768, 1024);
+    assert.ok(tablet768.colonyY > 600, `768x1024: colonyY ${tablet768.colonyY} should be lower than old 600`);
+    assert.ok(tablet768.colonyY < 1024 - 162, `768x1024: colonyY ${tablet768.colonyY} should stay above Story Panel`);
+    const desktop = computeCoralSpawningActorScreenCoords(story<CoralSpawningState>('coral_spawning', 1280), 1280, 800);
+    assert.deepEqual([desktop.waterlineY, desktop.colonyY, desktop.colonyRy], [175, 566, 92], '1280x800 unchanged');
+    const landscapeTablet = computeCoralSpawningActorScreenCoords(story<CoralSpawningState>('coral_spawning', 1024), 1024, 768);
+    assert.deepEqual([landscapeTablet.waterlineY, landscapeTablet.colonyY, landscapeTablet.colonyRy], [170, 534, 92], '1024x768 unchanged');
+  });
+
+  it('Coral side card: no two lines overlap on sideways phones', () => {
+    const page = globalThis as { document?: unknown; window?: unknown; Path2D?: unknown };
+    const before = [page.document, page.window, page.Path2D];
+    const drawnTexts: { text: string; y: number; fontPx: number }[] = [];
+    let currentFont = '700 10px Nunito, sans-serif';
+    const ctx: Record<string, unknown> = new Proxy({} as Record<string, unknown>, {
+      get: (own, key) =>
+        key === 'measureText' ? (t: string) => ({ width: t.length * 6 })
+        : key === 'fillText' ? (t: string, _x: number, y: number) => {
+          const m = /([\d.]+)px/.exec(currentFont);
+          drawnTexts.push({ text: t, y, fontPx: m ? Number(m[1]) : 10 });
+        }
+        : key === 'globalAlpha' ? 1
+        : /^create\w+Gradient$/.test(String(key)) ? () => ({ addColorStop: () => {} })
+        : key === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) })
+        : own[key as string] ?? (() => {}),
+      set: (own, key, val) => {
+        if (key === 'font') currentFont = String(val);
+        own[key as string] = val;
+        return true;
+      },
+    });
+    const canvas = ctx as unknown as CanvasRenderingContext2D;
+    const rctx = {
+      hudLayout: null, depthToY: () => 0, drawGlowSprite: () => {}, roundRect: () => {},
+      getCachedGradient: () => ({}) as CanvasGradient,
+    } as EpisodeRenderContext;
+    try {
+      page.window = { devicePixelRatio: 1 };
+      page.Path2D = function Path2D() { return new Proxy({}, { get: () => () => {} }); };
+      page.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
+      for (const [w, h] of [[844, 390], [861, 384]] as const) {
+        const ep = { ...story<CoralSpawningState>('coral_spawning', w), chapter: 2 as const, phaseLabel: 'Upward Snow • ~0.5 cm/s' };
+        drawnTexts.length = 0;
+        drawCoralSpawningEpisode(canvas, rctx, ep, w, h, 60, 1, null);
+        const cardLines = drawnTexts.filter((d) =>
+          ['LUNAR & SPAWN', 'Spring water', '~27°C', 'Ascent speed', '~0.5 cm/s', 'Lunar window', 'Nights 1–6', ep.phaseLabel].includes(d.text)
+        );
+        assert.equal(cardLines.length, 8, `${w}x${h}: expected all 8 card lines, got ${cardLines.length}`);
+        const sorted = [...cardLines].sort((a, b) => a.y - b.y);
+        for (let i = 1; i < sorted.length; i++) {
+          const prev = sorted[i - 1]!;
+          const curr = sorted[i]!;
+          assert.ok(
+            curr.y - prev.y >= curr.fontPx,
+            `${w}x${h}: "${prev.text}" (y=${prev.y}) overlaps "${curr.text}" (y=${curr.y}, font=${curr.fontPx}px)`
+          );
+        }
+      }
+    } finally {
+      [page.document, page.window, page.Path2D] = before;
+    }
+  });
+
+  it('Coral spotlights: Tier 2/3 labels are recorded so spotlight badges clear them on sideways phones', () => {
+    const page = globalThis as { document?: unknown; window?: unknown; Path2D?: unknown };
+    const before = [page.document, page.window, page.Path2D];
+    const ctx: Record<string, unknown> = new Proxy({} as Record<string, unknown>, {
+      get: (own, key) =>
+        key === 'measureText' ? (t: string) => ({ width: t.length * 6.5 })
+        : key === 'globalAlpha' ? 1
+        : /^create\w+Gradient$/.test(String(key)) ? () => ({ addColorStop: () => {} })
+        : key === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) })
+        : own[key as string] ?? (() => {}),
+      set: (own, key, val) => {
+        own[key as string] = val;
+        return true;
+      },
+    });
+    const canvas = ctx as unknown as CanvasRenderingContext2D;
+    const recorded: HudRect[] = [];
+    const rctx = {
+      hudLayout: null, depthToY: () => 0, drawGlowSprite: () => {}, roundRect: () => {},
+      getCachedGradient: () => ({}) as CanvasGradient,
+      recordXrayPillRect: (rect: HudRect) => { recorded.push(rect); },
+    } as EpisodeRenderContext;
+    const cases = [
+      { w: 861, h: 384, chapter: 1 as const, badge: 'Bundles Setting at Mouth', radius: 78, badgesOn: { bundlesSetBadgeAlpha: 1 }, minLabels: 2 },
+      { w: 844, h: 390, chapter: 1 as const, badge: 'Bundles Setting at Mouth', radius: 78, badgesOn: { bundlesSetBadgeAlpha: 1 }, minLabels: 2 },
+      { w: 568, h: 320, chapter: 1 as const, badge: 'Bundles Setting at Mouth', radius: 78, badgesOn: { bundlesSetBadgeAlpha: 0 }, minLabels: 1 },
+      { w: 861, h: 384, chapter: 2 as const, badge: 'Synchronized Reef Eruption', radius: 88, badgesOn: { upwardSnowBadgeAlpha: 0 }, minLabels: 1 },
+      { w: 568, h: 320, chapter: 2 as const, badge: 'Synchronized Reef Eruption', radius: 88, badgesOn: { upwardSnowBadgeAlpha: 0 }, minLabels: 1 },
+    ];
+    try {
+      page.window = { devicePixelRatio: 1 };
+      page.Path2D = function Path2D() { return new Proxy({}, { get: () => () => {} }); };
+      page.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
+      for (const c of cases) {
+        for (const xray of [0, 1] as const) {
+          const ep: CoralSpawningState = { ...story<CoralSpawningState>('coral_spawning', c.w), chapter: c.chapter, ...c.badgesOn };
+          recorded.length = 0;
+          drawCoralSpawningEpisode(canvas, rctx, ep, c.w, c.h, 60, xray, null);
+          const minExpected = c.minLabels + (xray > 0 ? 4 : 0);
+          assert.ok(
+            recorded.length >= minExpected,
+            `${c.w}x${c.h} ch${c.chapter + 1} xray=${xray}: expected >= ${minExpected} recorded rects (Tier 2/3 labels${xray > 0 ? ' + X-Ray pills' : ''}), got ${recorded.length}`
+          );
+          const L = computeCoralSpawningActorScreenCoords(ep, c.w, c.h);
+          const badgeW = c.badge.length * 6.5 + 20;
+          const placed = placeSpotlightBadge({
+            anchorX: L.polypX,
+            anchorY: L.polypY,
+            radius: c.radius,
+            badgeW,
+            badgeH: 24,
+            viewportWidth: c.w,
+            viewportHeight: c.h,
+            hud: null,
+            exclusions: [...shownCanvasExclusions(ep, c.w, c.h, xray > 0), ...recorded],
+          });
+          if (placed.fits) {
+            for (const r of recorded) {
+              assert.equal(
+                pillHitsRect(placed.badgeCx, placed.badgeCy, badgeW, 24, r, 0),
+                false,
+                `${c.w}x${c.h} ch${c.chapter + 1} xray=${xray}: "${c.badge}" overlaps recorded rect ${JSON.stringify(r)}`
+              );
+            }
+          }
+        }
+      }
+    } finally {
+      [page.document, page.window, page.Path2D] = before;
     }
   });
 });

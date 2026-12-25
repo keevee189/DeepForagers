@@ -10,7 +10,7 @@ import {
   coralSpawningCardRect,
 } from "../../../episodes.js";
 import { drawEpisodeWaterColumn25d } from "../../depth25d.js";
-import { type HudRect } from "../../hudLayout.js";
+import { isLandscapePhone, type HudRect } from "../../hudLayout.js";
 import {
   computeBodyRepulsionOffset,
   type RepulsorActor,
@@ -56,7 +56,7 @@ function drawCoralSpawningCard(
   h: number
 ): void {
   const rect = coralSpawningCardRect(w, h);
-  const mob = w < 700;
+  const mob = w < 700 || isLandscapePhone(w, h);
   ctx.save();
   ctx.fillStyle = 'rgba(4, 13, 33, 0.78)';
   ctx.strokeStyle = 'rgba(251, 113, 133, 0.48)';
@@ -601,6 +601,7 @@ export function drawCoralSpawningEpisode(
     drawOctopusBadge(ctx, rctx, w * 0.45, 0, '⏩ Time-lapse: days', '#cbd5e1', ep.timeLapseAlpha, w, h, badgeEx),
   ];
   for (const b of badges) if (b) labelRects.push(b);
+  for (const r of labelRects) rctx.recordXrayPillRect?.(r);
 
   drawEpisodeWaterColumn25d(ctx, rctx, {
     width: w,
