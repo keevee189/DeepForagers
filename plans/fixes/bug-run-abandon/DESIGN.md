@@ -145,6 +145,8 @@ In `$AGENT_HOME/scratch/claude/20261225-bug-run-abandon/`, on clones at `76c1bac
 | 7 | Matched in `clone-7`: words with `"`, a backtick, `|`, `$HOME` and `→` are the same on the card and in the row (`|` as `\|` in the table), and the row still counts as dropped |
 | 8 | Matched, by reading `fix-and-list.md`: 0.7 s is left out, 3 s becomes a row. To be repeated by a reviewer who did not write the text |
 
+**The conversation (builder, `agents@bc49dc2`,** clones `clone-9` and `clone-11`, on the end card's number 3): case 6, the script writes nothing, and the card (part of the button is cut off) contradicts the reason. 9: closed with both reasons, open bugs 11 → 10, 762 tests pass. 10 and 12: nothing written, `--ready 3` still says *ready*. 11: New 3 → 4, `--ready 3` skips it, `--prepare 3` takes it, 762 tests pass. The conversation itself was only read through: its first real test is with Vijay.
+
 ## 5. Decision Log
 | Date | Decision | Rejected | Why |
 | :--- | :--- | :--- | :--- |
