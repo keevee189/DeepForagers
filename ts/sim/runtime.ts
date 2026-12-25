@@ -533,7 +533,20 @@ export function stepSpotlight(
   return events;
 }
 
-/** Spawns a short-lived splash message at `(x, depth)` (3 s lifetime, one at a time; replaces any active message). */
+export const MAX_ACTIVE_SPLASHES = 2;
+export const SPLASH_LIFETIME_SEC = 3.0;
+export const SPLASH_MAX_WAIT_SEC = 2.5;
+
+/** Picks the first free splash slot (0 = top 100 px, 1 = bottom 100 px). */
+export function pickFreeSplashSlot(popups: readonly { active?: boolean; slot?: 0 | 1 }[]): 0 | 1 {
+  const used0 = popups.some((p) => p.active !== false && p.slot === 0);
+  return used0 ? 1 : 0;
+}
+
+/**
+ * Spawns a splash message (3.0 s lifetime, up to 2 active concurrently).
+ * If 2 splashes are already showing, the new one waits in queue until one retires.
+ */
 export function addPopup(
   state: SimulationState,
   x: number,
@@ -542,8 +555,31 @@ export function addPopup(
   color = '#38e8ff',
   hideOnPhones = false
 ): void {
-  state.popups.length = 0;
-  state.popups.push({ x, depth, text, color, life: 3.0, ...(hideOnPhones && { hideOnPhones }) });
+  if (state.popups.some((p) => p.text === text)) return;
+  const activeCount = state.popups.filter((p) => p.active !== false).length;
+  if (activeCount < MAX_ACTIVE_SPLASHES) {
+    state.popups.push({
+      x,
+      depth,
+      text,
+      color,
+      life: SPLASH_LIFETIME_SEC,
+      active: true,
+      slot: pickFreeSplashSlot(state.popups),
+      ...(hideOnPhones && { hideOnPhones }),
+    });
+  } else {
+    state.popups.push({
+      x,
+      depth,
+      text,
+      color,
+      life: SPLASH_LIFETIME_SEC,
+      active: false,
+      waitSec: 0,
+      ...(hideOnPhones && { hideOnPhones }),
+    });
+  }
 }
 
 /** Emits celebratory discovery sparkles when clicking a creature or reaching a milestone. */

@@ -599,7 +599,7 @@ describe('Bluefin tuna says each fact once (quick-fixes-20261224)', () => {
       }
       return [...texts, ...pending.map((p) => p.req.text)];
     };
-    assert.deepEqual(drawn(1280, 800), ['Lock', 'Other badge', 'Struggle']);
+    assert.deepEqual(drawn(1280, 800), ['Caught', 'Lock', 'Other badge', 'Struggle']);
     assert.deepEqual(drawn(390, 844), ['Caught', 'Other badge']);
     assert.deepEqual(drawn(844, 390), ['Caught', 'Other badge']);
   });

@@ -7,6 +7,10 @@ import {
   type SimEvent,
   type SimRuntime,
   addPopup,
+  MAX_ACTIVE_SPLASHES,
+  SPLASH_LIFETIME_SEC,
+  SPLASH_MAX_WAIT_SEC,
+  pickFreeSplashSlot,
   emitSparkles,
   triggerPhenomenonSpotlight,
 } from './runtime.js';
@@ -42,11 +46,39 @@ export function updateEffects(s: SimulationState, dt: number, pxPerMeter: number
     }
   }
 
+  // 1. Tick active splashes (3.0 s each) and retire expired ones.
   for (let i = s.popups.length - 1; i >= 0; i--) {
     const pop = s.popups[i]!;
+    if (pop.active === false) continue;
     pop.life -= dt;
     pop.depth -= 5.5 * dt;
     if (pop.life <= 0) {
+      s.popups.splice(i, 1);
+    }
+  }
+
+  // 2. Promote oldest queued splash whenever fewer than 2 are active.
+  let activeCount = s.popups.filter((p) => p.active !== false).length;
+  for (const pop of s.popups) {
+    if (activeCount >= MAX_ACTIVE_SPLASHES) break;
+    if (pop.active === false) {
+      pop.active = true;
+      pop.life = SPLASH_LIFETIME_SEC;
+      pop.slot = pickFreeSplashSlot(s.popups);
+      activeCount += 1;
+    }
+  }
+
+  // 3. Age remaining queued splashes; warn & drop if one cannot be shown in time.
+  const activeTexts = s.popups.filter((p) => p.active !== false).map((p) => `"${p.text}"`).join(', ');
+  for (let i = s.popups.length - 1; i >= 0; i--) {
+    const pop = s.popups[i]!;
+    if (pop.active !== false) continue;
+    pop.waitSec = (pop.waitSec ?? 0) + dt;
+    if (pop.waitSec >= SPLASH_MAX_WAIT_SEC) {
+      console.warn(
+        `[splash] Dropped queued splash "${pop.text}" after waiting ${pop.waitSec.toFixed(1)}s (active: ${activeTexts || 'none'})`
+      );
       s.popups.splice(i, 1);
     }
   }

@@ -2157,6 +2157,14 @@ export interface PopupCallout {
   life: number;
   /** Left out on phones, where it would repeat what another message or label says. */
   hideOnPhones?: boolean;
+  /** False while queued behind 2 active splashes (does not age until promoted). */
+  active?: boolean;
+  /** Seconds spent waiting in the splash queue. */
+  waitSec?: number;
+  /** Preferred splash placement slot (0 = top 100 px, 1 = bottom 100 px). */
+  slot?: 0 | 1;
+  /** Guard so a blocked-placement console warning logs at most once per splash. */
+  warnedBlocked?: boolean;
 }
 
 export type SpotlightStoryMode = 'override' | 'chapter_sync';

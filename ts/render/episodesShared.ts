@@ -662,8 +662,9 @@ export function drawFrameSplash(
   h: number,
   hud: HudLayout | null | undefined,
   obstacles: ReadonlyArray<HudRect>,
-  reducedMotion: boolean
-): void {
+  reducedMotion: boolean,
+  preferredSlot: 0 | 1 = 0
+): HudRect | null {
   const compact = isCompactCanvas(w, h);
   const usable = usableHudLayout(hud, w, h);
   const topInset = usable ? usable.topInset : HUD_FALLBACK_TOP_INSET;
@@ -673,7 +674,7 @@ export function drawFrameSplash(
   const pad = 8;
   const minY = topInset + pad + fontPx * 0.6;
   const maxY = h - bottomInset - pad - fontPx * 0.6;
-  if (maxY < minY) return;
+  if (maxY < minY) return null;
 
   ctx.save();
   ctx.font = `400 ${fontPx}px Chewy, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
@@ -681,11 +682,9 @@ export function drawFrameSplash(
   ctx.restore();
   const boxH = fontPx * 1.15;
   const rawX = Math.max(12 + textW * 0.5, Math.min(w - 12 - textW * 0.5, w * 0.5));
-  // Preferred spot: 100 px down from top; fallback: 100 px up from bottom.
-  const candidates = [
-    { cx: rawX, cy: Math.max(minY, 100) },
-    { cx: rawX, cy: Math.min(maxY, h - 100) },
-  ];
+  const topSpot = { cx: rawX, cy: Math.max(minY, 100) };
+  const botSpot = { cx: rawX, cy: Math.min(maxY, h - 100) };
+  const candidates = preferredSlot === 1 ? [botSpot, topSpot] : [topSpot, botSpot];
   let chosen: { cx: number; cy: number } | null = null;
   for (const c of candidates) {
     if (c.cy < minY || c.cy > maxY) continue;
@@ -701,9 +700,10 @@ export function drawFrameSplash(
       break;
     }
   }
-  if (!chosen) return;
+  if (!chosen) return null;
   const fadeOut = Math.min(1, Math.max(0, life) / 0.35);
   drawSplashText(ctx, text, chosen.cx, chosen.cy, w, fadeOut, reducedMotion);
+  return { x: chosen.cx - textW * 0.5, y: chosen.cy - boxH * 0.5, w: textW, h: boxH };
 }
 
 

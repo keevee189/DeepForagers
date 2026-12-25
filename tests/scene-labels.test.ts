@@ -9,7 +9,12 @@ import {
   segmentCrossesRect,
   type SceneLabelRequest,
 } from '../ts/render/sceneLabels.js';
-import { addPopup } from '../ts/sim/runtime.js';
+import {
+  SPLASH_LIFETIME_SEC,
+  SPLASH_MAX_WAIT_SEC,
+  addPopup,
+} from '../ts/sim/runtime.js';
+import { updateEffects } from '../ts/sim/wildlife.js';
 import { PanelCadenceThrottle, panelTextShape } from '../ts/ui/panelCadence.js';
 import { makeHitTestState } from './helpers/simFixtures.js';
 
@@ -160,13 +165,39 @@ describe('SceneLabelManager (text-labels)', () => {
     assert.equal(segmentCrossesRect(200, 260, 780, 260, voicePanel), true);
   });
 
-  it('addPopup enforces 3.0 s lifetime and one splash message at a time', () => {
+  it('allows 2 concurrent 3.0 s splashes, queues a 3rd until one retires, and warns if dropped', () => {
     const state = makeHitTestState();
     addPopup(state, 100, 20, 'FIRST!');
     addPopup(state, 120, 20, 'SECOND!');
-    assert.equal(state.popups.length, 1);
-    assert.equal(state.popups[0]!.text, 'SECOND!');
-    assert.equal(state.popups[0]!.life, 3.0);
+    addPopup(state, 140, 20, 'THIRD!');
+    assert.equal(state.popups.length, 3);
+    assert.equal(state.popups.filter((p) => p.active !== false).length, 2);
+    assert.equal(state.popups[0]!.life, SPLASH_LIFETIME_SEC);
+    assert.equal(state.popups[1]!.life, SPLASH_LIFETIME_SEC);
+    assert.equal(state.popups[2]!.active, false, '3rd splash waits in queue');
+
+    // Waiting splash stays queued and emits a console.warn when it exceeds SPLASH_MAX_WAIT_SEC.
+    const warnings: string[] = [];
+    const origWarn = console.warn;
+    console.warn = (...args: unknown[]) => { warnings.push(args.join(' ')); };
+    try {
+      updateEffects(state, SPLASH_MAX_WAIT_SEC + 0.1, 4.5);
+    } finally {
+      console.warn = origWarn;
+    }
+    assert.equal(warnings.length, 1);
+    assert.ok(warnings[0]!.includes('THIRD!'), `expected warning mentioning THIRD!, got: ${warnings[0]}`);
+    assert.equal(state.popups.filter((p) => p.text === 'THIRD!').length, 0);
+
+    // Promote a fresh queued splash once one active splash retires.
+    const s2 = makeHitTestState();
+    addPopup(s2, 100, 20, 'ONE!');
+    addPopup(s2, 120, 20, 'TWO!');
+    updateEffects(s2, 2.0, 4.5);
+    addPopup(s2, 140, 20, 'THREE!');
+    updateEffects(s2, 1.1, 4.5);
+    const activeTexts = s2.popups.filter((p) => p.active !== false).map((p) => p.text);
+    assert.ok(activeTexts.includes('THREE!'), 'queued splash promoted when slot freed');
   });
 
   it('PanelCadenceThrottle throttles numeric changes to 2 Hz and flushes PK/word/chapter changes immediately', () => {

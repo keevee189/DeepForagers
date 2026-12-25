@@ -1755,9 +1755,10 @@ export class OceanRenderer {
     pxPerMeter: number,
     avoidRectOrList?: HudRect | readonly HudRect[]
   ): void {
-    const visible = isCompactCanvas(this.width, this.height) ? allPopups.filter((pop) => !pop.hideOnPhones) : allPopups;
-    const pop = visible[visible.length - 1];
-    if (!pop || pop.life <= 0) return;
+    const visible = (isCompactCanvas(this.width, this.height) ? allPopups.filter((pop) => !pop.hideOnPhones) : allPopups)
+      .filter((pop) => pop.active !== false && pop.life > 0)
+      .slice(0, 2);
+    if (visible.length === 0) return;
     const avoidRects: readonly HudRect[] = !avoidRectOrList
       ? []
       : Array.isArray(avoidRectOrList)
@@ -1768,18 +1769,28 @@ export class OceanRenderer {
       ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
       ...this._placedXrayPillRects,
     ];
-    drawFrameSplash(
-      ctx,
-      pop.text,
-      pop.x - cameraX,
-      this.depthToY(pop.depth, cameraDepth, pxPerMeter),
-      pop.life,
-      this.width,
-      this.height,
-      this._hudLayout,
-      obstacles,
-      this.prefersReducedMotion
-    );
+    visible.forEach((pop, idx) => {
+      const slot: 0 | 1 = pop.slot ?? (idx === 0 ? 0 : 1);
+      const rect = drawFrameSplash(
+        ctx,
+        pop.text,
+        pop.x - cameraX,
+        this.depthToY(pop.depth, cameraDepth, pxPerMeter),
+        pop.life,
+        this.width,
+        this.height,
+        this._hudLayout,
+        obstacles,
+        this.prefersReducedMotion,
+        slot
+      );
+      if (rect) {
+        obstacles.push(rect);
+      } else if (!pop.warnedBlocked) {
+        pop.warnedBlocked = true;
+        console.warn(`[splash] Could not place splash "${pop.text}" (both top and bottom 100px spots blocked)`);
+      }
+    });
   }
 
   /** Renders the contiguous continental-slope seabed (or volcanic rift floor) with anchored sponges and brittle stars. */
