@@ -74,11 +74,10 @@ Also touched: `ts/render/divers.ts` (tuna), the drawing code of the ten stories,
 - Badges and X-Ray labels do not cover a panel at `390×844` and `844×390`.
 - Browser check of the ten stories and the dives in §2 at both phone sizes and `1280×800`.
 
-## 5. Open questions
-| # | Question | Claude suggests |
-| :--- | :--- | :--- |
-| Q1 | Are the three dive gaps part of this spec? | Yes |
-| Q2 | May two small drawings stay off phones: the hammerhead's view from above, and the orca's wave card on upright phones? | Yes, they need more room |
+## 5. Settled questions
+Both settled 2026-12-25; Vijay wants to look at them again during the build, so show him these screens in the live polish.
+- **Q1** The three dive gaps in §2 are part of this spec.
+- **Q2** Two small drawings stay off phones, because they need more room: the hammerhead's view from above, and the orca's wave card on upright phones.
 
 ## 6. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
@@ -98,6 +97,7 @@ Also touched: `ts/render/divers.ts` (tuna), the drawing code of the ten stories,
 | 2026-12-25 | A panel that only the desktop has is brought to the phone | Vijay: "if the desktop has a panel and the mobile has none, we can bring that one in as now we have more space in the mobile". Rejected: new cards for three stories only (Claude) |
 | 2026-12-25 | A mobile panel for the 10 stories that lack one, with the desktop panel's data | Vijay: "create a mobile panel if it does not exist for these episodes for the corresponding desktop panel" |
 | 2026-12-25 | Its own spec, built before `text-labels` | Vijay: "we can have it as the first task we execute before this one. so that all of this info would be available when we implement this" |
+| 2026-12-25 | The three dive gaps belong here; two drawings stay off phones | Vijay: "yes. lets keep them and revise them when we build the spec" |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |

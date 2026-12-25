@@ -41,7 +41,7 @@ Too many labels around the animal, they jump, and their text changes while you r
 
 **Example (shark):** Gills, Heart, Electro-Pores and Oily Liver show. "Oahu Seamount" appears, Oily Liver steps out, and returns when "Oahu Seamount" goes.
 
-**Pop-ups (Vijay, 2026-12-25)** are one or two words, no more, in a bigger font, for about 1 second. The word only has to register. The 3-second rule is for labels, not for pop-ups. They do not count towards the 4. Suggested by Claude, not agreed: only one shows at a time, and they are skipped when there is no spot clear of the labels.
+**Pop-ups (Vijay, 2026-12-25)** are one or two words, no more, in a bigger font, for about 1 second. The word only has to register. The 3-second rule is for labels, not for pop-ups. They do not count towards the 4. Only one shows at a time, and one is skipped when there is no spot clear of the labels.
 
 **Labels whose text changes (Vijay, 2026-12-25)** are removed completely; no plain-text label stays behind. Each one is decided case by case:
 - **A. Duplicate:** a panel already shows it. Drop it.
@@ -59,7 +59,7 @@ A panel row that replaces a label names the organ and uses its color. The migrat
 | Q4 | Settled 2026-12-25: a panel, or dropped; see §2 | |
 | Q5 | Settled 2026-12-25: not here; see Follow-up | |
 | Q6 | Settled 2026-12-25: text in the animation around the main actor or the scene counts, gets the normal label look and stays level. Text in cards and small drawings does not count, nor do depth lines and replay signs | |
-| Q8 | Should numbers inside panels also change more slowly? | |
+| Q8 | Should numbers inside panels also change more slowly? | Yes: at most twice a second, in the left card, side cards and small phone panels. The drawings in them stay smooth |
 | Q9 | Settled 2026-12-25: a scene label steps out first, then the least important organ (order in §4) | |
 | Q7 | Does this spec replace the draft `plans/fixes/xray-labels-tight-landscape`? | Yes |
 
@@ -239,7 +239,7 @@ Size and place agreed by Vijay 2026-12-25 on a mock-up ("love it"): above the an
 
 ![The splash message GILLS SHUT! in ice blue on a laptop and a phone](shots/splash-style.jpg)
 
-Chewy is not in `fonts/` yet. The build adds it as a Latin `woff2` with its license text: Apache License 2.0 according to fontsource.org and others; the build checks the license file itself. Characters Chewy lacks, such as emoji, fall back to the system font. Open: the same ice blue for every message, or a color per moment. Today's pop-ups ask for Fredoka (`ts/renderer.ts:1753`), which the app does not ship, so on a device without that font they show in a plain one.
+Chewy is not in `fonts/` yet. The build adds it as a Latin `woff2` with its license text: Apache License 2.0 according to fontsource.org and others; the build checks the license file itself. Characters Chewy lacks, such as emoji, fall back to the system font. Every message has these colors (agreed by Vijay 2026-12-25), so one is recognized at a glance. Today's pop-ups ask for Fredoka (`ts/renderer.ts:1753`), which the app does not ship, so on a device without that font they show in a plain one.
 
 ### Order of the X-Ray labels (agreed by Vijay 2026-12-25)
 Only the animals that keep four or more need an order. The last one steps out first. All others fit next to a badge.
@@ -267,7 +267,39 @@ Not here: `coral-reef-low-on-phones`.
 Agreed by Vijay 2026-12-25: first clean up and keep only the essential labels, then a second spec where tapping a label opens an info card, the bluefin tuna first. It needs this spec's labels, which stay in place long enough to tap. The idea, the approved tuna texts, quiz questions and sources are parked in [`label-info-cards`](../label-info-cards/EXPLORATION.md). This changes `phone-fixes` §7, which had put the cards into this spec.
 
 ## 6. Proposed solution & files touched
-To write once §3 is settled.
+Order of work; each step is a commit of its own. `mobile-panels` must be merged first.
+
+1. **Record first.** Run the measuring script over whole chapters, X-Ray on and off, at `1280×800`, `390×844` and `844×390`. Changing labels that are missing from §4 are added to its lists and shown to Vijay.
+2. **One place that decides which labels show:** new `ts/render/sceneLabels.ts`. X-Ray labels, story badges and scene texts all ask it. It is plain logic without drawing, so it can be tested. It remembers which label has which place and since when.
+   - **Four places** around the animal: upper left, upper right, lower left, lower right. They move with the animal, and only with it. A label gets the free place nearest to its organ and keeps it until it leaves.
+   - **Panels win:** a place that would sit under a panel, the top bar, the story panel or Kame moves just clear of it. If it cannot, it is closed, and fewer than four labels show. This covers small and sideways phones.
+   - **Who leaves:** rules 4 to 7 in §2, with the order in §4. The swap is a fade of about 0.5 s.
+   - **Reset** on a new story, chapter jump, replay, resize or turning the phone, and X-Ray on or off. Pausing keeps everything. Time comes from `state.time`, so a pause does not age a label.
+   - **2× look with X-Ray:** the places move outward with the bigger animal; no label changes place.
+3. **Use it everywhere:** `drawXrayOrganPills()` (`ts/render/episodesShared.ts`), `renderLabelPills()` (`ts/render/divers.ts`), `_drawPhenomenonSpotlight()` (`ts/renderer.ts`) and the scene texts that count (Q6). Then remove what nobody uses any more: `separateStackedPills()` and the search in `placeSpotlightBadge()` (`ts/render/hudLayout.ts`).
+4. **Remove the changing labels** of groups A to C in §4 from the stories in `ts/render/episodes/**` and the dives in `ts/render/divers.ts`. Check for each that its panel shows the value.
+5. **Splash messages:** one drawing function for pop-ups and banners, with the words in §4 and the look above. `addPopup()` (`ts/sim/runtime.ts`) lasts 1 s, and a new message replaces the one on screen. Banner calls become `addPopup()` at the moment something happens; "GILLS SHUT!" waits until the gills are drawn shut. With reduced motion there is no bounce or scaling. Replay signs keep their own drawing.
+6. **Font:** `fonts/chewy-latin.woff2` with its license text, preloaded like the others.
+7. **Panel numbers** change at most twice a second (Q8).
+8. **Standards, in the same change:** `x-ray-spec.md` §4 ("3–5 concise, live-updating pills" becomes at most four fixed texts), `canvas-callouts-spec.md` (tiers, splash messages, live numbers only in panels, the fonts list), and what the Living Directory Rule asks: `AGENTS.md`, `DESIGN_TEMPLATE.md`, active episode designs. `REQUIREMENTS.md` too.
+
+**Main risk:** almost every story and dive is touched, so a label can be lost without anyone noticing. The recording from step 1 is run again at the end and compared per story: each label is still there, moved to a panel, or named in §4.
+
+**Tests** (new `tests/scene-labels.test.ts`, and the existing `sim-hud-xray`, `waterline-pills`, `sim-spotlights-phase2` and `runtime-text`)
+- Never more than four labels, five only during a fade, over every chapter of all 24 stories and 8 dives.
+- A label without a lifetime stays at least 3 s; it leaves only when a new one needs the place, and can come back.
+- A badge lives exactly 4 s. It waits while all four labels are younger than 3 s.
+- A label's place does not change while it shows, measured from the animal, also on sideways phones.
+- Label text does not change, except for a switch between two fixed texts, at most once per chapter.
+- Splash messages: one at a time, 1 s, at most two words, never on a label or panel.
+- Browser check at the three sizes, plus the bugs in §5.
+
+## 7. Track Checklists
+Track A: N/A — no routes, settings or panels change.
+
+### Track B — Visual, Simulation & Standards Retrofit
+- [ ] **Standards:** both changed standards followed in every story; labels keep clear of the live HUD; no jump at chapter seams; ambient motion goes on.
+- [ ] **Factual claims:** no new facts. Dropped facts that nothing else tells are listed for Vijay.
 
 ## Decision Log
 | Date | Decision | Why / rejected |
@@ -300,4 +332,19 @@ To write once §3 is settled.
 | 2026-12-25 | Splash message: size and place as in the mock-up, colorful, with a playful font | Vijay: "love it. may be a colorful color and good looking fonr. this font is so serious :)" |
 | 2026-12-25 | Splash style: Chewy, ice blue, light gray edge | Vijay: "i will go with 4. but blue color from 2 instead of pink and may be a light gray background instead of white". Rejected: Bangers in yellow to red (Claude's pick), Luckiest Guy, Fredoka in rainbow |
 | 2026-12-25 | Splash colors: calmer blue, only a dark edge (version A) | Vijay: "it feels too bright", then "i like this" with a picture of A. Replaces the light gray edge; rejected: gray edges (B, D), darker blue (C) |
+| 2026-12-25 | One color for every splash message | Vijay: "yes. lets keep them and revise them when we build the spec" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
+
+## Also fixed
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## 8. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (`1280×800`, `390×844`, `844×390`) | | | |
+| Recording before and after, compared per story | | | |
+| Local checkpoint commit (`feat(text-labels): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/features/text-labels` | | | |
+| `/check-ui plans/features/text-labels <base-branch> <url>` | | | |
