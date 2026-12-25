@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-25 | Vijay: *"spec approved."* |
-| **Build order check** | Pending | | Before 2a: `phone-fixes` and `mobile-panels` must be archived. See below |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| **Build order check** | PASS | 2026-12-25 | Both `phone-fixes` and `mobile-panels` archived |
+| 2a — Build & Polish | In progress | 2026-12-25 | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(text-labels): implemented`): |
 | Archived | Pending | | |
 
@@ -343,6 +343,10 @@ Track A: N/A — no routes, settings or panels change.
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
 | 2026-12-25 | The build order is checked before the build starts | Vijay: "can you add the ordering in the spec.so that we have some check to make sure that they are built in order" |
 | 2026-12-25 | Spec approved, together with `mobile-panels`; includes the four places, panel numbers at most twice a second (Q8), and this spec covering `xray-labels-tight-landscape` (Q7) | Vijay: "spec approved." |
+| 2026-12-25 | Spotlight waiting: hold the spotlight's 4 s timer and ring together until a slot opens (drop if chapter changes first) | Vijay (`/grill-me`): accepted recommended option so ring + badge always appear together for a full 4 s |
+| 2026-12-25 | 4-slot anchor for habitat/scene-wide stories: anchor the 4 fixed slots around the scene's focal center (hero animal, or main habitat/feature center in Brine Pool, Hydrothermal Vent, Whale Fall, Coral Spawning), with dotted leaders reaching each target | Vijay (`/grill-me`): accepted recommended option |
+| 2026-12-25 | Splash message fallback: try above the animal first; if blocked by HUD, a panel, or a label, try one calm fallback spot (below the animal or shifted slightly to clear); if still blocked, skip it | Vijay (`/grill-me`): accepted recommended option |
+| 2026-12-25 | Panel 2 Hz cadence (Q8): throttle continuously changing panel numbers to 2 Hz (every 0.5 s), flushing immediately on discrete status/word changes, `PK` peak locks, and chapter switches | Vijay (`/grill-me`): accepted recommended option |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
