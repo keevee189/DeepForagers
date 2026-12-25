@@ -7,7 +7,7 @@
 | **Build order check** | PASS | 2026-12-25 | `plans/fixes/shipped/phone-fixes/DESIGN.md` present |
 | 2a — Build & Polish | Done | 2026-12-25 | Trigger: *"yes please , log in first and then /build"* |
 | 2b — Checkpoint & Review | PASS | 2026-12-25 | Commit (`feat(mobile-panels): implemented`): `299fbf0`; built by Gemini Neon (medium) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-25 | Vijay: *"yes please"* |
 
 > **Build order: 1 `phone-fixes` → 2 `mobile-panels` → 3 `text-labels` (this is 2).** Before the first code change, run this on the build branch:
 > ```bash
