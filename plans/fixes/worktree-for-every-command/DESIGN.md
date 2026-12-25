@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"fine. but it is a good cleanup anyways"*) |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | In progress | 2026-12-25 | *"i think you can build them all"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(worktree-for-every-command): implemented`): |
 | Archived | Pending | | |
 
@@ -102,10 +102,25 @@ On a throwaway clone of DeepForagers in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-
 | 8 | Before a merge into the agents repo, with a server on the other agent's port; then without one, but with an unshipped build branch | Asks Vijay both times |
 | 9 | `bug-run`'s own tests, and `bug-run --prepare` in the clone | Unchanged |
 
+### Trial record (builder, 2026-12-25, `agents@8a12ee1`)
+`bash trial.sh <agents folder>` in `$AGENT_HOME/scratch/claude/20261225-worktree-for-every-command/`, output in `out.txt`.
+
+| # | Actual |
+| :-- | :--- |
+| 1, 2, 3 | Matched, by following the commands of the skill texts: main folder on the daily branch and clean at every step; both builds arrive; 778 tests pass in each worktree; folders and branches gone |
+| 4 | Matched: unmerged, uncommitted file, unfinished merge, each with *Nothing was removed* |
+| 5 | Matched |
+| 6 | Matched in part: a server on `8124` ran from the worktree and was off afterwards, one on another port still ran. The change in the trial was not one a page shows |
+| 7 | **Open.** `vijay` can run git and write in a worktree of `vijay_oci`; a commit and `remove` were not tried, because the only one there is a build in progress. The other direction is Vijay's to run |
+| 8 | Matched, on the real repo: port 8129 listens and `text-labels` waits to be shipped, so the agent would have to ask. The question itself is only read through |
+| 9 | Matched: the 71 `bug-run` tests are unchanged and pass |
+
 ## 5. Decision Log
 - 2026-12-25 · own worktree and own branch for every command, from the daily branch · *"also a separate work tree right"*, *"yes. that is perfect"* · rejected: switching the main folder, because two builds get in each other's way
 - 2026-12-25 · try-out on `:8123`, started by Vijay from the build's worktree; or he asks an agent for a server · *"8123, vijay will manage it manually"*, *"i can always nudge the agents to start a server if i want to see their changes"* · rejected: a reminder about `:8123` at the merge
 - 2026-12-25 · agents stop their own server at the merge · *"at the time of merger, they can stop the server"*, *"it is a good cleanup anyways"*
+- 2026-12-25 · build order · *"i think you can build them all"*: Claude builds the three process specs, not Antigravity
+- 2026-12-25 · build: `worktree.mjs` also has `list` (read-only), so that the check before a skills merge does not depend on an agent looking everywhere by hand; `/ship-build` merges a moved daily branch into the build branch instead of testing on a detached copy, so that `remove` finds the worktree
 - 2026-12-25 · a stopped server alone does not count as idle; check for half-done builds too · Claude's suggestion, *"fine"*
 
 ## 6. Verification & Review Record

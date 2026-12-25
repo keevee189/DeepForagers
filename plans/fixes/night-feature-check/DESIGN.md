@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"yes. agreed."*) |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | In progress | 2026-12-25 | *"i think you can build them all"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(night-feature-check): implemented`): |
 | Archived | Pending | | |
 
