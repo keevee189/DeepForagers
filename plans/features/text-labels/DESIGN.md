@@ -38,7 +38,7 @@ Too many labels around the animal, they jump, and their text changes while you r
 
 **Example (shark):** Gills, Heart, Electro-Pores and Oily Liver show. "Oahu Seamount" appears, Oily Liver steps out, and returns when "Oahu Seamount" goes.
 
-**Pop-ups (Vijay, 2026-12-25)** are short-lived: about 2 seconds, in a bigger font, then gone. The 3-second rule is for labels, not for pop-ups. Suggested by Claude, not agreed: they do not count towards the 4, only one shows at a time, and they have at most four words.
+**Pop-ups (Vijay, 2026-12-25)** are short-lived: about 2 seconds, in a bigger font, then gone. The 3-second rule is for labels, not for pop-ups. They do not count towards the 4. Suggested by Claude, not agreed: only one shows at a time, they have at most four words, and they are skipped when there is no spot clear of the labels.
 
 **Labels whose text changes (Vijay, 2026-12-25)** are removed completely; no plain-text label stays behind. Each one is decided case by case:
 - **A. Duplicate:** a panel already shows it. Drop it.
@@ -57,7 +57,7 @@ A panel row that replaces a label names the organ and uses its color. The migrat
 | Q5 | Settled 2026-12-25: not here; see Follow-up | |
 | Q6 | Settled 2026-12-25: text in the animation around the main actor or the scene counts, gets the normal label look and stays level. Text in cards and small drawings does not count, nor do depth lines and replay signs | |
 | Q8 | Should numbers inside panels also change more slowly? | |
-| Q9 | Who steps out first when a new label needs a place, and may a pop-up push another label out? | First a scene label, then the organ that matters least to the story; never a badge before its time is up. Pop-ups only take a free place |
+| Q9 | Who steps out first when a new label needs a place? | First a scene label, then the organ that matters least to the story; never a badge before its time is up. Order per animal: see §4 |
 | Q7 | Does this spec replace the draft `plans/fixes/xray-labels-tight-landscape`? | Yes |
 
 ## 4. What the running app shows
@@ -142,6 +142,58 @@ From the recording and from the code, so that later parts of long chapters are c
 
 **Seen on the way:** the live line in the left card also changes fast ("Flukes Power Up • 2.3 m/s • 0 t"). To discuss (Q8).
 
+### Review of every pop-up (suggested, not agreed)
+From a search for every `addPopup()` and `triggerSpotlightOrPopup()` call in `ts/`, and the `popupText` and `firstBreathPopup` lines in `ts/divers.ts`. Sperm whale coda names and prey names are filled in while playing.
+
+**Keep as they are (four words or fewer)**
+SPLASH! · Porpoise Splash! · WHOOSH! 9 m SPOUT · ROCKET +2 m LAUNCH! · BIG RECOVERY BREATH! · Calm Surface Breath! · 💤 · 🧠💤 · 4s Microsleep! · Bubble Flush! · Tusk-Tap Stun! · Flippers tucked! · Piston-tongue suction! · Closing in! · CLICK... 230 dB · 5° Laser Sonar · STOLEN COPEPOD! · ~80 km/h WHIP-CRACK! · SEABED TOUCHDOWN! · Penguins zip past! · Krill swarm (too tiny!) · Lanternfish flash cyan! · Spotted <name>! · Diving to … m! · Rising to … m! · Diving Back Down! · Climbing Closer to Surface! · RARE OCEAN DISCOVERY!
+
+**Shorten**
+| Today | New |
+| :--- | :--- |
+| Caught <name> (1/3)! | Caught <name>! |
+| GULP! ~80 TONNES OF WATER | GULP! |
+| BRRR — 27°C. TIME TO GO! | BRRR! Time to go! |
+| 19 G IMPACT • AIRBAGS CUSHION! | 19 G IMPACT! |
+| Orca cruising nearby — Bluefin accelerates! | Orca nearby! |
+| Bull whale clicks — Orca steers clear! | Orca steers clear! |
+| DANGER! Seal dives away from Orcas! | DANGER! Orcas! |
+| Leopard seal steers clear of giant bull! | Leopard seal turns away! |
+| Patrolling Leopard Seal nearby! | Leopard seal nearby! |
+| Crabeater Seals hunting krill! | Crabeater seals! |
+| Fellow deep-diving Bottlenose Whale! | Bottlenose whale! |
+| Fellow deep-diver! Sleeping Seal | Sleeping seal! |
+| Giant Sea Spider on the shelf! | Giant sea spider! |
+| Sleeper shark gives space! / Seal stays alert near Sleeper Shark! | Sleeper shark! |
+| <name> Coda! <pattern> / Sperm Whale Coda: <pattern> | Click-click! Coda! |
+| Icefish X-Ray: 0% Hemoglobin Clear Blood! / Antarctic Icefish — toggle X-Ray … | Antarctic icefish! |
+| Burglar Alarm! Spinning bioluminescent ring! | Burglar alarm! |
+| Comb Jelly rainbow alarm wave! | Comb jelly alarm! |
+| HEAD-FOOT DIP • 165 PSU SHOCK! | Salt shock! |
+| TAIL GRAZED BRINE • AMPULLAE JOLT! | JOLT! |
+| Zzz... Drift-Dive Sleep Spiral! / Zzz... Under-Ice Float Nap! / Silent Pod Drift Sleep / Half-Brain Ice-Lead Sleep | Zzz... |
+
+**Drop: the story panel, a badge, a label or a card already says it**
+- Chapter headlines in `ts/ui/episodeChapterStory.ts`, all except SEABED TOUCHDOWN!: whale fall (3), migration (3), bubble net (3), orca wave (4), brine pool (3), Barreleye (2), hydrothermal (2).
+- Body facts: Heart chilling (ambient)! · Heart Rewarmed (Kuroshio) · Hydraulic 2nd Dorsal Lock! · 24/7 Ram Ventilation · 24/7 Ram-Cruise · Steady Ram-Cruise · 1st Dorsal Folding • Diving · Air Sacs 45% O₂! · Plumage Air-Coat Sealed! · Loading Blood O₂! · Charging Spleen O₂! · Airway Clear • Diving · Sonar ON (~475 m)
+- Plain status lines: Surface Breath · Brief Surface Breath · Surfacing for Air · Resting drift · Resting drift complete · Shallow recovery dive · Silent ascent · Resuming wing-flight · Rising in Kuroshio · the five "waking up" lines
+- Repeats of a badge: the pop-ups in `triggerSpotlightOrPopup()` that stand in when the badge has already shown (trumpet call, lunge, phantom echo, laser trill, spiky throat, suction slurp, micro-bubble turbo, exhale, dragonfish beam).
+
+**Not a pop-up after this:** "TAIL-TIP BUBBLES • 0.25×" and "IF ITS EYES WERE COLD…" announce a slow-motion or what-if scene. They become replay signs, which do not count either.
+
+### Order of the X-Ray labels (suggested, not agreed)
+Only the animals that keep four or more need an order. The last one steps out first. All others fit next to a badge.
+| Animal | From most to least important |
+| :--- | :--- |
+| Bluefin tuna | Rete · Heart · Hydraulic 2nd dorsal · Ram gills · Stomach |
+| Leatherback | Spiky throat · Flipper heat exchanger · Windpipe · Heart · Stomach |
+| Beaked whale | Collapsing lungs · Piston tongue · Flipper pocket · Heart · V-throat grooves |
+| Dolphins | Melon · Pan bone and jaw fats · Blowhole plug · Lungs · Heart |
+| Larvacean | House-making skin · Inner filter · Stomach · Heart · Notochord |
+| Octopus | Optic glands · Stomach · Beak · 3 hearts · Arm nerves · Siphon · Brain |
+| Humboldt squid | Light organs · 3 hearts · Giant nerve · Beak |
+| Coral | Egg–sperm bundle · Cryptochrome sensor · Lipid buoyancy · Aragonite cup |
+
 ## 5. Open bugs that belong here
 - Barreleye's "Nematocysts Deflected Off Dome!" swaps sides four times in 4 s (F1, `plans/fixes/findings/20261224-quick-fixes-20261224/`).
 - Labels above the voice panel hide too on sideways phones: `isAcrossPanel()` ignores the height (F5, same list).
@@ -170,4 +222,5 @@ To write once §3 is settled.
 | 2026-12-25 | Text that a story draws around the actor or the scene counts towards the 4; text in cards does not | Vijay: "anything for the cards do not count. the text that is in the animation itself around the main actor or the scene counts" |
 | 2026-12-25 | Tap-to-learn cards get their own spec after this one | Vijay: "lets first clean up and only have the essential text labels. and lets have a follow up where we also make them info cards" |
 | 2026-12-25 | Pop-ups come and go fast: 2 s, bigger font | Vijay: "let them be short lived and come and go fast". Rejected: 3 s like the labels (Claude) |
+| 2026-12-25 | Pop-ups do not count towards the 4 | Vijay: "and lets not count them in a group" |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
