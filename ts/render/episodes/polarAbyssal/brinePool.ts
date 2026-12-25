@@ -11,12 +11,55 @@ import {
   computeBodyRepulsionOffset,
   computeBurstPlumePuffs,
 } from "../../../episodePhysics.js";
+import { sideCardAlpha, type HudRect } from "../../hudLayout.js";
+import { shownCanvasExclusions } from "../../sideCards.js";
 import type {
   BrineEelAgent,
   BrinePoolState,
   BrinePredatorAgent,
   HoveredTarget,
 } from "../../../types.js";
+
+/** Pure placement for Brine Pool's right-side X-Ray callout cards, clear of HUD obstacles and phone panels. */
+export function brinePoolXrayCardRects(
+  ep: BrinePoolState,
+  viewportWidth: number,
+  viewportHeight: number,
+  rightPanelX: number,
+  cardW: number,
+  cardH: number,
+  haloclineY: number,
+  topInset: number,
+  obstacles: ReadonlyArray<HudRect>,
+  sideCardShown: boolean
+): { seaCard: HudRect; brineCard: HudRect } {
+  let topRightClearY = Math.max(92, topInset + 8);
+  const allObstacles: ReadonlyArray<HudRect> = [
+    ...obstacles,
+    ...shownCanvasExclusions(ep, viewportWidth, viewportHeight, sideCardShown),
+  ];
+  for (const obs of allObstacles) {
+    if (obs.x < rightPanelX + cardW && obs.x + obs.w > rightPanelX && obs.y < viewportHeight * 0.45) {
+      topRightClearY = Math.max(topRightClearY, obs.y + obs.h + 12);
+    }
+  }
+  if (viewportWidth > 768 && !sideCardShown) {
+    // Fallback clearance below top-right EXPEDITION mini-globe card if HUD obstacles haven't measured yet
+    topRightClearY = Math.max(topRightClearY, 224);
+  } else if (viewportWidth > 768 && viewportHeight > 500) {
+    topRightClearY = Math.max(topRightClearY, 224);
+  }
+  let brineCardY = Math.min(viewportHeight - 172, haloclineY + 96);
+  let seaCardY = Math.min(brineCardY - cardH - 14, Math.max(topRightClearY, haloclineY - 228));
+  if (seaCardY < topRightClearY) {
+    seaCardY = topRightClearY;
+    brineCardY = Math.min(viewportHeight - cardH - 14, Math.max(brineCardY, seaCardY + cardH + 10));
+  }
+  return {
+    seaCard: { x: rightPanelX, y: seaCardY, w: cardW, h: cardH },
+    brineCard: { x: rightPanelX, y: brineCardY, w: cardW, h: cardH },
+  };
+}
 
 /** Draws an articulated multi-segment Cutthroat Eel (Synaphobranchus) with calm patrol or toxic spasm coil kinematics. */
 function drawCutthroatEel(
@@ -785,21 +828,21 @@ export function drawBrinePoolEpisode(
     const cardH = 54;
     const rightPanelX = Math.max(centerX + 132, Math.min(viewportWidth - cardW - 24, rightShoreX + 52));
 
-    // 10a. Upper Seawater Card — parked below the top-right EXPEDITION globe card so nothing obscures it
-    let topRightClearY = Math.max(92, (rctx.hudLayout?.topInset ?? 92) + 8);
-    if (rctx.hudLayout?.obstacles) {
-      for (const obs of rctx.hudLayout.obstacles) {
-        if (obs.x < rightPanelX + cardW && obs.x + obs.w > rightPanelX && obs.y < viewportHeight * 0.45) {
-          topRightClearY = Math.max(topRightClearY, obs.y + obs.h + 12);
-        }
-      }
-    }
-    if (viewportWidth > 768) {
-      // Fallback clearance below top-right EXPEDITION mini-globe card if HUD obstacles haven't measured yet
-      topRightClearY = Math.max(topRightClearY, 224);
-    }
-    const brineCardY = Math.min(viewportHeight - 172, haloclineY + 96);
-    const seaCardY = Math.min(brineCardY - cardH - 14, Math.max(topRightClearY, haloclineY - 228));
+    // 10a. Upper Seawater Card — parked below the top-right EXPEDITION globe card and any phone panel
+    const { seaCard, brineCard } = brinePoolXrayCardRects(
+      ep,
+      viewportWidth,
+      viewportHeight,
+      rightPanelX,
+      cardW,
+      cardH,
+      haloclineY,
+      rctx.hudLayout?.topInset ?? 92,
+      rctx.hudLayout?.obstacles ?? [],
+      sideCardAlpha(xrayAlpha, viewportWidth, viewportHeight) > 0.02
+    );
+    const seaCardY = seaCard.y;
+    const brineCardY = brineCard.y;
     const seaTargetX = centerX + halfW * 0.42;
     const seaTargetY = haloclineY - 22;
     drawDottedCalloutLeader(

@@ -99,8 +99,17 @@ html, body {
 }
 
 .scene-panel-btn[hidden],
-#app.is-onboarding .scene-panel-btn {
+.scene-panel-region[hidden],
+#app.is-onboarding .scene-panel-btn,
+#app.is-onboarding .scene-panel-region {
   display: none;
+}
+
+.scene-panel-region {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  background: transparent;
 }
 
 .scene-panel-btn:focus-visible {

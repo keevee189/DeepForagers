@@ -9,6 +9,7 @@ import {
   HUD_PILL_PAD,
   isCompactCanvas,
   isLandscapePhone,
+  isUprightPhone,
   topRightOnUprightPhone,
   UPRIGHT_PHONE_PANEL_TOP_PX,
   landscapePhoneRightCardY,
@@ -407,9 +408,9 @@ export function iguanaThermalRgb(tempC: number): [number, number, number] {
 export function iguanaThermometerRect(width: number, height: number): HudRect {
   const landscapePhone = isLandscapePhone(width, height);
   const compact = width < 640 || landscapePhone;
-  const w = compact ? 78 : 96;
-  const tubeH = compact ? 96 : Math.max(120, Math.min(180, height * 0.22));
-  const h = tubeH + 92;
+  const w = compact ? 104 : 114;
+  const tubeH = isShortSideCard(width, height) ? 62 : compact ? 86 : Math.max(114, Math.min(168, height * 0.2));
+  const h = tubeH + 126;
   // Right edge, below the Expedition card and clear of the mission panel on the left
   const x = width - w - 16;
   // Phones: up in the sky under the top HUD bar (or vertically centered above Kame on landscape phones)
@@ -665,9 +666,10 @@ export function electricRayTelemetryCardRect(w: number, h: number): HudRect {
 
 /** Screen rect of the Hammerhead Thermos card (Tier 4), or `null` when the viewport hides it. */
 export function hammerheadTelemetryCardRect(w: number, h: number): HudRect | null {
-  if (w < 540 || h < 420) return null;
   const cw = 144;
-  const chH = 228;
+  const chH = 246;
+  if (isUprightPhone(w, h)) return topRightOnUprightPhone({ x: w - cw - 14, y: 0, w: cw, h: chH }, w, h);
+  if (w < 540 || h < 420) return null;
   return { x: w - cw - 14, y: Math.max(72, Math.min(h - chH - 142, Math.max(296, h * 0.44))), w: cw, h: chH };
 }
 

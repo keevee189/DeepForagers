@@ -163,6 +163,7 @@ export function seekEpisodeToSec(
   }
 
   Object.assign(state, fresh);
+  state.diveSideCardOpen = false;
   if (options.preservedSpotted) {
     state.spottedThisTrip = new Set(options.preservedSpotted);
   }
@@ -308,6 +309,7 @@ export function seekDiverToStep(
   });
 
   Object.assign(state, fresh);
+  state.diveSideCardOpen = false;
   state.spottedThisTrip = preservedSpotted;
   resetSimRuntime(runtime, runtime.tripNumber, env.rng);
 

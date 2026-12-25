@@ -43,6 +43,8 @@ export interface DiverRenderContext {
   readonly xrayPillOpacity?: number;
   /** Live HUD clearance measured by the UI layer (`null` until the first measurement). */
   readonly hudLayout?: HudLayout | null;
+  /** Active phone dive panel box so every diver's X-Ray pills keep clear of it. */
+  divePhonePanelRect?: HudRect | null;
   /** Optional per-frame collector for placed Tier 1 pill rects so transient popups keep clear. */
   recordXrayPillRect?(rect: HudRect): void;
   /** Optional proximity bioluminescence bounce intensity (`0..1`) from nearby deep-sea prey. */
@@ -207,7 +209,10 @@ function renderLabelPills(
     bw: ctx.measureText(lbl.text).width + metrics.padX,
   }));
   // Shared HUD-aware clamp + anti-overlap (rules/standards/canvas-callouts-spec.md §2).
-  const placed = layoutXrayOrganPills(measured, rctx.width, rctx.height, { hud: rctx.hudLayout, exclusions });
+  const allExclusions = rctx.divePhonePanelRect
+    ? [...(exclusions ?? []), rctx.divePhonePanelRect]
+    : exclusions;
+  const placed = layoutXrayOrganPills(measured, rctx.width, rctx.height, { hud: rctx.hudLayout, exclusions: allExclusions });
   for (const lbl of placed) {
     const { lx, ly, bw, bh } = lbl;
     rctx.recordXrayPillRect?.({ x: lx - bw / 2, y: ly - bh / 2, w: bw, h: bh });
@@ -4009,9 +4014,14 @@ export function bluefinEngineCardRect(width: number, height: number, hudLayout?:
   return { x, y, w: cardW, h: cardH };
 }
 
-/** The card's box while it shows, else none: with X-Ray on, phones leave it out because the labels say the same. */
-export function bluefinEngineCardRects(width: number, height: number, hudLayout: HudLayout | null | undefined, xrayMode: boolean): HudRect[] {
-  return xrayMode && isCompactCanvas(width, height) ? [] : [bluefinEngineCardRect(width, height, hudLayout)];
+/** Emperor penguin plumage air-coat status for desktop vitals and phone panels. */
+export function penguinAirCoatLabel(whale: HeroState): 'sealed' | '2× boost' {
+  return (whale.microBubbleBoost ?? 0) > 0.2 ? '2× boost' : 'sealed';
+}
+
+/** The card's box while it shows on desktop/tablet; phone panels come from `divePhonePanel()`. */
+export function bluefinEngineCardRects(width: number, height: number, hudLayout: HudLayout | null | undefined, _xrayMode: boolean): HudRect[] {
+  return isCompactCanvas(width, height) ? [] : [bluefinEngineCardRect(width, height, hudLayout)];
 }
 
 function drawBluefinTunaOrgans(

@@ -40,6 +40,8 @@ export function cacheDOM(): DomRefs {
     barBpm: requireElement('bar-bpm'),
     valLungs: requireElement('val-lungs'),
     barLungs: requireElement('bar-lungs'),
+    vitalRowAirCoat: requireElement('vital-row-air-coat'),
+    valAirCoat: requireElement('val-air-coat'),
     glideIndicator: requireElement('glide-indicator'),
     glideEffortText: requireElement('glide-effort-text'),
     glideTooltipTitle: requireElement('glide-tooltip-title'),

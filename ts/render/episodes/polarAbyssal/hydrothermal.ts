@@ -11,10 +11,39 @@ import {
   computeTurbulentPlumePuffs,
   type RepulsorActor,
 } from "../../../episodePhysics.js";
+import type { HudRect } from "../../hudLayout.js";
+import { shownCanvasExclusions } from "../../sideCards.js";
 import type {
   HoveredTarget,
   HydrothermalState,
 } from "../../../types.js";
+
+/** Pure placement for Hydrothermal's orifice temperature pill, kept clear of phone panel exclusions. */
+export function hydrothermalBadgeRect(
+  ep: HydrothermalState,
+  baseScreenX: number,
+  floorY: number,
+  boxW: number,
+  viewW: number,
+  viewH: number,
+  topInset: number,
+  bottomInset: number
+): { boxX: number; boxY: number; rect: HudRect } {
+  const boxX = Math.max(14, Math.min(viewW - boxW - 14, baseScreenX + 178));
+  let boxY = Math.max(topInset + 22, Math.min(viewH - bottomInset - 22, floorY - 216));
+  const exclusions = shownCanvasExclusions(ep, viewW, viewH, true);
+  for (const ex of exclusions) {
+    const pillTop = boxY - 16;
+    const pillBot = pillTop + 32;
+    const overlaps =
+      boxX < ex.x + ex.w && boxX + boxW > ex.x && pillTop < ex.y + ex.h && pillBot > ex.y;
+    if (overlaps) {
+      const belowY = ex.y + ex.h + 24;
+      boxY = belowY <= viewH - bottomInset - 22 ? belowY : Math.max(topInset + 22, ex.y - 24);
+    }
+  }
+  return { boxX, boxY, rect: { x: boxX, y: boxY - 16, w: boxW, h: 32 } };
+}
 
 /** Renders Episode 2: 2,400m volcanic Black Smoker chimneys, buoyant sulfide plumes & golden chemosynthesis motes. */
 export function drawHydrothermalEpisode(
@@ -146,8 +175,7 @@ export function drawHydrothermalEpisode(
   const viewH = rctx.hudLayout?.viewportH ?? (ctx.canvas.clientHeight || 800);
   const topInset = rctx.hudLayout?.topInset ?? 96;
   const bottomInset = rctx.hudLayout?.bottomInset ?? (viewW > 768 ? 190 : 380);
-  const boxX = Math.max(14, Math.min(viewW - boxW - 14, baseScreenX + 178));
-  const boxY = Math.max(topInset + 22, Math.min(viewH - bottomInset - 22, floorY - 216));
+  const { boxX, boxY } = hydrothermalBadgeRect(ep, baseScreenX, floorY, boxW, viewW, viewH, topInset, bottomInset);
   const targetX = baseScreenX + 10;
   const leaderStartX = boxX + boxW < targetX ? boxX + boxW : boxX > targetX ? boxX : boxX + boxW * 0.5;
   drawDottedCalloutLeader(

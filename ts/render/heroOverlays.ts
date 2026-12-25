@@ -106,16 +106,12 @@ export function drawLeatherbackHudCallouts(
   }
 }
 
-/** Tier 4 right-edge Thermal Engine telemetry card for Pacific Bluefin Tuna (matches `bluefinEngineCardRects`). */
-export function drawBluefinThermalEngineCard(
-  deps: LayerDeps,
+/** Draws the 4-row Thermal Engine card body inside `rect`. */
+export function drawBluefinThermalEngineCardBody(
   ctx: CanvasRenderingContext2D,
   state: SimulationState,
-  width: number,
-  height: number
+  rect: { x: number; y: number; w: number; h: number }
 ): void {
-  const [rect] = bluefinEngineCardRects(width, height, deps.hudLayout, state.xrayMode);
-  if (!rect) return;
   const w = state.whale;
   const heartTemp = w.heartTempC ?? 18;
   const heartStatus = bluefinHeartStatus(heartTemp, state.phase === 'ASCENDING');
@@ -150,6 +146,19 @@ export function drawBluefinThermalEngineCard(
   ctx.fillStyle = '#e2e8f0';
   ctx.fillText('Swim: 24/7 Ram', rect.x + 10, rect.y + 78);
   ctx.restore();
+}
+
+/** Tier 4 right-edge Thermal Engine telemetry card for Pacific Bluefin Tuna (matches `bluefinEngineCardRects`). */
+export function drawBluefinThermalEngineCard(
+  deps: LayerDeps,
+  ctx: CanvasRenderingContext2D,
+  state: SimulationState,
+  width: number,
+  height: number
+): void {
+  const [rect] = bluefinEngineCardRects(width, height, deps.hudLayout, state.xrayMode);
+  if (!rect) return;
+  drawBluefinThermalEngineCardBody(ctx, state, rect);
 }
 
 /** Razor-narrow (~5°) surgical cyan 3D volumetric laser-beam echolocation cone for the Arctic Narwhal. */

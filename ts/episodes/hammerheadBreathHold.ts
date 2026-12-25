@@ -8,6 +8,11 @@ import type { HammerheadBreathHoldState } from '../types.js';
 
 export const HAMMERHEAD_DURATION_SEC = 96;
 
+/** Expresses the hammerhead's heart rate in plain words (no primary source for the illustrative 44/18 bpm). */
+export function hammerheadHeartWords(bpm: number): 'slow' | 'normal' {
+  return bpm < 30 ? 'slow' : 'normal';
+}
+
 /** Oahu tropical ocean temperature profile: 26.0°C surface -> thermocline (80..280 m) -> 4.8°C at 800 m. */
 export function computeHammerheadWaterTempC(depthM: number): number {
   const d = Math.max(0, Math.min(850, depthM));

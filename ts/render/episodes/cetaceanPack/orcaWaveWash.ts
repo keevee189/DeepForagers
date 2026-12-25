@@ -7,7 +7,8 @@ import {
   drawXrayOrganPills,
   type XrayOrganPillInput,
 } from "../../episodesShared.js";
-import { aerialScaleBarY } from "../../hudLayout.js";
+import { aerialScaleBarY, sideCardAlpha } from "../../hudLayout.js";
+import { shownCanvasExclusions } from "../../sideCards.js";
 import {
   AERIAL_TILT_Y_SCALE,
   computeOrcaSpyCamMix,
@@ -503,7 +504,7 @@ function drawOrcaSpyhopSideStage(
       ORCA_SEAL_HERO,
     ];
     drawXrayOrganPills(ctx, rctx, pills, viewportWidth, viewportHeight, xrayAlpha, {
-      rightMargin: 28,
+      exclusions: shownCanvasExclusions(ep, viewportWidth, viewportHeight, sideCardAlpha(xrayAlpha, viewportWidth, viewportHeight) > 0.02),
       onHero: pillHeroes,
     });
   }
@@ -1232,7 +1233,7 @@ export function drawOrcaWaveWashEpisode(
       });
       while (pillHeroes.length < pills.length) pillHeroes.push(null);
       drawXrayOrganPills(ctx, rctx, pills, viewportWidth, viewportHeight, xrayAlpha, {
-        rightMargin: 28,
+        exclusions: shownCanvasExclusions(ep, viewportWidth, viewportHeight, sideCardAlpha(xrayAlpha, viewportWidth, viewportHeight) > 0.02),
         onHero: pillHeroes,
       });
     }

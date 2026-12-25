@@ -16,6 +16,7 @@ import {
   computeIguanaGroundDepthM,
   IGUANA_SHORE_XF,
 } from "../../../episodes.js";
+import { iguanaHeartWords, iguanaSaltGlandWords } from "../../../episodes/iguanaColdDive.js";
 import {
   drawEpisodeWaterColumn25d,
 } from "../../depth25d.js";
@@ -1191,7 +1192,7 @@ function igDrawThermometer(
   const T_MAX = 38;
   const compact = isCompactCanvas(width, height);
   const { x: bx, y: by, w: boxW, h: boxH } = iguanaThermometerRect(width, height);
-  const tubeH = boxH - 92;
+  const tubeH = boxH - 126;
   ctx.save();
   ctx.fillStyle = 'rgba(4, 26, 24, 0.82)';
   rctx.roundRect(ctx, bx, by, boxW, boxH, 14);
@@ -1201,7 +1202,7 @@ function igDrawThermometer(
   ctx.stroke();
 
   ctx.fillStyle = '#a9d6cc';
-  ctx.font = '800 10px system-ui, -apple-system, sans-serif';
+  ctx.font = '800 10px Nunito, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('BODY HEAT', bx + boxW / 2, by + 18);
 
@@ -1235,18 +1236,25 @@ function igDrawThermometer(
   ctx.translate(tx + tw + 12, markY);
   ctx.rotate(-Math.PI / 2);
   ctx.fillStyle = '#fca5a5';
-  ctx.font = '800 9.5px system-ui, -apple-system, sans-serif';
+  ctx.font = '800 9.5px Nunito, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('TURN BACK', 0, 3);
   ctx.restore();
 
   const cold = ep.bodyTempC < ep.turnBackTempC + 0.5;
   ctx.fillStyle = cold ? '#93c5fd' : igThermal(ep.bodyTempC);
-  ctx.font = `800 ${compact ? 15 : 18}px system-ui, -apple-system, sans-serif`;
+  ctx.font = `800 ${compact ? 15 : 18}px Nunito, sans-serif`;
   ctx.textAlign = 'center';
   ctx.fillText(`${ep.bodyTempC.toFixed(1)}°C`, bx + boxW / 2, ty + tubeH + 26);
   ctx.fillStyle = '#7dd3fc';
-  ctx.font = '700 10px system-ui, -apple-system, sans-serif';
+  ctx.font = '700 10px Nunito, sans-serif';
   ctx.fillText(`Water ${ep.waterTempC}°C`, bx + boxW / 2, ty + tubeH + 44);
+  const heartWord = iguanaHeartWords(ep.submerged);
+  ctx.fillStyle = heartWord === 'slow' ? '#93c5fd' : '#fca5a5';
+  ctx.font = '700 10px Nunito, sans-serif';
+  ctx.fillText(`Heart: ${heartWord}`, bx + boxW / 2, ty + tubeH + 62);
+  const saltWord = iguanaSaltGlandWords(ep.saltGland, ep.sneezeAgeSec);
+  ctx.fillStyle = saltWord === 'full' ? '#fde047' : '#cbd5e1';
+  ctx.fillText(`Salt gland: ${saltWord}`, bx + boxW / 2, ty + tubeH + 78);
   ctx.restore();
 }
