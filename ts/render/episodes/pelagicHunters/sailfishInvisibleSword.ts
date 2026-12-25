@@ -1237,10 +1237,9 @@ export function drawSailfishInvisibleSwordEpisode(
     ctx.restore();
   }
 
-  // Layer 5: 5 Upright Museum-Diagram Organ Pills (<= 32 chars, HUD-safe via layoutXrayOrganPills)
+  // Layer 5: Upright Museum-Diagram Organ Pills (stomach count already shown in side card per text-labels §4 Group A)
   if (xrayAlpha > 0.04) {
     const exclusions: HudRect[] = [...calloutExclusions, ...envLabelRects];
-    const stomachText = ep.stomachFill >= 0.5 ? 'Stomach • 1 sardine' : 'Stomach • 0 sardines';
     drawXrayOrganPills(
       ctx,
       rctx,
@@ -1249,7 +1248,6 @@ export function drawSailfishInvisibleSwordEpisode(
         { organ: heroOrgans.teeth, slot: { x: heroOrgans.teeth.x + 36, y: heroOrgans.teeth.y - 52 }, text: 'Bill teeth • worn on left', color: '#e2f4ff' },
         { organ: heroOrgans.heart, slot: { x: heroOrgans.heart.x + 28, y: heroOrgans.heart.y + 62 }, text: '♥ Heart', color: '#ff5c7c' },
         { organ: heroOrgans.gills, slot: { x: heroOrgans.gills.x + 68, y: heroOrgans.gills.y + 38 }, text: 'Gills • warm water', color: '#fb7185' },
-        { organ: heroOrgans.stomach, slot: { x: heroOrgans.stomach.x - 48, y: heroOrgans.stomach.y + 66 }, text: stomachText, color: '#4ade80' },
       ],
       w,
       h,

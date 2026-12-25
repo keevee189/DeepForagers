@@ -1006,34 +1006,16 @@ export function drawMantaRicochetEpisode(
 
     const pills: XrayOrganPillInput[] = [
       {
-        organ: heartPt,
-        slot: { x: heartPt.x - 20, y: heartPt.y + 78 },
-        text: `♥ ${ep.bpm} bpm • Ram Ventilating`,
-        color: '#ff5c7c',
-      },
-      {
         organ: lobePt,
         slot: { x: lobePt.x + 68, y: lobePt.y - 72 },
         text: 'Gill Lobes • 0% Clog (Ricochet)',
         color: '#ffd166',
       },
       {
-        organ: gillPt,
-        slot: { x: gillPt.x + 92, y: gillPt.y + 56 },
-        text: `5 Gill Slits • ${ep.ramSpeedMps.toFixed(1)} m/s Flow`,
-        color: '#38bdf8',
-      },
-      {
         organ: wingPt,
         slot: { x: wingPt.x - 72, y: wingPt.y - 82 },
         text: 'Pectoral Radials • Cartilage',
         color: '#e2f4ff',
-      },
-      {
-        organ: stomachPt,
-        slot: { x: stomachPt.x - 120, y: stomachPt.y + 34 },
-        text: `Stomach • ${Math.round(ep.stomachFill * 100)}% Plankton`,
-        color: '#4ade80',
       },
     ];
     const exclusions = mantaXrayLabelExclusions(ep, w, h);

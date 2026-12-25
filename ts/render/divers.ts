@@ -537,22 +537,10 @@ function drawWhaleOrganLabels(
       color: (whale.spermacetiCool ?? 0) > 0.5 ? '#5ce1ff' : '#ffd166',
     },
     {
-      organ: projectDiverPoint(whale, wx, wy, 10, -5, spine),
-      slot: isVertical ? { x: wx - 114, y: wy - 14 } : { x: wx - 105, y: wy - 64 },
-      text: `Lungs ${lungPct}%${lungPct <= 25 ? ' • N₂ Limited' : ''}`,
-      color: '#ff9ab6',
-    },
-    {
       organ: projectDiverPoint(whale, wx, wy, -28, -16, spine),
       slot: isVertical ? { x: wx - 114, y: wy + 54 } : { x: wx - 114, y: wy + 78 },
       text: myo.pillText,
       color: myo.strokeColor,
-    },
-    {
-      organ: projectDiverPoint(whale, wx, wy, 29, 7, spine),
-      slot: isVertical ? { x: wx + 124, y: wy + 34 } : { x: wx + 114, y: wy + 78 },
-      text: `♥ ${Math.round(whale.bpm)} bpm`,
-      color: '#ff5c7c',
     },
   ];
 
@@ -1125,22 +1113,10 @@ function drawSealOrganLabels(
       color: coreOnly ? '#5ce1ff' : '#fb7185',
     },
     {
-      organ: projectDiverPoint(seal, sx, sy, 4, -4, spine),
-      slot: { x: sx - 96, y: sy - 58 },
-      text: `Lungs ${lungPct}%${lungPct <= 20 ? ' • N₂ Limited' : ''}`,
-      color: '#ff9ab6',
-    },
-    {
       organ: projectDiverPoint(seal, sx, sy, -24, -10, spine),
       slot: { x: sx - 104, y: sy + 68 },
       text: myo.pillText,
       color: myo.strokeColor,
-    },
-    {
-      organ: projectDiverPoint(seal, sx, sy, 22, 6, spine),
-      slot: { x: sx + 108, y: sy + 68 },
-      text: `♥ ${Math.round(seal.bpm)} bpm`,
-      color: '#ff5c7c',
     },
   ];
   renderLabelPills(ctx, rctx, labels, inspectZoom, sx, sy);
@@ -1628,12 +1604,7 @@ function drawWeddellOrganLabels(
   const lungPt = projectDiverPoint(seal, x, y, 5, -2, spine);
   const heartPt = projectDiverPoint(seal, x, y, 22, 5, spine);
 
-  const spleenText =
-    spleenPct >= 45
-      ? `Spleen Turbo (${spleenPct}% • +O₂ Surge)`
-      : 'Spleen Reserve (Ready)';
-  const lungText =
-    lungPct <= 22 ? `Lungs ${lungPct}% • N₂ Limited` : `Lungs ${lungPct}% (Exhaled)`;
+  const spleenText = spleenPct >= 45 ? 'Spleen Turbo' : 'Spleen Reserve';
   const myo = computeMyoglobinState(seal.oxygen, 'weddell');
   const myoPt = projectDiverPoint(seal, x, y, -24, -9, spine);
 
@@ -1648,22 +1619,10 @@ function drawWeddellOrganLabels(
         color: spleenPct >= 45 ? '#f5b942' : '#ff8fa3',
       },
       {
-        organ: lungPt,
-        slot: { x: x + 82, y: y - 54 },
-        text: lungText,
-        color: '#f8a5c2',
-      },
-      {
         organ: myoPt,
         slot: { x: x - 102, y: y + 66 },
         text: myo.pillText,
         color: myo.strokeColor,
-      },
-      {
-        organ: heartPt,
-        slot: { x: x + 104, y: y + 66 },
-        text: `♥ ${bpm} bpm`,
-        color: '#ff6b81',
       },
     ],
     inspectZoom,
@@ -2112,27 +2071,21 @@ function drawNarwhalOrganLabels(
       text: (whale.tuskPulse ?? 0) > 0.72 ? 'Tusk-Tap Stun! ⚡' : 'Tusk • 10M Nerves',
       color: (whale.tuskPulse ?? 0) > 0.72 ? '#f5b942' : '#38e8ff',
     },
-    {
-      organ: isSleeping ? brainPt : lungPt,
-      slot: { x: x - 86, y: y - 54 },
-      text: isSleeping
-        ? `Half-Brain Sleep (${(whale.sleepHemisphere ?? 'left') === 'left' ? 'L' : 'R'} Resting)`
-        : lungPct <= 22
-          ? `Lungs ${lungPct}% • N₂ Limited`
-          : `Lungs ${lungPct}%`,
-      color: isSleeping ? '#a5b4fc' : '#f8a5c2',
-    },
+    ...(isSleeping
+      ? [
+          {
+            organ: brainPt,
+            slot: { x: x - 86, y: y - 54 },
+            text: `Half-Brain Sleep (${(whale.sleepHemisphere ?? 'left') === 'left' ? 'L' : 'R'} Resting)`,
+            color: '#a5b4fc',
+          },
+        ]
+      : []),
     {
       organ: projectDiverPoint(whale, x, y, -20, -13, spine),
       slot: { x: x - 104, y: y + 66 },
       text: computeMyoglobinState(whale.oxygen, 'narwhal').pillText,
       color: computeMyoglobinState(whale.oxygen, 'narwhal').strokeColor,
-    },
-    {
-      organ: heartPt,
-      slot: { x: x + 112, y: y + 66 },
-      text: `♥ ${bpm} bpm`,
-      color: '#ff6b81',
     },
   ];
 
@@ -2597,29 +2550,21 @@ function drawPenguinOrganLabels(
   const heartPt = standing ? projectDiverPoint(whale, x, y, 4, -10) : projectDiverPoint(whale, x, y, 28, -1);
 
   const pills = [
-    {
-      organ: coatPt,
-      slot: { x: x - 112, y: y - 56 },
-      text: (whale.microBubbleBoost ?? 0) > 0.2 ? `Air-Coat ${airCoatPct}% • 2× Boost!` : `Air-Coat ${airCoatPct}%`,
-      color: '#38e8ff',
-    },
-    {
-      organ: sacPt,
-      slot: { x: x - 108, y: y + 58 },
-      text: isSleeping ? '4s Shelf Micro-Naps' : `Air Sacs + Lungs ${lungPct}%`,
-      color: isSleeping ? '#fde68a' : '#7dd3fc',
-    },
+    ...(isSleeping
+      ? [
+          {
+            organ: sacPt,
+            slot: { x: x - 108, y: y + 58 },
+            text: '4s Shelf Micro-Naps',
+            color: '#fde68a',
+          },
+        ]
+      : []),
     {
       organ: keelPt,
       slot: { x: x + 114, y: y + 58 },
       text: myo.pillText,
       color: myo.strokeColor,
-    },
-    {
-      organ: heartPt,
-      slot: { x: x + 112, y: y - 56 },
-      text: `♥ ${bpm} bpm • 12 mmHg`,
-      color: '#ff6b81',
     },
   ];
 

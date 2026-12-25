@@ -1053,12 +1053,6 @@ export function drawSwordfishBulletTimeEpisode(
     const billMid = { x: (0.205 + tip.x) * 0.5, y: (-0.004 + tip.y) * 0.5 };
     const pills: XrayOrganPillInput[] = [
       {
-        organ: P(0.135, -0.03),
-        slot: { x: fx + L * 0.16, y: fy - L * 0.24 },
-        text: `Eye Heater • ${ep.eyeTempC.toFixed(0)}°C${deltaC > 1 ? ` (+${deltaC}°C)` : ''}`,
-        color: '#fde047',
-      },
-      {
         organ: P(0.118, -0.045),
         slot: { x: fx - L * 0.08, y: fy - L * 0.28 },
         text: ep.bulletAmt > 0.3 ? 'Warm Eye & Brain • 10× Faster' : 'Warm Eye & Brain',
@@ -1069,12 +1063,6 @@ export function drawSwordfishBulletTimeEpisode(
         slot: { x: fx - L * 0.22, y: fy + L * 0.2 },
         text: 'Rete Mirabile • Traps Heat',
         color: '#fb923c',
-      },
-      {
-        organ: P(0.115, 0.015),
-        slot: { x: fx + L * 0.14, y: fy + L * 0.22 },
-        text: `Cold Gills & Body • ${ep.bodyTempC.toFixed(0)}°C`,
-        color: '#38bdf8',
       },
     ];
     if (ep.chapter >= 1) {

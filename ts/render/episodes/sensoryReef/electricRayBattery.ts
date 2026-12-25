@@ -990,37 +990,10 @@ export function drawElectricRayBatteryEpisode(
 
     const pills: XrayOrganPillInput[] = [
       {
-        organ: lorWorld,
-        slot: { x: lorWorld.x + 56, y: lorWorld.y - 68 },
-        color: '#38e8ff',
-        text: `Lorenzini • ${ep.preyBioMicroV.toFixed(1)} µV`,
-      },
-      {
-        organ: orgWorld,
-        slot: { x: orgWorld.x - 16, y: orgWorld.y - 102 },
-        color: '#fde047',
-        text:
-          ep.voltageV > 40
-            ? `Electric Organs • ${Math.round(ep.voltageV)} V`
-            : `Electric Organs • ${Math.round(ep.chargePct)}%`,
-      },
-      {
         organ: brainWorld,
         slot: { x: brainWorld.x + 62, y: brainWorld.y - 116 },
         color: '#f472b6',
         text: 'Brain • Fatty Insulated',
-      },
-      {
-        organ: heartWorld,
-        slot: { x: heartWorld.x - 68, y: heartWorld.y - 66 },
-        color: '#ff5c7c',
-        text: `♥ ${Math.round(ep.bpm)} bpm • 5 Gill Arches`,
-      },
-      {
-        organ: stomWorld,
-        slot: { x: stomWorld.x - 84, y: stomWorld.y + 52 },
-        color: '#4ade80',
-        text: `Stomach • ${Math.round(ep.stomachFill * 100)}%`,
       },
     ];
     drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [sideCardRect(ep, w, h)], onHero: true });

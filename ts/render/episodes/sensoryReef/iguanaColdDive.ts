@@ -1098,14 +1098,6 @@ export function drawIguanaColdDiveEpisode(
     const fanLeft = isLandscapePhone(width, height) && ix > width * 0.45;
     const pills: XrayOrganPillInput[] = [
       {
-        organ: P(0.088, 0.014 * tyScale),
-        slot: fanLeft
-          ? { x: Math.min(ix - L * 0.35, width * 0.45), y: Math.min(iy + L * 0.1, height - 60) }
-          : { x: ix + dir * L * 0.24, y: iy + L * 0.26 },
-        text: `♥ ${ep.heartBpm} bpm`,
-        color: '#ff5c7c',
-      },
-      {
         organ: P(-0.08, 0.03 * tyScale),
         slot: fanLeft
           ? { x: Math.max(210, ix - L * 0.65), y: Math.min(iy + L * 0.25, height - 92) }
@@ -1126,25 +1118,7 @@ export function drawIguanaColdDiveEpisode(
         text: ep.submerged ? 'Lungs • Breath-Hold' : 'Lungs • Breathing',
         color: '#ff9ab6',
       },
-      {
-        organ: P(0.305, -0.028),
-        slot: fanLeft
-          ? { x: Math.min(width - 135, ix - L * 0.15), y: Math.max(84, iy - L * 0.32) }
-          : { x: ix + dir * L * 0.32, y: iy - L * 0.3 },
-        text: `Salt Gland • ${Math.round(ep.saltGland * 100)}%`,
-        color: '#38e8ff',
-      },
     ];
-    if (ep.grazeProgress > 0.05) {
-      pills.push({
-        organ: P(-0.06, 0.022 * tyScale),
-        slot: fanLeft
-          ? { x: Math.max(210, ix - L * 0.7), y: Math.max(120, iy - L * 0.12) }
-          : { x: ix - dir * L * 0.34, y: iy - L * 0.06 },
-        text: `Stomach • Algae ${Math.round(ep.grazeProgress * 100)}%`,
-        color: '#4ade80',
-      });
-    }
     drawXrayOrganPills(ctx, rctx, pills, width, height, xa, {
       exclusions: [sideCardRect(ep, width, height)],
       onHero: true,

@@ -565,30 +565,20 @@ function drawBlueWhaleOrganPills(
 
   const pills: Array<{ organ: { x: number; y: number }; slot: { x: number; y: number }; text: string; color: string }> = [
     { organ: P(-0.3, -0.036), slot: P(-0.42, 0.13), text: 'Myoglobin O₂ Muscles', color: '#fb7185' },
-    {
-      organ: P(0.02, -0.016),
-      slot: P(-0.03, -0.27),
-      text: `Lungs ${lungPct}%${ep.whaleDepthM > 20 ? ` • ${Math.round(ep.pressureAtm)} atm squeeze` : ''}`,
-      color: '#ff9ab6',
-    },
-    { organ: P(0.1, 0.03), slot: P(0.24, -0.2), text: `♥ ${ep.heartBpm} bpm • Car-Sized Heart`, color: '#ff5c7c' },
+    { organ: P(0.1, 0.03), slot: P(0.24, -0.2), text: 'Car-Sized Heart', color: '#ff5c7c' },
     { organ: P(jawMid.x, jawMid.y), slot: P(0.62, 0.14), text: 'Jawbone • Biggest Bone on Earth', color: '#fde68a' },
-    { organ: P(-0.09, 0.034), slot: P(-0.12, 0.2), text: `Stomach • Krill ${stomachPct}%`, color: '#facc15' },
   ];
   if (ep.engulfProgress > 0.02 && ep.chapter === 2) {
     const pouch = P((geo.jawTip.x + geo.navel.x) / 2, (0.04 + geo.pouchCtrl.y) / 2);
     pills.push({
       organ: pouch,
       slot: P(0.1, 0.4),
-      text:
-        ep.elapsed < 54
-          ? `Ram Pressure Fills Pouch (No Suction!) • ${ep.engulfedWaterT} t`
-          : `Pouch ${ep.engulfedWaterT} t water • ${ep.speedMps.toFixed(1)} m/s`,
+      text: 'Ram Pressure Fills Pouch',
       color: '#7dd3fc',
     });
   } else if (ep.chapter === 1 && ep.gape > 0.35) {
     const pouch = P((geo.jawTip.x + geo.navel.x) / 2, (0.04 + geo.pouchCtrl.y) / 2);
-    pills.push({ organ: pouch, slot: P(0.1, 0.36), text: `Parachute Drag • ${ep.speedMps.toFixed(1)} m/s`, color: '#f5b942' });
+    pills.push({ organ: pouch, slot: P(0.1, 0.36), text: 'Parachute Drag', color: '#f5b942' });
   }
   if (ep.bowWave > 0.3) {
     pills.push({ organ: P(0.56, (0.008 + geo.jawTip.y) / 2), slot: P(0.7, -0.2), text: 'Bow Wave Pushes Krill Ahead', color: '#fdba74' });

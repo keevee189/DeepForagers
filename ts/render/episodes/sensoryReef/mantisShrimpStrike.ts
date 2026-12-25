@@ -1319,31 +1319,19 @@ export function drawMantisShrimpStrikeEpisode(
         organ: sadWorld,
         slot: { x: sadWorld.x - 10, y: sadWorld.y - 98 },
         color: '#fde047',
-        text:
-          ep.latchLocked > 0.5
-            ? `Saddle ${Math.round(ep.saddleLoad * 100)}% • Latch Locked`
-            : `Meral Saddle • ${Math.round(ep.saddleLoad * 100)}% Load`,
+        text: ep.latchLocked > 0.5 ? 'Saddle Latch Locked' : 'Meral Saddle Spring',
       },
       {
         organ: clubWorld,
         slot: { x: clubWorld.x + 58, y: clubWorld.y + 42 },
         color: '#e2f4ff',
-        text:
-          ep.clubSpeedMps > 5
-            ? `Club ${ep.clubSpeedMps.toFixed(1)} m/s • Bouligand`
-            : 'Bouligand Armor Club',
-      },
-      {
-        organ: heartWorld,
-        slot: { x: heartWorld.x - 56, y: heartWorld.y - 68 },
-        color: '#ff5c7c',
-        text: `♥ ${Math.round(ep.bpm)} bpm • Blue Blood`,
+        text: 'Bouligand Armor Club',
       },
       {
         organ: gillWorld,
         slot: { x: gillWorld.x - 42, y: gillWorld.y + 46 },
         color: '#38bdf8',
-        text: 'Pleopod Gills • 26°C',
+        text: 'Pleopod Gills',
       },
     ];
     drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [sideCardRect(ep, w, h)], onHero: true });

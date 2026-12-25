@@ -939,23 +939,13 @@ export function drawHammerheadBreathHoldEpisode(
     const hOrg = toScr(L * 0.17, L * 0.04);
     const lOrg = toScr(-L * 0.03, L * 0.03);
     const eOrg = toScr(L * 0.43, -L * 0.01);
-    const gillLbl = isSealed
-      ? 'Gills: SEALED • Thermos'
-      : isChill
-        ? `Gills: OPEN • ${ep.waterTempC.toFixed(1)}°C Chill!`
-        : `Gills: OPEN • ${ep.waterTempC.toFixed(1)}°C`;
+    const gillLbl = isSealed ? 'Gills: SEALED' : 'Gills: OPEN';
     const gillCol = isSealed ? '#ffd166' : isChill ? '#38bdf8' : '#fb7185';
     drawXrayOrganPills(
       ctx,
       rctx,
       [
         { organ: gOrg, slot: { x: gOrg.x - 32, y: gOrg.y - 68 }, text: gillLbl, color: gillCol },
-        {
-          organ: hOrg,
-          slot: { x: hOrg.x + 22, y: hOrg.y + 68 },
-          text: `♥ ${ep.bpm} bpm • Core ${ep.coreTempC.toFixed(1)}°C`,
-          color: '#ff3b5c',
-        },
         { organ: lOrg, slot: { x: lOrg.x - 72, y: lOrg.y + 62 }, text: 'Oily Liver (No Lungs)', color: '#facc15' },
         { organ: eOrg, slot: { x: eOrg.x + 56, y: eOrg.y - 54 }, text: 'Electro-Pores (<1 m)', color: '#38e8ff' },
       ],

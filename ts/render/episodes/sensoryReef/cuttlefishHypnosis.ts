@@ -346,12 +346,6 @@ export function cuttlefishXrayPillInputs(
         text: ep.cloudAmp > 0.1 ? 'Skin Nerves 2.5 Hz' : 'Brain & Nerves',
       },
       {
-        organ: o2,
-        slot: place(Math.round(w * 0.45), lowerY, sideX, o2.y - 40),
-        color: '#ff5c7c',
-        text: `3 Hearts ${Math.round(ep.bpm)} bpm`,
-      },
-      {
         organ: o3,
         slot: place(w - 70, lowerY, sideX, o3.y - 4),
         color: '#38bdf8',
@@ -366,29 +360,16 @@ export function cuttlefishXrayPillInputs(
         text: ep.inkSacFill < 0.5 ? 'Ink • Fired!' : 'Ink • Ready',
       },
     ];
-    // A sideways phone has room for the special organs only: the side card shows the heart rate.
-    return isLandscapePhone(w, h) ? pills.filter((p) => p.organ !== o2) : pills;
+    return pills;
   }
 
   const slot = (lx: number, ly: number): { x: number; y: number } => toScreen(lx, ly);
   return [
     {
-      organ: toScreen(-0.12, -0.11),
-      slot: slot(-0.22, -0.34),
-      color: '#e2f4ff',
-      text: `Cuttlebone • ${ep.cuttleboneGasPct}% Gas`,
-    },
-    {
       organ: toScreen(0.12, -0.05),
       slot: slot(0.26, -0.34),
       color: '#fde047',
       text: ep.cloudAmp > 0.1 ? 'Brain -> Skin Nerves • 2.5 Hz' : 'Donut Brain & Nerve Grid',
-    },
-    {
-      organ: toScreen(-0.08, 0.042),
-      slot: slot(-0.26, 0.34),
-      color: '#ff5c7c',
-      text: `3 Hearts • ${Math.round(ep.bpm)} bpm (Blue Blood)`,
     },
     {
       organ: toScreen(0.25, 0.065),

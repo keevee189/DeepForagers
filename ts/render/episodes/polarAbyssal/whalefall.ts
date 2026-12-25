@@ -535,33 +535,6 @@ export function drawWhaleFallEpisode(
     }
   }
 
-  const badgeY = ep.chapter === 0 ? Math.max(92, carcassY - 160) : Math.max(92, floorY - 216);
-  const badgeText =
-    ep.chapter === 0
-      ? `🐋 ${ep.timeLapseLabel}`
-      : `🦴 TIME-LAPSE • ${ep.timeLapseLabel} • ${ep.biomassRemainingPct}% Biomass`;
-  ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
-  const boxW = ctx.measureText(badgeText).width + 26;
-  const boxX = baseScreenX + 136;
-  const targetY = ep.chapter === 0 ? carcassY - 12 : floorY - 26;
-  drawDottedCalloutLeader(
-    ctx,
-    boxX,
-    badgeY,
-    baseScreenX + 24,
-    targetY,
-    ep.chapter === 3 ? 'rgba(253, 224, 71, 0.82)' : 'rgba(244, 114, 182, 0.82)',
-    ep.chapter === 3 ? '#fde047' : '#f472b6'
-  );
-  ctx.fillStyle = 'rgba(10, 10, 24, 0.94)';
-  ctx.strokeStyle = ep.chapter === 3 ? 'rgba(253, 224, 71, 0.88)' : 'rgba(244, 114, 182, 0.85)';
-  ctx.lineWidth = 1.5;
-  rctx.roundRect(ctx, boxX, badgeY - 16, boxW, 32, 11);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = ep.chapter === 3 ? '#fef9c3' : '#fdf2f8';
-  ctx.textAlign = 'left';
-  ctx.fillText(badgeText, boxX + 13, badgeY + 4.5);
-
+  // Time-lapse week/month/year and biomass % pill removed (left card shows stage; biomass % dropped per text-labels §4).
   ctx.restore();
 }

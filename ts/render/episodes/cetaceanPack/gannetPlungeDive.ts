@@ -912,7 +912,7 @@ export function drawGannetPlungeEpisode(
 
     const airText =
       ep.impactPulse > 0.25
-        ? `Airbags: CUSHIONING (${ep.gForce.toFixed(0)} g)`
+        ? 'Airbags: CUSHIONING'
         : ep.airbagInflate > 0.65
           ? 'Chest Airbags: INFLATED'
           : 'Chest Airbags: Ready';
@@ -930,21 +930,7 @@ export function drawGannetPlungeEpisode(
         text: 'Sealed Nostrils • Goggles ON',
         color: '#a5f3fc',
       },
-      {
-        organ: heartPos,
-        slot: { x: heartPos.x - 124, y: heartPos.y + 28 },
-        text: `♥ ${Math.round(ep.bpm)} bpm${ep.bpm < 80 ? ' • Bradycardia' : ''}`,
-        color: '#ff5c7c',
-      },
-      {
-        organ: lungsPos,
-        slot: { x: lungsPos.x - 124, y: lungsPos.y - 26 },
-        text: `Lungs • ${ep.pressureAtm.toFixed(1)} atm`,
-        color: '#ff9ab6',
-      },
     ];
-    // A sideways phone has room for the special organs only: the side card shows the heart rate.
-    if (isLandscapePhone(width, height)) pills.splice(pills.findIndex((p) => p.organ === heartPos), 1);
     if (ep.stomachFill > 0.2) {
       pills.push({
         organ: stomachPos,

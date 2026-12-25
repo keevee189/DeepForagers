@@ -519,22 +519,7 @@ export function drawThresherWhipEpisode(
     ctx.fill();
     endHeroInspect(ctx, pocketInspect);
 
-    // Readout sits beside the plume (left of it) so it never crowds the top HUD or replay pill
-    ctx.fillStyle = '#38e8ff';
-    ctx.font = '700 12px Outfit, Nunito, sans-serif';
-    ctx.textBaseline = 'middle';
-    const readout = `PEAK TIP SPEED ${ep.tipSpeedKmh} km/h (${ep.tipSpeedMps} m/s) • BUBBLES MAY FORM`;
-    const readoutW = ctx.measureText(readout).width;
-    const besideX = layout.bubbleX - Math.max(24, 0.4 * P);
-    if (besideX - readoutW >= 12) {
-      ctx.textAlign = 'right';
-      ctx.fillText(readout, besideX, Math.max(150, layout.bubbleY));
-    } else {
-      // Narrow screens: centred above the plume, clamped inside the frame
-      ctx.textAlign = 'center';
-      const cx = Math.min(width - readoutW * 0.5 - 8, Math.max(readoutW * 0.5 + 8, layout.bubbleX));
-      ctx.fillText(readout, cx, Math.max(150, layout.bubbleY - Math.max(28, 0.45 * P)));
-    }
+    // Tip-speed readout removed: already shown in left card (per text-labels §4 Group A).
     ctx.restore();
   }
 
