@@ -59,7 +59,7 @@ A panel row that replaces a label names the organ and uses its color. The migrat
 | Q5 | Settled 2026-12-25: not here; see Follow-up | |
 | Q6 | Settled 2026-12-25: text in the animation around the main actor or the scene counts, gets the normal label look and stays level. Text in cards and small drawings does not count, nor do depth lines and replay signs | |
 | Q8 | Should numbers inside panels also change more slowly? | |
-| Q9 | Who steps out first when a new label needs a place? | First a scene label, then the organ that matters least to the story; never a badge before its time is up. Order per animal: see §4 |
+| Q9 | Settled 2026-12-25: a scene label steps out first, then the least important organ (order in §4) | |
 | Q7 | Does this spec replace the draft `plans/fixes/xray-labels-tight-landscape`? | Yes |
 
 ## 4. What the running app shows
@@ -233,7 +233,7 @@ Found by Vijay in the hammerhead: "GILLS SEALED • THERMOS LOCKED". Stories dra
 
 **Signs stay and do not count:** REAL SPEED, REWIND, SLOW-MO REPLAY and "Time-lapse: days". REAL SPEED loses its extra facts ("• 98 km/h IMPACT!").
 
-### Order of the X-Ray labels (suggested, not agreed)
+### Order of the X-Ray labels (agreed by Vijay 2026-12-25)
 Only the animals that keep four or more need an order. The last one steps out first. All others fit next to a badge.
 | Animal | From most to least important |
 | :--- | :--- |
@@ -284,4 +284,5 @@ To write once §3 is settled.
 | 2026-12-25 | Labels with a built-in lifetime are outside the 3-second and stay-as-long-as rules | Vijay: "we do not impose 3 second rule or as long as rule for any cards that have their one ttl built in" |
 | 2026-12-25 | Banners and pop-ups become one kind, the splash message | Vijay: "yup lets merge them together. it can be a big splash message and goes away fast." |
 | 2026-12-25 | Splash wording agreed; facts and myths belong in the animal card | Vijay: "sure. maybe such things can be moved to the animal card (myths). where we have time and space to explain" |
+| 2026-12-25 | Which X-Ray label steps out first, for eight animals | Vijay: "Sure." |
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
