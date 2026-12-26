@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"yes. agreed."*) |
 | 2a — Build & Polish | Done | 2026-12-25 | *"i think you can build them all"* |
-| 2b — Checkpoint & Review | PASS | 2026-12-25 | *"Verify all three"* · built by Opus 5.6 · Commit (`fix(night-feature-check): implemented`): `10c2d7c`, `agents@ec8dbc4`; after the review `agents@74cf847`, then `agents@d0a153c` with the last repairs of `bug-run-one-check` |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | *"Verify all three"* · built by Opus 5.6 · Commit (`fix(night-feature-check): implemented`): `10c2d7c`, `agents@ec8dbc4`; after the review `agents@74cf847`, then `agents@d0a153c` with the last repairs of `bug-run-one-check`; then the reviews as in `/check-features`: `agents@997395c` (last Decision Log line) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -124,6 +124,7 @@ On a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-night-feature-ch
 - 2026-12-25 · build: **it is off until the repo has `rules/skills/check-night.md`.** Without that file `/build` and `/ship-build` do as before, so the skills can go live before the timer has worked for a few nights, and other projects are not touched. Switching on means adding the file on Vijay's word, **and in the same commit the line in DeepForagers' `AGENTS.md` that names it** (`tests/standards-sync.test.ts` asks for it, or the first night fails on a red test)
 - 2026-12-25 · build: a small script more than in §2.5, `tools/night.mjs`: it picks the next feature to check, knows who built it, refuses the merge while one feature is unchecked or wrong, and writes the report
 - 2026-12-25 · build: the timer types `/check-night --night`; only then does the clock count. By hand it works at any time
+- 2026-12-25 · **the reviews run as in `/check-features`** (its spec, §2.7), on the collecting branch as with its `--branch` · Vijay: *"do you want to start that"*, after the plan for it in chat · a new reviewer for each feature with its own port and headless browser, on the strongest model, 60-minute timer, and the script looks at each report before it counts. `night next` also prints what the feature changed. An incomplete report gets a `Night: wrong` line, or an *all good* in it would let the feature through. A feature that this agent built: the command is now `/check-features <id> --branch <collecting branch>`. **Stays:** what counts as wrong, the last line of the report, 7:15 and 8:00; one bad feature does not stop the checks of the others. DeepForagers' `AGENTS.md`: the two exceptions for reviewers' ports and browsers name `/check-night` too
 
 ## Also fixed
 
@@ -143,8 +144,8 @@ On a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-night-feature-ch
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 778/778; all tool tests on `agents@d0a153c` 327/327, and the builder's trial again: as expected |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 778/778; all tool tests on `agents@997395c` 348/348. The builder's trial again, on `agents@171e725` (only a test changed since): cases 1 to 9 as before, with the new command in case 9 |
 | Trial (replaces the browser check and `/check-ui`) | PASS | 2026-12-25 | Repeated by an independent reviewer in throwaway clones, three rounds. Round 1, `agents@3f1f2a5`: cases 1 to 9 matched, FAIL on M1 (no episode could be checked). Round 2, `agents@1037191`: the repairs hold, cases 1 to 9 matched again; new: S5. Round 3, `agents@74cf847`: S5, N8 and half of N7 hold, cases not repeated. Played: the feature checks, the bug run and its check. Not run: the two reviews in case 7, the browser suite, a server. **Open:** case 10, a real night. fixed: M1, S1–S3, S5, N1, N2, N4–N6, N8; written down: S4 (Decision Log); listed: N3, N7 (half), N9, N10, N11 (`plans/fixes/findings/20261225-night-feature-check/`) |
 | Local checkpoint commit | Done | 2026-12-25 | `10c2d7c`, `agents@ec8dbc4` |
-| `/check-code 20261225 plans/fixes/night-feature-check` | PASS | 2026-12-25 | Both repos, by the builder. fixed: S1 |
+| `/check-code 20261225 plans/fixes/night-feature-check` | PASS | 2026-12-25 | Both repos, by the builder. fixed: S1. The change to `/check-features`, `agents@89c941d..997395c`: read by the builder, no findings. **No real reviewer has been started by the new text yet** |
 | `/check-ui` | `N/A — nothing shipped changed` | 2026-12-25 | |
