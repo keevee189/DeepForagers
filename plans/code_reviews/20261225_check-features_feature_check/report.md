@@ -197,13 +197,15 @@
 
 | Finding | Builder: answer | Builder: commit or reason | Vijay | Reviewer: sign-off |
 | :--- | :--- | :--- | :--- | :--- |
-| M1 | fixed | agents@212b614. The commits in the agents repo count now, for finished and for waiting tools; there a skill's text is code too. Two new tests in one. On the real project 23 of 25 finished tools have a builder; the other two have no commit that names them. One example is not right: `batch-skills` was built by Antigravity (`3f39210`) | not needed: no disagreement | |
-| M2 | fixed | agents@212b614. Only the Status cell is read. Tested with both rows from the report | not needed: no disagreement | |
-| M3 | fixed | agents@212b614. The order now also follows the agents repo. New test, as in the report | not needed: no disagreement | |
-| S1 | fixed | agents@212b614. A branch with another date is found if there is none with the same name. New test, also with uncommitted changes | not needed: no disagreement | |
-| S2 | fixed | d487fa3. Exception in *Browser Testing Rules*, and the spec's section 2.6 as proposed | not needed: no disagreement | |
-| S3 | fixed | agents@212b614. The reviewer stays on its `-fixes` branch, and the parent no longer switches | not needed: no disagreement | |
-| S4 | fixed | agents@212b614. `N/A` is accepted, with evidence. Also the note in brackets: a picture must exist only where it is proof (evidence, a line of pictures, a picture in the text). This report is now *complete*. New tests | not needed: no disagreement | |
-| N1 | fixed | agents@212b614. Antigravity's `schedule` is named | not needed: no disagreement | |
-| N2 | fixed | agents@212b614. All four fixed ports are left out | not needed: no disagreement | |
-| N3 | fixed | agents@212b614. `partial` is treated like `missing`. New test | not needed: no disagreement | |
+| M1 | fixed | agents@212b614. The commits in the agents repo count now, for finished and for waiting tools; there a skill's text is code too. Two new tests in one. On the real project 23 of 25 finished tools have a builder; the other two have no commit that names them. One example is not right: `batch-skills` was built by Antigravity (`3f39210`) | not needed: no disagreement | ok (`agents@212b614`; verified real shipped tools, `--asked` guard, & new tests) |
+| M2 | fixed | agents@212b614. Only the Status cell is read. Tested with both rows from the report | not needed: no disagreement | ok (`agents@212b614`; verified `splitRow(l)[1]`, `bug-2b` repro, & new tests) |
+| M3 | fixed | agents@212b614. The order now also follows the agents repo. New test, as in the report | not needed: no disagreement | ok (`agents@212b614`; verified `tool-a` before `tool-b` & new test) |
+| S1 | fixed | agents@212b614. A branch with another date is found if there is none with the same name. New test, also with uncommitted changes | not needed: no disagreement | ok (`agents@212b614`; verified `diffdate` repro & new test) |
+| S2 | fixed | d487fa3. Exception in *Browser Testing Rules*, and the spec's section 2.6 as proposed | not needed: no disagreement | ok (`d487fa3`; `AGENTS.md:38`, `DESIGN.md:67`, 778/778 tests pass) |
+| S3 | fixed | agents@212b614. The reviewer stays on its `-fixes` branch, and the parent no longer switches | not needed: no disagreement | ok (`agents@212b614`; `SKILL.md:51,53,63` consistent) |
+| S4 | fixed | agents@212b614. `N/A` is accepted, with evidence. Also the note in brackets: a picture must exist only where it is proof (evidence, a line of pictures, a picture in the text). This report is now *complete*. New tests | not needed: no disagreement | ok (`agents@212b614`; dogfooded on this report → complete, & new tests) |
+| N1 | fixed | agents@212b614. Antigravity's `schedule` is named | not needed: no disagreement | ok (`agents@212b614`; `SKILL.md:59`) |
+| N2 | fixed | agents@212b614. All four fixed ports are left out | not needed: no disagreement | ok (`agents@212b614`; `FIXED` + test) |
+| N3 | fixed | agents@212b614. `partial` is treated like `missing`. New test | not needed: no disagreement | ok (`agents@212b614`; `check-features.mjs:247` + test) |
+
+Signed off: Antigravity, Gemini Neon (High), 2026-12-25, at e6574ea, agents@212b614
