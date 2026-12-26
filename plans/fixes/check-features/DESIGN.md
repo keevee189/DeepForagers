@@ -64,7 +64,7 @@ Each `<feature>` is a folder or its name. All the rules of a review stay in `/ch
 - `skills/check-feature/SKILL.md`: a test run on the same commit is not repeated; one row for each requirement; the pointer to the new skill.
 - `AGENTS.md`: the skill list, and Guardrail 2 (it may write what `/check-feature` may write).
 
-**DeepForagers:** this spec, and in `AGENTS.md`, *Local Servers*, the exception for temporary ports.
+**DeepForagers:** this spec, and in `AGENTS.md` two exceptions: *Local Servers* (temporary ports) and *Browser Testing Rules* (the reviewers' own headless browser).
 
 ### 2.7 Step 2: the night
 After step 1 is live, on the branch `night-feature-check`, **before** that build gets its second review:

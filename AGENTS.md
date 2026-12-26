@@ -35,7 +35,7 @@ Each agent runs its own port so parallel sessions never disturb each other:
 
 ## Browser Testing Rules (All `/check-ui` Runs)
 Applies whenever `/check-ui` runs (via `/verify-build`, `/ship-build merge-gate`, `/check-micro-fixes`, `/check-weekly`, `/check-feature`, or standalone):
-- Regular browser checks use the built-in browser.
+- Regular browser checks use the built-in browser. **Exception, reviewers started by `/check-features`:** each uses its own headless Playwright browser, with the graphics chip where there is one, because several reviewers cannot share the built-in one.
 - Never record from a real microphone in a headless or webview browser.
 - For voice questions, choose by what you are checking. The on-screen states of a turn and the `0` / `1` voice-limit options: `?test=true` and `?test=true&mockVoice=1` (no microphone, Playwright, or live Gemini connection needed). The microphone path itself, and touch long-press: `check-ui/SKILL.md`'s Playwright + Chrome fake-media recipe. Both count as `PASS (simulated input)`; one real-phone row always stays with Vijay.
 - Test long-press gestures with explicit `pointerdown` → `wait` → `pointerup` (or `K` key `keydown` → `wait` → `keyup`), never `click()`.
