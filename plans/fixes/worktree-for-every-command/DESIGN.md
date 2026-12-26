@@ -73,7 +73,7 @@ Antigravity often runs as `vijay_oci`, Claude as `vijay`. Checked on 2026-12-25:
 - `skills/ship-build/SKILL.md`: Mode A steps 4 and 5, *Tool Repos* step 1, *Abandoned*.
 - `AGENTS.md`: Guardrail 8 and §6.
 
-**DeepForagers:** this spec, and `AGENTS.md`, *Local Servers*: §2.3 in one line.
+**DeepForagers:** this spec, and `AGENTS.md`, *Local Servers*: §2.3 in one line. The commit `21bfc3c` also set the `2a` row of the two sibling specs, `bug-run-one-check` and `night-feature-check`, to *In progress*, because all three were begun together.
 
 **Out of scope:** the new bug flow, and the day and night branches. Both come next, each with its own spec.
 
@@ -83,7 +83,7 @@ Tracks A and B: `N/A — process only`.
 ### Track C — Process / Tooling
 - [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-worktree-for-every-command`, into its `main` on a separate OK that names the repo, and only between two builds (§2.4). DeepForagers, same branch name, into the daily branch.
 - [x] **Who runs it:** Claude and Antigravity, as `vijay` or `vijay_oci`, through the skills.
-- [x] **What it can change:** makes and removes worktrees and their branches; one line in `.git/info/exclude`. It never removes anything that is not committed and merged.
+- [x] **What it can change:** makes and removes worktrees and their branches; up to two lines in `.git/info/exclude` (`node_modules` and `.env`). It never removes anything that is not committed and merged.
 - [x] **Trial:** §4.
 - [x] **Undo:** `git revert` its commits in the agents repo. Worktrees that are open then can still be finished as they are.
 
@@ -131,6 +131,11 @@ On a throwaway clone of DeepForagers in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-
 | Trial N1, in part: `list` names commits that are on no branch | New | `agents@fb9bf80`, `agents@86d9777` | Test; reviewer. The rest is N5 on the findings list |
 | Trial N2: a leftover folder in the way still made a branch | New | `agents@fb9bf80` | Test; reviewer |
 | Trial N3: a worktree whose folder is gone counted as open | New | `agents@fb9bf80` | Test; reviewer |
+| `/check-feature` S1: parking an exploration asked for the full tests | New | `agents@9e22d11` | Read again |
+| `/check-feature` S2: `ship-build` did not send a new session into the build's worktree before step 4 | New | `agents@9e22d11` | Read again |
+| `/check-feature` S3: no test for the `.env` link and the ignore lines | New | `agents@9e22d11` | New test; fails without the code |
+| `/check-feature` N2: `--agent` missing in three places | New | `agents@9e22d11` | Read again |
+| `/check-feature` N3: `list` left out branches with a name of the user's own | New | `agents@9e22d11` | Test; `list` on the real repo |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -140,3 +145,4 @@ On a throwaway clone of DeepForagers in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-
 | Local checkpoint commit | Done | 2026-12-25 | `21bfc3c`, `agents@30fc07b` |
 | `/check-code 20261225 plans/fixes/worktree-for-every-command` | PASS | 2026-12-25 | Both repos, by the builder; nothing to repair |
 | `/check-ui` | `N/A — nothing shipped changed` | 2026-12-25 | |
+| `/check-feature plans/fixes/worktree-for-every-command` | BLOCKED | 2026-12-25 | By Antigravity: reviewed `86023e7`, `agents@8ccdc0c`; Must-Fix: 0; fixed: S1–S3, N1–N3 (`agents@9e22d11`); report: `plans/code_reviews/20261225_worktree-for-every-command_feature_check/report.md`; blocked: R11, T7 (trial case 7, needs `vijay_oci`); awaiting sign-off |
