@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"sure. we have to be careful in making sure the reviewer is pretty capable and the features are small"*) |
 | 2a — Build & Polish | Done | 2026-12-25 | *"Start implementation"*; after the trial: *"you can go ahead and finish the implementation too. you have my Ok"* (also covers 2b) |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(check-features): implemented`): `2535a6d`, `agents@61f2db1` |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | built by Opus 5.6. Commit (`fix(check-features): implemented`): `2535a6d`, `agents@61f2db1`; reviewed up to `agents@14973e9` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -175,8 +175,8 @@ In `$AGENT_HOME/scratch/claude/20261225-check-features/`. **Real reviews** of `c
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | 778 of 778 | 2026-12-25 | tool tests 280 of 280 |
-| Trial (replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-25 | agents@61f2db1; 6 of 6 cases, §4 |
+| `npm run typecheck && npm run build && npm test` | 778 of 778 | 2026-12-25 | tool tests 283 of 283 on agents@14973e9 |
+| Trial (replaces the browser check and `/check-ui`) | PASS | 2026-12-25 | By an independent reviewer (Opus 5.6, high) on agents@61f2db1, again on agents@fb3307b and agents@14973e9. Cases 1, 2, 3, 6 repeated; case 4 not repeated: its two reports checked against the code, 4 of 5 Must-Fixes confirmed; case 5: only the step for a leftover server. Must-Fix: 0 open; fixed: M1, M2, S1 to S11, N1 to N7; listed: F1 (`plans/fixes/findings/20261225-check-features`) |
 | Local checkpoint commit | `2535a6d`, `agents@61f2db1` | 2026-12-25 | |
-| `/check-code 20261225 plans/fixes/check-features` | | | |
+| `/check-code 20261225 plans/fixes/check-features` | PASS | 2026-12-25 | Reviewed `64c5974`, agents@61f2db1, fixes verified at agents@14973e9; Must-Fix: 0 open; fixed: M1, S1; listed: none |
 | `/check-ui` | `N/A — nothing shipped changed` | | |
