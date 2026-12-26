@@ -142,6 +142,58 @@ describe('Story Panel off: chapter title and chapter-name focus', () => {
     f.hud.syncStoryPanel();
     assert.equal(f.toast.classList.contains('is-visible'), false);
   });
+
+  it('peekChapterToast({ hold: false }) shows the current title for 4 s when panel is off and ignores panel-on', () => {
+    const on = makeHud([]);
+    on.showTitle('ep:x:1', 'Hollow Ice Chimney');
+    on.hud.peekChapterToast({ hold: false });
+    assert.equal(on.toast.classList.contains('is-visible'), false);
+
+    const off = makeHud(['story-panel-off']);
+    off.showTitle('ep:x:1', 'Hollow Ice Chimney');
+    timers.at(-1)!.cb();
+    assert.equal(off.toast.classList.contains('is-visible'), false);
+
+    const beforeCount = timers.length;
+    off.hud.peekChapterToast({ hold: false });
+    assert.equal(off.toast.textContent, 'Hollow Ice Chimney');
+    assert.equal(off.toast.classList.contains('is-visible'), true);
+    assert.equal(timers.length, beforeCount + 1);
+    assert.equal(timers.at(-1)!.ms, 4000);
+    timers.at(-1)!.cb();
+    assert.equal(off.toast.classList.contains('is-visible'), false);
+  });
+
+  it('peekChapterToast({ hold: true }) holds the title with no timer until releaseChapterToastHold()', () => {
+    const off = makeHud(['story-panel-off']);
+    off.showTitle('ep:x:1', 'Hollow Ice Chimney');
+    timers.at(-1)!.cb();
+
+    const beforeCount = timers.length;
+    off.hud.peekChapterToast({ hold: true });
+    assert.equal(off.toast.textContent, 'Hollow Ice Chimney');
+    assert.equal(off.toast.classList.contains('is-visible'), true);
+    assert.equal(timers.length, beforeCount, 'hover hold must not schedule an auto-hide timer');
+
+    off.hud.releaseChapterToastHold();
+    assert.equal(off.toast.classList.contains('is-visible'), false);
+  });
+
+  it('updates the chapter title in place while hover-held without starting a hide timer', () => {
+    const off = makeHud(['story-panel-off']);
+    off.showTitle('ep:x:1', 'Hollow Ice Chimney');
+    timers.at(-1)!.cb();
+
+    off.hud.peekChapterToast({ hold: true });
+    const beforeCount = timers.length;
+    off.showTitle('ep:x:2', 'Abyssal Bloom');
+    assert.equal(off.toast.textContent, 'Abyssal Bloom');
+    assert.equal(off.toast.classList.contains('is-visible'), true);
+    assert.equal(timers.length, beforeCount, 'chapter change while hovering stays held');
+
+    off.hud.releaseChapterToastHold();
+    assert.equal(off.toast.classList.contains('is-visible'), false);
+  });
 });
 
 describe('Story Panel off: card height lock', () => {

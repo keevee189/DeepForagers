@@ -38,7 +38,7 @@ This is what a phone shows first, since the panel starts hidden there.
 *Mock-up. Top: `448×893`. Bottom: `320×568`.*
 
 1. The circle mirrors Kame: same size, height and distance from the edge. Kame moves up about 23 px, so that the lower arrow clears the timeline.
-2. A new chapter's name shows for a few seconds **to the right of the circle**, level with it, never above it. Up to two lines, always clear of Kame. This replaces the label beside Kame.
+2. A new chapter's name shows for a few seconds **to the right of the circle**, level with it, never above it. Up to two lines, always clear of Kame. This replaces the label beside Kame. Hovering the chapter circle (desktop/pointer) holds the current chapter's title open in that same spot until the pointer leaves; tapping/clicking the center ring peeks it there for 4 s.
 3. **Sideways phones** have no panel, so this is how they always look, with a ring of 44 px like Kame there. The bottom left corner is free: the dive readouts are gone, and `tests/scene-room.test.ts` keeps the first 74 px clear of Sailfish's "TOP VIEW" box. That box starts at 212 px on the smallest screen, so the chapter name gets two lines there.
 4. No captions while the panel is hidden, as today.
 5. The circle is an obstacle for the scene's labels, like Kame. Two things to look at: the manta's close-up at `568×320`, which ends 100 px above the bottom edge, and the orca story's scale bar.
@@ -96,3 +96,4 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `568×320`; table
 - 2026-12-24 · Moved out of `phone-view` to a follow-up (told to that session)
 - 2026-12-25 · Spec approved · Desktop look, and "previous" always goes to the chapter before · rejected: restarting the chapter first, as in a music player · Vijay: *"approve it. looks good"*
 - 2026-12-25 · Built directly on branch `20261225-text-labels` (same worktree) so both `text-labels` and `chapter-circle` can be reviewed together on `:8129`; pause behavior matches `[` / `]` · Vijay: *"1. same branch. we want to do check-features skill on multiple specs in a branch"* and *"behavior should be same as before"*
+- 2026-12-25 · Hovering `#chapter-circle` or tapping/clicking its center ring displays the current chapter title in the same spot beside the circle as on chapter start · Vijay: *"Hover or tap/click on the chapter circle should display the title in the same place we show now when the chapter starts."*

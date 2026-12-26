@@ -379,6 +379,16 @@ export function bindAppEvents(host: BindingsHost): void {
   };
   host.dom.btnChapterPrev.addEventListener('click', () => stepByDelta(-1, host.dom.btnChapterPrev));
   host.dom.btnChapterNext.addEventListener('click', () => stepByDelta(1, host.dom.btnChapterNext));
+  host.dom.chapterCircle.addEventListener('pointerenter', (e: PointerEvent) => {
+    if (e.pointerType !== 'touch') host.hud.peekChapterToast({ hold: true });
+  });
+  host.dom.chapterCircle.addEventListener('pointerleave', (e: PointerEvent) => {
+    if (e.pointerType !== 'touch') host.hud.releaseChapterToastHold();
+  });
+  host.dom.chapterCircleRing.addEventListener('click', (e: MouseEvent) => {
+    e.stopPropagation();
+    host.hud.peekChapterToast({ hold: false });
+  });
 
   host.dom.btnGuide.addEventListener('click', () => {
     host.passportWiring.setExplorerMenuOpen(false);

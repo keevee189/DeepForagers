@@ -333,12 +333,17 @@
 #app.story-panel-off .chapter-circle {
   position: fixed;
   left: var(--kame-right, max(16px, env(safe-area-inset-left)));
-  bottom: calc(var(--kame-bottom, 39px) - (84px - var(--kame-size, 52px)) / 2);
-  height: 84px;
-  min-height: 84px;
+  bottom: calc(var(--kame-bottom, 39px) - (92px - var(--kame-size, 52px)) / 2);
+  height: 92px;
+  min-height: 92px;
   margin-left: 0;
   pointer-events: auto;
   z-index: 25;
+}
+
+#app.story-panel-off .chapter-circle-ring {
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 #app.story-panel-off.cinema-mode .chapter-circle,
@@ -355,9 +360,9 @@
   .chapter-circle {
     position: fixed;
     left: max(16px, env(safe-area-inset-left));
-    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 3px);
-    height: 84px;
-    min-height: 84px;
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 1px);
+    height: 88px;
+    min-height: 88px;
     margin-left: 0;
     pointer-events: auto;
     z-index: 25;
@@ -366,6 +371,8 @@
   .chapter-circle-ring {
     width: 44px;
     height: 44px;
+    pointer-events: auto;
+    cursor: pointer;
   }
 
   #app.cinema-mode .chapter-circle,

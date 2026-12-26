@@ -220,6 +220,8 @@ export class HudController {
   private pendingKameStage: { stage: KameLifeStage; flip: boolean } | null = null;
   private lastToastChapterKey: string | null = null;
   private chapterToastTimer: number | null = null;
+  private currentChapterToastLabel = '';
+  private chapterToastHoverHeld = false;
 
   constructor(
     private readonly dom: DomRefs,
@@ -259,6 +261,8 @@ export class HudController {
     this.currentStoryBeat = null;
     this.activeNarrationCaption = null;
     this.lastToastChapterKey = null;
+    this.currentChapterToastLabel = '';
+    this.chapterToastHoverHeld = false;
     this.hideChapterToast();
     this._clearKameFlipTimers();
     this.kameStage = 'hatchling';
@@ -1220,6 +1224,7 @@ export class HudController {
 
     const total = Math.max(1, labels.length);
     const clampedIdx = Math.max(0, Math.min(total - 1, activeIdx));
+    this.currentChapterToastLabel = ep || s.phase !== 'IDLE' ? (labels[clampedIdx] ?? '') : '';
     const displayNum = clampedIdx + 1;
     const circle = this.dom.chapterCircle;
     this._setAttrIfChanged('chapterCircle:active', circle, 'data-active-step', String(clampedIdx));
@@ -1264,8 +1269,49 @@ export class HudController {
     );
   }
 
+  /** True when the chapter toast is allowed to show (onboarding/atlas closed, and landscape phone or Story Panel off). */
+  private _canShowChapterToast(): boolean {
+    if (!this.dom.chapterToast || typeof window === 'undefined') return false;
+    if (
+      this.dom.appRoot.classList.contains('is-onboarding') ||
+      !this.dom.welcomeOverlay.classList.contains('hidden')
+    ) {
+      return false;
+    }
+    return isLandscapePhone(window.innerWidth, window.innerHeight) || this._isStoryPanelHidden();
+  }
+
+  /** Shows the current chapter title beside the chapter circle (held on hover, or auto-hidden after 4 s on tap/click). */
+  public peekChapterToast(options?: { hold?: boolean }): void {
+    if (!this._canShowChapterToast() || !this.currentChapterToastLabel) return;
+    const toast = this.dom.chapterToast;
+    if (!toast) return;
+    if (this.chapterToastTimer !== null) {
+      window.clearTimeout(this.chapterToastTimer);
+      this.chapterToastTimer = null;
+    }
+    this.chapterToastHoverHeld = options?.hold === true;
+    toast.textContent = this.currentChapterToastLabel;
+    toast.tabIndex = 0;
+    toast.classList.add('is-visible');
+    if (!this.chapterToastHoverHeld) {
+      this.chapterToastTimer = window.setTimeout(() => {
+        toast.classList.remove('is-visible');
+        toast.tabIndex = -1;
+        this.chapterToastTimer = null;
+      }, 4000);
+    }
+  }
+
+  /** Hides the chapter title if it is currently held open by pointer hover. */
+  public releaseChapterToastHold(): void {
+    if (!this.chapterToastHoverHeld) return;
+    this.hideChapterToast();
+  }
+
   /** Hides the chapter title (landscape phones, or Story Panel off) immediately. */
   public hideChapterToast(): void {
+    this.chapterToastHoverHeld = false;
     if (this.chapterToastTimer !== null) {
       window.clearTimeout(this.chapterToastTimer);
       this.chapterToastTimer = null;
@@ -1279,15 +1325,10 @@ export class HudController {
   private _syncChapterToast(chapterKey: string, label: string): void {
     if (chapterKey === this.lastToastChapterKey) return;
     this.lastToastChapterKey = chapterKey;
+    this.currentChapterToastLabel = label;
+    if (!label || !this._canShowChapterToast()) return;
     const toast = this.dom.chapterToast;
-    if (!toast || !label || typeof window === 'undefined') return;
-    if (
-      this.dom.appRoot.classList.contains('is-onboarding') ||
-      !this.dom.welcomeOverlay.classList.contains('hidden')
-    ) {
-      return;
-    }
-    if (!isLandscapePhone(window.innerWidth, window.innerHeight) && !this._isStoryPanelHidden()) return;
+    if (!toast) return;
     if (this.chapterToastTimer !== null) {
       window.clearTimeout(this.chapterToastTimer);
       this.chapterToastTimer = null;
@@ -1295,10 +1336,12 @@ export class HudController {
     toast.textContent = label;
     toast.tabIndex = 0;
     toast.classList.add('is-visible');
-    this.chapterToastTimer = window.setTimeout(() => {
-      toast.classList.remove('is-visible');
-      toast.tabIndex = -1;
-      this.chapterToastTimer = null;
-    }, 4000);
+    if (!this.chapterToastHoverHeld) {
+      this.chapterToastTimer = window.setTimeout(() => {
+        toast.classList.remove('is-visible');
+        toast.tabIndex = -1;
+        this.chapterToastTimer = null;
+      }, 4000);
+    }
   }
 }
