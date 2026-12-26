@@ -161,10 +161,12 @@ none
 
 | Finding | Builder: answer | Builder: commit or reason | Vijay | Reviewer: sign-off |
 | :--- | :--- | :--- | :--- | :--- |
-| S1 | fixed | `agents@9e22d11`: `ideate`: the tests before the merge are left out when parking |  | |
-| S2 | fixed | `agents@9e22d11`: `ship-build` Mode A: work in the build's worktree from step 1 on, with the command |  | |
-| S3 | fixed | `agents@9e22d11`: new test: `.env` is linked, and each link is ignored once. It fails without the code |  | |
-| N1 | fixed | Noted in `DESIGN.md` §2.6, in the commit with these answers. The two edits stay: they are only the `2a` rows, and the branches above have them already |  | |
-| N2 | fixed | `agents@9e22d11`: `--agent` added in `verify-build`, `check-feature` and `AGENTS.md` |  | |
-| N3 | fixed | `agents@9e22d11`: `list` shows every branch that is not merged, except `main`, `master` and day branches; tested |  | |
-| R11, T7 (blocked) | done | Run on 2026-12-26 with `agents@9e22d11`, in a small throwaway repo with the same group rights: commit, fast-forward and `remove` in the other user's worktree. *PASS: vijay_oci committed to, merged and removed a worktree of vijay*; *PASS: vijay committed to, merged and removed a worktree of vijay_oci*. Script and result: `$AGENT_HOME/scratch/claude/20261226-answers/two-users/` | Ran the `vijay_oci` side: *"here you go"*, with a picture of the output | |
+| S1 | fixed | `agents@9e22d11`: `ideate`: the tests before the merge are left out when parking |  | ok (`skills/ideate/SKILL.md:49`) |
+| S2 | fixed | `agents@9e22d11`: `ship-build` Mode A: work in the build's worktree from step 1 on, with the command |  | ok (`skills/ship-build/SKILL.md:22`) |
+| S3 | fixed | `agents@9e22d11`: new test: `.env` is linked, and each link is ignored once. It fails without the code |  | ok (`tools/worktree.test.mjs:47-56`; 308/308 pass) |
+| N1 | fixed | Noted in `DESIGN.md` §2.6, in the commit with these answers. The two edits stay: they are only the `2a` rows, and the branches above have them already |  | ok (`DESIGN.md` §2.6 noted) |
+| N2 | fixed | `agents@9e22d11`: `--agent` added in `verify-build`, `check-feature` and `AGENTS.md` |  | ok (`AGENTS.md:76`, `check-feature:41`, `verify-build:11`) |
+| N3 | fixed | `agents@9e22d11`: `list` shows every branch that is not merged, except `main`, `master` and day branches; tested |  | ok (`tools/worktree.mjs:136`, test:198-206) |
+| R11, T7 (blocked) | done | Run on 2026-12-26 with `agents@9e22d11`, in a small throwaway repo with the same group rights: commit, fast-forward and `remove` in the other user's worktree. *PASS: vijay_oci committed to, merged and removed a worktree of vijay*; *PASS: vijay committed to, merged and removed a worktree of vijay_oci*. Script and result: `$AGENT_HOME/scratch/claude/20261226-answers/two-users/` | Ran the `vijay_oci` side: *"here you go"*, with a picture of the output | ok (both directions PASS in `two-users/result.txt`) |
+
+Signed off: Antigravity, Gemini Neon (High), 2026-12-26, at 9191ce5, agents@9e22d11
