@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-26 | *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Built | 2026-12-26 | *"Start implementation"*; `agents@ca06d8a` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(next-day-by-wrap): implemented`): |
 | Archived | Pending | | |
 
@@ -100,13 +100,15 @@ Cases 1 to 8 in a throwaway clone, with a clock that is given to the script.
 | 2026-12-26 | A good wrap makes the next day's branches (Vijay, *Source*) | `/prepare-daily` every day |
 | 2026-12-26 | `/check-daily` comes before `/wrap-daily` (*"wrap-daily , that is why i said needs to come after check-daily"*) | After it: features would reach `main` a day late |
 | 2026-12-26 | The feature branch is switched on with this build (*"Yes, switch it on"*) | Leave it off: `/check-daily` would only have bug runs to check |
+| 2026-12-26 | Build: git keeps, in its settings of the branch, the commit at which a day was made. Only so can an empty day be told from a wrapped one, which has nothing that `main` lacks either | Compare with `main` only: it would rename wrapped days |
+| 2026-12-26 | Build: one part of §2.2 was there already, `daily look` names finished features that wait | |
 
 **Claude's choices, listed for Vijay before the approval (2026-12-26, *"Spec approved"*):** no branches while something is left to decide (§2.3); the dates (§2.4); renaming an empty day after a day off; the question in §2.2.
 
 ## 7. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial | | | |
+| Tests | PASS | 2026-12-26 | Home 802/802; tools 406/406 at `agents@ca06d8a` |
+| Trial | Builder: matched, cases 1 to 9 | 2026-12-26 | `agents@ca06d8a`, `trial.mjs` in `$AGENT_HOME/scratch/claude/20261226-next-day-by-wrap/trial/`, on copies of this repo with a given clock. Case 5: only the part where the day is not in `main`; the skill stops earlier after a failure. Case 10 is open: Vijay's next evening |
 | `/check-code` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | |
