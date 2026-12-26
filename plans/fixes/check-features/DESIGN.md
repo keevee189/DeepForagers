@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"sure. we have to be careful in making sure the reviewer is pretty capable and the features are small"*) |
 | 2a — Build & Polish | Done | 2026-12-25 | *"Start implementation"*; after the trial: *"you can go ahead and finish the implementation too. you have my Ok"* (also covers 2b) |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(check-features): implemented`): |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(check-features): implemented`): `2535a6d`, `agents@61f2db1` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -160,8 +160,8 @@ In `$AGENT_HOME/scratch/claude/20261225-check-features/`. **Real reviews** of `c
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | 778 of 778 | 2026-12-25 | tool tests 280 of 280 |
 | Trial (replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-25 | agents@61f2db1; 6 of 6 cases, §4 |
-| Local checkpoint commit | | | |
+| Local checkpoint commit | `2535a6d`, `agents@61f2db1` | 2026-12-25 | |
 | `/check-code 20261225 plans/fixes/check-features` | | | |
 | `/check-ui` | `N/A — nothing shipped changed` | | |
