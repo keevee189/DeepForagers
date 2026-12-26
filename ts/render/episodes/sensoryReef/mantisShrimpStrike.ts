@@ -1372,7 +1372,8 @@ export function drawMantisShrimpStrikeEpisode(
       minW: 210,
     });
   } else if (ep.replayActive) {
-    replayPillRect = drawReplayPill(ctx, rctx, `↺  REPLAY • 500× SLOWER  (${ep.strikeMs.toFixed(2)} ms)`, replayCenterX, w, h, {
+    const displayMs = (Math.floor(ep.strikeMs * 10) / 10).toFixed(1);
+    replayPillRect = drawReplayPill(ctx, rctx, `↺  REPLAY • 500× SLOWER  (${displayMs} ms)`, replayCenterX, w, h, {
       ...SLOW_MO_PILL_STYLE,
       hud: signHud,
       minW: 210,
