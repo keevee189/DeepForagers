@@ -207,12 +207,12 @@ Cases 1 to 17 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code` M1: after a *no*, a bug that nobody fixed was not tested again, and the next wrap went to `main` without a question | new | `agents@f9ee92b` | `daily.test.mjs`, seen to fail first; trial 16b |
-| `/check-code` M2: the second wrap of a day (`-2`) counted as older than the first | new | `agents@d2c1ed1` | the same test |
-| `/check-code` S1: `accept` asked for cards of Must-Fixes only, and took the card of a feature with a similar name | new | `agents@f9ee92b` | `night.test.mjs`, seen to fail first |
-| `/check-code` S2: *"bring `main` in"* although `main` had the whole day already | new | `agents@f9ee92b` | `daily.test.mjs`, seen to fail first |
-| `/check-code` S3: `look` did not say which accepted bugs `main` has already, so every wrap would ask again | new | `agents@f9ee92b` | `daily.test.mjs`, seen to fail first |
-| `/check-code` S4: nothing said which tests read `plans/` | new | `agents@f9ee92b` | read through: now all of `npm test`, 8 seconds |
+| /check-code M1: after a *no*, a bug that nobody fixed was not tested again, and the next wrap went to `main` without a question | new | `agents@f9ee92b` | `daily.test.mjs`, seen to fail first; trial 16b |
+| /check-code M2: the second wrap of a day (`-2`) counted as older than the first | new | `agents@d2c1ed1` | the same test |
+| /check-code S1: `accept` asked for cards of Must-Fixes only, and took the card of a feature with a similar name | new | `agents@f9ee92b` | `night.test.mjs`, seen to fail first |
+| /check-code S2: *"bring `main` in"* although `main` had the whole day already | new | `agents@f9ee92b` | `daily.test.mjs`, seen to fail first |
+| /check-code S3: `look` did not say which accepted bugs `main` has already, so every wrap would ask again | new | `agents@f9ee92b` | `daily.test.mjs`, seen to fail first |
+| /check-code S4: nothing said which tests read `plans/` | new | `agents@f9ee92b` | read through: now all of `npm test`, 8 seconds |
 
 ## 5. Decision Log
 | Date | Decision | Not chosen, and why |
