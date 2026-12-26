@@ -41,7 +41,7 @@ Causes, all in the rules:
 
 - **New or old not clear:** one picture of the build before the change, at the same moment. All unclear ones together, once, after the walk. Still not clear: it counts as new.
 - New visible bugs go through the consultation as today.
-- **Exception, `/check-app-health`:** the weekly check goes on fixing older clear-cut bugs, on its own branch. That is what it is for.
+- **Exception:** the weekly check, `/check-app-health` (2.7).
 
 ### 2.2 Where to look
 1. **The spec gets a short section,** drafted in `/ideate` and brought up to date at the end of `/build`:
@@ -90,7 +90,10 @@ One re-check: only what was fixed, and what those fixes can affect. No second wa
 ### 2.6 The second review
 `/check-feature` keeps its spec trace, its look at the code and its independence, with the same limits as above. It writes its own test list first and only then reads the builder's result table. What the builder has shown with a picture on the same code is not repeated. The time goes into what is missing: other chapters and moments, and trying to break it. At most about 40 pictures.
 
-### 2.7 Files
+### 2.7 The weekly check stays thorough
+None of the limits above apply to `/check-app-health`: it looks at the app as a whole, measures sound and smoothness, compares with other stories and fixes older clear-cut bugs, as today. It is the net for what the lighter `check-ui` no longer looks for.
+
+### 2.8 Files
 **agents repo**
 - `skills/check-ui/SKILL.md`: 2.1 to 2.5. The long parts on sound and smoothness move, unchanged, into `references/sound-and-smoothness.md`, read only when needed. The file gets shorter (4,807 words today).
 - `skills/check-ui/references/consultation.md`: only new bugs; the re-check
@@ -157,3 +160,4 @@ Unit tests: `touched` (a story file, shared code, sound, a missing story, a spec
 - 2026-12-26 · Ideation · Screens: laptop, iPhone Pro, smallest phone, and sideways; no tablet · Vijay: *"Got it. so it is 3 + 1."*
 - 2026-12-26 · Ideation · Sound and smoothness only when the change touches them, or when he asks; else a task of its own in `/check-daily`, which only reports · Vijay: *"If not we delegate sound and smoothness to a separate sub task in check-daily. Or if Vijay asks for it explicitly"*
 - 2026-12-26 · Ideation · The `/check-daily` task becomes a spec of its own, right after this one · Vijay: *"Ok. In agreement"*
+- 2026-12-26 · Ideation · The weekly check keeps its full breadth; the new limits are not for it · Vijay: *"Weekly check is more exhaustive."*
