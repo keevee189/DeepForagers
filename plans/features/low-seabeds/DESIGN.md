@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | PASS | 2026-12-26 | Vijay: *"Run build low-seabeds"*, *"Run verify-build"* · built by Opus 5.6 (Claude) |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(low-seabeds): implemented`): |
+| 2b — Checkpoint & Review | Pending | | Commit (`feat(low-seabeds): implemented`): `eb6a531` |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -106,6 +106,9 @@ N/A — no controls, links or saved settings change.
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| check-code M1: in the Brinicle, the app still placed taps in the last second, fact cards and sparkles with the fixed `4.5` pixels per meter, so they were off on screens where the story has its own scale | new | `6811347` | new test, fails without the fix |
+| check-code S1: a wide label that moves in from the edge could end up under a panel | new | `6811347` | new test, fails without the fix |
+| check-code S2: `REQUIREMENTS.md` still named `refitEpisodeToWidth()` | new | `6811347` | read again |
 
 ## 7. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -113,7 +116,7 @@ N/A — no controls, links or saved settings change.
 | `npm run typecheck && npm run build && npm test` | 823/823 | 2026-12-26 | builder's run, 21 new tests in `tests/low-seabeds.test.ts` |
 | Browser suite (`npm run test:ui`) | 63/63 | 2026-12-26 | builder's run, on `fad66b7` |
 | Smoothness, 1280×800, chapter 3, X-Ray on | same as before | 2026-12-26 | 16.5 ms per frame before and after, all five stories |
-| `/check-code 20261226-feature plans/features/low-seabeds` | | | |
+| `/check-code 20261226-feature plans/features/low-seabeds` | PASS | 2026-12-26 | Reviewed `eb6a531`, re-check on `6811347` (825/825, browser suite 63/63); Must-Fix: 1; fixed: M1, S1, S2; to consult: S3 (wording of two standards), S4 (hard edge of the sand on the Ray, was there before); reviewed by the builder, Opus 5.6 (Claude) |
 | `/check-ui plans/features/low-seabeds 20261226-feature http://localhost:8124` | | | |
 
 ## 8. Decision Log
