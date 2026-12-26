@@ -1372,7 +1372,7 @@ export function drawMantisShrimpStrikeEpisode(
   // Bottom-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
   const replayCenterX = w * 0.5;
   let replayPillRect: ReturnType<typeof drawReplayPill> | undefined;
-  const signHud = hudAboveFloorHero(hudBelowSideCard(rctx.hudLayout, ep, w, h), layout.floorY - L * 0.4 - 70, w, h);
+  const signHud = hudAboveFloorHero(hudBelowSideCard(rctx.hudLayout, ep, w, h), layout.floorY, layout.floorY - L * 0.4 - 70, w, h);
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
     replayPillRect = drawReplayPill(ctx, rctx, '↺  REWINDING 2.7 ms STRIKE…', replayCenterX, w, h, {
       ...REWIND_PILL_STYLE,

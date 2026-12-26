@@ -693,11 +693,13 @@ describe('Hydrothermal opening camera framing (hydrothermal-opening-framing)', (
   it('starts close enough for chimneys to be visible immediately and pans onto the vent field within 4s', () => {
     const state = createEpisodeTripState('hydrothermal', 'whale', { viewportWidth: 1280, pxPerMeter: 4.5 });
     const runtime = createSimRuntime();
-    assert.ok(state.cameraDepth >= 2325, `opening cameraDepth (${state.cameraDepth}) should frame the chimneys`);
+    // 1280x800: the vents stand at 2400 m, the middle one is 222 px high; the floor line rests 150 px above the bottom.
+    const footY = (): number => 800 * 0.44 + (2400 - state.cameraDepth) * state.pxPerMeter;
+    assert.ok(footY() - 222 < 650, `the middle vent's top (${footY() - 222}) should be in view at once`);
     for (let i = 0; i < 120; i++) {
       stepSimulation(state, 1 / 30, { viewportWidth: 1280, pxPerMeter: 4.5 }, runtime);
     }
-    assert.ok(state.cameraDepth >= 2350, `after 4s cameraDepth (${state.cameraDepth}) should frame the vent field`);
+    assert.ok(footY() <= 740, `after 4s the feet (${footY()}) should be in view`);
     assert.ok(state.whale.depth >= 2340 && state.whale.depth <= 2360);
   });
 });

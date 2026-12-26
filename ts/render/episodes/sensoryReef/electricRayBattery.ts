@@ -1024,7 +1024,7 @@ export function drawElectricRayBatteryEpisode(
 
   // Bottom-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
   const replayCenterX = w * 0.5;
-  const signHud = hudAboveFloorHero(hudBelowSideCard(rctx.hudLayout, ep, w, h), layout.floorY - L * 0.3 - 70, w, h);
+  const signHud = hudAboveFloorHero(hudBelowSideCard(rctx.hudLayout, ep, w, h), layout.floorY, layout.floorY - L * 0.3 - 70, w, h);
   let replayPillRect: ReturnType<typeof drawReplayPill> | undefined;
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
     replayPillRect = drawReplayPill(ctx, rctx, '↺  REWINDING 200 V STRIKE…', replayCenterX, w, h, {

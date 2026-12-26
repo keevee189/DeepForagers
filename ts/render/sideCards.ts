@@ -22,6 +22,7 @@ import {
   isCompactCanvas,
   isLandscapePhone,
   isUprightPhone,
+  replayPillTopY,
   landscapePhoneRightCardY,
   sideCardAlpha,
   UPRIGHT_PHONE_PANEL_TOP_PX,
@@ -276,11 +277,12 @@ export function hudBelowSideCard(hud: HudLayout | null | undefined, ep: SideCard
 }
 
 /**
- * HUD clearance for the replay signs of an animal that lies on a low floor. On phones the usual place just above the
- * Story Panel is where the animal is, so the sign goes above it and its labels: `topY` is the top of that zone.
+ * HUD clearance for the replay signs of an animal that lies on a low floor. The usual place is just above the Story
+ * Panel. Where that is over the floor line (`floorY`), the animal is there, so the sign goes above it and its labels:
+ * `topY` is the top of that zone.
  */
-export function hudAboveFloorHero(hud: HudLayout | null, topY: number, w: number, h: number): HudLayout | null {
-  if (!hud || !(isUprightPhone(w, h) || isLandscapePhone(w, h))) return hud;
+export function hudAboveFloorHero(hud: HudLayout | null, floorY: number, topY: number, w: number, h: number): HudLayout | null {
+  if (!hud || replayPillTopY(hud, w, h) > floorY + 30) return hud;
   return { ...hud, obstacles: [...hud.obstacles, { x: 0, y: topY, w, h: h - topY }] };
 }
 

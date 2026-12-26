@@ -65,7 +65,7 @@ export function refitEpisodeToScreen(state: SimulationState, runtime: SimRuntime
   }
 
   // These stand on a floor line that follows the height of the screen.
-  if (ep.kind === 'brinicle' || ep.kind === 'hydrothermal' || (ep.kind === 'whalefall' && ep.chapter > 0)) {
+  if (ep.kind === 'brinicle' || ep.kind === 'hydrothermal' || ep.kind === 'whalefall') {
     state.pxPerMeter = scenePxPerMeter(ep.kind, basePxPerMeter, viewportWidth, viewportHeight);
     state.cameraDepth = computeTargetCameraDepth(state, { viewportWidth, viewportHeight });
     perchYetiCrabs(state, viewportWidth, viewportHeight);

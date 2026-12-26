@@ -48,7 +48,11 @@ export function computeTargetCameraDepth(state: SimulationState, view: { viewpor
     case 'brinicle':
       return brinicleView(vw, vh).cameraDepth;
     case 'whalefall':
-      return ep.chapter === 0 ? Math.max(12, ep.carcassDepth) : lowFloorCameraDepth(ep.seafloorDepth, vw, vh, state.pxPerMeter);
+      {
+        // The camera follows the whale down, stops on the low floor, and lets the whale sink onto it.
+        const rest = lowFloorCameraDepth(ep.seafloorDepth, vw, vh, state.pxPerMeter);
+        return ep.chapter > 0 ? rest : Math.min(rest, Math.max(12, ep.carcassDepth));
+      }
     case 'dvm':
       return Math.max(36, Math.min(545, ep.isolumeDepthM + 4));
     case 'bubble_net':
