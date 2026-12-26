@@ -11,7 +11,7 @@
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
-- **Source:** Vijay, 2026-12-26: *"both fixes and features go into the daily_feature branch [...] and the check-nightly will then run a check-feature on them, fix the issues and if they all were resolved, merge the daily_feature branch back to daily"*
+- **Source:** Vijay, 2026-12-26: *"both fixes and features go into the daily_feature branch [...] and the check-dailyly will then run a check-feature on them, fix the issues and if they all were resolved, merge the daily_feature branch back to daily"*
 
 ## 1. Problem & Root Cause
 Vijay's model of 2026-12-25 sent fixes and features through the night check. The spec approved later that day (`night-feature-check`) sends only features there: a single fix goes straight into the day branch, and a bug run starts from the day branch. It also repairs nothing at night.
@@ -36,7 +36,7 @@ The collecting branch and the timer are both still off, so nothing that is in us
 
 **A fix goes where the bug is.** Example: `feature_1` is on the collecting branch, `feature_2` is being built on top of it, and a bug of `feature_1` shows up. The fix gets a branch of its own from the collecting branch and goes back there, not into `feature_2`: if that moved to the next day, the fix would move with it. `feature_2` has the fix when it ships, or earlier if the build needs it.
 
-**All of this only where the collecting branch is on** (`rules/skills/check-night.md`). Elsewhere everything stays as it is.
+**All of this only where the collecting branch is on** (`rules/skills/check-daily.md`). Elsewhere everything stays as it is.
 
 ### 2.2 Choosing the branch for a fix
 - **Vijay names it:** *"build a fix for x in daily"*, or *"in daily_feature"*. `daily` and `daily_feature` always mean today's two branches.
@@ -47,7 +47,7 @@ The collecting branch and the timer are both still off, so nothing that is in us
 The answer is written on the card, `Branch: daily` or `Branch: daily_feature`, so that `/build` and `/ship-build` read the same thing.
 
 ### 2.3 The night
-`/check-night`, by the timer or by hand. The bug run comes first, as today.
+`/check-daily`, by the timer or by hand. The bug run comes first, as today.
 
 1. **Collect:** bring the day branch into the collecting branch, then run all tests.
 2. **The bug run,** if there is a finished one: its check as today (`bug-run --merge --night`), but it goes into the collecting branch instead of the day branch. If it stays wrong after step 5, it is not brought in, and holds up nothing else.
@@ -74,15 +74,15 @@ The answer is written on the card, `Branch: daily` or `Branch: daily_feature`, s
 
 ### 2.6 Files
 **Agents repo:**
-- `skills/check-night/SKILL.md`: §2.3 and §2.4. Its rule *"never repair a fix or a feature"* goes.
+- `skills/check-daily/SKILL.md`: §2.3 and §2.4. Its rule *"never repair a fix or a feature"* goes.
 - `tools/night.mjs` with its tests: also lists single fixes, and keeps a feature or fix from going in while a flaw is open.
 - `tools/project-summary.mjs` with its tests: `waitingFeatures` also finds archived fixes on the collecting branch, without tools.
 - `tools/bug-run.mjs` with its tests, `skills/bug-run/references/ready.md`, `finish.md`: a run starts from the collecting branch and goes into it, where that is on.
 - `skills/build/SKILL.md`, `skills/ship-build/SKILL.md`: §2.1 and §2.2.
 - `skills/ideate/references/fix-feature-spec.md`: the line `Branch:` on a fix card.
-- `AGENTS.md`: Guardrail 2 (`check-night` may repair), Guardrail 3 (the timer's OK covers the repairs), §6.
+- `AGENTS.md`: Guardrail 2 (`check-daily` may repair), Guardrail 3 (the timer's OK covers the repairs), §6.
 
-**DeepForagers:** `plans/fixes/FIX_TEMPLATE.md` with the line `Branch:`, and this spec. Switching it on, `rules/skills/check-night.md` and its line in `AGENTS.md`, stays a step of its own, on Vijay's word.
+**DeepForagers:** `plans/fixes/FIX_TEMPLATE.md` with the line `Branch:`, and this spec. Switching it on, `rules/skills/check-daily.md` and its line in `AGENTS.md`, stays a step of its own, on Vijay's word.
 
 **Build it after `wrap-and-prepare-daily`:** both change `ship-build` and `project-summary.mjs`.
 
@@ -93,7 +93,7 @@ Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
 - [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-one-branch-by-day`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
-- [x] **Who runs it:** by day the agent that builds; at night the timer in Claude, or Vijay with `/check-night`.
+- [x] **Who runs it:** by day the agent that builds; at night the timer in Claude, or Vijay with `/check-daily`.
 - [x] **What it can change:** the collecting branch and its worktree, now also with repairs; the day branch, only if everything is resolved. Never `main`, never a push.
 - [x] **Trial:** §4.
 - [x] **Undo:** `git revert` the commits in both repos. Before that, bring an open collecting branch into the day branch or move it on.
@@ -112,7 +112,7 @@ Cases 1 to 9 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-one
 | 7 | A night with one clear flaw | Repaired, checked by somebody else, all in the day branch |
 | 8 | A night with one flaw in the layout, and one repair that breaks something | Neither is in; the second one is undone; nothing goes into the day branch; the report says why |
 | 9 | A wrong bug run, clean features | The features go in, the run waits |
-| 10 | **Real:** `/check-night` by day with Vijay there, with the day's two features and two bugs | The report agrees with what is in the day branch |
+| 10 | **Real:** `/check-daily` by day with Vijay there, with the day's two features and two bugs | The report agrees with what is in the day branch |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
