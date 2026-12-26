@@ -33,19 +33,28 @@ Starting a day has no command at all: `worktree.mjs collect` makes the collectin
 
 - **`/ship-build` archives and merges finished work, and no further.** While the collecting branch is on, a feature or episode goes into `<YYYYMMDD>-feature`; everything else goes into the day branch, as today. (`one-branch-by-day`, the next spec, then sends the fixes that can wait into the collecting branch too.) The gate and the merge into `main` leave this skill.
 - **An urgent fix goes straight into the day branch,** with its own reviews, and from there into the collecting branch, so that the features build on it. A bug that is only in one of today's features is fixed on the collecting branch.
-- **`/check-night`** brings the features into the day branch, as today.
+- **`/check-night`** brings the features into the day branch, as today. New: it first checks that the result fits into `main` (below), and its report names the commit on which all tests passed.
+- **The day must always fit into `main`.** This is checked when the collecting branch goes into the day branch, in `/prepare-daily`, and in the first second of `/wrap-daily`:
+    - `main` has not changed: go on.
+    - `main` has changed, no conflict: it is brought into the day branch, and all tests run on the result.
+    - **Conflict: HIGH PRIORITY.** Everything else stops, and Vijay and Claude (or Antigravity) resolve it at once, together, then all tests run. At night nobody resolves it: the collecting branch does not go in, and the conflict is the first line of the morning's report.
 - **`/wrap-daily`** can run in the evening or the next morning, and more than once: it always looks at what the day branch has and `main` does not. If the night brings something in after an evening's wrap, a second run tests only that.
 - **What is not finished moves on to the next day.** It never holds up the rest.
 
 ### 2.2 `/wrap-daily`: test the day, bring it into `main`
 Typing it is Vijay's yes for the merge into `main`, if everything passes. If there are bugs, it asks him first (§2.4). Nothing is ever pushed without a separate yes.
 
-1. **Look.** Busy worktree or unfinished merge on the day branch or `main`: stop and name it (*One Ship at a Time*). Finished work that is not in the day branch: name it in one line, *"moves on to the next day"*, and go on.
-2. **Test everything by machine.** Wipe the build output, build once, then typecheck, `npm test` and the whole browser suite on that build. A browser test that fails is run alone three times: if all three pass, it is a findings row, *unreliable*. No app file changed since `main`: no browser tests, and step 3 is skipped.
+1. **Look.** Busy worktree or unfinished merge on the day branch or `main`: stop and name it (*One Ship at a Time*). Does the day fit into `main` (§2.1)? Then one line on what would go in, for example *"3 features and 2 bug fixes; c and d move on"*, and go on without waiting. Finished work that is not in the day branch moves on to the next day.
+2. **Test everything by machine, unless that is done already.** If all tests, the browser suite included, passed on a commit since which only `plans/` has changed, this step is skipped. The night's report names such a commit, or the review record of a build that ran everything. If no commit is named, or an urgent fix, a bug run or a micro batch went in later: build once, typecheck, `npm test` and the whole browser suite.
+    - It builds in a temporary folder of its own, which is removed at the end. That is a clean build, and an app that runs from the main folder is not disturbed.
+    - **Red (§2.4): stop here,** before the short list, whose tests would have to be done again after the fix.
+    - No app file changed since `main`: no browser tests, and step 3 is skipped.
 3. **The short list.** A script makes it (§2.3), Claude prints it and goes on without waiting. Claude does these tests on the running app, on its own port, and nothing else.
 4. **What it finds is filed, not fixed.** If there are bugs, it asks whether to go to `main` (§2.4).
-5. **Record and merge.** One line in `plans/merge_gates.md`, the day's list with its results in `plans/daily_wraps/<YYYYMMDD>.md` (a second run that day: `-2`), and the findings rows, all in one commit: `chore(wrap-daily): <day>`. Only the tests that read `plans/` run again. If nothing but `plans/` has changed since the tested commit, `main` moves forward to it, fast-forward only, and the result is confirmed with `git merge-base --is-ancestor`.
+5. **Record and merge.** One line in `plans/merge_gates.md`, the day's list with its results in `plans/daily_wraps/<YYYYMMDD>.md` (a second run that day: `-2`), and the findings rows, all in one commit: `chore(wrap-daily): <day>`. Only the tests that read `plans/` run again. If nothing but `plans/` has changed since the tested commit, `main` moves forward to it, fast-forward only, and the result is confirmed with `git merge-base --is-ancestor`. If something else went into the day branch meanwhile, it stops and tests that first.
 6. **Report:** what is in `main`, what moves on, what was found, and the number of tests and minutes. Then the question whether to push.
+
+**After a *no* or a red test it does not start over.** The next run tests only the fix and what is new since. Results of changes that no later change has touched still count; `plans/daily_wraps/` has them.
 
 ### 2.3 The short list
 **A change is one finished piece of work:** a bug fix, a feature or an episode that was archived since `main`. A tool that changes no app file gets no test.
@@ -56,19 +65,20 @@ Typing it is Vijay's yes for the merge into `main`, if everything passes. If the
 | Feature or episode | 5 tests |
 | Global feature (touches 6 or more scenes) | 6 scenes, one screen size each |
 | From the bag, once per wrap | 5 tests |
+| **The whole wrap** | **30 tests** |
 
-These numbers stand in one place, `rules/skills/wrap-daily.md`. They are upper limits: a change of one line of text may need one test.
+These numbers stand in one place, `rules/skills/wrap-daily.md`. They are upper limits: a change of one line of text may need one test. If the day has more than 30, every change gets at least one, and the riskiest get the rest. What was left out is in the report, and `/check-weekly` starts with it.
 
 **One test is one screen or one short flow, at one size, once.** Whatever must hold in all scenes is a script's job, not Claude's.
 
 - **Bug fix:** 1. the bug is gone in the combined app; 2. the place where it meets another change, else the same at another size; 3. sound, smoothness or the whole story, if the fix can affect it. The short check of a bug fix leaves exactly these to this step.
-- **Feature:** main use on desktop; main use on a phone; the place where it meets another change; its riskiest screen; sound or smoothness, if it can affect them.
+- **Feature:** main use on desktop; main use on a phone; the place where it meets another change; its riskiest screen; sound or smoothness, if it can affect them. If the feature changes a card or a panel, one of the five is on a sideways phone.
 - **Global feature:** 2 dives and 4 stories, each story from another group. First the scenes that another change touched that day, then those not checked for longest. Desktop, upright phone and sideways phone are spread over the six. If one shows a shared bug, it is filed once; nobody widens to all 32.
 - **The bag** holds only what the browser suite does not do: play a story to its end card, measure its sound, measure smoothness, a dive with a new breath, a voice question with `?test=true&mockVoice=1`, a quiz from start to end, a finished story's stamp in the passport. The script draws five, each with a scene, those not checked for longest first.
 
 **The script decides which changes, kinds, scenes and bag tests; Claude writes the steps** from each spec. So every agent gets the same list for the same commit. It knows which files belong to which scene from the table that `/check-weekly` already uses (`plans/weekly_checks/CONFIG.md`). An app change that belongs to no archived spec is named and gets the 3 tests of a bug fix.
 
-**For `20261225`** that makes about 25 to 30 small tests instead of a walk through each feature.
+**For `20261225`** that makes at most 30 small tests instead of a walk through each feature.
 
 ### 2.4 What it finds
 Vijay, 2026-12-26: *"we do not want to engage in big bug fixes as part of this routine. If we find it, we will file it and it will get taken care of soon after, as early as in the next daily"*.
@@ -82,11 +92,11 @@ Vijay, 2026-12-26: *"we do not want to engage in big bug fixes as part of this r
     | **Serious, but rare** | It breaks, but only on a path few players take. The line names the path | His call: how much does he need today's work in `main`? |
     | **Small** | It looks or reads wrong, and everything works | Go |
 
-    Each line says what a player sees, how they get there, and whether it is new or old. If it is not clear how rare a path is, the line says so, and the bug counts as *broken*. Above the list stands one sentence with the recommendation, and what `main` would get today. Vijay says yes or no.
+    Each line says what a player sees, how they get there, and whether it is new or old. If it is not clear how rare a path is, the line says so, and the bug counts as *broken*. Above the list stands one sentence with the recommendation, and what `main` would get today. An old bug that `main` has already is no reason to hold back the day, and the line says so. Vijay says yes or no.
     - **Yes:** the merge goes on. The record keeps his words and the list. A *broken* or *serious, but rare* bug is then fixed as soon as possible: it is first in the next `/prepare-daily`, as an urgent fix (§2.1).
     - **No:** the record says `NO`, `main` stays where it is, and these bugs come first the next day.
 - **No bugs:** no question, straight to `main`.
-- **A red automatic test is not a question.** The record says `FAIL`, `main` stays where it is, and the test is fixed first. Otherwise it stays red the next day and hides what that day breaks.
+- **A red automatic test is not a question.** The record says `FAIL`, `main` stays where it is, and the test is fixed first, at once (below). Otherwise it stays red the next day and hides what that day breaks.
 
 **Red means that one of these fails on the exact commit that would go into `main`:**
 
@@ -100,7 +110,7 @@ Vijay, 2026-12-26: *"we do not want to engage in big bug fixes as part of this r
 - **What Claude or Antigravity finds by looking at the app is not red.** Those are the ranked bugs above.
 - **The test is wrong, not the app** (a label was changed on purpose, and the test expects the old text): still red, and the report says that it is the test.
 - **The tests could not run** (the browser did not start): neither red nor a pass. It says so and tries once more. Nothing goes into `main` untested.
-- **The report on a red test** names the test, what it means for players, and whether the app or the test is wrong. `/wrap-daily` does not repair it: that is an urgent fix into the day branch (§2.1), then `/wrap-daily` again.
+- **The report on a red test** names the test, what it means for players, and whether the app or the test is wrong. Claude or Antigravity shows the cause and the fix, and Vijay says OK. It is an urgent fix (§2.1) in a worktree of its own; then the tests run again and the wrap goes on. It should be rare, because the tests have passed on the day branch before.
 
 **Later: essential and nice to have.** Vijay and Claude sort the tests into these two groups, in a talk of its own (§2.7, *Follow-up*). From then on only a red *essential* test stops the merge. A red *nice to have* test is listed with the bugs, and Vijay is asked. Build and typecheck are always essential. Until the tests are sorted, all of them count as essential.
 
@@ -110,11 +120,12 @@ Normally after the night check.
 1. **Look,** with one short list: what the night did, what is not in yesterday's day branch, and whether yesterday is in `main`.
 2. **Something is left over?** Talk it through with Vijay, one line for each piece with the reason. Features whose check found bugs: §2.6. Anything else: **merge it now** (he starts the command that does it, `/check-night` or `/ship-build`), or **move it on**.
 3. **Yesterday is not in `main`?** A friendly nudge to run `/wrap-daily` first. If he would rather move on, the new day branch starts from yesterday's instead of `main`, so nothing is lost, and the next wrap takes both days.
-4. **Make the day branch** `<YYYYMMDD>` in the main folder. It is there already: say so, change nothing.
-5. **Make the collecting branch** `<YYYYMMDD>-feature` with `worktree.mjs collect`, which also takes along the features that moved on. Only if the repo has `rules/skills/check-night.md`; without a night check, features would pile up on a branch that nobody looks at.
-6. **Bugs he has accepted** (§2.4, §2.6): worst first, each one on one line with its age, every morning until it is fixed or dropped.
-7. **Weekly check older than 7 days?** One line as a reminder. The daily tests are samples, so `/check-weekly` is their safety net, and its ledger has one run so far (2026-12-07).
-8. **Say** what is ready, and what the day starts with.
+4. **Does yesterday fit into `main`** (§2.1)? A conflict is resolved now, before anything new begins.
+5. **Make the day branch** `<YYYYMMDD>` in the main folder. It is there already: say so, change nothing.
+6. **Make the collecting branch** `<YYYYMMDD>-feature` with `worktree.mjs collect`, which also takes along the features that moved on. Only if the repo has `rules/skills/check-night.md`; without a night check, features would pile up on a branch that nobody looks at.
+7. **Bugs he has accepted** (§2.4, §2.6): worst first, each one on one line with its age, every morning until it is fixed or dropped.
+8. **Weekly check older than 7 days?** One line as a reminder. The daily tests are samples, so `/check-weekly` is their safety net, and its ledger has one run so far (2026-12-07).
+9. **Say** what is ready, and what the day starts with.
 
 Builds that are still going stay on their own branches, and ship into the new day. An open bug run is named; its check brings it into the new day branch.
 
@@ -138,9 +149,9 @@ Example: features a, b, c and d are on `<yesterday>-feature`. The night finds bu
 ### 2.7 Files
 **Agents repo:**
 - `skills/wrap-daily/SKILL.md`, `skills/prepare-daily/SKILL.md`: new.
-- `tools/daily.mjs` with `tools/daily.test.mjs`: new. `look` (what is left over, for both skills), `list` (the short list), `new` (makes the day branch). Reuses `worktree.mjs`, `night.mjs` and `check-features.mjs`.
+- `tools/daily.mjs` with `tools/daily.test.mjs`: new. `look` (what is left over, for both skills), `fits` (does the day go into `main` without a conflict; changes nothing), `list` (the short list), `new` (makes the day branch). Reuses `worktree.mjs`, `night.mjs` and `check-features.mjs`.
 - `tools/night.mjs` with its tests: new `accept` (§2.6); `status` and `clear` know the accepted state.
-- `skills/check-night/SKILL.md`: a feature with bugs is answered in `/prepare-daily`.
+- `skills/check-night/SKILL.md`: a feature with bugs is answered in `/prepare-daily`; `daily.mjs fits` before the merge; the tested commit in the report.
 - `skills/ship-build/SKILL.md`: Modes B and C go; *One Ship at a Time*, archiving and Tool Repos stay.
 - `skills/check-ui/SKILL.md` and its `references/consultation.md`: merge mode goes; the short check's table points to `/wrap-daily`.
 - `skills/check-weekly/SKILL.md`: its pick also reads `plans/daily_wraps/`, so it starts with what the days left out. Nothing else changes there.
@@ -164,12 +175,12 @@ Tracks A and B: `N/A — process only`.
 ### Track C — Process / Tooling
 - [x] **Where it lives:** agents repo, branch `20261226-wrap-and-prepare-daily`, into its `main` on a separate OK that names the repo. DeepForagers, same branch name, into the day branch.
 - [x] **Who runs it:** Claude or Antigravity, each on its own port, only when Vijay types the command. Never a timer.
-- [x] **What it can change:** `/wrap-daily`: records and findings on the day branch, and `main` by fast-forward. `/prepare-daily`: makes the day branch and the collecting branch, switches the main folder to the new day, and on Vijay's word writes cards and the line `Accepted:` and brings the collecting branch into yesterday's day branch. Neither deletes a branch, pushes, or changes app code. The build output is wiped and made again.
+- [x] **What it can change:** `/wrap-daily`: records and findings on the day branch, and `main` by fast-forward. `/prepare-daily`: makes the day branch and the collecting branch, switches the main folder to the new day, and on Vijay's word writes cards and the line `Accepted:` and brings the collecting branch into yesterday's day branch. On his OK, `/wrap-daily` also starts the urgent fix of a red test, and both bring `main` into the day branch or resolve a conflict with him. Neither pushes, deletes a branch other than its own temporary one, or changes app code in any other way.
 - [x] **Trial:** §4.
 - [x] **Undo:** `git revert` the commits in both repos; the old gate is back with them. A merge into `main` that was not pushed can be taken back by hand.
 
 ## 4. Trial
-Cases 1 to 13 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap-and-prepare-daily/`.
+Cases 1 to 17 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap-and-prepare-daily/`.
 
 | # | Case | Expected |
 | :-- | :--- | :--- |
@@ -186,7 +197,11 @@ Cases 1 to 13 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap
 | 11 | c *serious, fix it first*, d *silly* | Nothing goes in until c is repaired and checked again; then all four |
 | 12 | Both *serious, no time now*, and e has to go out today | a to d on `<today>-feature`, not in `main`. e ships into the day branch, and the wrap brings e alone into `main` |
 | 13 | `accept` without words, with a Must-Fix that has no card, for an unchecked feature; then an accepted feature with a red test | Refused three times; the red test still stops the merge |
-| 14 | **Real:** `/wrap-daily` on `20261225`, then `/prepare-daily` | `20261225` in `main`, nothing pushed, the new day branch ready. Number of tests, minutes and findings are written down |
+| 14 | `main` has a commit of its own: without a conflict, then with one; the second also at night | Brought in and tested; stopped in the first second with the files named; at night nothing goes in and it is the first line of the report |
+| 15 | All tests passed on the tip; then only `plans/` changed; then an urgent fix went in; then no commit is named | Skipped twice, run twice |
+| 16 | *No*, one fix, `/wrap-daily` again | Only the fix, what is new, and no change twice |
+| 17 | A day with 10 bug fixes and 4 features | 30 tests, at least one for each change; what was left out is listed |
+| 18 | **Real:** `/wrap-daily` on `20261225`, then `/prepare-daily` | `20261225` in `main`, nothing pushed, the new day branch ready. The build of this spec ends with all tests, the browser suite included, on the commit that goes into the day branch, so step 2 is skipped if nothing else goes in after it. (Before it, `6b0e4b8` had 62 of 62 in the browser, and no app file has changed since.) Written down beside what `plans/merge_gates.md` and the reports say of earlier gates: minutes, number of tests, findings, how often Vijay was needed |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -211,13 +226,19 @@ Cases 1 to 13 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap
 | 2026-12-26 | The bugs are ranked, and Claude or Antigravity says how bad and how rare each one is (*"You prioritize the bug and say these bugs have broken functionality and that gives me a good reason not to go to main"*). Serious but rare can go to `main` and is fixed *"ASAP"* | A plain list without a recommendation |
 | 2026-12-26 | An urgent feature is built from the day branch, apart from the ones with serious bugs (*"yes"*) | On top of them: it would wait for their repairs |
 | 2026-12-26 | *Red* is defined (§2.4), and later only essential tests can be red (*"have an assignment for us to break those tests to essential and nice to have. and red tests from then on will only apply to essential tests"*) | Every test stops the merge for good |
+| 2026-12-26 | `/wrap-daily` read through line by line with Vijay, all six steps (*"OK to all"*) | |
+| 2026-12-26 | The day must always fit into `main`; a conflict is resolved at once by both (*"HIGH PRIORITY task here"*) | Find out at the end, after all tests |
+| 2026-12-26 | No second run of tests that passed on the same code at night (Vijay's question: *"would we not have run the browser tests during the nighty run"*) | All tests in every wrap |
+| 2026-12-26 | A red test is fixed at once, then the wrap goes on (*"If not, fix and merge"*) | The first bug of the next day |
+| 2026-12-26 | A folder of its own for the build; a sideways phone for cards and panels; at most 30 tests in a wrap; no starting over after a *no* (Claude's, *"OK to all"*) | |
+| 2026-12-26 | The first real run skips step 2, because the build has just run all tests, and is compared with the old process (*"today i want to see how well the new skill works wrt our old process"*) | |
 
-**Still open:** nothing. *"Spec approved"* also covers Claude's rules that a red test stops the merge without a question, and that a red *nice to have* test is listed with the bugs (§2.4).
+**Still open:** nothing.
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test && npm run test:ui` | | | On the commit that goes into the day branch: `/wrap-daily` relies on it |
 | Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
 | Local checkpoint commit (`fix(wrap-and-prepare-daily): implemented`) | | | Clean git tree before review |
 | `/check-code 20261225 plans/fixes/wrap-and-prepare-daily` | | | |
