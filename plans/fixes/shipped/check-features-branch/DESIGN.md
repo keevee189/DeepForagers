@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-25 | Proposed in chat with its four points; *"ok lets implement that then. we got time and i am sure it is a simple change"* |
+| Fix Spec | Implemented | 2026-12-25 | Proposed in chat with its four points; *"ok lets implement that then. we got time and i am sure it is a simple change"* |
 | 2a — Build & Polish | Done | 2026-12-25 | The same words |
 | 2b — Checkpoint & Review | PASS | 2026-12-25 | built by Opus 5.6, reviewed by its builder; no second reviewer · `agents@a0869ed` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-25 | *"Merge and archive"* · live: `agents@a0869ed` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-25: `text-labels` and `chapter-circle` are both on `20261225-text-labels`, set up like the night's collecting branch (`<YYYYMMDD>-feature`)
