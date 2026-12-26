@@ -31,7 +31,7 @@ Starting a day has no command at all: `worktree.mjs collect` makes the collectin
 ### 2.1 The rhythm
 `/prepare-daily` → build, `/ship-build` → `/check-night` → `/wrap-daily` → next morning's `/prepare-daily`
 
-- **`/ship-build` archives and merges finished work, and no further.** While the collecting branch is on, a feature or episode goes into `<YYYYMMDD>-feature`; fixes, specs and tools go into the day branch, as today. The gate and the merge into `main` leave this skill.
+- **`/ship-build` archives and merges finished work, and no further.** While the collecting branch is on, a feature or episode goes into `<YYYYMMDD>-feature`; everything else goes into the day branch, as today. (`one-branch-by-day`, the next spec, then sends the fixes that can wait into the collecting branch too.) The gate and the merge into `main` leave this skill.
 - **An urgent fix goes straight into the day branch,** with its own reviews, and from there into the collecting branch, so that the features build on it. A bug that is only in one of today's features is fixed on the collecting branch.
 - **`/check-night`** brings the features into the day branch, as today.
 - **`/wrap-daily`** can run in the evening or the next morning, and more than once: it always looks at what the day branch has and `main` does not. If the night brings something in after an evening's wrap, a second run tests only that.
@@ -149,11 +149,11 @@ Cases 1 to 9 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap-
 | 2026-12-26 | `/prepare-daily` nudges to wrap first, and leaves the choice (Vijay) | Refuse |
 | 2026-12-26 | `/ship-build` does nothing beyond archiving and its merge (*"ship-it just merges with daily-feature. no further"*) | Keep the old gate beside the new command |
 | 2026-12-26 | `20261225` is the first real run, without the old full gate beside it (*"we can just use the new process for yesterday's daily"*) | Both, to compare: too much quota |
+| 2026-12-26 | Where fixes that can wait go, and repairs at night, get a spec of their own, `one-branch-by-day` (*"agreed"*) | In this one, which stays small |
 | 2026-12-26 | Urgent fixes go into the day branch at once (*"urgent bug fixes go directly to daily"*), as agreed on 2026-12-25 | Through the night check: too late for something broken |
 
 **Still open, for Vijay:**
-1. Do fixes that can wait go into the day branch as today, or into the collecting branch and through the night check with the features?
-2. Is it right that the two cases in §2.4 stop the merge?
+1. Is it right that the two cases in §2.4 stop the merge?
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
