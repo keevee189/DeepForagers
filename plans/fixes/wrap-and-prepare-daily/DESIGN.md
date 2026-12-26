@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-26 | *"spec approved now"* |
-| 2a — Build & Polish | Built, waits for Vijay | 2026-12-26 | *"Start implementation"*. Built by Claude (Opus 5.6). All tests passed at `b5681e5`: `npm test` 802/802, `npm run test:ui` 63/63; the tools 396/396 at agents `14199b9` |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(wrap-and-prepare-daily): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-26 | *"Start implementation"*, then *"Run verify-build"*. Built by Claude (Opus 5.6) |
+| 2b — Checkpoint & Review | One question to Vijay (Trial) | 2026-12-26 | Built by Claude (Opus 5.6). Checkpoints `14803a9`, `agents@479e1fb`; review fixes `agents@f9ee92b`, `agents@d2c1ed1` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -51,10 +51,10 @@ Typing it is Vijay's yes for the merge into `main`, if everything passes. If the
     - No app file changed since `main`: no browser tests, and step 3 is skipped.
 3. **The short list.** A script makes it (§2.3), Claude prints it and goes on without waiting. Claude does these tests on the running app, on its own port, and nothing else.
 4. **What it finds is filed, not fixed.** If there are bugs, it asks whether to go to `main` (§2.4).
-5. **Record and merge.** One line in `plans/merge_gates.md`, the day's list with its results in `plans/daily_wraps/<YYYYMMDD>.md` (a second run that day: `-2`), and the findings rows, all in one commit: `chore(wrap-daily): <day>`. Only the tests that read `plans/` run again. If nothing but `plans/` has changed since the tested commit, `main` moves forward to it, fast-forward only, and the result is confirmed with `git merge-base --is-ancestor`. If something else went into the day branch meanwhile, it stops and tests that first.
+5. **Record and merge.** One line in `plans/merge_gates.md`, the day's list with its results in `plans/daily_wraps/<YYYYMMDD>.md` (a second run that day: `-2`), and the findings rows, all in one commit: `chore(wrap-daily): <day>`. Only `npm test` runs again, because many of its tests read `plans/`; not the browser suite. If nothing but `plans/` has changed since the tested commit, `main` moves forward to it, fast-forward only, and the result is confirmed with `git merge-base --is-ancestor`. If something else went into the day branch meanwhile, it stops and tests that first.
 6. **Report:** what is in `main`, what moves on, what was found, and the number of tests and minutes. Then the question whether to push.
 
-**After a *no* or a red test it does not start over.** The next run tests only the fix and what is new since. Results of changes that no later change has touched still count; `plans/daily_wraps/` has them.
+**After a *no* or a red test it does not start over.** The next run repeats what failed, and tests the fix and what is new since. Results of changes that no later change has touched still count; `plans/daily_wraps/` has them.
 
 ### 2.3 The short list
 **A change is one finished piece of work:** a bug fix, a feature or an episode that was archived since `main`. A tool that changes no app file gets no test.
@@ -144,7 +144,7 @@ Example: features a, b, c and d are on `<yesterday>-feature`. The night finds bu
 - **A red automatic test cannot be filed.** It would stay red for e and f too, and hide what they break. It is fixed first, or the branch moves on.
 - **An accepted bug reaches `main`.** If it keeps people from using the app, a dive or a story, Claude or Antigravity says so before it is filed. `/wrap-daily` lists it once more and asks (§2.4).
 
-**How it is recorded:** `night.mjs accept <feature> --cards <ids> --words "<his words>"` adds a line to the feature's check report: `Accepted: <date>, "<his words>", open: <cards>`. It refuses if there are no words, if a Must-Fix of the report has no card, or if the feature was never checked. As today, the last such line of the report counts, so `clear` lets the branch go in, and a later check can still say *wrong*. The card gets the line `Accepted: <date>`, from which `/prepare-daily` makes its list.
+**How it is recorded:** `night.mjs accept <feature> --cards <ids> --words "<his words>"` adds a line to the feature's check report: `Accepted: <date>, "<his words>", open: <cards>`. It refuses if there are no words, if a finding that the night calls wrong has no card, or if the feature was never checked. As today, the last such line of the report counts, so `clear` lets the branch go in, and a later check can still say *wrong*. The card gets the line `Accepted: <date>`, from which `/prepare-daily` makes its list.
 
 ### 2.7 Files
 **Agents repo:**
@@ -200,12 +200,19 @@ Cases 1 to 17 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap
 | 14 | `main` has a commit of its own: without a conflict, then with one; the second also at night | Brought in and tested; stopped in the first second with the files named; at night nothing goes in and it is the first line of the report |
 | 15 | All tests passed on the tip; then only `plans/` changed; then an urgent fix went in; then no commit is named | Skipped twice, run twice |
 | 16 | *No*, one fix, `/wrap-daily` again | Only the fix, what is new, and no change twice |
+| 16b | (Added in the review) After a *no*, nobody fixed the bug | Its test is repeated, and nothing else |
 | 17 | A day with 10 bug fixes and 4 features | 30 tests, at least one for each change; what was left out is listed |
 | 18 | **Real:** `/wrap-daily` on `20261225`, then `/prepare-daily` | `20261225` in `main`, nothing pushed, the new day branch ready. The build of this spec ends with all tests, the browser suite included, on the commit that goes into the day branch, so step 2 is skipped if nothing else goes in after it. (Before it, `6b0e4b8` had 62 of 62 in the browser, and no app file has changed since.) Written down beside what `plans/merge_gates.md` and the reports say of earlier gates: minutes, number of tests, findings, how often Vijay was needed |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| `/check-code` M1: after a *no*, a bug that nobody fixed was not tested again, and the next wrap went to `main` without a question | new | `agents@f9ee92b` | `daily.test.mjs`, seen to fail first; trial 16b |
+| `/check-code` M2: the second wrap of a day (`-2`) counted as older than the first | new | `agents@d2c1ed1` | the same test |
+| `/check-code` S1: `accept` asked for cards of Must-Fixes only, and took the card of a feature with a similar name | new | `agents@f9ee92b` | `night.test.mjs`, seen to fail first |
+| `/check-code` S2: *"bring `main` in"* although `main` had the whole day already | new | `agents@f9ee92b` | `daily.test.mjs`, seen to fail first |
+| `/check-code` S3: `look` did not say which accepted bugs `main` has already, so every wrap would ask again | new | `agents@f9ee92b` | `daily.test.mjs`, seen to fail first |
+| `/check-code` S4: nothing said which tests read `plans/` | new | `agents@f9ee92b` | read through: now all of `npm test`, 8 seconds |
 
 ## 5. Decision Log
 | Date | Decision | Not chosen, and why |
@@ -238,14 +245,16 @@ Cases 1 to 17 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap
 | 2026-12-26 | Build: `night.mjs accept` also takes the group of each card (`gills-tag:small`), so that `/prepare-daily` can list the worst first | |
 
 | 2026-12-26 | Build: the play-through test plays `brinicle`, the shortest story, at double speed, 45 to 55 seconds. It is in `tests/ui/storyEndContract.ts`, because `smoke.ui.ts` is at its length limit | A higher limit |
+| 2026-12-26 | Review: after a *no*, every failed test is repeated until it is ok. Otherwise a bug that nobody fixed would reach `main` without a question | Trust that everything named was fixed |
+| 2026-12-26 | Review: after the record, all of `npm test` runs, not a list of tests: 14 test files read `plans/` | A list in the rules that gets old |
 
 **Still open:** nothing.
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test && npm run test:ui` | | | On the commit that goes into the day branch: `/wrap-daily` relies on it |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched for 14 of 18 | 2026-12-26 | `node $AGENT_HOME/scratch/claude/20261226-wrap-and-prepare-daily/trial.mjs`, at `52e0cc6` and agents `14199b9`: cases 1–9, 12 and 14–17 as expected, 14 of 14. **Not in this trial: 10, 11 and 13,** because they need words of approval from Vijay, which Claude does not write for him; the same refusals and the same way in are covered by `tools/night.test.mjs`. **18** is the real run. The script does the git steps of the skills; the questions, the ranking and the tests in the browser are text for the agent, and are seen first in 18 |
-| Local checkpoint commit (`fix(wrap-and-prepare-daily): implemented`) | | | Clean git tree before review |
-| `/check-code 20261225 plans/fixes/wrap-and-prepare-daily` | | | |
-| `/check-ui` | N/A — nothing shipped changed | | |
+| `npm run typecheck && npm run build && npm test && npm run test:ui` | PASS | 2026-12-26 | All tests passed at `14803a9`: `npm test` 802/802 on that commit; typecheck and `npm run test:ui` 63/63 on the same files just before the WIP commits were joined into it (only `plans/` differs) |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | BLOCKED (cases 10, 11 and 13; everything that ran passed) | 2026-12-26 | Repeated in the review: `node $AGENT_HOME/scratch/claude/20261226-wrap-and-prepare-daily/trial.mjs`, at `14803a9` and `agents@d2c1ed1`: cases 1–9, 12, 14–17 and the new 16b, 15 of 15 as expected. The script does the git steps; the questions, the ranking and the tests in the browser are text for the agent, seen first in 18. **10, 11 and 13** were not played through, because they need words of approval from Vijay; `tools/night.test.mjs` covers `accept` and `clear` for them. Vijay can accept that as proof. **18** is the real run |
+| Local checkpoint commit (`fix(wrap-and-prepare-daily): implemented`) | Done | 2026-12-26 | `14803a9`, `agents@479e1fb` |
+| `/check-code 20261225 plans/fixes/wrap-and-prepare-daily` | PASS | 2026-12-26 | Reviewed `14803a9`, `agents@479e1fb`, by the builder; fixes verified at `agents@d2c1ed1` (tools 399/399); fixed: M1, M2, S1, S2, S3, S4; listed: N1 |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-26 | |
