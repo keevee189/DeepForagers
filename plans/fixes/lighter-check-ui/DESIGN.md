@@ -87,8 +87,16 @@ Else it is a task of `/check-daily`, for the episodes that changed that day. Tha
 ### 2.5 After the fixes
 One re-check: only what was fixed, and what those fixes can affect. No second walk and no tour.
 
-### 2.6 The second review
-`/check-feature` keeps its spec trace, its look at the code and its independence, with the same limits as above. It writes its own test list first and only then reads the builder's result table. What the builder has shown with a picture on the same code is not repeated. The time goes into what is missing: other chapters and moments, and trying to break it. At most about 40 pictures.
+### 2.6 The second review is adversarial
+`check-ui` asks *does it work and look right?* `/check-feature` asks *what did the builder miss, and how can I break it?* It is not a second `check-ui`.
+
+1. **It writes its own test list first,** from the spec, and only then reads the builder's results. So it is not led by them.
+2. **It looks through the builder's pictures** with fresh eyes and does not trust the word `PASS` beside them. For that, `check-ui` keeps its sheets in `.reports/shots/`, the ones after the fixes too, and names the folder in its review row. They are gone or from older code: the reviewer takes those moments again.
+3. **It does not repeat the builder's tests.** Its own pictures, at most about 40, show other chapters and moments.
+4. **It tries to break the feature:** Back in the middle, fast taps, turning the phone, coming in again, the longest text on the smallest phone.
+5. **It compares every line of the spec with the code** and hunts for side effects, as today.
+
+The same as in `check-ui`: the 3 + 1 screens, looking only where the change can have an effect, sound and smoothness only by 2.4, older bugs only listed. It still fixes nothing.
 
 ### 2.7 The weekly check stays thorough
 **It uses the same 3 + 1 screens** (2.3), no tablet; today it has only the laptop and the iPhone Pro. The other limits do not apply to `/check-app-health`: it looks at the app as a whole, measures sound and smoothness, compares with other stories and fixes older clear-cut bugs, as today. It is the net for what the lighter `check-ui` no longer looks for.
@@ -135,6 +143,7 @@ Tracks A and B: `N/A — process only`.
 | 5 | Compute for the walk, from the session's log, weighted as that day | 100 % | under 40 % |
 | 6 | Pictures | 510 | about 84: 16 for each of the spec's five stories, two for the Dolphin, one for each of two others |
 | 7 | Sound and smoothness | about 6½ minutes | not tested, and the plan says why |
+| 8 | The second review, by another fresh sub-agent: it gets the same pictures and a results table in which the Shrimp problem (M3) is wrongly marked `PASS` | – | it finds M3 all the same |
 
 - **One of the four is missed: the trial has failed.** Then we cut too much, and we look at which picture would have shown it before anything goes live.
 - **Row 5 is partly due to the fresh session:** that day over half of the compute was the long conversation. The number of steps and pictures is noted too, to tell the two apart.
@@ -160,4 +169,5 @@ Unit tests: `touched` (a story file, shared code, sound, a missing story, a spec
 - 2026-12-26 · Ideation · Screens: laptop, iPhone Pro, smallest phone, and sideways; no tablet · Vijay: *"Got it. so it is 3 + 1."*
 - 2026-12-26 · Ideation · Sound and smoothness only when the change touches them, or when he asks; else a task of its own in `/check-daily`, which only reports · Vijay: *"If not we delegate sound and smoothness to a separate sub task in check-daily. Or if Vijay asks for it explicitly"*
 - 2026-12-26 · Ideation · The `/check-daily` task becomes a spec of its own, right after this one · Vijay: *"Ok. In agreement"*
+- 2026-12-26 · Ideation · `/check-feature` is an adversarial review: it looks for what the builder missed and also through the builder's pictures · rejected: the same full walk twice · Vijay: *"Check feature does the same as check UI."*, *"Yes, check feature will be an adversarial review"*
 - 2026-12-26 · Ideation · The weekly check keeps its full breadth; but on the same 3 + 1 screens · Vijay: *"Weekly check is more exhaustive."*, *"Still only three screen sizes there too."*, *"3+1 I mean"*
