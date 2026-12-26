@@ -147,7 +147,7 @@ How the design meets it:
 - [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
 - [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
 - [ ] Bundled fonts only (`Nunito` / `Outfit`).
-- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; with the Story Panel off (`bottomInset = 24`), no pill or Tier 4 card sits under Kame; pills always upright.
+- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; with the Story Panel off (`bottomInset = 24`), no pill or Tier 4 card sits under `#chapter-circle` or Kame; pills always upright.
 - [ ] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`). On upright phones it starts small: name the one to three numbers that stay, and add the story to `ts/render/sideCards.ts`.
 - [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
 - [ ] Pill-layout invariants green in `tests/sim-*.test.ts`.
@@ -170,7 +170,7 @@ Applies? `Yes / N/A — <reason>` (mandatory for acts `< ~0.5 s`).
 
 ### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
 How the design meets it (list the actual content). Mirrors the standard's §2 checklist; *Code* = `check-code` + tests, *UI* = `check-ui`.
-- [ ] Progress rail with 3 chapter ticks; 4-step phase stepper (dots only; the phase tag beside them shows the chapter's name alone) with click and `1`–`4` chapter jumping. *Code: tests. UI: jump to each chapter.*
+- [ ] Progress rail with 3 chapter ticks; `#chapter-circle` (segmented ring + Previous/Next arrows; chapter name alone beside its icon) and `1`–`4` / `[` `]` chapter jumping. *Code: tests. UI: jump to each chapter.*
 - [ ] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown. *Code: tests. UI: play to the end; the audio meter hears the chime once.*
 - [ ] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity. *Code: tests. UI: the pin appears and fly-to lands on it.*
 - [ ] Story Dock beats (Story Panel on; logged either way) + Story Archive → Gemini Dive Story Log. *UI: watch beats archive; open the log and check it is complete.*

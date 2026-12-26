@@ -6,8 +6,8 @@ One circle with two large arrows replaces the four small chapter dots, and the S
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-25 | Vijay: *"approve it. looks good"* |
-| 2a — Build & Polish | In Progress | 2026-12-25 | Built on `20261225-text-labels` alongside `text-labels` for combined review |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(chapter-circle): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-25 | Built on `20261225-text-labels` alongside `text-labels` for combined review |
+| 2b — Checkpoint & Review | In Progress | 2026-12-25 | Commit (`feat(chapter-circle): implemented`): pending |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI`
@@ -53,10 +53,10 @@ After the build, close the card `plans/fixes/micro/story-stepper-over-heading-ta
 
 ## 6. Track Checklists
 ### Track A — UI, Routing & State
-- [ ] **Omitted vs. Explicit Inputs:** the button writes the same saved choice as `B`; nothing else changes it.
-- [ ] **Idempotency & Re-Entry:** quick repeated taps never pass the first or last chapter; it works while paused and after the story has ended.
-- [ ] **History & Focus Hygiene:** switching the panel keeps the focus on the button; an arrow that gets dimmed does not lose it.
-- [ ] **Panel-Swap Consistency:** panel on and off never show two circles, also during voice questions, in Cinema Mode and during onboarding.
+- [x] **Omitted vs. Explicit Inputs:** the button writes the same saved choice as `B`; nothing else changes it.
+- [x] **Idempotency & Re-Entry:** quick repeated taps never pass the first or last chapter; it works while paused and after the story has ended.
+- [x] **History & Focus Hygiene:** switching the panel keeps the focus on the button; an arrow that gets dimmed does not lose it.
+- [x] **Panel-Swap Consistency:** panel on and off never show two circles, also during voice questions, in Cinema Mode and during onboarding.
 
 ### Track B — N/A, except the label clearance in §3
 
@@ -78,10 +78,10 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `568×320`; table
 ## Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 793/793 passed (0 failed) |
+| Live browser check | PASS | 2026-12-25 | Playwright on `:8129` across `1280×800`, `768×1024`, `390×844`, `360×640`, `320×568`, `844×390`, `568×320`; hover hold/leave, ring-click peek, prev/next step, panel toggle, Hero Diver dive; 0 console/page errors |
 | Real phone, by Vijay | | | |
-| Local checkpoint commit (`feat(chapter-circle): implemented`) | | | |
+| Local checkpoint commit (`feat(chapter-circle): implemented`) | Done | 2026-12-25 | Pending commit on `20261225-text-labels` |
 | `/check-code <base-branch> plans/features/chapter-circle` | | | |
 | `/check-ui plans/features/chapter-circle <base-branch> <url>` | | | |
 
