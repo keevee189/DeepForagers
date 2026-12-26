@@ -682,8 +682,25 @@ export class SceneLabelManager {
         // If a panel later blocks a local label, omit instead of drawing under the panel or jumping.
         if (obstacles.some((o) => pillHitsRect(lx, ly, occ.bw, occ.bh, o, pad))) continue;
       } else {
-        lx = pos.lx;
-        ly = pos.ly;
+        // Keep a slot-mode label at its established offset from the focal animal as long as that
+        // spot stays clear of obstacles and inside the viewport band — prevents 60–90 px teleports
+        // when the waterline band drifts past the raw slot (`Hydraulic 2nd Dorsal` on iPhone SE).
+        const prevDy = occ.lastLy - focal.y;
+        const holdY = focal.y + prevDy;
+        const jumpDist = Math.abs(pos.ly - occ.lastLy);
+        if (
+          jumpDist > 24 &&
+          holdY >= minY &&
+          holdY <= maxY &&
+          !obstacles.some((o) => pillHitsRect(pos.lx, holdY, occ.bw, occ.bh, o, pad)) &&
+          !placedBoxes.some((r) => pillHitsRect(pos.lx, holdY, occ.bw, occ.bh, r, 4))
+        ) {
+          lx = pos.lx;
+          ly = holdY;
+        } else {
+          lx = pos.lx;
+          ly = pos.ly;
+        }
       }
       if (placedBoxes.some((r) => pillHitsRect(lx, ly, occ.bw, occ.bh, r, 4))) {
         continue;
