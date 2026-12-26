@@ -54,8 +54,8 @@ For a run over several bugs, one line each (made-up numbers):
 | :--- | :--- |
 | `/build` | read the spec and code · write code and tests · run the tests · try it out · your live changes |
 | `/verify-build` | build and all tests · the rows of `/check-code` and `/check-ui` · agreed fixes · record |
-| `/check-code` | read · try suspicions and report · fix · re-check |
-| `/check-ui` | plan · build and load · walk · report · fix · re-check |
+| `check-code` | read · try suspicions and report · fix · re-check |
+| `check-ui` | plan · build and load · walk · report · fix · re-check |
 | `/check-feature` | plan · build and tests · blind walk · spec trace · drift hunt · report |
 | `/check-daily` | bug run · bring the branches together · all tests · review `<feature>`, one row each · merge and report |
 | `/wrap-daily` | look · build and unit tests · browser tests · broken things · record and merge · next day |
@@ -63,7 +63,7 @@ For a run over several bugs, one line each (made-up numbers):
 | `/bug-run --ready` | for each bug: fix · merge. In the builder's report, its own table: reproduce · write fix and tests · all tests · look at the result · read the diff · repair |
 | `/bug-run --merge` | bring together and all tests · each bug on screen · the fixes together · read the code · merge and report |
 | `/run-micro-batch` | prepare and first tests · for each card: build · precheck · then `/check-micro-fixes` in one row |
-| `/check-micro-fixes` | each card · the batch together, with check-ui · lessons for the tools · record and merge |
+| `check-micro-fixes` | each card · the batch together, with check-ui · lessons for the tools · record and merge |
 
 - **`/bug-run --ready` and `/run-micro-batch` have the times of their stages already** (`.reports/bug-run/<run>.json`, `run.json` of the batch). The table reads them there: no second clock, and nobody can forget a step. The three bug runs of 2026-12-23 and 2026-12-25 had other stages, two reviews for each bug; `from` can show them, but they are not mixed into *usually*. The micro batches so far kept only the time of each card (`metrics.csv`), which counts. `/bug-run` keeps whole minutes only, so its table shows no seconds. `/bug-run --merge` and `/check-micro-fixes` use the clock.
 - **The other parts of `/bug-run`** (`--sweep`, `--qualify`, `--prepare`) are talks with the user: no table.
