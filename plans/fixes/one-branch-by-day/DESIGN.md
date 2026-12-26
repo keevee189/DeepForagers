@@ -31,6 +31,7 @@ The collecting branch and the timer are both still off, so nothing that is in us
 | Feature, episode, a fix that can wait, a bug run | the collecting branch, `<YYYYMMDD>-feature` |
 | Urgent fix, the bug is in the day branch | the day branch at once, and from there into the collecting branch |
 | Urgent fix, the bug is only in one of today's features | the collecting branch |
+| A feature that has to go out today while the collecting branch waits for serious bugs | the day branch (`wrap-and-prepare-daily`, §2.6) |
 | Specs, tools, micro batches | the day branch, as today |
 
 **A fix goes where the bug is.** Example: `feature_1` is on the collecting branch, `feature_2` is being built on top of it, and a bug of `feature_1` shows up. The fix gets a branch of its own from the collecting branch and goes back there, not into `feature_2`: if that moved to the next day, the fix would move with it. `feature_2` has the fix when it ships, or earlier if the build needs it.
@@ -53,7 +54,7 @@ The answer is written on the card, `Branch: daily` or `Branch: daily_feature`, s
 3. **Single fixes:** one check for all of them together, by one new reviewer, by the rules of the bug run's check. Each fix had its own two reviews by day, so a full `/check-feature` for each would cost far more than it finds.
 4. **Features and episodes:** `/check-feature` for each one, by a new reviewer, as today.
 5. **Repairs** (§2.4), then all tests again.
-6. **Everything resolved?** The collecting branch goes into the day branch. **If not,** nothing goes in, and Vijay decides in `/prepare-daily`: repair it, or move it on to the next day.
+6. **Everything resolved?** The collecting branch goes into the day branch. **If not,** nothing goes in, and Vijay decides in `/prepare-daily`: fix it first, file it and go on, or move the branch on to the next day (`wrap-and-prepare-daily`, §2.6).
 
 ### 2.4 What the night may repair
 **Only a clear flaw:** the report names the cause and the lines, there is one right answer, and nobody has to judge how something looks, reads or behaves. Everything else waits for Vijay, with its picture: layout, wording, a changed spec, a cause that is not known.
