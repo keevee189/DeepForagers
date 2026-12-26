@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Built, waits for *"2a approved"* | 2026-12-26 | Vijay: *"Run build low-seabeds"* · built by Opus 5.6 (Claude) |
+| 2a — Build & Polish | PASS | 2026-12-26 | Vijay: *"Run build low-seabeds"*, *"Run verify-build"* · built by Opus 5.6 (Claude) |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(low-seabeds): implemented`): |
 | Archived | Pending | | |
 
