@@ -188,4 +188,4 @@ In `$AGENT_HOME/scratch/claude/20261225-check-features/`. **Real reviews** of `c
 | Local checkpoint commit | `2535a6d`, `agents@61f2db1` | 2026-12-25 | |
 | `/check-code 20261225 plans/fixes/check-features` | PASS | 2026-12-25 | Reviewed `64c5974`, agents@61f2db1, fixes verified at agents@14973e9; Must-Fix: 0 open; fixed: M1, S1; listed: none |
 | `/check-ui` | `N/A — nothing shipped changed` | | |
-| `/check-feature plans/fixes/check-features` | PASS AFTER FIXES | 2026-12-25 | Reviewed 0c27f5b, agents@14973e9 on 20261225-check-features; Must-Fix: 3; report: plans/code_reviews/20261225_check-features_feature_check/report.md; deferred: none; all 10 answered as fixed at d487fa3, agents@212b614; awaiting sign-off |
+| `/check-feature plans/fixes/check-features` | PASS | 2026-12-25 | second review by Antigravity (Gemini Neon, High): Reviewed 0c27f5b, agents@14973e9, signed off at e6574ea, agents@212b614; Must-Fix: 3, all 10 findings fixed; report: plans/code_reviews/20261225_check-features_feature_check/report.md; listed: none |
