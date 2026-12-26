@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-26 | *"spec approved now"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Built, waits for Vijay | 2026-12-26 | *"Start implementation"*. Built by Claude (Opus 5.6). All tests passed at `b5681e5`: `npm test` 802/802, `npm run test:ui` 63/63; the tools 396/396 at agents `14199b9` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(wrap-and-prepare-daily): implemented`): |
 | Archived | Pending | | |
 
@@ -153,7 +153,7 @@ Example: features a, b, c and d are on `<yesterday>-feature`. The night finds bu
 - `tools/night.mjs` with its tests: new `accept` (§2.6); `status` and `clear` know the accepted state.
 - `skills/check-night/SKILL.md`: a feature with bugs is answered in `/prepare-daily`; `daily.mjs fits` before the merge; the tested commit in the report.
 - `skills/ship-build/SKILL.md`: Modes B and C go; *One Ship at a Time*, archiving and Tool Repos stay.
-- `skills/check-ui/SKILL.md` and its `references/consultation.md`: merge mode goes; the short check's table points to `/wrap-daily`.
+- `skills/check-ui/SKILL.md` and its `references/consultation.md`: merge mode is no longer for a day branch, only for a branch with several micro cards, for which `/verify-build` uses it; the short check's table points to `/wrap-daily`.
 - `skills/check-weekly/SKILL.md`: its pick also reads `plans/daily_wraps/`, so it starts with what the days left out. Nothing else changes there.
 - `tools/project-summary.mjs` with its tests: reads the new record line, names the new command, and `waitingFeatures` reads the line `Accepted:`.
 - `skills/bug-run/references/finish.md`: the next step is `/wrap-daily`.
@@ -184,7 +184,7 @@ Cases 1 to 17 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap
 
 | # | Case | Expected |
 | :-- | :--- | :--- |
-| 1 | `daily.mjs list` on `20261225`, twice | The same list both times. Bug fixes: `phone-fixes`, `coral-reef-low-on-phones`. Features: `mobile-panels`, `text-labels`, `chapter-circle`, with `text-labels` as global. No tests for the tools |
+| 1 | `daily.mjs list` on `20261225`, twice | The same list both times. Bug fixes: `phone-fixes`, `coral-reef-low-on-phones`. Features: `mobile-panels`, `text-labels`, `chapter-circle`, all three global: they touch 6, 23 and 6 scenes. 29 tests. No tests for the tools |
 | 2 | A clean day | No question about `main`. One commit with the record, `main` at the day's tip, a question about the push |
 | 3 | One bug of each group; Vijay says yes, then in a second copy no | Filed with their pictures, one question, *broken* first, recommendation *not to `main`*. Yes: merged, with his words in the record. No: `NO` recorded, `main` unchanged |
 | 4 | A red code test; a browser test that fails once and then passes three times; a browser that does not start | Red: no question, `FAIL` recorded, the report says whether the app or the test is wrong. Unreliable: a findings row, merged. No browser: tried once more, then nothing merged, and not called red |
@@ -232,6 +232,12 @@ Cases 1 to 17 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap
 | 2026-12-26 | A red test is fixed at once, then the wrap goes on (*"If not, fix and merge"*) | The first bug of the next day |
 | 2026-12-26 | A folder of its own for the build; a sideways phone for cards and panels; at most 30 tests in a wrap; no starting over after a *no* (Claude's, *"OK to all"*) | |
 | 2026-12-26 | The first real run skips step 2, because the build has just run all tests, and is compared with the old process (*"today i want to see how well the new skill works wrt our old process"*) | |
+| 2026-12-26 | Build: `/check-ui --merge` stays for batches of micro cards, because `/verify-build` needs it. Only its use for a day branch goes | Remove it: such batches would have no check of how the cards work together |
+| 2026-12-26 | Build: by the rule *6 or more scenes*, `mobile-panels` and `chapter-circle` are global too. Case 1 had only `text-labels`, which was a guess | Another number, only to fit the guess |
+| 2026-12-26 | Build: after a *no*, a change that a later fix has touched gets one test, a change that nothing touched gets none | All its tests again, or none although its files changed |
+| 2026-12-26 | Build: `night.mjs accept` also takes the group of each card (`gills-tag:small`), so that `/prepare-daily` can list the worst first | |
+
+| 2026-12-26 | Build: the play-through test plays `brinicle`, the shortest story, at double speed, 45 to 55 seconds. It is in `tests/ui/storyEndContract.ts`, because `smoke.ui.ts` is at its length limit | A higher limit |
 
 **Still open:** nothing.
 
@@ -239,7 +245,7 @@ Cases 1 to 17 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test && npm run test:ui` | | | On the commit that goes into the day branch: `/wrap-daily` relies on it |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched for 14 of 18 | 2026-12-26 | `node $AGENT_HOME/scratch/claude/20261226-wrap-and-prepare-daily/trial.mjs`, at `52e0cc6` and agents `14199b9`: cases 1–9, 12 and 14–17 as expected, 14 of 14. **Not in this trial: 10, 11 and 13,** because they need words of approval from Vijay, which Claude does not write for him; the same refusals and the same way in are covered by `tools/night.test.mjs`. **18** is the real run. The script does the git steps of the skills; the questions, the ranking and the tests in the browser are text for the agent, and are seen first in 18 |
 | Local checkpoint commit (`fix(wrap-and-prepare-daily): implemented`) | | | Clean git tree before review |
 | `/check-code 20261225 plans/fixes/wrap-and-prepare-daily` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | |
