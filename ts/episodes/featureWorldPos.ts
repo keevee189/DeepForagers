@@ -575,7 +575,7 @@ export function resolveEpisodeFeatureWorldPos(
       const zx = pivotX + (nx * w - pivotX) * zoom;
       const zy = pivotY + (ny * h - pivotY) * zoom - lift;
       return {
-        x: ep.anchorX + (zx - w * 0.5),
+        x: state.cameraX + zx,
         depth: state.cameraDepth + (zy - h * 0.44) / ppm,
         visible: true,
       };
@@ -645,14 +645,14 @@ export function resolveEpisodeFeatureWorldPos(
     const ppm = Math.max(1, state.pxPerMeter);
     const layout = computeMantaActorScreenCoords(ep, w, h);
     const screenToWorld = (sx: number, sy: number) => ({
-      x: ep.anchorX + (sx - w * 0.5),
+      x: state.cameraX + sx,
       depth: state.cameraDepth + (sy - h * 0.44) / ppm,
       visible: true,
     });
     switch (featureKey) {
       case 'manta_hanifaru_bay':
       case 'manta_tidal_culdesac':
-        return screenToWorld(layout.planktonX, layout.planktonY);
+        return screenToWorld(w * 0.47, layout.planktonY); // the centre of the drawn cloud
       case 'manta_lobe_unfurl':
         return screenToWorld(layout.lobesX, layout.lobesY);
       case 'manta_barrel_roll':
@@ -714,7 +714,7 @@ export function resolveEpisodeFeatureWorldPos(
     const ppm = Math.max(1, state.pxPerMeter);
     const layout = computeHammerheadActorScreenCoords(ep, w, h);
     const screenToWorld = (sx: number, sy: number) => ({
-      x: ep.anchorX + (sx - w * 0.5),
+      x: state.cameraX + sx,
       depth: state.cameraDepth + (sy - h * 0.44) / ppm,
       visible: true,
     });

@@ -235,6 +235,10 @@ describe('low seabeds: circles of the Ray and the Shrimp', () => {
     }
   });
 
+  it('no story drawn in screen space measures its circles from the story\'s centre at 56 % of the width', () => {
+    assert.doesNotMatch(readFileSync('ts/episodes/featureWorldPos.ts', 'utf8'), /ep\.anchorX \+ \([sz]x - w \* 0\.5\)/);
+  });
+
   it('the vents do not say "380°C • 241 atm" twice: the circle comes without a label', () => {
     const labels = EPISODE_SPOTLIGHT_BEATS.filter((b) => b.episode === 'hydrothermal');
     assert.equal(labels.find((b) => b.featureKey === 'vent_supercritical_plume')?.badgeText, '');
