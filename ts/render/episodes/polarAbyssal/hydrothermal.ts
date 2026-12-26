@@ -200,6 +200,7 @@ export function drawHydrothermalEpisode(
   ctx.fillStyle = 'rgba(14, 10, 22, 0.94)';
   ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
   ctx.lineWidth = 1.5;
+  rctx.addSceneExclusion?.({ x: boxX, y: boxY - 16, w: boxW, h: 32 });
   rctx.roundRect(ctx, boxX, boxY - 16, boxW, 32, 11);
   ctx.fill();
   ctx.stroke();

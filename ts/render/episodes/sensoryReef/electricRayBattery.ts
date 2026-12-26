@@ -486,14 +486,20 @@ export function drawElectricRayBatteryEpisode(
   if (ep.sandCloak > 0.03) {
     ctx.save();
     ctx.globalAlpha = ep.sandCloak * (1 - xa * 0.78);
-    ctx.fillStyle = '#c5a066';
     ctx.beginPath();
-    ctx.moveTo(-0.36, 0.045);
-    ctx.quadraticCurveTo(-0.08, -0.045, 0.16, -0.035);
-    ctx.quadraticCurveTo(0.32, -0.025, 0.38, 0.035);
-    ctx.lineTo(0.38, 0.11);
-    ctx.lineTo(-0.38, 0.11);
+    ctx.moveTo(-0.5, 0.07);
+    ctx.quadraticCurveTo(-0.34, 0.045, -0.26, 0.018);
+    ctx.quadraticCurveTo(-0.06, -0.045, 0.16, -0.035);
+    ctx.quadraticCurveTo(0.32, -0.025, 0.39, 0.03);
+    ctx.quadraticCurveTo(0.44, 0.06, 0.54, 0.07);
+    ctx.lineTo(0.54, 0.16);
+    ctx.lineTo(-0.5, 0.16);
     ctx.closePath();
+    // Filled with the seabed's own gradient, in the seabed's coordinates, so no edge shows below the floor line.
+    ctx.scale(1 / L, 1 / L);
+    ctx.rotate(-ep.pitchRad);
+    ctx.translate(-rx, -ry);
+    ctx.fillStyle = sandGrad;
     ctx.fill();
     ctx.restore();
   }

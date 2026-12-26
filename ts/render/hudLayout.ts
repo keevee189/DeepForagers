@@ -145,6 +145,13 @@ export function lowFloorStripPx(viewportWidth: number, viewportHeight: number, e
   return Math.round(Math.max(104, viewportHeight * 0.125));
 }
 
+const LOW_FLOOR_EPISODES: ReadonlySet<string> = new Set(['electric_ray_battery', 'mantis_shrimp_strike', 'whalefall', 'hydrothermal', 'brinicle']);
+
+/** The stories whose seabed stands on `lowFloorStripPx()`. */
+export function isLowFloorEpisode(key: string | null | undefined): boolean {
+  return key != null && LOW_FLOOR_EPISODES.has(key);
+}
+
 /** Returns `hud` only when it was measured for this exact viewport; otherwise `null` (use fallback). */
 export function usableHudLayout(
   hud: HudLayout | null | undefined,

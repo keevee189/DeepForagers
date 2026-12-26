@@ -43,7 +43,7 @@ export const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'hydrothermal', chapter: 0, minElapsedSec: 0.5, featureKey: 'vent_rift_crack', badgeText: '2,400 m Volcanic Rift Crack', accent: '#f59e0b', radiusPx: 82 },
   { episode: 'hydrothermal', chapter: 0, minElapsedSec: 7.0, featureKey: 'vent_sulfide_chimney', badgeText: 'Polymetallic Sulfide Spire', accent: '#f59e0b', radiusPx: 88 },
   { episode: 'hydrothermal', chapter: 0, minElapsedSec: 13.5, featureKey: 'vent_pressure_wall', badgeText: '241 atm Crushing Weight', accent: '#fbbf24', radiusPx: 84 },
-  { episode: 'hydrothermal', chapter: 1, minElapsedSec: 16.5, featureKey: 'vent_supercritical_plume', badgeText: '380°C • 241 atm No-Boil', accent: '#fb923c', radiusPx: 86 },
+  { episode: 'hydrothermal', chapter: 1, minElapsedSec: 16.5, featureKey: 'vent_supercritical_plume', badgeText: '', accent: '#fb923c', radiusPx: 86 },
   { episode: 'hydrothermal', chapter: 1, minElapsedSec: 23.0, featureKey: 'vent_black_smoke', badgeText: 'Iron-Sulfide Smoke Precipitates', accent: '#f97316', radiusPx: 90 },
   { episode: 'hydrothermal', chapter: 1, minElapsedSec: 29.5, featureKey: 'vent_thermal_gradient', badgeText: '380°C Plume Meets 1.1°C Sea', accent: '#fbbf24', radiusPx: 84 },
   { episode: 'hydrothermal', chapter: 2, minElapsedSec: 38.5, featureKey: 'vent_yeti_farming', badgeText: 'Yeti Crab Claw Farming', accent: '#fde68a', radiusPx: 78 },

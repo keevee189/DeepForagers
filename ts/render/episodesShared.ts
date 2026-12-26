@@ -9,6 +9,7 @@ import {
   HUD_PILL_PAD,
   isCompactCanvas,
   isLandscapePhone,
+  isLowFloorEpisode,
   isUprightPhone,
   topRightOnUprightPhone,
   UPRIGHT_PHONE_PANEL_TOP_PX,
@@ -670,7 +671,8 @@ export function drawFrameSplash(
   hud: HudLayout | null | undefined,
   obstacles: ReadonlyArray<HudRect>,
   reducedMotion: boolean,
-  preferredSlot: 0 | 1 = 0
+  preferredSlot: 0 | 1 = 0,
+  lowFloor = false
 ): HudRect | null {
   const compact = isCompactCanvas(w, h);
   const usable = usableHudLayout(hud, w, h);
@@ -700,6 +702,17 @@ export function drawFrameSplash(
   const topSpot = { cx: rawX, cy: Math.max(topInset + 36 + fontPx * 0.6 + tiltRise, 150) };
   const botSpot = { cx: rawX, cy: Math.min(maxY, h - 130) };
   const candidates = preferredSlot === 1 ? [botSpot, topSpot] : [topSpot, botSpot];
+  if (lowFloor && isUprightPhone(w, h)) {
+    // The bottom spot is where the animals of a low seabed are: go just below whatever fills the top spot instead.
+    const halfH = boxH * 0.5 + tiltRise + pad;
+    let cy = topSpot.cy;
+    for (let pass = 0; pass <= allObs.length; pass++) {
+      const inWay = allObs.find((r) => rawX + textW * 0.5 > r.x - pad && rawX - textW * 0.5 < r.x + r.w + pad && cy + halfH > r.y && cy - halfH < r.y + r.h);
+      if (!inWay) break;
+      cy = inWay.y + inWay.h + halfH + 0.01;
+    }
+    candidates.splice(0, 2, { cx: rawX, cy });
+  }
   let chosen: { cx: number; cy: number } | null = null;
   for (const c of candidates) {
     if (c.cy < minY || c.cy > maxY) continue;
@@ -882,7 +895,7 @@ export function drawCuttlefishKineticBadge(
     const elapsed = nowSec - entry.startedAt;
     if (elapsed >= BANNER_MAX_SEC) return;
     const life = Math.max(0.01, 1 - elapsed / BANNER_MAX_SEC);
-    drawFrameSplash(ctx, text, w * 0.5, 100, life, w, h, rctx.hudLayout, extraObstacles, rctx.reducedMotion ?? false);
+    drawFrameSplash(ctx, text, w * 0.5, 100, life, w, h, rctx.hudLayout, extraObstacles, rctx.reducedMotion ?? false, 0, isLowFloorEpisode(rctx.speciesKey));
     return;
   }
   drawReplayPill(ctx, rctx, text, w * 0.5, w, h, {

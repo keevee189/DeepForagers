@@ -10,10 +10,12 @@ import {
   whaleFallScale,
 } from '../ts/episodes.js';
 import { computeCreatureDepth, projectCreatureScreenX } from '../ts/render/depth25d.js';
-import { lowFloorStripPx, replayPillTopY, type HudLayout } from '../ts/render/hudLayout.js';
+import { isLowFloorEpisode, lowFloorStripPx, replayPillTopY, type HudLayout } from '../ts/render/hudLayout.js';
 import { floorHeroExclusion, hudAboveFloorHero } from '../ts/render/sideCards.js';
 import { hitTestScene } from '../ts/render/hitTest.js';
 import { resolveEpisodeFeatureWorldPos } from '../ts/episodes/featureWorldPos.js';
+import { drawFrameSplash } from '../ts/render/episodesShared.js';
+import { EPISODE_SPOTLIGHT_BEATS } from '../ts/sim/episodeSpotlights.js';
 import { SceneLabelManager } from '../ts/render/sceneLabels.js';
 import type { RareEpisodeId, SimulationState } from '../ts/types.js';
 
@@ -218,6 +220,28 @@ describe('low seabeds: taps and spotlights', () => {
   });
 });
 
+describe('low seabeds: circles of the Ray and the Shrimp', () => {
+  it('sit on the organ or the club, not beside it', () => {
+    for (const [w, h] of SIZES) {
+      const ray = at('electric_ray_battery', w, h, 40);
+      const shrimp = at('mantis_shrimp_strike', w, h, 40);
+      if (ray.episode?.kind !== 'electric_ray_battery' || shrimp.episode?.kind !== 'mantis_shrimp_strike') throw new Error('wrong story');
+      const r = computeElectricRayActorScreenCoords(ray.episode, ray.episode.sceneWidthPx, ray.episode.sceneHeightPx);
+      const m = computeMantisActorScreenCoords(shrimp.episode, shrimp.episode.sceneWidthPx, shrimp.episode.sceneHeightPx);
+      const organ = resolveEpisodeFeatureWorldPos(ray, 'electric_ray_battery', 'ray_series_stack', w, h).x - ray.cameraX;
+      const contact = resolveEpisodeFeatureWorldPos(shrimp, 'mantis_shrimp_strike', 'mantis_direct_hit1', w, h).x - shrimp.cameraX;
+      assert.ok(Math.abs(organ - (r.zoomPivotX + (r.organX - r.zoomPivotX) * r.zoom)) < 1, `${w}x${h}: Ray's circle at ${organ}`);
+      assert.ok(Math.abs(contact - (m.zoomPivotX + (m.contactX - m.zoomPivotX) * m.zoom)) < 1, `${w}x${h}: Shrimp's circle at ${contact}`);
+    }
+  });
+
+  it('the vents do not say "380°C • 241 atm" twice: the circle comes without a label', () => {
+    const labels = EPISODE_SPOTLIGHT_BEATS.filter((b) => b.episode === 'hydrothermal');
+    assert.equal(labels.find((b) => b.featureKey === 'vent_supercritical_plume')?.badgeText, '');
+    assert.equal(EPISODE_SPOTLIGHT_BEATS.filter((b) => b.badgeText === '').length, 1);
+  });
+});
+
 describe('low seabeds: the app uses the scale of the scene on screen', () => {
   it('never places anything on screen with the fixed 4.5', () => {
     const source = readFileSync('ts/app.ts', 'utf8');
@@ -280,5 +304,44 @@ describe('low seabeds: signs on phones', () => {
     // A thin panel at the inner end of the moved label, on every row it could take.
     const placed = args([{ x: 185, y: 100, w: 12, h: 684 }]);
     for (const l of placed) assert.ok(l.lx + 95 <= 185 || l.lx - 95 >= 197, `label under the panel at ${l.lx}`);
+  });
+
+  it('a label wider than its slot keeps clear of the round buttons', () => {
+    const circle = { x: 16, y: 718, w: 56, h: 126 };
+    const kame = { x: 326, y: 757, w: 48, h: 48 };
+    let shown = 0;
+    for (let x = 40; x <= 350; x += 10) {
+      for (const bw of [120, 160, 200]) {
+        const placed = new SceneLabelManager().update(
+          1, 'low-seabeds', { x, y: 715 },
+          ['a', 'b', 'c', 'd'].map((id) => ({ id: `xray:${id}`, text: id, color: '#fff', kind: 'xray' as const, anchor: { x, y: 715 }, bw })),
+          390, 844, { hud: { viewportW: 390, viewportH: 844, topInset: 104, bottomInset: 24, obstacles: [circle, kame] } as unknown as HudLayout }
+        );
+        shown += placed.length;
+        for (const l of placed) {
+          for (const o of [circle, kame]) {
+            const over = l.lx + bw / 2 > o.x && l.lx - bw / 2 < o.x + o.w && l.ly + l.bh / 2 > o.y && l.ly - l.bh / 2 < o.y + o.h;
+            assert.ok(!over, `${bw} px label at ${l.lx},${l.ly} touches a button`);
+          }
+        }
+      }
+    }
+    assert.ok(shown > 150, `only ${shown} labels shown`);
+  });
+
+  it('big words go just below the small card, away from the animals', () => {
+    const gradient = { addColorStop: () => undefined };
+    const ctx = new Proxy({}, {
+      get: (_t, k) => k === 'measureText' ? (t: string) => ({ width: t.length * 12 }) : k === 'createLinearGradient' ? () => gradient : () => undefined,
+      set: () => true,
+    }) as unknown as CanvasRenderingContext2D;
+    const card = { x: 244, y: 118, w: 132, h: 60 };
+    const layout = { viewportW: 390, viewportH: 844, topInset: 104, bottomInset: 24, obstacles: [] } as unknown as HudLayout;
+    const splash = (story: string, slot: 0 | 1) => drawFrameSplash(ctx, 'LOCKED ON!', 0, 0, 1, 390, 844, layout, [card], false, slot, isLowFloorEpisode(story));
+    for (const slot of [0, 1] as const) {
+      const r = splash('electric_ray_battery', slot);
+      assert.ok(r && r.y >= card.y + card.h && r.y < 260, `word at ${r?.y}`);
+    }
+    assert.ok(splash('hammerhead_breath_hold', 0)!.y > 600, 'other stories keep their place');
   });
 });

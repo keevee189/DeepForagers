@@ -12,7 +12,7 @@
  */
 
 import type { HudLayout, HudRect } from './render/hudLayout.js';
-import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, isCompactCanvas, sideCardAlpha, usableHudLayout, xrayPillMetrics } from './render/hudLayout.js';
+import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, isCompactCanvas, isLowFloorEpisode, sideCardAlpha, usableHudLayout, xrayPillMetrics } from './render/hudLayout.js';
 import {
   SceneLabelManager,
   labelEvictionPriority,
@@ -852,9 +852,7 @@ export class OceanRenderer {
     } else if (state.episode?.kind === 'blue_whale_gulp') {
       episodeDrawers.drawBlueWhaleGulpEpisode?.(ctx, this.episodeRenderCtx, state.episode, state.hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height, this.xrayAlpha);
     }
-    if (state.episode && !this.cinemaMode) {
-      drawPhoneOnlySmallCard(ctx, this.episodeRenderCtx, state.episode, this.xrayAlpha, width, height);
-    }
+    if (state.episode && state.episode.kind !== 'brinicle' && !this.cinemaMode) drawPhoneOnlySmallCard(ctx, this.episodeRenderCtx, state.episode, this.xrayAlpha, width, height);
 
     // 7. Wildlife Creatures (sorted 3D Z-planes with haze across all 8 Hero Divers)
     const heroSx = whale.x - cameraX;
@@ -1206,6 +1204,8 @@ export class OceanRenderer {
 
     // 11.5 Depth-Aware Documentary Lens Vignette
     this._drawAtmosphericVignette(ctx, width, height, cameraDepth);
+    // 11.6 The Brinicle's small card, on top of the ice and passing animals
+    if (state.episode?.kind === 'brinicle' && !this.cinemaMode) drawPhoneOnlySmallCard(ctx, this.episodeRenderCtx, state.episode, this.xrayAlpha, width, height);
 
     // 11.75 Synchronized Phenomenon Spotlight Balloon (Canvas Focus Halo + Corner Badge)
     // Hero Diver zoom or episode-hero zoom: spotlights step aside past zoomT 0.35 either way.
@@ -1228,7 +1228,7 @@ export class OceanRenderer {
       pxPerMeter,
       [
         ...(state.diver === 'bluefin_tuna' ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode) : []),
-        ...(activeDivePanel ? [activeDivePanel.rect] : []),
+        ...(activeDivePanel ? [activeDivePanel.rect] : []), ...(isLowFloorEpisode(this._activeSpeciesKey) ? depthMarkerExclusions : []),
         ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
       ]
     );
@@ -1685,7 +1685,7 @@ export class OceanRenderer {
     ctx.arc(pos.x, pos.y, radius * 0.88, 0, Math.PI * 2);
     ctx.stroke();
 
-    if (sp.hideBadgeOnPhones && isCompactCanvas(width, height)) {
+    if (!sp.badgeText || (sp.hideBadgeOnPhones && isCompactCanvas(width, height))) {
       ctx.restore();
       return;
     }
@@ -1790,7 +1790,8 @@ export class OceanRenderer {
         this._hudLayout,
         obstacles,
         this.prefersReducedMotion,
-        slot
+        slot,
+        isLowFloorEpisode(this._activeSpeciesKey)
       );
       if (rect && locked === undefined && this._splashLockedSlots) this._splashLockedSlots.set(pop, rect.y < this.height * 0.5 ? 0 : 1);
       if (rect) {

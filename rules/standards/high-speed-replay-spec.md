@@ -43,7 +43,7 @@ flowchart LR
    - Scrub `strikeU` smoothly from `1 → 0` (re-cocking the spring/posture and restoring the target) while rendering a translucent cyan rewind wash (`rewindFlash`) and a soft reverse-sweep audio cue.
 3. **Beat C — `↺ Slow-Mo Replay`:**
    - Replay `strikeU: 0 → 1` across `~12–16 s`, displaying:
-     - Bottom-center documentary replay pill (`↺  SLOW-MO REPLAY • …`, adding a live millisecond clock such as `2.70 ms` for sub-`50 ms` strikes) at `~100 px` above the bottom (lifting `8 px` above any open Story Panel), clamped safely inside the live HUD safe band ([canvas-callouts-spec.md §2](./canvas-callouts-spec.md#2-viewport-safe-zone--collision-contract)).
+     - Bottom-center documentary replay pill (`↺  SLOW-MO REPLAY • …`, adding a live millisecond clock such as `2.70 ms` for sub-`50 ms` strikes) at `~100 px` above the bottom (lifting `8 px` above any open Story Panel; where an animal on a low seabed fills that place, the pill goes above the animal instead), clamped safely inside the live HUD safe band ([canvas-callouts-spec.md §2](./canvas-callouts-spec.md#2-viewport-safe-zone--collision-contract)).
      - Subtle slow-mo edge vignette and time-stretched sub-bass / multi-hit SFX.
      - Clear separation of internal mechanics (elastic latch release, cavitation bubble growth/collapse, Bouligand spiral armor, shockwaves).
 4. **Beat D — Back to Live (`1.0×`):**

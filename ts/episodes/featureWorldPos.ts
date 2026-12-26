@@ -613,7 +613,7 @@ export function resolveEpisodeFeatureWorldPos(
       const zx = layout.zoomPivotX + (sx - layout.zoomPivotX) * layout.zoom;
       const zy = layout.zoomPivotY + (sy - layout.zoomPivotY) * layout.zoom;
       return {
-        x: ep.anchorX + (zx - w * 0.5),
+        x: state.cameraX + zx,
         depth: state.cameraDepth + (zy - h * 0.44) / ppm,
         visible: true,
       };
@@ -680,7 +680,7 @@ export function resolveEpisodeFeatureWorldPos(
       const zx = layout.zoomPivotX + (sx - layout.zoomPivotX) * layout.zoom;
       const zy = layout.zoomPivotY + (sy - layout.zoomPivotY) * layout.zoom;
       return {
-        x: ep.anchorX + (zx - w * 0.5),
+        x: state.cameraX + zx,
         depth: state.cameraDepth + (zy - h * 0.44) / ppm,
         visible: true,
       };
