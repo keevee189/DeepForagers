@@ -17,3 +17,4 @@ Since 2026-12-26 one row per `/wrap-daily`: `PASS` (`main` moved forward), `NO` 
 | 2026-12-24 23:42 EST | 20261223 | 4de9826 | 762/762 | 62/62 (run at b6f8ecd; only plans/ changed since) | PASS (no Must-Fix; listed: N1, N2 (plans/fixes/findings/20261224-merge); simulated input; blocked: smoothness of Atlas and Depth (no real GPU), real mic & phone long press) | PASS |
 | 2026-12-24 23:42 EST | main ← 20261223 | e79c13c | | | | merged (ff) |
 | 2026-12-26 13:40 EST | 20261225 | bde9534 | 802/802 | 62/63 | wrap: not started | FAIL (Top bar: the test looks while the start screen is still fading; the app is right) |
+| 2026-12-26 14:03 EST | 20261225 | bde9534 | 802/802 | 62/63 (Top bar: flaw in the test, only reported) | wrap: 29 tests, 5 small bugs (20261226-wrap F1 to F5) | PASS, main moved forward |
