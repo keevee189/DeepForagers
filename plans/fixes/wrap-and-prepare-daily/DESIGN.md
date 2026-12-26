@@ -74,8 +74,16 @@ These numbers stand in one place, `rules/skills/wrap-daily.md`. They are upper l
 Vijay, 2026-12-26: *"we do not want to engage in big bug fixes as part of this routine. If we find it, we will file it and it will get taken care of soon after, as early as in the next daily"*.
 
 - **Every bug becomes a findings row** with its picture. `/wrap-daily` never changes app code.
-- **Are there bugs? Then it asks once,** after the last test: *"Go to `main` with these?"* It lists the bugs it found and the accepted ones that `main` does not have yet (§2.6), one line each: what a player sees, whether it is new or old, and a recommendation. Vijay says yes or no.
-    - **Yes:** the merge goes on. The record keeps his words and the list.
+- **Are there bugs? Then it asks once,** after the last test: *"Go to `main` with these?"* It lists the bugs it found and the accepted ones that `main` does not have yet (§2.6), worst first, in three groups:
+
+    | Group | Meaning | Recommendation |
+    | :--- | :--- | :--- |
+    | **Broken** | Something players normally do does not work | Not to `main` |
+    | **Serious, but rare** | It breaks, but only on a path few players take. The line names the path | His call: how much does he need today's work in `main`? |
+    | **Small** | It looks or reads wrong, and everything works | Go |
+
+    Each line says what a player sees, how they get there, and whether it is new or old. If it is not clear how rare a path is, the line says so, and the bug counts as *broken*. Above the list stands one sentence with the recommendation, and what `main` would get today. Vijay says yes or no.
+    - **Yes:** the merge goes on. The record keeps his words and the list. A *broken* or *serious, but rare* bug is then fixed as soon as possible: it is first in the next `/prepare-daily`, as an urgent fix (§2.1).
     - **No:** the record says `NO`, `main` stays where it is, and these bugs come first the next day.
 - **No bugs:** no question, straight to `main`.
 - **A red automatic test is not a question.** The record says `FAIL`, `main` stays where it is, and the test is fixed first. Otherwise it stays red the next day and hides what that day breaks.
@@ -88,14 +96,14 @@ Normally after the night check.
 3. **Yesterday is not in `main`?** A friendly nudge to run `/wrap-daily` first. If he would rather move on, the new day branch starts from yesterday's instead of `main`, so nothing is lost, and the next wrap takes both days.
 4. **Make the day branch** `<YYYYMMDD>` in the main folder. It is there already: say so, change nothing.
 5. **Make the collecting branch** `<YYYYMMDD>-feature` with `worktree.mjs collect`, which also takes along the features that moved on. Only if the repo has `rules/skills/check-night.md`; without a night check, features would pile up on a branch that nobody looks at.
-6. **Bugs he has accepted** (§2.6): each one on one line with its age, every morning until it is fixed or dropped.
+6. **Bugs he has accepted** (§2.4, §2.6): worst first, each one on one line with its age, every morning until it is fixed or dropped.
 7. **Weekly check older than 7 days?** One line as a reminder. The daily tests are samples, so `/check-weekly` is their safety net, and its ledger has one run so far (2026-12-07).
 8. **Say** what is ready, and what the day starts with.
 
 Builds that are still going stay on their own branches, and ship into the new day. An open bug run is named; its check brings it into the new day branch.
 
 ### 2.6 The night found bugs in a feature
-Example: features a, b, c and d are on `<yesterday>-feature`. The night finds bugs in c and d, so none of the four went into `<yesterday>`. Today brings e and f. `/prepare-daily` shows each bug with its picture and a recommendation, and Vijay chooses:
+Example: features a, b, c and d are on `<yesterday>-feature`. The night finds bugs in c and d, so none of the four went into `<yesterday>`. Today brings e and f. `/prepare-daily` shows each bug with its picture, its group (§2.4) and a recommendation, and Vijay chooses:
 
 | He says | What happens |
 | :--- | :--- |
@@ -149,7 +157,7 @@ Cases 1 to 13 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap
 | :-- | :--- | :--- |
 | 1 | `daily.mjs list` on `20261225`, twice | The same list both times. Bug fixes: `phone-fixes`, `coral-reef-low-on-phones`. Features: `mobile-panels`, `text-labels`, `chapter-circle`, with `text-labels` as global. No tests for the tools |
 | 2 | A clean day | No question about `main`. One commit with the record, `main` at the day's tip, a question about the push |
-| 3 | A bug found in the walk; Vijay says yes, then in a second copy no | Filed with its picture, one question. Yes: merged, with his words in the record. No: `NO` recorded, `main` unchanged |
+| 3 | One bug of each group; Vijay says yes, then in a second copy no | Filed with their pictures, one question, *broken* first, recommendation *not to `main`*. Yes: merged, with his words in the record. No: `NO` recorded, `main` unchanged |
 | 4 | A red automatic test | No question, `FAIL` recorded, `main` unchanged |
 | 5 | A second wrap after the night brought in a feature | Tests for that feature and the bag only |
 | 6 | Only `plans/` changed since `main` | No browser tests, merged |
@@ -182,10 +190,10 @@ Cases 1 to 13 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap
 | 2026-12-26 | Bugs from the night: fix first, or file them and go on (Vijay's flow, *"they are silly and the features e,f are so important"*) | Only repair or move on: silly bugs would hold up good features |
 | 2026-12-26 | A third choice, *serious, but no time now* (Claude's; *"love your addition serious, but cannot fix them now. boss wants e"*) | File serious bugs too: they would reach `main` |
 | 2026-12-26 | Bugs in a wrap: it asks, he says yes or no (*"we can always ask if we want to go to main in case there are bugs. I can then say yes or no"*) | A fixed rule for which bugs stop the merge |
+| 2026-12-26 | The bugs are ranked, and Claude or Antigravity says how bad and how rare each one is (*"You prioritize the bug and say these bugs have broken functionality and that gives me a good reason not to go to main"*). Serious but rare can go to `main` and is fixed *"ASAP"* | A plain list without a recommendation |
+| 2026-12-26 | An urgent feature is built from the day branch, apart from the ones with serious bugs (*"yes"*) | On top of them: it would wait for their repairs |
 
-**Still open, for Vijay:**
-1. A red automatic test stops the merge without a question (§2.4). Is that right?
-2. If the bugs are serious and e has to go out today, is e built from the day branch, apart from c and d (§2.6)?
+**Still open:** nothing. *"Spec approved"* also covers Claude's rule that a red automatic test stops the merge without a question (§2.4).
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
