@@ -56,12 +56,12 @@ For days on which something is left to decide, or if no wrap was run. If the nex
 
 ### 2.7 Files
 - **agents:** `tools/daily.mjs` (`new --next`, renaming, a line on waiting features in `look`), `tools/night.mjs` (`line`), their tests; `skills/wrap-daily/SKILL.md`, `skills/prepare-daily/SKILL.md`; `AGENTS.md` (Guardrail 2: `wrap-daily` may make the two branches; the router; §6)
-- **DeepForagers:** this spec. Only if Vijay says yes to question 1: `rules/skills/check-daily.md`, and its line in `AGENTS.md`
+- **DeepForagers:** this spec; `rules/skills/check-daily.md`, which switches the feature branch on, and its line in `AGENTS.md`
 
 **Out of scope:** `one-branch-by-day` (fixes on the feature branch, repairs at night), which is still a draft and comes later; the night timer.
 
 ## 3. Open questions
-1. **Switch the feature branch on now?** Recommended: yes, together with this. Without it there is no `daily_feature`, and `/check-daily` only looks at bug runs. From then on a finished feature reaches the day branch only through `/check-daily`. The timer stays off: Vijay starts the check himself.
+1. **Settled: the feature branch is switched on, together with this** (Vijay, 2026-12-26: *"Yes, switch it on"*). From then on a finished feature reaches the day branch only through `/check-daily`. The timer stays off: Vijay starts the check himself.
 2. **Is 18:00 right** as the hour from which a wrap makes tomorrow's branch?
 
 ## 4. Track Checklists
@@ -99,6 +99,7 @@ Cases 1 to 8 in a throwaway clone, with a clock that is given to the script.
 | :--- | :--- | :--- |
 | 2026-12-26 | A good wrap makes the next day's branches (Vijay, *Source*) | `/prepare-daily` every day |
 | 2026-12-26 | `/check-daily` comes before `/wrap-daily` (*"wrap-daily , that is why i said needs to come after check-daily"*) | After it: features would reach `main` a day late |
+| 2026-12-26 | The feature branch is switched on with this build (*"Yes, switch it on"*) | Leave it off: `/check-daily` would only have bug runs to check |
 
 **Claude's choices, for Vijay to confirm:** no branches while something is left to decide (§2.3); the dates (§2.4); renaming an empty day after a day off; the question in §2.2.
 
