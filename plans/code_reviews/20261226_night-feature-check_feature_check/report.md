@@ -147,16 +147,18 @@
 ## Answers
 | Finding | Builder: answer | Builder: commit or reason | Vijay | Reviewer: sign-off |
 | :--- | :--- | :--- | :--- | :--- |
-| M1 | fixed | `agents@02aba1b`: `night` now finds the builder with the function of `/check-features` (`buildersOf`). Built by both: neither may check it, and the line says that the user decides. Tested |  | |
-| M2 | fixed | `agents@02aba1b`: the same function falls back to the attribution lines of the commits, and knows `opencode`, which either agent may check. Tested |  | |
-| M3 | fixed | `agents@02aba1b`: new `night start`, step 0 of `/check-night --night`: after 7:00 it writes the report (*nothing done*) and the night ends there, before any worktree is touched. 7:00 sharp still begins, as in the bug run. Tested at 7:00, 7:01, 7:30 and 14:00, with every feature checked already |  | |
-| S1 | fixed | `agents@02aba1b`: both: `/build` removes the older branch, and `waitingFeatures` no longer names one that a newer one contains. Tested |  | |
-| N1 | fixed | `agents@02aba1b`: skipped features are listed apart, as *left out with --skip*. Tested |  | |
-| N2 | fixed | `agents@02aba1b`: `report` refuses a line without words, and `line` shows just the link for a malformed file. Tested |  | |
-| N3 | fixed | `agents@02aba1b`: test added: the message, a clean worktree, and the day branch is in |  | |
+| M1 | fixed | `agents@02aba1b`: `night` now finds the builder with the function of `/check-features` (`buildersOf`). Built by both: neither may check it, and the line says that the user decides. Tested |  | ok (`tools/night.mjs:33,73-79`; tested) |
+| M2 | fixed | `agents@02aba1b`: the same function falls back to the attribution lines of the commits, and knows `opencode`, which either agent may check. Tested |  | ok (`tools/night.mjs:33`, `check-features.mjs:75`; tested) |
+| M3 | fixed | `agents@02aba1b`: new `night start`, step 0 of `/check-night --night`: after 7:00 it writes the report (*nothing done*) and the night ends there, before any worktree is touched. 7:00 sharp still begins, as in the bug run. Tested at 7:00, 7:01, 7:30 and 14:00, with every feature checked already |  | ok (`tools/night.mjs:37-47`, `skills/check-night/SKILL.md:14,18-19`; tested) |
+| S1 | fixed | `agents@02aba1b`: both: `/build` removes the older branch, and `waitingFeatures` no longer names one that a newer one contains. Tested |  | ok (`skills/build/SKILL.md:20`, `project-summary.mjs:297-299`; tested) |
+| N1 | fixed | `agents@02aba1b`: skipped features are listed apart, as *left out with --skip*. Tested |  | ok (`tools/night.mjs:79`; tested) |
+| N2 | fixed | `agents@02aba1b`: `report` refuses a line without words, and `line` shows just the link for a malformed file. Tested |  | ok (`tools/night.mjs:105,120`; tested) |
+| N3 | fixed | `agents@02aba1b`: test added: the message, a clean worktree, and the day branch is in |  | ok (`tools/worktree.test.mjs:63-75`; 360/360 pass) |
 
 ---
 
 ## Ready-to-Paste `DESIGN.md` Review Row
 
 `| \`/check-feature plans/fixes/night-feature-check\` | PASS AFTER FIXES | 2026-12-26 | Reviewed 8936a67, agents@997395c on 20261225-night-feature-check; Must-Fix: 3; report: plans/code_reviews/20261226_night-feature-check_feature_check/report.md; deferred: none |`
+
+Signed off: Antigravity, Gemini Neon (High), 2026-12-26, at e0e6b37, agents@02aba1b
