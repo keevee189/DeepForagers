@@ -195,10 +195,12 @@
 | N1 | fixed | `38d6db8` — scoped panel-off `.chapter-circle` out of landscape media query, aligned sideways ring/toast/Kame centers (`314/314/314`), and hid `.chapter-toast` during voice Q&A | *"go"* (fix N1) | ok: ring, name and Kame at the same height at seven sizes; the name hides during a voice question |
 | N2 | fixed | `38d6db8` — updated `AGENTS.md:20`, moved/updated `storyCardPhase` comment in `ts/ui/controllers/hud.ts`, removed unused `stepLines` in `tests/liveCaptions.test.ts` | *"pls go ahead"* | ok |
 | N3 | not fixed | Right as built (matches X-Ray and top-bar buttons; `Enter` activates focused arrows) | *"go"* (leave N3 as is) | dropped, Vijay leaves it |
-| M6 | | | | |
-| S6 | | | | |
+| M6 | | | | ok at 6b0e4b8: Vijay had it fixed their own way (fixed width, one decimal). At `390×844` the mantis shrimp sign moves 0 times (46 before), electric ray and cuttlefish by 4 px at most |
+| S6 | | | | dropped by Vijay: "lets not worry about your feedback to the chapter-circle". Sailfish and Dolphin keep "SLOW-MO REPLAY" |
 
 Round 1: checked at c61031f, open: M6, S6
+
+Round 2: checked at 6b0e4b8, open: nothing. Browser suite 61/62: *Depth view* is still unreliable (green at `dc23b39`, red at `6b0e4b8`); listed as F5 in `plans/fixes/findings/20261226-text-labels/README.md`
 
 Round 1, tests on `c61031f`: typecheck, build and 795/795 unit tests pass. Browser suite 61/62: "Depth view: fit, hover, keyboard, …" is red, three times out of three, with "Tap on open water closes the card". It is red in the same way at `e524ff1`, before these fixes, so they did not cause it. The test taps 40 px below the card, and that point lies on the page's footer (`atlas-map-footer`), not on the depth map. It passed on 2026-12-25; why it changed is unknown. It would stop the merge gate.
 Also seen, older than these fixes: at 667×375 Sailfish's sign "SLOW-MO REPLAY" is drawn at the same place as the title of its "TOP VIEW" box (chapter 3).
@@ -207,3 +209,8 @@ Also seen, older than these fixes: at 667×375 Sailfish's sign "SLOW-MO REPLAY" 
 | `/check-feature plans/features/chapter-circle http://localhost:32979` | PASS AFTER FIXES | 2026-12-25 | Reviewed `445349d` on `20261225-text-labels`; Must-Fix: 5; report: `plans/code_reviews/20261225_chapter-circle_feature_check/report.md`; deferred: none; blocked: T11 (real phone) |
 
 Next, in the builder's session: `/verify-build --answer plans/code_reviews/20261225_chapter-circle_feature_check/report.md`
+
+Row for `DESIGN.md` after the sign-off (the builder adds it):
+| `/check-feature plans/features/chapter-circle http://localhost:32979` | PASS | 2026-12-26 | signed off at `6b0e4b8`; report: `plans/code_reviews/20261225_chapter-circle_feature_check/report.md`; listed: M4; dropped by Vijay: S1, N3, S6 |
+
+Signed off: Claude, Opus 5.6 (effort unknown), 2026-12-26, at 6b0e4b8
