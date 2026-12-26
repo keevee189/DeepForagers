@@ -177,20 +177,73 @@ The spec's tests have no numbers; they are numbered here in its order (T1-T7), T
 ## Answers
 | Finding | Builder: answer | Builder: commit or reason | Vijay | Reviewer: sign-off |
 | :--- | :--- | :--- | :--- | :--- |
-| M1 | fixed | `29aa9d0`: `SceneLabelManager` locks `placeMode` (`slot`/`local`) and local offset on entry; exiting/fading labels stay at `(lastLx, lastLy)`. Added regression test in `tests/scene-labels.test.ts` | "yes please" | |
-| M2 | fixed | `29aa9d0`: dive `_activeSceneCtxKey` now includes chapter `0..3` (from `DivePhase`) and trip (`state.breathCount`); `SceneLabelManager` resets on time rewind (`nowSec < _lastNowSec - 0.05`). Added regression test | "yes please" | |
-| M3 | fixed | `29aa9d0`: added optional stable `id` to `XrayOrganPillInput`, `drawXrayOrganPills`, and `renderLabelPills`; set stable IDs on alternating ternary labels (`meral_saddle`, `brain_nerves`, `tentacles`, `ink_sac`, `airbags`, `lungs`, `warm_eye`, `blood_flow`, `tusk`). Added regression test | "yes please" | |
-| M4 | fixed | `29aa9d0`: wrapped `drawFull` inside `drawSideCard()` (`ts/render/sideCards.ts`) so numeric `fillText` calls inside every story's big side card throttle to ≤ 2 Hz via `canvasPanelCadence`, keeping gauges/waveforms smooth | "yes please" | |
-| M5 | fixed | `29aa9d0`: `drawCuttlefishKineticBadge()` (`ts/render/episodesShared.ts`) now tracks start/last-seen time per `(ctxKey, text)` and caps every non-sign banner at `3.0 s` with smooth fade | "yes please" | |
-| S1 | fixed (partial) | `29aa9d0`: routed `drawSailfishEnvLabel` and DVM `Phantom Seafloor Echo` through `rctx.enqueueSceneLabel`; kept Blue Whale `25 m ≈ 2 school buses` scale ruler as part of the drawing. Remaining episode direct texts can follow in a later sweep if desired | "yes please" | |
-| S2 | fixed | `29aa9d0`: dropped `Red sniper-beam Dragonfish! 🔴`; shortened `WHOOSH! 45° Spout! 💨` → `WHOOSH!`, `100% Oxygen! Ready! 💨` → `Ready!`, `Crisp Arctic Breath! 💨` → `Arctic breath!`; updated runtime text catalog | "yes please" | |
-| S3 | not fixed | Deferred: `placeSpotlightBadge` and `placePopupCallouts` have no callers in `ts/`, only in 3 large test files (`side-cards-phone`, `scene-room`, `sim-hud-xray`). Left untouched to keep this answer pass focused and low-risk | "yes please" | |
-| S4 | fixed | `29aa9d0`: added M1 (anchor crossing 200 px + fading label position), M2 (rewind resets switched text), and M3 (stable id single-switch enforcement) tests in `tests/scene-labels.test.ts`; updated `tests/sim-spotlights.test.ts` for 4.0 s | "yes please" | |
-| S5 | fixed | `29aa9d0`: bumped `SHELL_CACHE` from `deepforagers-shell-v176` to `deepforagers-shell-v177` in `ts/pwa.ts` | "yes please" | |
-| S6 | fixed | This commit: added dropped-facts note in `DESIGN.md` confirming dropped labels/pop-ups are covered by animal cards, side panels, Story Panel, or narration | "yes please" | |
-| S7 | fixed | `29aa9d0`: added `_splashLockedSlots` `WeakMap` in `OceanRenderer` so pop-ups keep their chosen top/bottom slot without blinking, and passed `drawLeatherbackHudCallouts` pill rects into `_placedXrayPillRects` | "yes please" | |
-| N1 | fixed | `29aa9d0`: updated `AGENTS.md:18` from `1 s` to `3 s` | "yes please" | |
-| N2 | fixed | `29aa9d0`: raised `SPOTLIGHT_DURATION_SEC` in `ts/data.ts:1881` from `3.5` to `4.0` to match stories and spec | "yes please" | |
+| M1 | fixed | `29aa9d0`: `SceneLabelManager` locks `placeMode` (`slot`/`local`) and local offset on entry; exiting/fading labels stay at `(lastLx, lastLy)`. Added regression test in `tests/scene-labels.test.ts` | "yes please" | open: far better (labels stepping more than 22 px within 0.1 s, all 32 scenes on desktop: 423 before, 50 now), but the four places themselves still jump. See *Round 1*, M1 |
+| M2 | fixed | `29aa9d0`: dive `_activeSceneCtxKey` now includes chapter `0..3` (from `DivePhase`) and trip (`state.breathCount`); `SceneLabelManager` resets on time rewind (`nowSec < _lastNowSec - 0.05`). Added regression test | "yes please" | ok: seal, sperm whale, Weddell seal and narwhal after key `4`, tuna after `R`: true text. The new key causes S8 |
+| M3 | fixed | `29aa9d0`: added optional stable `id` to `XrayOrganPillInput`, `drawXrayOrganPills`, and `renderLabelPills`; set stable IDs on alternating ternary labels (`meral_saddle`, `brain_nerves`, `tentacles`, `ink_sac`, `airbags`, `lungs`, `warm_eye`, `blood_flow`, `tusk`). Added regression test | "yes please" | ok: cuttlefish, gannet and mantis shrimp no longer swap wordings back and forth |
+| M4 | fixed | `29aa9d0`: wrapped `drawFull` inside `drawSideCard()` (`ts/render/sideCards.ts`) so numeric `fillText` calls inside every story's big side card throttle to ≤ 2 Hz via `canvasPanelCadence`, keeping gauges/waveforms smooth | "yes please" | open: the desktop cards are calm now, but manta on `390×844` (speed and %) and the orca wave inset still change 10 to 11 times a second. The fix also causes M7 |
+| M5 | fixed | `29aa9d0`: `drawCuttlefishKineticBadge()` (`ts/render/episodesShared.ts`) now tracks start/last-seen time per `(ctxKey, text)` and caps every non-sign banner at `3.0 s` with smooth fade | "yes please" | open: NO FLINCH!, LOCKED ON!, ZAP!, HYPNOTIZED! and LOADED! now end in time, but LOCKED! stays 10.4 s, "Salt shock!" 3.7 s, and on the phone the small panel still covers banners. See *Round 1*, M5 |
+| S1 | fixed (partial) | `29aa9d0`: routed `drawSailfishEnvLabel` and DVM `Phantom Seafloor Echo` through `rctx.enqueueSceneLabel`; kept Blue Whale `25 m ≈ 2 school buses` scale ruler as part of the drawing. Remaining episode direct texts can follow in a later sweep if desired | "yes please" | open: what is left needs a row on the findings list, or Vijay drops it. "25 m ≈ 2 School Buses" still stands twice in the blue whale story, as label and as ruler |
+| S2 | fixed | `29aa9d0`: dropped `Red sniper-beam Dragonfish! 🔴`; shortened `WHOOSH! 45° Spout! 💨` → `WHOOSH!`, `100% Oxygen! Ready! 💨` → `Ready!`, `Crisp Arctic Breath! 💨` → `Arctic breath!`; updated runtime text catalog | "yes please" | ok: the Dragonfish text at `ts/sim/wildlife.ts:332` is still passed on, but never shown |
+| S3 | not fixed | Deferred: `placeSpotlightBadge` and `placePopupCallouts` have no callers in `ts/`, only in 3 large test files (`side-cards-phone`, `scene-room`, `sim-hud-xray`). Left untouched to keep this answer pass focused and low-risk | "yes please" | open: `not fixed` needs a row on the findings list, or Vijay drops it |
+| S4 | fixed | `29aa9d0`: added M1 (anchor crossing 200 px + fading label position), M2 (rewind resets switched text), and M3 (stable id single-switch enforcement) tests in `tests/scene-labels.test.ts`; updated `tests/sim-spotlights.test.ts` for 4.0 s | "yes please" | open: the new label tests are good, but none covers a banner's lifetime, the big cards or a real story, and there is no list per story |
+| S5 | fixed | `29aa9d0`: bumped `SHELL_CACHE` from `deepforagers-shell-v176` to `deepforagers-shell-v177` in `ts/pwa.ts` | "yes please" | ok: v177 |
+| S6 | fixed | This commit: added dropped-facts note in `DESIGN.md` confirming dropped labels/pop-ups are covered by animal cards, side panels, Story Panel, or narration | "yes please" | open: the sentence is there, but not how it was checked |
+| S7 | fixed | `29aa9d0`: added `_splashLockedSlots` `WeakMap` in `OceanRenderer` so pop-ups keep their chosen top/bottom slot without blinking, and passed `drawLeatherbackHudCallouts` pill rects into `_placedXrayPillRects` | "yes please" | ok: the catch messages stay clear of the pills and keep their place. The new label overlap in the same dive is M6 |
+| N1 | fixed | `29aa9d0`: updated `AGENTS.md:18` from `1 s` to `3 s` | "yes please" | ok |
+| N2 | fixed | `29aa9d0`: raised `SPOTLIGHT_DURATION_SEC` in `ts/data.ts:1881` from `3.5` to `4.0` to match stories and spec | "yes please" | ok: 4.0 s |
+| M6 | | | | |
+| M7 | | | | |
+| S8 | | | | |
+
+Round 1: checked at 9956567, open: M1, M4, M5, S1, S3, S4, S6; new: M6, M7, S8
+
+## Round 1
+
+Claude, Opus 5.6, 2026-12-26. Checked at `9956567`. The three later commits up to `957e02d` (replay sign, for M6 of the `chapter-circle` report) are **not** covered; they come in the next round.
+
+**How:** all 24 stories and 8 dives recorded with X-Ray on: `1280×800` (140 s), `390×844` (90 s), `844×390` (70 s), one sample per 0.1 s, compared with the recordings of the first check over the same scenes and time. Large moves of the whole picture are in the counts too, so not every step left is a bug.
+
+| Labels stepping alone, first 60 s | Scenes in both | Before | Now |
+| :--- | :--- | :--- | :--- |
+| `1280×800` | 32 | 250 | 38 |
+| `390×844` | 21 | 110 | 24 |
+| `844×390` | 15 | 50 | 34 |
+
+**Tests:** typecheck and build pass, unit tests 797/797. Browser suite 59/62: *Story Panel switch* is red, also alone, because of M7. *Depth view* is red, and was before these fixes. *Quick Tour onboarding* passes alone: unreliable.
+
+### Still open
+- **M1 — the four places move**
+  - **Where:** `ts/render/sceneLabels.ts`, `computeFixedSlots`, called every frame with `maxBw`, the widest label asked for at that moment.
+  - **Tuna, sideways phone:** `844×390`, `?diver=bluefin_tuna&xray=1`, 43-53 s: "Rete" and "Ram Gills" jump 68 px up and down, several times within 0.1 to 0.2 s (43.0 s y=140, 43.1 s y=73, 43.2 s y=141). The place is pushed clear of an obstacle and falls back in the next frame. Seen in one recording; a second try did not show it, so there is no picture.
+  - **Blue whale, desktop:** at 42.5 s three labels move 76-78 px sideways in one step, at 52.3 s two move 58 px. Probably the change of the widest label asked for.
+  - **Gannet, desktop:** "Sealed Nostrils" and "Airbags: Ready" move 94 to 128 px at 9.2, 15.8 and 22.5 s.
+  - **Fix:** keep a place, relative to the animal, once a label is in it; do not let the width of other labels move it; leave a pushed place only when the old one has been free for a while.
+- **M4 — two places left:** `ts/render/episodes/sensoryReef/mantaRicochet.ts` (its own panel on `390×844`) and `ts/render/episodes/cetaceanPack/orcaWaveWashActors.ts:617`.
+- **M5 — banners**
+  - **Time:** `swordfishBulletTime.ts:914` (LOCKED!) and `brinePool.ts:797` (Salt shock!) call `drawFrameSplash` directly and so miss the 3 s limit. `swordfishBulletTime.ts:954`, `iguanaColdDive.ts:1070` and `humboldtSquidDoubleLife.ts:1294` (Missed!, 4.2 s) take the same way.
+  - **Place:** `episodesShared.ts:883` still passes an empty list of obstacles. `390×844`: the small panel covers HYPNOTIZED! (cuttlefish, 44 s), LOCKED ON! (electric ray, 13.5 s), LOADED!, HIT ONE! and HIT TWO! (mantis shrimp, 56, 75 and 80 s).
+  - **Picture:** `shots/M5-round1-phone.jpg`
+
+### New, caused by the fixes
+- **M6 — Labels lie on top of each other**
+  - **Where:** `ts/render/sceneLabels.ts`. Probably because a label's kind of place is now fixed on entry and not compared with its neighbours afterwards.
+  - **What is wrong:** the first check's recordings have no label on another label; now there are several.
+  - **Failure scenario:** the turtle's "Windpipe folds flat" is half hidden for half a minute.
+  - **Repro:** `1280×800`, X-Ray on. Leatherback dive, 10-43 s: "Heart Slows" on "Windpipe folds flat". Blue whale, 52.3-54.8 s: "Ram, Not Suction: Pleats Balloon!" on "Car-Sized Heart" and "Jawbone". Swordfish, 50 s: "Warm Eyes, Cold Body" on "Rete Mirabile". Coral, 58.8 s. `844×390`, blue whale, 42.5 s and 56.9-61.4 s. `390×844`, beaked whale, 85.7 s. Expected (`rules/standards/canvas-callouts-spec.md:50`): labels never overlap.
+  - **Pictures:** `shots/M6-leatherback-desktop.jpg`, `shots/M6-whale-desktop.jpg`
+  - **Fix:** when a label near its target would touch another, fade it out and let it enter again in a free place. A test: two labels whose targets move towards each other never overlap.
+  - **Escaped:** the tests, which have no two moving labels.
+- **M7 — The browser suite is red: *Story Panel switch***
+  - **Where:** `ts/render/sideCards.ts`, `drawFullThrottled`, the line `ctx.fillText = origFillText`.
+  - **What is wrong:** after the first big card the canvas keeps a `fillText` of its own instead of the browser's. The test listens on the browser's one and hears nothing more. Users see no difference, but the merge gate cannot pass.
+  - **Proof:** with `delete ctx.fillText` in its place, in a throwaway copy, the test passes.
+  - **Fix:** that line; better, pass the text through the throttle without replacing the canvas function.
+  - **Escaped:** the builder ran the unit tests, not the browser suite.
+- **S8 — All labels vanish and come back at every breath**
+  - **Where:** `ts/renderer.ts:667`. The dive's key holds `state.breathCount`, which rises with every breath, not with every trip.
+  - **Repro:** `1280×800`, `?diver=whale&xray=1`, 3.8, 5.2 and 6.6 s: both labels go out in one frame and fade in again. Also seal, Weddell seal, tuna, penguin, leatherback, narwhal and beaked whale. Before the fix they stayed.
+  - **Fix:** use a number that changes only when a new dive or chapter begins.
+  - **Escaped:** a test with two breaths in one surface stay.
 
 ## Review row for `DESIGN.md` (the builder adds it)
 | `/check-feature plans/features/text-labels http://localhost:37085` | FAIL | 2026-12-25 | Reviewed `ace2220` on `20261225-text-labels`; Must-Fix: 5; report: `plans/code_reviews/20261225_text-labels_feature_check/report.md`; deferred: none |
