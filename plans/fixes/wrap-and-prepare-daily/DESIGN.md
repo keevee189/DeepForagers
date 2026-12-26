@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(wrap-and-prepare-daily): approved` |
+| Fix Spec | Implementation Ready | 2026-12-26 | *"spec approved now"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(wrap-and-prepare-daily): implemented`): |
 | Archived | Pending | | |
