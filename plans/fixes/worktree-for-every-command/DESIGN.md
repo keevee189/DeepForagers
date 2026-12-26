@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"fine. but it is a good cleanup anyways"*) |
 | 2a — Build & Polish | Done | 2026-12-25 | *"i think you can build them all"* |
-| 2b — Checkpoint & Review | PASS | 2026-12-25 | *"Verify all three"* · built by Opus 5.6 · Commit (`fix(worktree-for-every-command): implemented`): `21bfc3c`, `agents@30fc07b`; after the review `agents@86d9777` |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | *"Verify all three"* · built by Opus 5.6 · Commit (`fix(worktree-for-every-command): implemented`): `21bfc3c`, `agents@30fc07b`; after the review `agents@86d9777`; with `/check-features` and `--branch` from `main` taken in: `agents@8ccdc0c`, all tool tests 307/307, home 778/778 |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
