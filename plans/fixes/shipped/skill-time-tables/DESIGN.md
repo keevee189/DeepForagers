@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-26 | *"Spec approved"* |
+| Fix Spec | Implemented | 2026-12-26 | *"Spec approved"* |
 | 2a — Build & Polish | Done | 2026-12-26 | *"Start implementation"*; `agents@0e5e1ea` |
 | 2b — Checkpoint & Review | PASS | 2026-12-26 | `agents@0e5e1ea`; built and read through by Claude Opus 5.6, no separate review |
-| Archived | Pending | | |
+| Archived | Yes | 2026-12-26 | Asked to archive the spec and merge into agents `main` and `20261226`: *"Yes, make it live"* |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-26: *"one thing i really loved today was that table where you broke the skill time into different task time. Can we make that an on output"*
