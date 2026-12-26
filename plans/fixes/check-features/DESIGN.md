@@ -150,12 +150,23 @@ In `$AGENT_HOME/scratch/claude/20261225-check-features/`. **Real reviews** of `c
 - 2026-12-25 · the graphics chip of this computer for the reviewers' browser · *"being able to use the iGPU here might also help us substantially"*
 - 2026-12-25 · trial case 4 without planted faults · the permission check stopped the command that prepared the copy with the faults (it held a forced branch deletion and a confirmation the user had not given). Finding planted faults was shown in the first trial by single reviewers with the same rules (3 of 3)
 - 2026-12-25 · build: a replacement reviewer gets a new port and an empty scratch folder, so that it does not find the notes of the first
+- 2026-12-25 · review: a feature that has a report already is checked again only if the user says so at the stop, and never without a stop. Reviews would otherwise replace a report that waits for answers
+- 2026-12-25 · review: a reviewer gets 45 minutes and is stopped after 60; the parent then goes on as after a crash
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
 | /check-code M1: uncommitted changes in a tool's own repo were not noticed, so a half-finished tool counted as ready | new | in agents@61f2db1 | new test, failed before |
 | /check-code S1: a report that waits on a `-fixes` branch was not shown, and its branch name would have stopped the next reviewer | new | in agents@61f2db1 | new test, failed before |
+| Trial M1: once a lower build held its report, the one above was compared with the wrong branch and listed first | new | agents@fb3307b | new test; repeated on a clone of the real project |
+| Trial M2: a valid `PASS` with smoothness blocked by the machine was refused | new | agents@fb3307b | new test; an older real report with a non-core blocked test |
+| Trial S1: reports with empty evidence, a failed test, a missing picture or a double row were accepted | new | agents@fb3307b | new tests; all 6 trial reports still pass |
+| Trial S2: a slip in the form cost a whole new review | new | agents@fb3307b | the reviewer runs the check itself, the parent lets it correct once |
+| Trial S3, S4: no steps for a replacement on a build's own branch, for a hanging reviewer, or for one that crashed after its commit | new | agents@fb3307b | read through; a commit on no branch is refused (test) |
+| Trial S5: `--asked` let an agent check its own build | new | agents@fb3307b | new test |
+| Trial S6: a finished tool was listed without its code in the agents repo | new | agents@fb3307b | new test; `bug-consultation` on the real project |
+| Trial S7: a second review on the same day would overwrite the first report | new | agents@fb3307b | only on the user's word at the stop; never without a stop |
+| Trial S8: `PASS AFTER FIXES` in the `2b` row counted as ready | new | agents@fb3307b | new test |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
