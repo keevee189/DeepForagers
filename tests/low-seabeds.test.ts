@@ -19,7 +19,7 @@ import { EPISODE_SPOTLIGHT_BEATS } from '../ts/sim/episodeSpotlights.js';
 import { SceneLabelManager } from '../ts/render/sceneLabels.js';
 import type { RareEpisodeId, SimulationState } from '../ts/types.js';
 
-/** `plans/features/low-seabeds`: upright phones, sideways phones, tablets, desktop. */
+/** `plans/features/shipped/low-seabeds`: upright phones, sideways phones, tablets, desktop. */
 const SIZES = [[360, 640], [390, 844], [568, 320], [844, 390], [834, 1194], [1194, 834], [1280, 800], [1920, 1080]] as const;
 const STORIES = ['electric_ray_battery', 'mantis_shrimp_strike', 'whalefall', 'hydrothermal', 'brinicle'] as const;
 const CHAPTER_SECONDS = [[10, 20], [30, 40], [55, 65], [80, 95]] as const;

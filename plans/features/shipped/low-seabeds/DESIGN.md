@@ -5,14 +5,14 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
+| Feature Spec | Implemented | 2026-12-24 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | PASS | 2026-12-26 | Vijay: *"Run build low-seabeds"*, *"Run verify-build"* · built by Opus 5.6 (Claude) |
 | 2b — Checkpoint & Review | PASS | 2026-12-26 | Commit (`feat(low-seabeds): implemented`): `eb6a531` · `/check-ui` consultation 2026-12-26, finished. Agreed, Vijay: *"Fix 1 to 5"*: labels clear of Kame and the chapter arrows (M1); circles on target in Ray and Shrimp (S5) and, in a commit of its own, in Cuttlefish, Manta and Hammerhead; "Brine" row readable (S6); standards: replay sign above the animal where there is no room below; the second "380°C • 241 atm" label at the vents is left out on every screen (M2: *"Leave it out"*); in the five stories, on upright phones, big words go just below the small card when the top has no room (S1: *"Below the small card"*). Right as it is: chapter arrows over the tail and the left vent (S2: *"Leave it as it is"*). Later, with the story camera: the sinking whale on sideways phones (S3: *"we need to redo the camera on the action. lets fix this at that time"*). The sand on the Ray blends into the ground (S4: *"Blend it in"*). N1 goes on the findings list. Re-check on `7122a89` (830/830, browser suite 63/63): all of these are fixed. Then M3, on upright phones the open Story Panel covers the Shrimp's clubs and most of the snail, so the strike cannot be seen (caused by the low floor): Ray and Shrimp stand on Story Panel plus 15 % there (*"Yes, those two"*), `82ac291` · built by Opus 5.6 (Claude) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-26 | Vijay: *"Verified, archive it"* |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
-- **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2, [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
-- **Source:** finding F7 of [`phone-view`](../shipped/phone-view/DESIGN.md), and Vijay, 2026-12-24: *"seabeds should be a feature enhancement. it is a not a bug perse."*
+- **Governing standards:** [`dimensional-rendering-spec.md`](../../../../rules/standards/dimensional-rendering-spec.md), [`canvas-callouts-spec.md`](../../../../rules/standards/canvas-callouts-spec.md) §2, [`x-ray-spec.md`](../../../../rules/standards/x-ray-spec.md), [`high-speed-replay-spec.md`](../../../../rules/standards/high-speed-replay-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../../rules/standards/episode-pacing-and-continuity-spec.md)
+- **Source:** finding F7 of [`phone-view`](../phone-view/DESIGN.md), and Vijay, 2026-12-24: *"seabeds should be a feature enhancement. it is a not a bug perse."*
 
 ![Top: the five stories today. Bottom: the trial with low floors](shots/phone-before-after.webp)
 *`390×844`, chapter 3, top row today, bottom row the trial: Electric Ray, Mantis Shrimp, Whale Fall, Hydrothermal Vents, Brinicle · `15fcf95` · 2026-12-24*
