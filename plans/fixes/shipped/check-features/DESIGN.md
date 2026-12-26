@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"sure. we have to be careful in making sure the reviewer is pretty capable and the features are small"*) |
+| Fix Spec | Implemented | 2026-12-25 | *"Spec approved"* (draft: *"sure. we have to be careful in making sure the reviewer is pretty capable and the features are small"*) |
 | 2a — Build & Polish | Done | 2026-12-25 | *"Start implementation"*; after the trial: *"you can go ahead and finish the implementation too. you have my Ok"* (also covers 2b) |
-| 2b — Checkpoint & Review | PASS | 2026-12-25 | built by Opus 5.6. Commit (`fix(check-features): implemented`): `2535a6d`, `agents@61f2db1`; reviewed up to `agents@14973e9` |
-| Archived | Pending | | |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | built by Opus 5.6. Commit (`fix(check-features): implemented`): `2535a6d`, `agents@61f2db1`; last commit `agents@212b614`; second review signed off by Antigravity |
+| Archived | Done | 2026-12-25 | *"Merge and archive"*, asked for the agents repo and the archive together: live at `agents@212b614` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-25: *"sometimes i want to give a few features and get all reviewed at the same time if the features are small, thus reducing the compute time and model token consumed"*
