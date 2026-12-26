@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-26 | *"Spec approved"* |
-| 2a — Build & Polish | Built | 2026-12-26 | *"Start implementation"*; `agents@ca06d8a` |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(next-day-by-wrap): implemented`): |
-| Archived | Pending | | |
+| Fix Spec | Implemented | 2026-12-26 | *"Spec approved"* |
+| 2a — Build & Polish | Done | 2026-12-26 | *"Start implementation"*; `agents@ca06d8a` |
+| 2b — Checkpoint & Review | PASS | 2026-12-26 | `agents@ca06d8a`; built and read through by Claude Opus 5.6, no separate review: Vijay was told so before he answered |
+| Archived | Yes | 2026-12-26 | Asked to archive the spec and merge it into agents `main` and `20261225`: *"Yes, make it live"* |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-26: *"If our merge-daily is successful (day merged to main), we should automatically setup the daily and daily_feature branch for tomorrow (essentially no need to run prepare-daily again)"*
@@ -109,6 +109,6 @@ Cases 1 to 8 in a throwaway clone, with a clock that is given to the script.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | Tests | PASS | 2026-12-26 | Home 802/802; tools 406/406 at `agents@ca06d8a` |
-| Trial | Builder: matched, cases 1 to 9 | 2026-12-26 | `agents@ca06d8a`, `trial.mjs` in `$AGENT_HOME/scratch/claude/20261226-next-day-by-wrap/trial/`, on copies of this repo with a given clock. Case 5: only the part where the day is not in `main`; the skill stops earlier after a failure. Case 10 is open: Vijay's next evening |
-| `/check-code` | | | |
+| Trial | PASS, cases 1 to 9 (builder's own trial, no repeat by a reviewer) | 2026-12-26 | `agents@ca06d8a`, `trial.mjs` in `$AGENT_HOME/scratch/claude/20261226-next-day-by-wrap/trial/`, on copies of this repo with a given clock. Case 5: only the part where the day is not in `main`; the skill stops earlier after a failure. Case 10 is open: Vijay's next evening |
+| `/check-code` | PASS (builder's own read-through of the diff) | 2026-12-26 | `agents@ca06d8a`; no findings |
 | `/check-ui` | N/A — nothing shipped changed | | |
