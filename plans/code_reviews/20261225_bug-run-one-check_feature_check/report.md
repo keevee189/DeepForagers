@@ -172,11 +172,11 @@
 
 | Finding | Builder: answer | Builder: commit or reason | Vijay | Reviewer: sign-off |
 | :--- | :--- | :--- | :--- | :--- |
-| M1 | | | | |
-| S1 | | | | |
-| S2 | | | | |
-| S3 | | | | |
-| S4 | | | | |
-| N1 | | | | |
-| N2 | | | | |
-| N3 | | | | |
+| M1 | fixed | `agents@b9e3e9c`: `do nothing` ends a check without a verdict: it stays in the report as *stopped*, with the reason, and the next `do check` looks at the whole batch. `finish.md` has a line for *Being checked*, and the refusal names the way out. Tested |  | |
+| S1 | fixed | `agents@b9e3e9c`: both lists are now in the order of the merges on the run branch, newest first, also across bugs. The old test expected the wrong order and is corrected; new test with a repair after a later bug |  | |
+| S2 | fixed | `agents@b9e3e9c`: `merged at night` goes when the check says *wrong* and with `do nothing`, and a `--trial` never sets it. Tested |  | |
+| S3 | fixed | `agents@b9e3e9c`: a folder that cannot be read counts as busy, in `--merge` and `do clear`. Tested |  | |
+| S4 | fixed | `agents@b9e3e9c`: *yes* also when the night stopped on a finished run: `do nothing`, too late, or whatever `--merge` refuses. Not for an unfinished run or while another check goes on. Tested |  | |
+| N1 | fixed | `agents@b9e3e9c`: `do clear` now names the `git revert` for the archive commit itself. Tested |  | |
+| N2 | fixed | `agents@b9e3e9c`: 7:00 sharp still begins, 7:01 does not, as in §2.4. Tested |  | |
+| N3 | fixed | Added to `DESIGN.md` §2.6, in the commit with these answers |  | |

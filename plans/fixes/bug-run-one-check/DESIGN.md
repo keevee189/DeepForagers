@@ -82,6 +82,7 @@ The report of each run also counts the minutes for each bug and for the check, a
 - `tools/bug-run.mjs`, `tools/bug-run.test.mjs`: the steps `fix` and merge instead of six; the refusals; the check's result; `--night`; the report. A run that was begun in the old way must be ended before this goes live.
 - `skills/bug-run/SKILL.md`, `references/ready.md`, `references/finish.md`, `agents/bug-builder.md`.
 - `skills/bug-run/references/check.md`: new, §2.2 step 5. `skills/check-feature/SKILL.md`: one line that points to it.
+- `skills/ship-build/SKILL.md`: its `bug-run` line points to *The step `merge`* instead of *The step `archive`*.
 - `AGENTS.md`: Guardrails 2 and 3.
 
 `agents/bug-checker.md` stays: a single fix through `/build` and `/verify-build` still uses it.
@@ -170,6 +171,13 @@ The trial showed two flaws, both repaired and tested: the report called a fix *p
 | Trial N3: the script did not see a busy daily branch | New | `agents@3687c17` | Test; reviewer |
 | Trial M5: the undo of one merge counted as proof for another | New | `agents@f94deed` | Test; reviewer's steps again |
 | Trial S4: extra code inside an undo commit went unnoticed | New | `agents@f94deed` | Test; reviewer's steps again |
+| `/check-feature` M1: a check that was cut short locked the run for three hours | New | `agents@b9e3e9c` | Test; fails without the fix |
+| `/check-feature` S1: undo commands in the wrong order | New | `agents@b9e3e9c` | Test; fails without the fix |
+| `/check-feature` S2: *merged at night* although the user had merged it | New | `agents@b9e3e9c` | Test; fails without the fix |
+| `/check-feature` S3: a day branch folder that cannot be read counted as free | New | `agents@b9e3e9c` | Test; fails without the fix |
+| `/check-feature` S4: *The user was needed: no* after a night that had stopped | New | `agents@b9e3e9c` | Test; fails without the fix |
+| `/check-feature` N1: `do clear` did not name the archive commit to undo | New | `agents@b9e3e9c` | Test; fails without the fix |
+| `/check-feature` N2: the night refused to begin at 7:00 sharp | New | `agents@b9e3e9c` | Test; fails without the fix |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -179,3 +187,4 @@ The trial showed two flaws, both repaired and tested: the report called a fix *p
 | Local checkpoint commit | Done | 2026-12-25 | `92689ca`, `agents@20981b8` |
 | `/check-code 20261225 plans/fixes/bug-run-one-check` | PASS | 2026-12-25 | Both repos, by the builder. fixed: M1, M2 |
 | `/check-ui` | `N/A — nothing shipped changed` | 2026-12-25 | |
+| `/check-feature plans/fixes/bug-run-one-check` | PASS AFTER FIXES | 2026-12-25 | By Antigravity: reviewed `a121479`, `agents@5e58639`; Must-Fix: 1 (M1); fixed: M1, S1–S4, N1–N3 (`agents@b9e3e9c`); report: `plans/code_reviews/20261225_bug-run-one-check_feature_check/report.md`; deferred: F1–F3 (on the findings list already); awaiting sign-off |
