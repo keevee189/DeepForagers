@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(lighter-check-ui): approved` |
+| Fix Spec | Implementation Ready | 2026-12-26 | Asked *"Do you approve the `lighter-check-ui` spec?"*, Vijay: *"Yes"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(lighter-check-ui): implemented`): |
 | Archived | Pending | | |
@@ -185,3 +185,4 @@ Unit tests: `touched` (a story file, shared code, sound, a missing story, a spec
 - 2026-12-26 · Ideation · `/check-feature` is an adversarial review: it looks for what the builder missed and also through the builder's pictures · rejected: the same full walk twice · Vijay: *"Check feature does the same as check UI."*, *"Yes, check feature will be an adversarial review"*
 - 2026-12-26 · Ideation · The second review needs only files, not the builder's chat, and checks first whether the pictures are still up to date · Vijay: *"At a serial UI check will happen in a separate agent, sometimes much later"* (adversarial), *"Typically it would happen the day after"*, *"Remember we also do the adversarial review as part of check daily"*
 - 2026-12-26 · Ideation · The weekly check keeps its full breadth; but on the same 3 + 1 screens · Vijay: *"Weekly check is more exhaustive."*, *"Still only three screen sizes there too."*, *"3+1 I mean"*
+- 2026-12-26 · Sign-off · Spec approved, with two sub-agents for the trial · Vijay: *"Yes"*
