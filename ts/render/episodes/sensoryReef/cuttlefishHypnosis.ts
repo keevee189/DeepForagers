@@ -77,9 +77,9 @@ const CUTTLEFISH_REEF_FISH = Array.from({ length: 5 }, (_, i) => ({
 /** Beat C slow-mo pill label and minimum width; phones drop "• 50× SLOWER" so the pill clears the Tier 4 card. */
 export function cuttlefishSlowMoPill(w: number, h: number, strikeMs: number): { label: string; minW: number } {
   if (isCompactCanvas(w, h)) {
-    return { label: `↺  SLOW-MO REPLAY  (${strikeMs.toFixed(1)} ms)`, minW: 190 };
+    return { label: `↺  REPLAY  (${strikeMs.toFixed(1)} ms)`, minW: 150 };
   }
-  return { label: `↺  SLOW-MO REPLAY • 50× SLOWER  (${strikeMs.toFixed(1)} ms)`, minW: 270 };
+  return { label: `↺  REPLAY • 50× SLOWER  (${strikeMs.toFixed(1)} ms)`, minW: 215 };
 }
 
 
@@ -1390,15 +1390,16 @@ export function drawCuttlefishHypnosisEpisode(
   // Bottom-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
   const replayCenterX = w * 0.5;
   const signHud = ep.sideCardOpen ? rctx.hudLayout : hudBelowSideCard(rctx.hudLayout, ep, w, h);
+  let replayPillRect: ReturnType<typeof drawReplayPill> | undefined;
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
-    drawReplayPill(ctx, rctx, '↺  REWINDING 25 ms STRIKE…', replayCenterX, w, h, {
+    replayPillRect = drawReplayPill(ctx, rctx, '↺  REWINDING 25 ms STRIKE…', replayCenterX, w, h, {
       ...REWIND_PILL_STYLE,
       hud: signHud,
       minW: 210,
     });
   } else if (ep.replayActive) {
     const pill = cuttlefishSlowMoPill(w, h, ep.strikeMs);
-    drawReplayPill(ctx, rctx, pill.label, replayCenterX, w, h, {
+    replayPillRect = drawReplayPill(ctx, rctx, pill.label, replayCenterX, w, h, {
       ...SLOW_MO_PILL_STYLE,
       hud: signHud,
       minW: pill.minW,
@@ -1412,7 +1413,7 @@ export function drawCuttlefishHypnosisEpisode(
   } else if (ep.replayActive && ep.strikeU >= 0.22 && ep.strikeU <= 0.52) {
     // Sideways phones have no room for it above the labels, and the tentacles' label shows the 25 ms
     if (!isLandscapePhone(w, h))
-    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, replayBadgeY(signHud, w, h), 'GOTCHA!', '#fbbf24', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, replayBadgeY(signHud, w, h, replayPillRect), 'GOTCHA!', '#fbbf24', w, h);
   } else if (ep.crabFrozen > 0.8 && storyT >= 34 && storyT < 44 && ep.crabX >= 0) {
     drawCuttlefishKineticBadge(ctx, rctx, ep.crabX * w, cuttlefishKineticBadgeY('crab', ep.crabY * h, w, h), 'HYPNOTIZED!', '#38e8ff', w, h);
   } else if (ep.inkActive && ep.inkAge < 4.2) {

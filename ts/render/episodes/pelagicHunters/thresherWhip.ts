@@ -546,9 +546,9 @@ export function drawThresherWhipEpisode(
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, height);
 
-    drawReplayPill(ctx, rctx, '↺  SLOW-MO REPLAY • 0.25×', replayCenterX, width, height, {
+    drawReplayPill(ctx, rctx, '↺  REPLAY • 0.25×', replayCenterX, width, height, {
       ...SLOW_MO_PILL_STYLE,
-      minW: 228,
+      minW: 165,
       fill: 'rgba(8, 28, 56, 0.88)',
       stroke: 'rgba(245, 185, 66, 0.72)',
       pulseDot: { color: 'rgb(245, 185, 66)', phase: time * 5.2 },

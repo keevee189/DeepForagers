@@ -1131,7 +1131,8 @@
 }
 
 #app.is-onboarding .chapter-toast,
-#app.cinema-mode .chapter-toast {
+#app.cinema-mode .chapter-toast,
+#app:has(.story-card.is-voice-active) .chapter-toast {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1168,10 +1169,10 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
     top: auto;
-    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 26px);
-    left: calc(max(16px, env(safe-area-inset-left)) + 58px);
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 28px);
+    left: calc(max(16px, env(safe-area-inset-left)) + 62px);
     right: auto;
-    max-width: calc(100vw - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)) - 116px);
+    max-width: calc(100vw - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)) - 120px);
     white-space: normal;
     text-align: left;
     transform: translateX(-6px);
@@ -1365,10 +1366,10 @@
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    left: calc(var(--kame-right) + 56px);
+    left: calc(var(--kame-right) + 60px);
     right: auto;
-    bottom: calc(var(--kame-bottom) + (var(--kame-size) - 38px) / 2);
-    max-width: calc(100vw - var(--kame-right) * 2 - var(--kame-size) - 68px);
+    bottom: calc(var(--kame-bottom) + (var(--kame-size) - 34px) / 2);
+    max-width: calc(100vw - var(--kame-right) * 2 - var(--kame-size) - 72px);
     white-space: normal;
     text-align: left;
     transform: translateX(-6px);

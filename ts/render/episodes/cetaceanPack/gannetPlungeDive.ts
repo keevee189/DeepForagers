@@ -971,10 +971,10 @@ export function drawGannetPlungeEpisode(
       minW: 216,
     });
   } else if (ep.replayActive) {
-    drawReplayPill(ctx, rctx, '↺  SLOW-MO REPLAY • 0.22× IMPACT', replayCenterX, width, height, {
+    drawReplayPill(ctx, rctx, '↺  REPLAY • 0.22× IMPACT', replayCenterX, width, height, {
       ...SLOW_MO_PILL_STYLE,
       hud: hudBelowSideCard(rctx.hudLayout, ep, width, height),
-      minW: 246,
+      minW: 185,
       pulseDot: { color: 'rgb(245, 185, 66)', phase: liveT * 5.2 },
     });
   }

@@ -148,24 +148,61 @@ export function usableHudLayout(
   return hud;
 }
 
-/** Top Y for a bottom-center Mode / Playback Sign pill: ~100 px above bottom, lifting above any open Story Panel. */
+export interface ReplayPillBounds {
+  readonly x: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+/**
+ * Top Y for a bottom-center Mode / Playback Sign pill: ~100 px above bottom, lifting above any open Story Panel
+ * and above any bottom-half HUD obstacle (such as `#chapter-circle` or Kame) that its horizontal span overlaps.
+ */
 export function replayPillTopY(
   hud: HudLayout | null | undefined,
   viewportWidth: number,
-  viewportHeight: number
+  viewportHeight: number,
+  pill?: ReplayPillBounds
 ): number {
   const live = usableHudLayout(hud, viewportWidth, viewportHeight);
   const topInset = live ? live.topInset : HUD_FALLBACK_TOP_INSET;
   const botInset = live ? live.bottomInset : 0;
-  const targetTop = Math.min(viewportHeight - botInset - 36, viewportHeight - 114);
+  let targetTop = Math.min(viewportHeight - botInset - 36, viewportHeight - 114);
+  if (live && live.obstacles.length > 0) {
+    const pillH = pill?.h ?? 28;
+    const defaultW = Math.min(viewportWidth - 24, 240);
+    const minX = pill ? pill.x : (viewportWidth - defaultW) * 0.5;
+    const maxX = pill ? pill.x + pill.w : minX + defaultW;
+    for (let pass = 0; pass < 4; pass++) {
+      let lifted = false;
+      for (const o of live.obstacles) {
+        if (o.y + o.h <= viewportHeight * 0.5) continue;
+        const overlapsX = maxX > o.x - HUD_PILL_PAD && minX < o.x + o.w + HUD_PILL_PAD;
+        const overlapsY = targetTop + pillH > o.y - HUD_PILL_PAD && targetTop < o.y + o.h + HUD_PILL_PAD;
+        if (overlapsX && overlapsY) {
+          const nextTop = o.y - pillH - HUD_PILL_PAD;
+          if (nextTop < targetTop) {
+            targetTop = nextTop;
+            lifted = true;
+          }
+        }
+      }
+      if (!lifted) break;
+    }
+  }
   return Math.max(topInset + HUD_PILL_PAD, targetTop);
 }
 
 /** Centre Y for a Tier 3 badge shown during a replay: stacked cleanly above the replay pill. */
-export function replayBadgeY(hud: HudLayout | null | undefined, viewportWidth: number, viewportHeight: number): number {
+export function replayBadgeY(
+  hud: HudLayout | null | undefined,
+  viewportWidth: number,
+  viewportHeight: number,
+  pill?: ReplayPillBounds
+): number {
   const live = usableHudLayout(hud, viewportWidth, viewportHeight);
   const topInset = live ? live.topInset : HUD_FALLBACK_TOP_INSET;
-  return Math.max(topInset + HUD_PILL_PAD, replayPillTopY(hud, viewportWidth, viewportHeight) - 32);
+  return Math.max(topInset + HUD_PILL_PAD, replayPillTopY(hud, viewportWidth, viewportHeight, pill) - 32);
 }
 
 /**

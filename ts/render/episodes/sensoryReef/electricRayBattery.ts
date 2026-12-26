@@ -1021,17 +1021,18 @@ export function drawElectricRayBatteryEpisode(
 
   // Bottom-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
   const replayCenterX = w * 0.5;
+  let replayPillRect: ReturnType<typeof drawReplayPill> | undefined;
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
-    drawReplayPill(ctx, rctx, '↺  REWINDING 200 V STRIKE…', replayCenterX, w, h, {
+    replayPillRect = drawReplayPill(ctx, rctx, '↺  REWINDING 200 V STRIKE…', replayCenterX, w, h, {
       ...REWIND_PILL_STYLE,
       hud: hudBelowSideCard(rctx.hudLayout, ep, w, h),
       minW: 210,
     });
   } else if (ep.replayActive) {
-    drawReplayPill(ctx, rctx, `↺  SLOW-MO REPLAY • 25× SLOWER  (${ep.strikeMs.toFixed(0)} ms)`, replayCenterX, w, h, {
+    replayPillRect = drawReplayPill(ctx, rctx, `↺  REPLAY • 25× SLOWER  (${ep.strikeMs.toFixed(0)} ms)`, replayCenterX, w, h, {
       ...SLOW_MO_PILL_STYLE,
       hud: hudBelowSideCard(rctx.hudLayout, ep, w, h),
-      minW: 280,
+      minW: 205,
       stroke: 'rgba(253, 224, 71, 0.88)',
       pulseDot: { color: 'rgb(253, 224, 71)', phase: time * 5.2 },
     });
@@ -1054,7 +1055,7 @@ export function drawElectricRayBatteryEpisode(
       ctx,
       rctx,
       replayCenterX,
-      replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h), w, h),
+      replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h), w, h, replayPillRect),
       'ZAP!',
       '#fde047',
       w,

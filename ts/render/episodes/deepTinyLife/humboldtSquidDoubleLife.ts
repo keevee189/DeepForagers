@@ -1263,7 +1263,7 @@ export function drawHumboldtSquidEpisode(
     let modeText: string | null = null;
     if (ep.ch3Beat === 'real_speed') modeText = 'REAL SPEED';
     else if (ep.ch3Beat === 'rewind') modeText = '↺ REWIND';
-    else if (ep.ch3Beat === 'slow_mo') modeText = '↺ SLOW-MO REPLAY';
+    else if (ep.ch3Beat === 'slow_mo') modeText = '↺ REPLAY';
     if (modeText) {
       drawReplayPill(
         ctx,
@@ -1273,7 +1273,7 @@ export function drawHumboldtSquidEpisode(
         w,
         h,
         ep.ch3Beat === 'slow_mo'
-          ? { ...SLOW_MO_PILL_STYLE, minW: 160 }
+          ? { ...SLOW_MO_PILL_STYLE, minW: 120 }
           : { ...REWIND_PILL_STYLE, minW: 120 }
       );
     }

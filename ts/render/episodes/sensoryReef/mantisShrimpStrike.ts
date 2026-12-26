@@ -1362,18 +1362,19 @@ export function drawMantisShrimpStrikeEpisode(
 
   // Bottom-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
   const replayCenterX = w * 0.5;
+  let replayPillRect: ReturnType<typeof drawReplayPill> | undefined;
   const signHud = hudBelowSideCard(rctx.hudLayout, ep, w, h);
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
-    drawReplayPill(ctx, rctx, '↺  REWINDING 2.7 ms STRIKE…', replayCenterX, w, h, {
+    replayPillRect = drawReplayPill(ctx, rctx, '↺  REWINDING 2.7 ms STRIKE…', replayCenterX, w, h, {
       ...REWIND_PILL_STYLE,
       hud: signHud,
       minW: 210,
     });
   } else if (ep.replayActive) {
-    drawReplayPill(ctx, rctx, `↺  SLOW-MO REPLAY • 500× SLOWER  (${ep.strikeMs.toFixed(2)} ms)`, replayCenterX, w, h, {
+    replayPillRect = drawReplayPill(ctx, rctx, `↺  REPLAY • 500× SLOWER  (${ep.strikeMs.toFixed(2)} ms)`, replayCenterX, w, h, {
       ...SLOW_MO_PILL_STYLE,
       hud: signHud,
-      minW: 280,
+      minW: 210,
       pulseDot: { color: 'rgb(245, 185, 66)', phase: t * 5.2 },
     });
   }
@@ -1407,7 +1408,7 @@ export function drawMantisShrimpStrikeEpisode(
       ctx,
       rctx,
       replayCenterX,
-      replayBadgeY(signHud, w, h),
+      replayBadgeY(signHud, w, h, replayPillRect),
       'HIT ONE!',
       '#38e8ff',
       w,

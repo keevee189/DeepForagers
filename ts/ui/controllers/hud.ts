@@ -97,7 +97,7 @@ export function computeStoryGhostKeyframes(
 export type StoryDockBodyMode = 'kame' | 'caption' | 'summary';
 
 /** Shown in place of captions at 2× speed, where the narration is skipped. */
-export const CAPTIONS_FAST_FORWARD_TEXT = 'Closed captioning not available at 2× speed';
+export const CAPTIONS_FAST_FORWARD_TEXT = 'No CC at 2x Speed';
 
 export interface StoryDockBodyInput {
   kameTalkActive: boolean;
@@ -137,7 +137,6 @@ const CAPTION_LINES = 2;
 const CAPTION_RESUME_SLACK = 0.06;
 let measureCtx: CanvasRenderingContext2D | null = null;
 
-/** The chapter's name alone: the dots show its number and the picture its animal. The story log keeps the whole phase. */
 /** Pure SVG arc paths for the segmented chapter ring (works for any chapter count `>= 1`). */
 export function buildChapterRingArcs(
   total: number,
@@ -177,6 +176,7 @@ export function buildChapterRingArcs(
   return paths.join('');
 }
 
+/** The chapter's name alone: the ring shows its number and the picture its animal. The story log keeps the whole phase. */
 export function storyCardPhase(phase: string): string {
   return phase.replace(/^.* CH \d\/\d • /, '');
 }

@@ -992,7 +992,7 @@ export function drawReplayPill(
   ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
   const pillW = Math.max(style.minW, ctx.measureText(label).width + style.pad);
   const pillX = Math.max(12, Math.min(w - pillW - 12, centerX - pillW * 0.5));
-  const pillY = replayPillTopY(style.hud ?? rctx.hudLayout, w, h);
+  const pillY = replayPillTopY(style.hud ?? rctx.hudLayout, w, h, { x: pillX, w: pillW, h: style.h });
   ctx.fillStyle = style.fill;
   ctx.strokeStyle = style.stroke;
   ctx.lineWidth = 1.4;

@@ -1095,7 +1095,7 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
         const session = await createTrackedSession(vp.size);
         try {
           const { page } = session;
-          await session.context.addInitScript(() => window.localStorage.setItem('deepforagers.settings', JSON.stringify({ liveCaptions: false, storyPanelPhone: true }))); await page.goto(`${baseUrl}/?diver=penguin&mode=typical`, { waitUntil: 'domcontentloaded' });
+          await session.context.addInitScript(() => window.localStorage.setItem('deepforagers.settings', JSON.stringify({ liveCaptions: false, storyPanel: true, storyPanelPhone: true }))); await page.goto(`${baseUrl}/?diver=penguin&mode=typical`, { waitUntil: 'domcontentloaded' });
           await page.waitForFunction(() => {
             const welcome = document.getElementById('welcome-overlay');
             const title = document.getElementById('story-title');
