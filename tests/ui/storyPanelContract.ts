@@ -42,7 +42,7 @@ export async function assertStoryPanelContract(
     await toggle();
     assert.equal(await isOff(), true);
     const home = await kameBox();
-    assert.deepEqual([home.x + home.width, home.y + home.height], [1264, 763], 'Kame sits 16 px from the right, centered on the conversation panel');
+    assert.deepEqual([home.x + home.width, home.y + home.height], [1264, 740], 'Kame sits 16 px from the right, centered on the conversation panel');
 
     // A chapter change shows its title to the right of the chapter circle.
     await page.keyboard.press('2');

@@ -53,6 +53,7 @@ function makeRoot(classes: string[], hidden: string[] = []): ParentNode {
     '.top-bar': [0, 0, 1280, 60],
     '.story-card': [130, 660, 1020, 126],
     '#btn-story-archive': [1212, 732, 52, 52],
+    '#chapter-circle': [16, 692, 52, 92],
     '.chapter-toast.is-visible': [1080, 741, 120, 34],
     '#voice-qa-panel:not(.hidden)': [253, 610, 947, 94],
   };
@@ -76,7 +77,7 @@ describe('Story Panel off: HUD clearance', () => {
     const off = measureHudLayout(makeRoot(['story-panel-off']));
     assert.equal(off.topInset, on.topInset, 'top measurement must not change');
     assert.equal(off.bottomInset, 24);
-    assert.deepEqual(off.obstacles.map((o) => o.x), [1212, 1080, 253]);
+    assert.deepEqual(off.obstacles.map((o) => o.x), [1212, 16, 1080, 253]);
   });
 
   it('leaves landscape phones on their own rules', () => {
@@ -98,24 +99,21 @@ interface HudFixture {
   hud: HudController;
   app: MockEl;
   toast: MockEl;
-  steps: MockEl[];
   showTitle: (key: string, label: string) => void;
 }
 
 function makeHud(classes: string[]): HudFixture {
   const app = makeEl({ classList: makeClassList(classes) });
   const toast = makeEl();
-  const steps = [makeEl(), makeEl(), makeEl(), makeEl()];
   const dom = {
     appRoot: app,
     chapterToast: toast,
-    phaseSteps: steps,
     welcomeOverlay: makeEl({ classList: makeClassList(['hidden']) }),
   };
   const hud = new HudController(dom as unknown as ConstructorParameters<typeof HudController>[0]);
   const showTitle = (key: string, label: string): void =>
     (hud as unknown as { _syncChapterToast(k: string, l: string): void })._syncChapterToast(key, label);
-  return { hud, app, toast, steps, showTitle };
+  return { hud, app, toast, showTitle };
 }
 
 describe('Story Panel off: chapter title and chapter-name focus', () => {

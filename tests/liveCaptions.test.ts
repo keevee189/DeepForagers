@@ -259,7 +259,6 @@ describe('HudController strict either/or CC behavior', () => {
       storyArchiveIcon: mk(),
       btnStoryArchive: mk(),
       captionIndicator: mk(['hidden']),
-      phaseSteps: [],
       stepLines: [],
       chapterToast: mk(),
       welcomeOverlay: mk(['hidden']),
