@@ -7,7 +7,7 @@ One circle with two large arrows replaces the four small chapter dots, and the S
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-25 | Vijay: *"approve it. looks good"* |
 | 2a — Build & Polish | Done | 2026-12-25 | Built on `20261225-text-labels` alongside `text-labels` for combined review |
-| 2b — Checkpoint & Review | In Progress | 2026-12-25 | Commit (`feat(chapter-circle): implemented`): pending |
+| 2b — Checkpoint & Review | In Progress | 2026-12-25 | Commit (`feat(chapter-circle): implemented`): `86ba152` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI`
@@ -81,8 +81,8 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `568×320`; table
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 793/793 passed (0 failed) |
 | Live browser check | PASS | 2026-12-25 | Playwright on `:8129` across `1280×800`, `768×1024`, `390×844`, `360×640`, `320×568`, `844×390`, `568×320`; hover hold/leave, ring-click peek, prev/next step, panel toggle, Hero Diver dive; 0 console/page errors |
 | Real phone, by Vijay | | | |
-| Local checkpoint commit (`feat(chapter-circle): implemented`) | Done | 2026-12-25 | Pending commit on `20261225-text-labels` |
-| `/check-code <base-branch> plans/features/chapter-circle` | | | |
+| Local checkpoint commit (`feat(chapter-circle): implemented`) | Done | 2026-12-25 | `86ba152` on `20261225-text-labels` |
+| `/check-code 20261225 plans/features/chapter-circle` | PASS | 2026-12-25 | Reviewed `86ba152`, fixes verified at `1d71e8d`; fixed: M1, M2, S1, S2; listed: none |
 | `/check-ui plans/features/chapter-circle <base-branch> <url>` | | | |
 
 ## Decision Log
