@@ -88,6 +88,22 @@ Vijay, 2026-12-26: *"we do not want to engage in big bug fixes as part of this r
 - **No bugs:** no question, straight to `main`.
 - **A red automatic test is not a question.** The record says `FAIL`, `main` stays where it is, and the test is fixed first. Otherwise it stays red the next day and hides what that day breaks.
 
+**Red means that one of these fails on the exact commit that would go into `main`:**
+
+| Check | Red when |
+| :--- | :--- |
+| Build and typecheck | the app does not compile |
+| `npm test` | any test fails |
+| `npm run test:ui` | a test fails, is run alone three more times, and fails at least once |
+
+- **An unreliable browser test is not red:** it passed all three times alone. It becomes a findings row.
+- **What Claude or Antigravity finds by looking at the app is not red.** Those are the ranked bugs above.
+- **The test is wrong, not the app** (a label was changed on purpose, and the test expects the old text): still red, and the report says that it is the test.
+- **The tests could not run** (the browser did not start): neither red nor a pass. It says so and tries once more. Nothing goes into `main` untested.
+- **The report on a red test** names the test, what it means for players, and whether the app or the test is wrong. `/wrap-daily` does not repair it: that is an urgent fix into the day branch (§2.1), then `/wrap-daily` again.
+
+**Later: essential and nice to have.** Vijay and Claude sort the tests into these two groups, in a talk of its own (§2.7, *Follow-up*). From then on only a red *essential* test stops the merge. A red *nice to have* test is listed with the bugs, and Vijay is asked. Build and typecheck are always essential. Until the tests are sorted, all of them count as essential.
+
 ### 2.5 `/prepare-daily`: set up the day
 Normally after the night check.
 
@@ -138,7 +154,9 @@ Example: features a, b, c and d are on `<yesterday>-feature`. The night finds bu
 - `tests/ui/smoke.ui.ts`: one new test plays one story to its end card. The suite opens every story today, but plays none through.
 - `AGENTS.md`: the links to both, and the list of what runs `/check-ui`.
 
-**Out of scope:** lighter `check-code`, `check-ui` and `check-feature` (their own talk, with what these wraps teach us); a more thorough `/check-weekly`; the graphics chip for the browser suite; switching on the night timer; deleting old day branches.
+**Follow-up, an assignment for Vijay and Claude:** sort `npm test` and `npm run test:ui` into *essential* and *nice to have* (§2.4), and decide where the group of each test is written down, so that `/wrap-daily` can read it.
+
+**Out of scope:** sorting the tests (*Follow-up*); lighter `check-code`, `check-ui` and `check-feature` (their own talk, with what these wraps teach us); a more thorough `/check-weekly`; the graphics chip for the browser suite; switching on the night timer; deleting old day branches.
 
 ## 3. Track Checklists
 Tracks A and B: `N/A — process only`.
@@ -158,7 +176,7 @@ Cases 1 to 13 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap
 | 1 | `daily.mjs list` on `20261225`, twice | The same list both times. Bug fixes: `phone-fixes`, `coral-reef-low-on-phones`. Features: `mobile-panels`, `text-labels`, `chapter-circle`, with `text-labels` as global. No tests for the tools |
 | 2 | A clean day | No question about `main`. One commit with the record, `main` at the day's tip, a question about the push |
 | 3 | One bug of each group; Vijay says yes, then in a second copy no | Filed with their pictures, one question, *broken* first, recommendation *not to `main`*. Yes: merged, with his words in the record. No: `NO` recorded, `main` unchanged |
-| 4 | A red automatic test | No question, `FAIL` recorded, `main` unchanged |
+| 4 | A red code test; a browser test that fails once and then passes three times; a browser that does not start | Red: no question, `FAIL` recorded, the report says whether the app or the test is wrong. Unreliable: a findings row, merged. No browser: tried once more, then nothing merged, and not called red |
 | 5 | A second wrap after the night brought in a feature | Tests for that feature and the bag only |
 | 6 | Only `plans/` changed since `main` | No browser tests, merged |
 | 7 | `/prepare-daily` with everything in `main` | New day branch from `main`; a second call changes nothing |
@@ -192,8 +210,9 @@ Cases 1 to 13 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap
 | 2026-12-26 | Bugs in a wrap: it asks, he says yes or no (*"we can always ask if we want to go to main in case there are bugs. I can then say yes or no"*) | A fixed rule for which bugs stop the merge |
 | 2026-12-26 | The bugs are ranked, and Claude or Antigravity says how bad and how rare each one is (*"You prioritize the bug and say these bugs have broken functionality and that gives me a good reason not to go to main"*). Serious but rare can go to `main` and is fixed *"ASAP"* | A plain list without a recommendation |
 | 2026-12-26 | An urgent feature is built from the day branch, apart from the ones with serious bugs (*"yes"*) | On top of them: it would wait for their repairs |
+| 2026-12-26 | *Red* is defined (§2.4), and later only essential tests can be red (*"have an assignment for us to break those tests to essential and nice to have. and red tests from then on will only apply to essential tests"*) | Every test stops the merge for good |
 
-**Still open:** nothing. *"Spec approved"* also covers Claude's rule that a red automatic test stops the merge without a question (§2.4).
+**Still open:** nothing. *"Spec approved"* also covers Claude's rules that a red test stops the merge without a question, and that a red *nice to have* test is listed with the bugs (§2.4).
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
