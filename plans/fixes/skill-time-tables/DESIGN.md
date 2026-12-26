@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-26 | *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | |
+| 2a — Build & Polish | Done | 2026-12-26 | *"Start implementation"*; `agents@0e5e1ea` |
+| 2b — Checkpoint & Review | PASS | 2026-12-26 | `agents@0e5e1ea`; built and read through by Claude Opus 5.6, no separate review |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -108,11 +108,11 @@ Each run notes the skill, agent, model, what it was for, when it began, and its 
 Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-skill-time-tables`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
-- [ ] **Who runs it:** Claude and Antigravity, on both system users, from within the skills. `stats` also by hand.
-- [ ] **What it can change:** its own files in `.reports/times/`, and `plans/times/<day>.md` in the wrap's folder. It deletes nothing, commits nothing, starts and stops nothing.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** `git revert` the commits in the agents repo. The saved times can stay.
+- [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-skill-time-tables`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
+- [x] **Who runs it:** Claude and Antigravity, on both system users, from within the skills. `stats` also by hand.
+- [x] **What it can change:** its own files in `.reports/times/`, and `plans/times/<day>.md` in the wrap's folder. It deletes nothing, commits nothing, starts and stops nothing.
+- [x] **Trial:** §4.
+- [x] **Undo:** `git revert` the commits in the agents repo. The saved times can stay.
 
 ## 4. Trial
 Cases 1 to 11 in a throwaway copy, with a clock that is given to the script.
@@ -154,7 +154,7 @@ Cases 1 to 11 in a throwaway copy, with a clock that is given to the script.
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Tests | | | |
-| Trial | | | |
-| `/check-code` | | | |
+| Tests | PASS | 2026-12-26 | Home 802/802; tools 428/428, 18 of them new, at `agents@0e5e1ea` (after them only three sentences in skills changed) |
+| Trial | PASS, cases 1 to 11 (builder's own trial, no repeat by a reviewer) | 2026-12-26 | `agents@0e5e1ea`, `trial.sh` in `$AGENT_HOME/scratch/claude/20261226-skill-time-tables/`, on a copy of this repo with a given clock. Case 7 is a unit test (`times.test.mjs`). Case 10 on the real saved runs, read-only. No skill has been run with the clock yet: case 12 is open |
+| `/check-code` | PASS (builder's own read-through of the diff) | 2026-12-26 | `agents@0e5e1ea`; three places where two clocks could run at once, fixed |
 | `/check-ui` | N/A — nothing shipped changed | | |
