@@ -1419,11 +1419,11 @@ export function drawCuttlefishHypnosisEpisode(
   } else if (ep.replayActive && ep.strikeU >= 0.22 && ep.strikeU <= 0.52) {
     // Sideways phones have no room for it above the labels, and the tentacles' label shows the 25 ms
     if (!isLandscapePhone(w, h))
-    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, replayBadgeY(signHud, w, h, replayPillRect), 'GOTCHA!', '#fbbf24', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, replayBadgeY(signHud, w, h, replayPillRect), 'GOTCHA!', '#fbbf24', w, h, [sideCardRect(ep, w, h)]);
   } else if (ep.crabFrozen > 0.8 && storyT >= 34 && storyT < 44 && ep.crabX >= 0) {
-    drawCuttlefishKineticBadge(ctx, rctx, ep.crabX * w, cuttlefishKineticBadgeY('crab', ep.crabY * h, w, h), 'HYPNOTIZED!', '#38e8ff', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, ep.crabX * w, cuttlefishKineticBadgeY('crab', ep.crabY * h, w, h), 'HYPNOTIZED!', '#38e8ff', w, h, [sideCardRect(ep, w, h)]);
   } else if (ep.inkActive && ep.inkAge < 4.2) {
-    drawCuttlefishKineticBadge(ctx, rctx, ep.inkX * w, cuttlefishKineticBadgeY('ink', ep.inkY * h, w, h), 'INK DECOY!', '#a78bfa', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, ep.inkX * w, cuttlefishKineticBadgeY('ink', ep.inkY * h, w, h), 'INK DECOY!', '#a78bfa', w, h, [sideCardRect(ep, w, h)]);
   }
 
   // Tier 4 Persistent Right-Edge Skin & Buoyancy Telemetry Card

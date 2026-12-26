@@ -9,6 +9,7 @@ import {
 import type { HudRect } from "../../hudLayout.js";
 import { isUprightPhone } from "../../hudLayout.js";
 import { drawCornerMark, drawSideCard } from "../../sideCards.js";
+import { canvasPanelCadence } from "../../../ui/panelCadence.js";
 import { mantaPanels, mantaXrayLabelExclusions, type ScenePanelBox } from "../../mantaPanels.js";
 import {
   computeMantaActorScreenCoords,
@@ -591,16 +592,21 @@ function drawMantaNumbers(
     ['Caught', `${ep.capturePct}%`, '#ffd166'],
     ['Clog', '0.0%', '#4ade80'],
   ] as const;
+  const nowSec = rctx.sceneTimeSec ?? 0;
+  const ctxKey = rctx.sceneCtxKey ?? ep.kind;
   rows.forEach(([label, value, color], i) => {
     const rowY = y + 19 + i * 18.5;
     ctx.textAlign = 'left';
     ctx.font = '700 11.5px Nunito, sans-serif';
     ctx.fillStyle = '#a9cbe0';
     ctx.fillText(label, x + 12, rowY);
+    const shown = /\d/.test(value)
+      ? canvasPanelCadence.sample(`${ctxKey}|manta_num:${label}`, value, nowSec, ctxKey)
+      : value;
     ctx.textAlign = 'right';
     ctx.font = '800 12px Nunito, sans-serif';
     ctx.fillStyle = color;
-    ctx.fillText(value, x + w - 12, rowY);
+    ctx.fillText(shown, x + w - 12, rowY);
   });
   drawCornerMark(ctx, x, y + h, false);
   ctx.restore();

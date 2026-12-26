@@ -311,6 +311,7 @@ export function drawSideCard(
     // while leaving gauges, bars, sparklines, and waveforms smooth at 60 FPS.
     const nowSec = rctx.sceneTimeSec ?? 0;
     const ctxKey = rctx.sceneCtxKey ?? ep.kind;
+    const hadOwnFillText = Object.prototype.hasOwnProperty.call(ctx, 'fillText');
     const origFillText = ctx.fillText;
     let callIdx = 0;
     ctx.fillText = function throttledFillText(text: string, tx: number, ty: number, maxWidth?: number): void {
@@ -324,7 +325,8 @@ export function drawSideCard(
     try {
       drawFull();
     } finally {
-      ctx.fillText = origFillText;
+      if (hadOwnFillText) ctx.fillText = origFillText;
+      else delete (ctx as Partial<CanvasRenderingContext2D>).fillText;
     }
   };
   if (hasSideCard(ep) && isUprightPhone(w, h)) {

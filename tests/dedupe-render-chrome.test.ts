@@ -80,7 +80,7 @@ describe('drawReplayPill', () => {
     assert.equal(rect.w, 260 + SLOW_MO_PILL_STYLE.pad);
     assert.equal(rect.x, 12);
     assert.equal(calls.arcs, 1);
-    assert.equal(calls.fillTextArgs[0].x, rect.x + rect.w * 0.5 + 7);
+    assert.equal(calls.fillTextArgs[0].x, rect.x + (rect.w - 260) * 0.5 + 7);
   });
 });
 

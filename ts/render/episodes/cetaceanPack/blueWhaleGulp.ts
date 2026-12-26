@@ -891,7 +891,7 @@ export function drawBlueWhaleGulpEpisode(
     ctx.fillStyle = '#e0f2fe';
     ctx.font = '700 13px "Outfit", system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('25 m  ≈  2 school buses', (b0.x + b1.x) / 2, (b0.y + b1.y) / 2 + 22);
+    ctx.fillText('25 m', (b0.x + b1.x) / 2, (b0.y + b1.y) / 2 + 22);
     ctx.restore();
   }
 

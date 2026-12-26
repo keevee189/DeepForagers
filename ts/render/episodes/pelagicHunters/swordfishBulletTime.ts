@@ -6,7 +6,7 @@ import {
   beginHeroInspect,
   heroInspectFor,
   endHeroInspect,
-  drawFrameSplash,
+  drawCuttlefishKineticBadge,
   drawReplayPill,
   drawXrayOrganPills,
   drawIconicXrayHeart,
@@ -911,7 +911,7 @@ export function drawSwordfishBulletTimeEpisode(
     }
     ctx.restore();
     if (ep.lockAmt > 0.95 && bullet) {
-      drawFrameSplash(ctx, 'LOCKED!', width * 0.5, 100, 1.0, width, height, rctx.hudLayout, [], rctx.reducedMotion ?? false);
+      drawCuttlefishKineticBadge(ctx, rctx, width * 0.5, 100, 'LOCKED!', '#fde047', width, height, [sideCardRect(ep, width, height)]);
     }
   }
 
@@ -950,8 +950,7 @@ export function drawSwordfishBulletTimeEpisode(
         ctx.fill();
       }
     }
-    const swishAlpha = 1 - sfClamp01((tau - 1.0) / 0.6);
-    drawFrameSplash(ctx, 'SWISH!', width * 0.5, 100, swishAlpha, width, height, rctx.hudLayout, [], rctx.reducedMotion ?? false);
+    drawCuttlefishKineticBadge(ctx, rctx, width * 0.5, 100, 'SWISH!', '#a5f3fc', width, height, [sideCardRect(ep, width, height)]);
   }
 
   // 2.5D foreground bokeh BEFORE vision overlays, cards & pills

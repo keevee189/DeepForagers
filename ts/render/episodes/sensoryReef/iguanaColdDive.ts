@@ -3,7 +3,7 @@ import {
   EpisodeRenderContext,
   beginHeroInspect,
   endHeroInspect,
-  drawFrameSplash,
+  drawCuttlefishKineticBadge,
   drawXrayOrganPills,
   drawIconicXrayHeart,
   iguanaThermalRgb,
@@ -1066,8 +1066,7 @@ export function drawIguanaColdDiveEpisode(
   }
   endHeroInspect(ctx, sneezeInspect);
   if (ep.sneezeAgeSec >= 0 && ep.sneezeAgeSec < 2.3) {
-    const sneezeAlpha = 1 - igClamp01((ep.sneezeAgeSec - 1.6) / 0.7);
-    drawFrameSplash(ctx, 'ACHOO!', width * 0.5, 100, sneezeAlpha, width, height, rctx.hudLayout, [], rctx.reducedMotion ?? false);
+    drawCuttlefishKineticBadge(ctx, rctx, width * 0.5, 100, 'ACHOO!', '#e2e8f0', width, height, [sideCardRect(ep, width, height)]);
   }
   drawEpisodeWaterColumn25d(ctx, rctx, {
     width,

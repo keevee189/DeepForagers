@@ -1403,7 +1403,8 @@ export function drawMantisShrimpStrikeEpisode(
       'HIT TWO!',
       '#fde047',
       w,
-      h
+      h,
+      [sideCardRect(ep, w, h)]
     );
   } else if (ep.replayActive && ep.hit1Wave > 0.05 && ep.hit1Wave < 0.75) {
     drawCuttlefishKineticBadge(
@@ -1414,7 +1415,8 @@ export function drawMantisShrimpStrikeEpisode(
       'HIT ONE!',
       '#38e8ff',
       w,
-      h
+      h,
+      [sideCardRect(ep, w, h)]
     );
   } else if (ep.latchLocked > 0.75 && storyT >= 42 && storyT < 48) {
     drawCuttlefishKineticBadge(
@@ -1425,7 +1427,8 @@ export function drawMantisShrimpStrikeEpisode(
       'LOADED!',
       '#fbbf24',
       w,
-      h
+      h,
+      [sideCardRect(ep, w, h)]
     );
   }
 

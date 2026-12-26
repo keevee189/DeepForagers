@@ -861,7 +861,8 @@ export function drawCuttlefishKineticBadge(
   text: string,
   color: string,
   w: number,
-  h: number
+  h: number,
+  extraObstacles: ReadonlyArray<HudRect> = []
 ): void {
   if (!isReplaySignText(text)) {
     const nowSec = rctx.sceneTimeSec ?? 0;
@@ -880,7 +881,7 @@ export function drawCuttlefishKineticBadge(
     const elapsed = nowSec - entry.startedAt;
     if (elapsed >= BANNER_MAX_SEC) return;
     const life = Math.max(0.01, 1 - elapsed / BANNER_MAX_SEC);
-    drawFrameSplash(ctx, text, w * 0.5, 100, life, w, h, rctx.hudLayout, [], rctx.reducedMotion ?? false);
+    drawFrameSplash(ctx, text, w * 0.5, 100, life, w, h, rctx.hudLayout, extraObstacles, rctx.reducedMotion ?? false);
     return;
   }
   drawReplayPill(ctx, rctx, text, w * 0.5, w, h, {

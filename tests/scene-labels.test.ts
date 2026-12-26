@@ -366,4 +366,86 @@ describe('SceneLabelManager (text-labels)', () => {
     assert.equal(textXs[0], textXs[1]);
     assert.equal(textXs[1], textXs[2]);
   });
+
+  it('prevents overlapping labels when two local labels move toward each other (M6)', () => {
+    const mgr = new SceneLabelManager();
+    const a0 = req('la', 'Heart Slows', 'xray', { x: 200, y: 400 }, { bw: 120, priority: 200 });
+    const b0 = req('lb', 'Windpipe folds flat', 'xray', { x: 420, y: 400 }, { bw: 140, priority: 100 });
+    mgr.update(0, 'ctx_m6', { x: 900, y: 400 }, [a0, b0], 1280, 800, { hud });
+
+    // Move both anchors onto the same point — the lower-priority overlapping label is omitted instead of overlapping.
+    const a1 = req('la', 'Heart Slows', 'xray', { x: 300, y: 400 }, { bw: 120, priority: 200 });
+    const b1 = req('lb', 'Windpipe folds flat', 'xray', { x: 305, y: 400 }, { bw: 140, priority: 100 });
+    const placed = mgr.update(1.0, 'ctx_m6', { x: 900, y: 400 }, [a1, b1], 1280, 800, { hud });
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        const p = placed[i]!;
+        const q = placed[j]!;
+        assert.equal(
+          pillHitsRect(p.lx, p.ly, p.bw, p.bh, { x: q.lx - q.bw / 2, y: q.ly - q.bh / 2, w: q.bw, h: q.bh }, 4),
+          false,
+          `${p.id} and ${q.id} must never overlap`
+        );
+      }
+    }
+  });
+
+  it('caps drawCuttlefishKineticBadge non-sign banners at 3.0 s (M5)', async () => {
+    const { drawCuttlefishKineticBadge, resetBannerSplashState } = await import('../ts/render/episodesShared.js');
+    resetBannerSplashState();
+    let drawn = 0;
+    const ctx = {
+      save() {},
+      restore() {},
+      translate() {},
+      rotate() {},
+      scale() {},
+      createLinearGradient() { return { addColorStop() {} }; },
+      measureText(s: string) { return { width: s.length * 14 }; },
+      strokeText() {},
+      fillText() { drawn++; },
+      font: '',
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 0,
+      lineJoin: 'round',
+      textAlign: 'center',
+      textBaseline: 'middle',
+      globalAlpha: 1,
+      shadowColor: '',
+      shadowBlur: 0,
+      shadowOffsetY: 0,
+    } as unknown as CanvasRenderingContext2D;
+    const baseRctx = {
+      hudLayout: { topInset: 60, bottomInset: 190, obstacles: [], viewportW: 1280, viewportH: 800 },
+      sceneCtxKey: 'ep:swordfish:ch2',
+      reducedMotion: false,
+    };
+    drawCuttlefishKineticBadge(ctx, { ...baseRctx, sceneTimeSec: 10.0 } as never, 640, 100, 'LOCKED!', '#fde047', 1280, 800);
+    assert.equal(drawn, 1, 'banner draws at start');
+    drawCuttlefishKineticBadge(ctx, { ...baseRctx, sceneTimeSec: 10.5 } as never, 640, 100, 'LOCKED!', '#fde047', 1280, 800);
+    assert.equal(drawn, 2, 'banner still draws at +0.5 s');
+    drawCuttlefishKineticBadge(ctx, { ...baseRctx, sceneTimeSec: 11.0 } as never, 640, 100, 'LOCKED!', '#fde047', 1280, 800);
+    drawCuttlefishKineticBadge(ctx, { ...baseRctx, sceneTimeSec: 11.5 } as never, 640, 100, 'LOCKED!', '#fde047', 1280, 800);
+    drawCuttlefishKineticBadge(ctx, { ...baseRctx, sceneTimeSec: 12.0 } as never, 640, 100, 'LOCKED!', '#fde047', 1280, 800);
+    drawCuttlefishKineticBadge(ctx, { ...baseRctx, sceneTimeSec: 12.5 } as never, 640, 100, 'LOCKED!', '#fde047', 1280, 800);
+    const beforeExpire = drawn;
+    drawCuttlefishKineticBadge(ctx, { ...baseRctx, sceneTimeSec: 13.0 } as never, 640, 100, 'LOCKED!', '#fde047', 1280, 800);
+    assert.equal(drawn, beforeExpire, 'banner must stop drawing at 3.0 s');
+  });
+
+  it('does not leave an own fillText property on ctx after drawSideCard (M7)', async () => {
+    const { drawSideCard } = await import('../ts/render/sideCards.js');
+    const proto = { fillText() {} };
+    const ctx = Object.create(proto) as CanvasRenderingContext2D;
+    ctx.save = () => {};
+    ctx.restore = () => {};
+    (ctx as { globalAlpha: number }).globalAlpha = 1;
+    const ep = { kind: 'hammerhead_breath_hold', sideCardOpen: true } as never;
+    const rctx = { sceneTimeSec: 1.0, sceneCtxKey: 'ep:hammerhead:ch1' } as never;
+    drawSideCard(ctx, rctx, ep, 1, 1280, 800, () => {
+      ctx.fillText('Core 25.0°C', 10, 10);
+    });
+    assert.equal(Object.prototype.hasOwnProperty.call(ctx, 'fillText'), false, 'ctx must not keep an own fillText shadow');
+  });
 });

@@ -5,7 +5,7 @@ import {
   SLOW_MO_PILL_STYLE,
   beginHeroInspect,
   endHeroInspect,
-  drawFrameSplash,
+  drawCuttlefishKineticBadge,
   drawReplayPill,
   drawXrayOrganPills,
 } from "../../episodesShared.js";
@@ -1279,19 +1279,15 @@ export function drawHumboldtSquidEpisode(
     }
   } else if (ep.chapter === 3) {
     let splashText: string | null = null;
-    let splashAlpha = 0;
     if (ep.waterPushAlpha > 0.2) {
       splashText = 'Water push!';
-      splashAlpha = ep.waterPushAlpha;
     } else if (ep.escapeJetAlpha > 0.2) {
       splashText = 'Ink + jet!';
-      splashAlpha = ep.escapeJetAlpha;
     } else if (ep.missedBadgeAlpha > 0.2) {
       splashText = 'Missed!';
-      splashAlpha = ep.missedBadgeAlpha;
     }
     if (splashText) {
-      drawFrameSplash(ctx, splashText, w * 0.5, 100, splashAlpha, w, h, rctx.hudLayout, [], rctx.reducedMotion ?? false);
+      drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, 100, splashText, '#38e8ff', w, h, shownCanvasExclusions(ep, w, h));
     }
   }
 

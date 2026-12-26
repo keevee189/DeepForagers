@@ -1059,7 +1059,8 @@ export function drawElectricRayBatteryEpisode(
       'ZAP!',
       '#fde047',
       w,
-      h
+      h,
+      [sideCardRect(ep, w, h)]
     );
   } else if (ep.lorenziniGlow > 0.65 && storyT >= 11 && storyT < 22) {
     drawCuttlefishKineticBadge(
@@ -1070,7 +1071,8 @@ export function drawElectricRayBatteryEpisode(
       'LOCKED ON!',
       '#38e8ff',
       w,
-      h
+      h,
+      [sideCardRect(ep, w, h)]
     );
   }
 

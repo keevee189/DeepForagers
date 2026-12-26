@@ -4,7 +4,7 @@ import {
   heroInspectFor,
   endHeroInspect,
   drawDottedCalloutLeader,
-  drawFrameSplash,
+  drawCuttlefishKineticBadge,
 } from "../../episodesShared.js";
 import { computeHaloclineWaveOffsetPx } from "../../../episodes.js";
 import { computeEpisodeActorDepth } from "../../depth25d.js";
@@ -794,18 +794,7 @@ export function drawBrinePoolEpisode(
     drawPredator(pred);
   }
   if (shockSplash) {
-    drawFrameSplash(
-      ctx,
-      shockSplash.text,
-      viewportWidth * 0.5,
-      100,
-      shockSplash.alpha,
-      viewportWidth,
-      viewportHeight,
-      rctx.hudLayout,
-      [],
-      rctx.reducedMotion ?? false
-    );
+    drawCuttlefishKineticBadge(ctx, rctx, viewportWidth * 0.5, 100, shockSplash.text, '#ffd166', viewportWidth, viewportHeight, shownCanvasExclusions(ep, viewportWidth, viewportHeight));
   }
 
   // 10. X-Ray Mode: High-Contrast Margin Callout Cards + Longer Dotted Leaders Clear of Action

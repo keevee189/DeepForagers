@@ -664,7 +664,7 @@ export class OceanRenderer {
     const diverChapter = state.phase === 'IDLE' || state.phase === 'BREACHING' || state.phase === 'BREATHING' ? 0 : state.phase === 'FLUKING' || state.phase === 'DESCENDING' ? 1 : state.phase === 'FORAGING' || state.phase === 'SLEEPING' || state.phase === 'HUNTING' || state.phase === 'REPOSITIONING' ? 2 : 3;
     this._activeSceneCtxKey = state.episode
       ? `ep:${state.episode.kind}:ch${state.episode.chapter}|${width}x${height}|xray:${state.xrayMode ? 1 : 0}`
-      : `diver:${state.diver}:ch${diverChapter}:tr${state.breathCount}|${width}x${height}|xray:${state.xrayMode ? 1 : 0}`;
+      : `diver:${state.diver}:ch${diverChapter}|${width}x${height}|xray:${state.xrayMode ? 1 : 0}`;
 
     // Smooth X-Ray crossfade (~0.32 s transition)
     const nowMs = typeof performance !== 'undefined' ? performance.now() : time * 1000;

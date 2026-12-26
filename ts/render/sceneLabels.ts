@@ -385,12 +385,10 @@ export class SceneLabelManager {
 
     const metrics = xrayPillMetrics(viewportWidth, viewportHeight);
     const defaultBh = metrics.height;
-    const maxBw = requests.length > 0
-      ? Math.max(...requests.map((r) => r.bw))
-      : 120;
-
-    // 1. Compute currently open fixed slots around focal center.
-    const openSlots = computeFixedSlots(focal, viewportWidth, viewportHeight, maxBw, defaultBh, opts);
+    // 1. Compute currently open fixed slots around focal center using a constant nominal width
+    // so one label entering or leaving with a different text length never shifts the other 3 slots (M1).
+    const nominalBw = viewportWidth <= 640 || isLandscapePhone(viewportWidth, viewportHeight) ? 112 : 144;
+    const openSlots = computeFixedSlots(focal, viewportWidth, viewportHeight, nominalBw, defaultBh, opts);
     this._lastSlots = openSlots;
     const maxCap = Math.min(MAX_SCENE_LABELS, openSlots.size);
 
@@ -639,8 +637,12 @@ export class SceneLabelManager {
     // 5. Build placed output list (active + currently fading-out).
     // Active labels keep the exact placement mode chosen on entry (no mid-life jumps across 200 px);
     // fading-out labels always remain at `(ex.lastLx, ex.lastLy)` where they stood when exiting.
+    // Higher-priority active labels claim space first; any label that would overlap an already-placed
+    // neighbour is omitted (M6: labels never overlap).
     const out: PlacedSceneLabel[] = [];
-    for (const occ of this._active.values()) {
+    const placedBoxes: HudRect[] = [];
+    const activeSorted = [...this._active.values()].sort((a, b) => b.priority - a.priority);
+    for (const occ of activeSorted) {
       if (!isOnScreen(occ.anchor)) continue;
       const pos = openSlots.get(occ.slotId);
       if (!pos) continue;
@@ -657,6 +659,10 @@ export class SceneLabelManager {
         lx = pos.lx;
         ly = pos.ly;
       }
+      if (placedBoxes.some((r) => pillHitsRect(lx, ly, occ.bw, occ.bh, r, 4))) {
+        continue;
+      }
+      placedBoxes.push({ x: lx - occ.bw / 2, y: ly - occ.bh / 2, w: occ.bw, h: occ.bh });
       occ.lastLx = lx;
       occ.lastLy = ly;
       const fadeIn = Math.max(0, Math.min(1, (nowSec - occ.enterStartSec) / LABEL_SWAP_FADE_SEC));
