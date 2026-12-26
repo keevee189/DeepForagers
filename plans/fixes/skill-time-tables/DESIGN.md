@@ -1,0 +1,139 @@
+# Fix Spec: Where the time goes, a table at the end of the long skills (`skill-time-tables`)
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(skill-time-tables): approved` |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | |
+| Archived | Pending | | |
+
+- **Track:** `Process / Tooling`
+- **Source:** Vijay, 2026-12-26: *"one thing i really loved today was that table where you broke the skill time into different task time. Can we make that an on output"*
+
+## 1. Problem & Root Cause
+The skills take minutes to hours, and nobody sees which part takes them. Vijay: *"table is data for us to find bottlenecks. once a hotspot is identified, we will chase after it"*. Today such a table is put together by hand from a session's log, and Claude and Antigravity write different logs. An agent cannot feel how long something took, so a script has to keep the clock.
+
+## 2. Proposed Fix & Files Touched
+
+### 2.1 Which skills, and what they show
+| Group | Skills | At the end |
+| :--- | :--- | :--- |
+| **Work on one feature** | `/build`, `/verify-build`, `/check-code`, `/check-ui`, `/check-feature` | the tasks and their time. Nothing else: features differ too much to compare |
+| **Big tasks** | `/check-daily`, `/wrap-daily`, `/check-app-health` | the same for this run, and beside it last time, usually and longest |
+
+```text
+/verify-build · coin-stamps · Claude           /wrap-daily · Claude
+Task                          Time             Task                   This run  Last time  Usually  Longest
+Build and all tests           3:10             Look                       0:30       0:40     0:35     0:50
+check-code: read              6:20             Build and unit tests       1:10       1:05     1:10     1:20
+check-code: fix               4:30             Browser tests              4:20       2:36     3:10     5:00
+check-ui: walk                8:40             Record and merge           0:50       0:45     0:45     1:10
+Claude in all                22:40             Claude in all              6:50       5:06     5:40     8:20
+Waiting for you               4:00             Waiting for you            1:20       0:40     0:50     4:00
+```
+(Made-up numbers. In the chat it is a normal table.)
+
+- **Waiting for the user** is a row of its own, below the sum and not in it, in every table of a skill that asks something. For the big tasks it has the overall numbers too. No `?` above 2 hours here: a night in between is a real wait.
+- **A task done twice** (a re-check) is one row with both times added: `check-code: re-check (2×)`.
+- **A task that was not reached or not needed** shows `–`. **A forgotten one** cannot be told from it, and its time is then in the row before. So a row of more than 2 hours gets a `?` and does not count in the overall numbers.
+- **Usually** is the middle value of the earlier runs of the same skill by the same agent, from three runs on; before that it stays empty. **Longest** and **Last time** are from the same runs.
+
+### 2.2 The rows
+| Skill | Rows |
+| :--- | :--- |
+| `/build` | read the spec and code · write code and tests · run the tests · try it out · your live changes |
+| `/verify-build` | build and all tests · the rows of `/check-code` and `/check-ui` · agreed fixes · record |
+| `/check-code` | read · try suspicions and report · fix · re-check |
+| `/check-ui` | plan · build and load · walk · report · fix · re-check |
+| `/check-feature` | plan · build and tests · blind walk · spec trace · drift hunt · report |
+| `/check-daily` | bug run · bring the branches together · all tests · review `<feature>`, one row each · merge and report |
+| `/wrap-daily` | look · build and unit tests · browser tests · broken things · record and merge · next day |
+| `/check-app-health` | quick check and choice of scenes · walk · find the causes · fix · record |
+
+- **`/check-daily`:** how long it takes depends on how many features wait. So its reviews are compared per feature, and its sum is not compared at all.
+- **Its table also goes into the saved night report,** because the user may be away.
+
+### 2.3 One table for each command
+- **`/verify-build` runs `/check-code` and `/check-ui`:** their rows go into its table, and they print none.
+- **A bug fix that goes straight through** from `/build` to the merge: one table at the end, with `/ship-build` as one row, *archive and merge*. Else `/ship-build` has none.
+- **Sub-agents do not touch the clock;** the one that started them does. Two that run at the same time are one row. **One exception:** a reviewer that runs `/check-feature` keeps its own table and puts it into its report, also under `/check-daily` and `/check-features`.
+- **In a `/bug-run`** no clock runs for the single bugs; under `/check-daily` it is one row.
+
+### 2.4 The script: `tools/times.mjs`
+| Command | What it does |
+| :--- | :--- |
+| `start <skill> --agent <agent> --model <model> [--for <slug>]` | begins a run. An older one of this skill in this folder that never ended is closed as *not finished* and counts nowhere |
+| `step <skill> <row> [--of <feature>]` | ends the row before and begins this one |
+| `wait <skill>` | right before a question to the user. The next `step` ends it |
+| `end <skill>` | ends the run, saves it and prints the table |
+| `stats` | for the three big tasks: the last run of each, then the overall numbers of all runs |
+| `save <day>` | for `/wrap-daily`: writes the day's runs into the repo (§2.5) |
+
+- **The names of the rows are in the script.** A wrong one is answered with the right ones.
+- **It never holds a skill up:** whatever goes wrong with the clock, it says so in one line and ends without an error. The skill goes on.
+- **In the skills it is called together with a command that runs anyway,** so it costs no extra step: `times step wrap-daily build; npm run build …`.
+- **A run belongs to its folder,** the worktree. So Claude and Antigravity can work at the same time without mixing their times.
+
+### 2.5 Where the times are kept
+1. **At once: `.reports/times/` in the main folder,** outside git, one file for each run. Both agents and both system users can write there (checked 2026-12-26), nobody writes into another's file, and the worktrees stay clean, which the checks and merges need.
+2. **In the evening: `plans/times/<day>.md`.** `/wrap-daily` writes all finished runs that are not in the repo yet, in the commit that it makes anyway. The wrap itself has not ended by then: it comes into the next file. A second wrap of the same day writes the same file again, with everything in it.
+
+Each run notes the skill, agent, model, what it was for, when it began, and its rows. No words of the user and nothing from the chat.
+
+### 2.6 Files
+- **agents:** `tools/times.mjs` and `tools/times.test.mjs` (new); `SKILL.md` of the eight skills and of `ship-build`, a few lines each; `AGENTS.md` (`wrap-daily` may write `plans/times/`)
+- **DeepForagers:** this spec. `plans/times/` comes with the first wrap.
+
+**Out of scope:** averages for the one-feature skills, though their runs are saved too, in case we want to chase something; how many bugs a check found; other skills; opencode; making anything faster.
+
+## 3. Track Checklists
+Tracks A and B: `N/A — process only`.
+
+### Track C — Process / Tooling
+- [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-skill-time-tables`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
+- [ ] **Who runs it:** Claude and Antigravity, on both system users, from within the skills. `stats` also by hand.
+- [ ] **What it can change:** its own files in `.reports/times/`, and `plans/times/<day>.md` in the wrap's folder. It deletes nothing, commits nothing, starts and stops nothing.
+- [ ] **Trial:** §4.
+- [ ] **Undo:** `git revert` the commits in the agents repo. The saved times can stay.
+
+## 4. Trial
+Cases 1 to 9 in a throwaway copy, with a clock that is given to the script.
+
+| # | Case | Expected |
+| :-- | :--- | :--- |
+| 1 | `/verify-build` with both checks, a question and a re-check | One table; the rows add up to the sum; waiting is outside it; `(2×)` |
+| 2 | `/check-ui` alone | Its own table, without comparison |
+| 3 | A fix from `/build` to the merge | One table, `/ship-build` is one row |
+| 4 | `/wrap-daily` for the first, second and fourth time | Nothing to compare; last time; all columns |
+| 5 | `/check-daily` with two features | Two review rows, *usually* per feature, no comparison of the sum; each reviewer's own table |
+| 6 | Claude and Antigravity at the same time, in two folders | Two runs, nothing mixed; *usually* only from the same agent |
+| 7 | A row of 3 hours; a run that never ended | `?`, and not in the overall numbers; *not finished* |
+| 8 | A wrong name, a folder that cannot be written to | One line, no error, the skill goes on |
+| 9 | `save` twice on the same day | One file, every run once |
+| 10 | **Real:** Vijay's next `/wrap-daily` and `/check-daily` | A table he can use, from Claude and from Antigravity |
+
+## Also fixed
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## 5. Decision Log
+| Date | Decision | Not chosen, and why |
+| :--- | :--- | :--- |
+| 2026-12-26 | A table for `/build`, `/verify-build`, `/check-code`, `/check-ui`, `/check-feature`, `/wrap-daily`; `/ship-build` left out if it is quick (Vijay) | `/ship-build` with its own: it is short |
+| 2026-12-26 | `/check-daily` too (*"as that will be a big tip sink"*), and `/check-app-health` | |
+| 2026-12-26 | The last run first, then the overall numbers (*"we are most interested in the last run and then the overall stats"*) | |
+| 2026-12-26 | Overall numbers only for the big tasks (*"For the big tasks, we can do the sub tasks as well as the cumulative stats"*) | For all: `/check-code` and `/check-ui` *"will differ by features"* |
+| 2026-12-26 | Works in both agents: one script, shared folder, into the repo once a day (his question: *"will we store these all in the repo like we do with code reviews"*) | Each run into the repo at once: stuck on branches, and it would make clean folders unclean |
+| 2026-12-26 | Waiting for the user is counted, as a row of its own (*"it would be a great addition to our time data"*) | Inside the other rows: the skill would look slow |
+| 2026-12-26 | A stopwatch script | Reading the session logs afterwards: each agent has its own format, and it can change |
+
+**Claude's choices, for Vijay to look at before the approval:** the rows (§2.2); `?` above 2 hours; *usually* from three runs on and per agent (§2.1); no clock in a `/bug-run` (§2.3); the evening's wrap comes into the next day's file (§2.5).
+
+## 6. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| Tests | | | |
+| Trial | | | |
+| `/check-code` | | | |
+| `/check-ui` | N/A — nothing shipped changed | | |
