@@ -21,6 +21,7 @@ The skills take minutes to hours, and nobody sees which part takes them. Vijay: 
 | :--- | :--- | :--- |
 | **Work on one feature** | `/build`, `/verify-build`, `/check-code`, `/check-ui`, `/check-feature` | the tasks and their time. Nothing else: features differ too much to compare |
 | **Big tasks** | `/check-daily`, `/wrap-daily`, `/check-app-health` | the same for this run, and beside it last time, usually and longest |
+| **Runs over several bugs** | `/bug-run --ready` and `--merge`, `/run-micro-batch` with its `/check-micro-fixes` | one line for each bug or card with its stages, and beside the average of this run the same of the earlier ones |
 
 ```text
 /verify-build · coin-stamps · Claude           /wrap-daily · Claude
@@ -33,6 +34,15 @@ Claude in all                22:40             Claude in all              6:50  
 Waiting for you               4:00             Waiting for you            1:20       0:40     0:50     4:00
 ```
 (Made-up numbers. In the chat it is a normal table.)
+
+For a run over several bugs, one line each (made-up numbers):
+
+| Bug | Build | check-code | check-ui | Repairs | Archive | In all |
+| :--- | --: | --: | --: | --: | --: | --: |
+| `coral-reef-low-on-phones` | 4 min | 5 min | 9 min | 6 min | 3 min | 27 min |
+| `map-card-cut-off` | 7 min | 6 min | 12 min | – | 2 min | 27 min |
+| **Per bug, this run** | 6 min | 6 min | 11 min | 3 min | 3 min | **27 min** |
+| **Per bug, usually** | 8 min | 7 min | 10 min | 8 min | 3 min | **36 min** |
 
 - **Waiting for the user** is a row of its own, below the sum and not in it, in every table of a skill that asks something. For the big tasks it has the overall numbers too. No `?` above 2 hours here: a night in between is a real wait.
 - **A task done twice** (a re-check) is one row with both times added: `check-code: re-check (2×)`.
@@ -51,14 +61,21 @@ Waiting for you               4:00             Waiting for you            1:20  
 | `/wrap-daily` | look · build and unit tests · browser tests · broken things · record and merge · next day |
 | `/check-app-health` | quick check and choice of scenes · walk · find the causes · fix · record |
 
+| `/bug-run --ready` | for each bug: build · check-code · check-ui · repairs · archive |
+| `/bug-run --merge` | tests · look at each bug · merge and report |
+| `/run-micro-batch` | prepare and first tests · for each card: build · precheck · then `/check-micro-fixes` in one row |
+| `/check-micro-fixes` | each card · the batch together, with check-ui · lessons for the tools · record and merge |
+
+- **`/bug-run` and `/run-micro-batch` have the times of their stages already** (`.reports/bug-run/<run>.json`, `run.json` of the batch). The table reads them there: no second clock, and nobody can forget a step. The three bug runs since 2026-12-23 count from the first day. `/bug-run` keeps whole minutes only, so its table shows no seconds.
+- **The other parts of `/bug-run`** (`--sweep`, `--qualify`, `--prepare`) are talks with the user: no table.
 - **`/check-daily`:** how long it takes depends on how many features wait. So its reviews are compared per feature, and its sum is not compared at all.
 - **Its table also goes into the saved night report,** because the user may be away.
 
 ### 2.3 One table for each command
 - **`/verify-build` runs `/check-code` and `/check-ui`:** their rows go into its table, and they print none.
 - **A bug fix that goes straight through** from `/build` to the merge: one table at the end, with `/ship-build` as one row, *archive and merge*. Else `/ship-build` has none.
-- **Sub-agents do not touch the clock;** the one that started them does. Two that run at the same time are one row. **One exception:** a reviewer that runs `/check-feature` keeps its own table and puts it into its report, also under `/check-daily` and `/check-features`.
-- **In a `/bug-run`** no clock runs for the single bugs; under `/check-daily` it is one row.
+- **A reviewer that works as a sub-agent** (`/check-code` and `/check-ui` of a bug fix, also in a bug run; `/check-feature` under `/check-daily` and `/check-features`) keeps a table of its own and puts it at the end of its report. In the table of the one that started it, it is one row, or one cell in a bug run. So one can see why a `check-ui` took 12 minutes, also in a bug run. Two that run at the same time are one row there.
+- **Other sub-agents** do not touch the clock, and neither does opencode.
 
 ### 2.4 The script: `tools/times.mjs`
 | Command | What it does |
@@ -67,7 +84,8 @@ Waiting for you               4:00             Waiting for you            1:20  
 | `step <skill> <row> [--of <feature>]` | ends the row before and begins this one |
 | `wait <skill>` | right before a question to the user. The next `step` ends it |
 | `end <skill>` | ends the run, saves it and prints the table |
-| `stats` | for the three big tasks: the last run of each, then the overall numbers of all runs |
+| `from <run>` | the table of a bug run or a micro batch, from the times that these have already |
+| `stats` | for the big tasks and the runs over several bugs: the last run of each, then the overall numbers of all runs |
 | `save <day>` | for `/wrap-daily`: writes the day's runs into the repo (§2.5) |
 
 - **The names of the rows are in the script.** A wrong one is answered with the right ones.
@@ -82,10 +100,10 @@ Waiting for you               4:00             Waiting for you            1:20  
 Each run notes the skill, agent, model, what it was for, when it began, and its rows. No words of the user and nothing from the chat.
 
 ### 2.6 Files
-- **agents:** `tools/times.mjs` and `tools/times.test.mjs` (new); `SKILL.md` of the eight skills and of `ship-build`, a few lines each; `AGENTS.md` (`wrap-daily` may write `plans/times/`)
+- **agents:** `tools/times.mjs` and `tools/times.test.mjs` (new); `SKILL.md` of the eight skills with a clock, of `ship-build` and `check-micro-fixes`, a few lines each; `run-micro-batch/SKILL.md`, `bug-run/references/ready.md` and `finish.md`, one line for the table; `bug-run/agents/bug-checker.md` (its own table); `AGENTS.md` (`wrap-daily` may write `plans/times/`)
 - **DeepForagers:** this spec. `plans/times/` comes with the first wrap.
 
-**Out of scope:** averages for the one-feature skills, though their runs are saved too, in case we want to chase something; how many bugs a check found; other skills; opencode; making anything faster.
+**Out of scope:** averages for the one-feature skills, though their runs are saved too, in case we want to chase something; how many bugs a check found; the talks (`/ideate`, `/bug-run --sweep`, `--qualify`, `--prepare`) and other skills; making anything faster.
 
 ## 3. Track Checklists
 Tracks A and B: `N/A — process only`.
@@ -98,7 +116,7 @@ Tracks A and B: `N/A — process only`.
 - [ ] **Undo:** `git revert` the commits in the agents repo. The saved times can stay.
 
 ## 4. Trial
-Cases 1 to 9 in a throwaway copy, with a clock that is given to the script.
+Cases 1 to 11 in a throwaway copy, with a clock that is given to the script.
 
 | # | Case | Expected |
 | :-- | :--- | :--- |
@@ -111,7 +129,9 @@ Cases 1 to 9 in a throwaway copy, with a clock that is given to the script.
 | 7 | A row of 3 hours; a run that never ended | `?`, and not in the overall numbers; *not finished* |
 | 8 | A wrong name, a folder that cannot be written to | One line, no error, the skill goes on |
 | 9 | `save` twice on the same day | One file, every run once |
-| 10 | **Real:** Vijay's next `/wrap-daily` and `/check-daily` | A table he can use, from Claude and from Antigravity |
+| 10 | `from` on the three bug runs since 2026-12-23 and on the last real micro batch, read-only | The minutes are the same as in their reports |
+| 11 | A bug fix whose two reviewers are sub-agents | One row each in the big table, their own tables in their reports |
+| 12 | **Real:** Vijay's next `/wrap-daily` and `/check-daily` | A table he can use, from Claude and from Antigravity |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -122,13 +142,14 @@ Cases 1 to 9 in a throwaway copy, with a clock that is given to the script.
 | :--- | :--- | :--- |
 | 2026-12-26 | A table for `/build`, `/verify-build`, `/check-code`, `/check-ui`, `/check-feature`, `/wrap-daily`; `/ship-build` left out if it is quick (Vijay) | `/ship-build` with its own: it is short |
 | 2026-12-26 | `/check-daily` too (*"as that will be a big tip sink"*), and `/check-app-health` | |
+| 2026-12-26 | `/bug-run` and the micro batches too (*"that should be included too and for micro batch runs too"*), from the times they have already | A second clock beside theirs: two numbers that could differ |
 | 2026-12-26 | The last run first, then the overall numbers (*"we are most interested in the last run and then the overall stats"*) | |
 | 2026-12-26 | Overall numbers only for the big tasks (*"For the big tasks, we can do the sub tasks as well as the cumulative stats"*) | For all: `/check-code` and `/check-ui` *"will differ by features"* |
 | 2026-12-26 | Works in both agents: one script, shared folder, into the repo once a day (his question: *"will we store these all in the repo like we do with code reviews"*) | Each run into the repo at once: stuck on branches, and it would make clean folders unclean |
 | 2026-12-26 | Waiting for the user is counted, as a row of its own (*"it would be a great addition to our time data"*) | Inside the other rows: the skill would look slow |
 | 2026-12-26 | A stopwatch script | Reading the session logs afterwards: each agent has its own format, and it can change |
 
-**Claude's choices, for Vijay to look at before the approval:** the rows (§2.2); `?` above 2 hours; *usually* from three runs on and per agent (§2.1); no clock in a `/bug-run` (§2.3); the evening's wrap comes into the next day's file (§2.5).
+**Claude's choices, for Vijay to look at before the approval:** the rows (§2.2); `?` above 2 hours; *usually* from three runs on and per agent (§2.1); a reviewer's own table in its report (§2.3); no table for the talks of `/bug-run` (§2.2); the evening's wrap comes into the next day's file (§2.5).
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
