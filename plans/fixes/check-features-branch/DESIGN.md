@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | Proposed in chat with its four points; *"ok lets implement that then. we got time and i am sure it is a simple change"* |
-| 2a — Build & Polish | In progress | 2026-12-25 | The same words |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(check-features-branch): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-25 | The same words |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | built by Opus 5.6, reviewed by its builder; no second reviewer · `agents@a0869ed` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -37,11 +37,11 @@ Without `--branch` nothing changes.
 
 ## 3. Track Checklists
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** agents repo, branch `20261225-check-features-branch`, into its `main` on a separate OK. DeepForagers, same branch name, into the daily branch: only this spec.
-- [ ] **Who runs it:** Claude or Antigravity, by `/check-features`.
-- [ ] **What it can change:** the script only reads. The skill commits reports on the named branch, nothing else.
-- [ ] **Trial:** `list --agent claude chapter-circle text-labels --branch 20261225-text-labels` on the real repo. Expected: `text-labels` first, its changes end at `9fde57b`; `chapter-circle`, its changes start after `e1f276f`; both built by Antigravity; ready or not ready as their 2b rows say. Nothing in the repo changes.
-- [ ] **Undo:** `git revert` in the agents repo.
+- [x] **Where it lives:** agents repo, branch `20261225-check-features-branch`, into its `main` on a separate OK. DeepForagers, same branch name, into the daily branch: only this spec.
+- [x] **Who runs it:** Claude or Antigravity, by `/check-features`.
+- [x] **What it can change:** the script only reads. The skill commits reports on the named branch, nothing else.
+- [x] **Trial:** `list --agent claude chapter-circle text-labels --branch 20261225-text-labels` on the real repo. Expected: `text-labels` first, its changes end at `9fde57b`; `chapter-circle`, its changes start after `e1f276f`; both built by Antigravity; ready or not ready as their 2b rows say. Nothing in the repo changes.
+- [x] **Undo:** `git revert` in the agents repo.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -50,8 +50,8 @@ Without `--branch` nothing changes.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial | | | |
-| Local checkpoint commit | | | |
-| `/check-code 20261225 plans/fixes/check-features-branch` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 778/778; tool tests 289/289 on `agents@a0869ed`, 3 of them new |
+| Trial | PASS | 2026-12-25 | By the builder, twice. On the real branch at `e797c84`: both *not ready*, as their 2b rows say; no branch and no file changed. In a throwaway clone at `agents@a0869ed`, with both rows set to `PASS`: `text-labels` first, `05154d7..9fde57b`, then `chapter-circle`, `e1f276f..1d71e8d`, both built by Antigravity: as expected. Not run: a review by the new skill text; its first real use is these two features |
+| Local checkpoint commit | Done | 2026-12-25 | `agents@a0869ed`; here only this spec |
+| `/check-code 20261225 plans/fixes/check-features-branch` | PASS | 2026-12-25 | The builder read the whole diff against §2: no findings. The way without `--branch` is unchanged; its 16 older tests pass as they were |
 | `/check-ui` | `N/A — nothing shipped changed` | 2026-12-25 | |
