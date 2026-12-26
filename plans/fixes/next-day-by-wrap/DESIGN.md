@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(next-day-by-wrap): approved` |
+| Fix Spec | Implementation Ready | 2026-12-26 | *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(next-day-by-wrap): implemented`): |
 | Archived | Pending | | |
@@ -60,9 +60,9 @@ For days on which something is left to decide, or if no wrap was run. If the nex
 
 **Out of scope:** `one-branch-by-day` (fixes on the feature branch, repairs at night), which is still a draft and comes later; the night timer.
 
-## 3. Open questions
+## 3. Settled questions
 1. **Settled: the feature branch is switched on, together with this** (Vijay, 2026-12-26: *"Yes, switch it on"*). From then on a finished feature reaches the day branch only through `/check-daily`. The timer stays off: Vijay starts the check himself.
-2. **Is 18:00 right** as the hour from which a wrap makes tomorrow's branch?
+2. **18:00** is the hour from which a wrap makes tomorrow's branch, if today has none (2026-12-26, with the approval).
 
 ## 4. Track Checklists
 Tracks A and B: `N/A — process only`.
@@ -101,7 +101,7 @@ Cases 1 to 8 in a throwaway clone, with a clock that is given to the script.
 | 2026-12-26 | `/check-daily` comes before `/wrap-daily` (*"wrap-daily , that is why i said needs to come after check-daily"*) | After it: features would reach `main` a day late |
 | 2026-12-26 | The feature branch is switched on with this build (*"Yes, switch it on"*) | Leave it off: `/check-daily` would only have bug runs to check |
 
-**Claude's choices, for Vijay to confirm:** no branches while something is left to decide (§2.3); the dates (§2.4); renaming an empty day after a day off; the question in §2.2.
+**Claude's choices, listed for Vijay before the approval (2026-12-26, *"Spec approved"*):** no branches while something is left to decide (§2.3); the dates (§2.4); renaming an empty day after a day off; the question in §2.2.
 
 ## 7. Verification & Review Record
 | Check | Result | Date | Notes |
