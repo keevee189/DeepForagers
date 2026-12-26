@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-26 | *"spec approved now"* |
 | 2a — Build & Polish | Done | 2026-12-26 | *"Start implementation"*, then *"Run verify-build"*. Built by Claude (Opus 5.6) |
-| 2b — Checkpoint & Review | One question to Vijay (Trial) | 2026-12-26 | Built by Claude (Opus 5.6). Checkpoints `14803a9`, `agents@479e1fb`; review fixes `agents@f9ee92b`, `agents@d2c1ed1` |
+| 2b — Checkpoint & Review | 2b PASS | 2026-12-26 | Built by Claude (Opus 5.6). Checkpoints `14803a9`, `agents@479e1fb`; review fixes `agents@f9ee92b`, `agents@d2c1ed1` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -247,6 +247,7 @@ Cases 1 to 17 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap
 | 2026-12-26 | Build: the play-through test plays `brinicle`, the shortest story, at double speed, 45 to 55 seconds. It is in `tests/ui/storyEndContract.ts`, because `smoke.ui.ts` is at its length limit | A higher limit |
 | 2026-12-26 | Review: after a *no*, every failed test is repeated until it is ok. Otherwise a bug that nobody fixed would reach `main` without a question | Trust that everything named was fixed |
 | 2026-12-26 | Review: after the record, all of `npm test` runs, not a list of tests: 14 test files read `plans/` | A list in the rules that gets old |
+| 2026-12-26 | Trial cases 10, 11 and 13 count as proven by `tools/night.test.mjs`. Vijay: *"Accept them"* | Play them through with him |
 
 **Still open:** nothing.
 
@@ -254,7 +255,7 @@ Cases 1 to 17 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/20261226-wrap
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test && npm run test:ui` | PASS | 2026-12-26 | All tests passed at `14803a9`: `npm test` 802/802 on that commit; typecheck and `npm run test:ui` 63/63 on the same files just before the WIP commits were joined into it (only `plans/` differs) |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | BLOCKED (cases 10, 11 and 13; everything that ran passed) | 2026-12-26 | Repeated in the review: `node $AGENT_HOME/scratch/claude/20261226-wrap-and-prepare-daily/trial.mjs`, at `14803a9` and `agents@d2c1ed1`: cases 1–9, 12, 14–17 and the new 16b, 15 of 15 as expected. The script does the git steps; the questions, the ranking and the tests in the browser are text for the agent, seen first in 18. **10, 11 and 13** were not played through, because they need words of approval from Vijay; `tools/night.test.mjs` covers `accept` and `clear` for them. Vijay can accept that as proof. **18** is the real run |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | PASS (Vijay accepted: cases 10, 11 and 13, on the script tests) | 2026-12-26 | Repeated in the review: `node $AGENT_HOME/scratch/claude/20261226-wrap-and-prepare-daily/trial.mjs`, at `14803a9` and `agents@d2c1ed1`: cases 1–9, 12, 14–17 and the new 16b, 15 of 15 as expected. The script does the git steps; the questions, the ranking and the tests in the browser are text for the agent, seen first in 18. **10, 11 and 13** were not played through, because they need words of approval from Vijay; `tools/night.test.mjs` covers `accept` and `clear` for them. Vijay, 2026-12-26, asked whether the script tests are proof enough for these three: *"Accept them"*. **18** is the real run |
 | Local checkpoint commit (`fix(wrap-and-prepare-daily): implemented`) | Done | 2026-12-26 | `14803a9`, `agents@479e1fb` |
 | `/check-code 20261225 plans/fixes/wrap-and-prepare-daily` | PASS | 2026-12-26 | Reviewed `14803a9`, `agents@479e1fb`, by the builder; fixes verified at `agents@d2c1ed1` (tools 399/399); fixed: M1, M2, S1, S2, S3, S4; listed: N1 |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-26 | |
