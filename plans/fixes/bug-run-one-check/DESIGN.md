@@ -187,4 +187,5 @@ The trial showed two flaws, both repaired and tested: the report called a fix *p
 | Local checkpoint commit | Done | 2026-12-25 | `92689ca`, `agents@20981b8` |
 | `/check-code 20261225 plans/fixes/bug-run-one-check` | PASS | 2026-12-25 | Both repos, by the builder. fixed: M1, M2 |
 | `/check-ui` | `N/A — nothing shipped changed` | 2026-12-25 | |
-| `/check-feature plans/fixes/bug-run-one-check` | PASS AFTER FIXES | 2026-12-25 | By Antigravity: reviewed `a121479`, `agents@5e58639`; Must-Fix: 1 (M1); fixed: M1, S1–S4, N1–N3 (`agents@b9e3e9c`); report: `plans/code_reviews/20261225_bug-run-one-check_feature_check/report.md`; deferred: F1–F3 (on the findings list already); awaiting sign-off |
+| `/check-feature plans/fixes/bug-run-one-check` | PASS AFTER FIXES | 2026-12-25 | By Antigravity: reviewed `a121479`, `agents@5e58639`; Must-Fix: 1 (M1); fixed: M1, S1–S4, N1–N3 (`agents@b9e3e9c`); report: `plans/code_reviews/20261225_bug-run-one-check_feature_check/report.md`; deferred: F1–F3 (on the findings list already); signed off in the next row |
+| `/check-feature plans/fixes/bug-run-one-check N/A` | PASS | 2026-12-26 | Reviewed a121479, agents@5e58639, signed off at 92d7c7f, agents@b9e3e9c; report: plans/code_reviews/20261225_bug-run-one-check_feature_check/report.md; listed: none |
