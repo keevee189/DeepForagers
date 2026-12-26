@@ -10,7 +10,7 @@ import {
   whaleFallScale,
 } from '../ts/episodes.js';
 import { computeCreatureDepth, projectCreatureScreenX } from '../ts/render/depth25d.js';
-import { isLowFloorEpisode, lowFloorStripPx, replayPillTopY, type HudLayout } from '../ts/render/hudLayout.js';
+import { isLowFloorEpisode, isUprightPhone, lowFloorStripPx, replayPillTopY, seabedAnimalStripPx, type HudLayout } from '../ts/render/hudLayout.js';
 import { floorHeroExclusion, hudAboveFloorHero } from '../ts/render/sideCards.js';
 import { hitTestScene } from '../ts/render/hitTest.js';
 import { resolveEpisodeFeatureWorldPos } from '../ts/episodes/featureWorldPos.js';
@@ -52,8 +52,9 @@ describe('low seabeds: the floor line', () => {
       const strip = lowFloorStripPx(w, h);
       assert.ok(strip >= (h <= 500 ? 38 : 104), `${strip} px is too little for the Story Panel`);
       for (const id of STORIES) {
-        const want = h - lowFloorStripPx(w, h, id === 'mantis_shrimp_strike' ? 22 : 0);
-        if (h >= 800) assert.ok((h - want) / h <= 0.22, `${id}: strip ${((h - want) / h * 100).toFixed(1)} %`);
+        const onSeabed = id === 'mantis_shrimp_strike' || id === 'electric_ray_battery';
+        const want = h - (onSeabed ? seabedAnimalStripPx(w, h, id === 'mantis_shrimp_strike' ? 22 : 0) : strip);
+        if (h >= 800) assert.ok((h - want) / h <= (onSeabed && isUprightPhone(w, h) ? 0.28 : 0.22), `${id}: strip ${((h - want) / h * 100).toFixed(1)} %`);
         CHAPTER_SECONDS.flat().forEach((sec) => {
           const s = at(id, w, h, sec);
           if (id === 'whalefall' && s.episode!.chapter === 0) return; // at the surface and sinking
@@ -66,6 +67,11 @@ describe('low seabeds: the floor line', () => {
 
   it('has the numbers the Dolphin story already had', () => {
     assert.deepEqual([lowFloorStripPx(390, 844), lowFloorStripPx(360, 640), lowFloorStripPx(844, 390), lowFloorStripPx(1280, 800)], [106, 104, 47, 150]);
+  });
+
+  it('Ray and Shrimp stand 15 % of the height above the Story Panel on upright phones, and nowhere else', () => {
+    assert.deepEqual([seabedAnimalStripPx(390, 844), seabedAnimalStripPx(360, 640)], [231, 200]);
+    for (const [w, h] of [[844, 390], [834, 1194], [1280, 800]] as const) assert.equal(seabedAnimalStripPx(w, h, 22), lowFloorStripPx(w, h, 22));
   });
 
   it('does not jump while a story plays, also from chapter to chapter', () => {

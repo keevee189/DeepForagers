@@ -55,6 +55,7 @@ Share of the screen below the floor line, chapter 3:
 | Screen | Strip below the floor line | Share |
 | :--- | :--- | :--- |
 | Upright phone | 12.5 % of the height, at least 104 px | 12.5 % at `390×844` |
+| Upright phone, **Electric Ray and Mantis Shrimp** | Story Panel (104 px) plus 15 % of the height, so that the panel never covers the animal | 27 % at `390×844`, 31 % at `360×640` |
 | Sideways phone | 12 % | 12 % |
 | Tablet and desktop | 150 px; **about 172 px for the Mantis Shrimp**, whose legs and snail reach below the line and lay behind the Story Panel in the trial | 13 to 22 % |
 
@@ -135,3 +136,4 @@ N/A — no controls, links or saved settings change.
 - 2026-12-26 · Build · A label wider than its place moves in from the edge of the screen instead of being cut off · this is in the shared `ts/render/sceneLabels.ts`, so it also helps labels in other stories
 - 2026-12-26 · Build · Nothing to do for the whale's "TIME-LAPSE" sign · `text-labels` has removed it
 - 2026-12-26 · Build · More files than in section 3: new `ts/sim/sceneCamera.ts` (camera and pixels per meter, moved out of `ts/simEngine.ts`), the size of the whale, vents and Brinicle in `ts/episodes/*.ts`, `ts/render/sideCards.ts`, `ts/render/sceneLabels.ts`, `ts/render/depth25d.ts`, `ts/sim/refitEpisode.ts`
+- 2026-12-26 · Review · On upright phones the seabed of the Ray and the Shrimp is higher: Story Panel plus 15 % of the height, 27 % of a normal phone · the open Story Panel covered the Shrimp's clubs and the snail · rejected: 45 px higher, only while the panel is open, all five stories · Vijay, after seeing the pictures: *"we should have the sand occupy the story panel + 15% of the screen"*, *"Yes, those two"*

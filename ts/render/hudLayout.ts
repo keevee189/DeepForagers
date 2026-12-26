@@ -145,6 +145,15 @@ export function lowFloorStripPx(viewportWidth: number, viewportHeight: number, e
   return Math.round(Math.max(104, viewportHeight * 0.125));
 }
 
+/**
+ * The strip for animals that lie or stand on the seabed itself (Ray, Shrimp). On upright phones it is the Story Panel
+ * plus 15 % of the height, so that legs, clubs and signs stay clear of the panel; elsewhere as `lowFloorStripPx()`.
+ */
+export function seabedAnimalStripPx(viewportWidth: number, viewportHeight: number, extraPx = 0): number {
+  if (!isUprightPhone(viewportWidth, viewportHeight)) return lowFloorStripPx(viewportWidth, viewportHeight, extraPx);
+  return Math.round(104 + viewportHeight * 0.15);
+}
+
 const LOW_FLOOR_EPISODES: ReadonlySet<string> = new Set(['electric_ray_battery', 'mantis_shrimp_strike', 'whalefall', 'hydrothermal', 'brinicle']);
 
 /** The stories whose seabed stands on `lowFloorStripPx()`. */

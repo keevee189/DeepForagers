@@ -1,4 +1,4 @@
-import { isUprightPhone, lowFloorStripPx } from '../render/hudLayout.js';
+import { isUprightPhone, seabedAnimalStripPx } from '../render/hudLayout.js';
 import { gnClamp, gnLerp, gnSmoothstep } from './shared.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { ElectricRayBatteryState, ElectricRayCh3Beat } from '../types.js';
@@ -519,7 +519,7 @@ export function computeElectricRayActorScreenCoords(
   const safeW = Math.max(320, w);
   const safeH = Math.max(320, h);
   const L = Math.min(safeW, safeH) * 0.5;
-  const floorY = safeH - lowFloorStripPx(safeW, safeH);
+  const floorY = safeH - seabedAnimalStripPx(safeW, safeH);
   const arenaCenterX = isUprightPhone(safeW, safeH) ? safeW * 0.5 + L * 0.13 : Math.min(safeW * 0.43, (safeW - 180) * 0.5);
   const rayX = arenaCenterX + (ep.rayX - 0.42) * L * 1.8;
   const rayY = floorY - L * 0.02 + (ep.rayY - 0.745) * L * 1.6;
