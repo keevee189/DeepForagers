@@ -91,7 +91,7 @@ One re-check: only what was fixed, and what those fixes can affect. No second wa
 `/check-feature` keeps its spec trace, its look at the code and its independence, with the same limits as above. It writes its own test list first and only then reads the builder's result table. What the builder has shown with a picture on the same code is not repeated. The time goes into what is missing: other chapters and moments, and trying to break it. At most about 40 pictures.
 
 ### 2.7 The weekly check stays thorough
-None of the limits above apply to `/check-app-health`: it looks at the app as a whole, measures sound and smoothness, compares with other stories and fixes older clear-cut bugs, as today. It is the net for what the lighter `check-ui` no longer looks for.
+**It uses the same 3 + 1 screens** (2.3), no tablet; today it has only the laptop and the iPhone Pro. The other limits do not apply to `/check-app-health`: it looks at the app as a whole, measures sound and smoothness, compares with other stories and fixes older clear-cut bugs, as today. It is the net for what the lighter `check-ui` no longer looks for.
 
 ### 2.8 Files
 **agents repo**
@@ -100,7 +100,7 @@ None of the limits above apply to `/check-app-health`: it looks at the app as a 
 - `skills/check-code/references/fix-and-list.md`, `skills/check-code/SKILL.md`: 2.1, with the exception for the weekly check; the verdict
 - `skills/verify-build/SKILL.md`: 2.1; the script before the reviews
 - `skills/check-feature/SKILL.md`: 2.6
-- `skills/check-app-health/SKILL.md`: only the new place of the sound and smoothness text
+- `skills/check-app-health/SKILL.md`: the 3 + 1 screens, and the new place of the sound and smoothness text
 - `skills/build/SKILL.md`, `skills/ideate/references/fix-feature-spec.md`: the section in the spec
 - `skills/scaffold-project/templates/plans/fixes/FIX_TEMPLATE.md`: the section
 - `tools/daily.mjs` (`touched`), `tools/shots.mjs` (`--sheets`), with tests
@@ -160,4 +160,4 @@ Unit tests: `touched` (a story file, shared code, sound, a missing story, a spec
 - 2026-12-26 · Ideation · Screens: laptop, iPhone Pro, smallest phone, and sideways; no tablet · Vijay: *"Got it. so it is 3 + 1."*
 - 2026-12-26 · Ideation · Sound and smoothness only when the change touches them, or when he asks; else a task of its own in `/check-daily`, which only reports · Vijay: *"If not we delegate sound and smoothness to a separate sub task in check-daily. Or if Vijay asks for it explicitly"*
 - 2026-12-26 · Ideation · The `/check-daily` task becomes a spec of its own, right after this one · Vijay: *"Ok. In agreement"*
-- 2026-12-26 · Ideation · The weekly check keeps its full breadth; the new limits are not for it · Vijay: *"Weekly check is more exhaustive."*
+- 2026-12-26 · Ideation · The weekly check keeps its full breadth; but on the same 3 + 1 screens · Vijay: *"Weekly check is more exhaustive."*, *"Still only three screen sizes there too."*, *"3+1 I mean"*
