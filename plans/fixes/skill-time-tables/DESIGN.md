@@ -47,7 +47,7 @@ For a run over several bugs, one line each (made-up numbers):
 - **Waiting for the user** is a row of its own, below the sum and not in it, in every table of a skill that asks something. For the big tasks it has the overall numbers too. No `?` above 2 hours here: a night in between is a real wait.
 - **A task done twice** (a re-check) is one row with both times added: `check-code: re-check (2×)`.
 - **A task that was not reached or not needed** shows `–`. **A forgotten one** cannot be told from it, and its time is then in the row before. So a row of more than 2 hours gets a `?` and does not count in the overall numbers.
-- **Usually** is the middle value of the earlier runs of the same skill by the same agent, from three runs on; before that it stays empty. **Longest** and **Last time** are from the same runs.
+- **Usually** is the middle value of the earlier runs of the same skill by the same agent, from three runs on; before that it stays empty. Where bugs, cards or features are compared one by one, three of these are enough. **Longest** and **Last time** are from the same runs.
 
 ### 2.2 The rows
 | Skill | Rows |
@@ -60,13 +60,12 @@ For a run over several bugs, one line each (made-up numbers):
 | `/check-daily` | bug run · bring the branches together · all tests · review `<feature>`, one row each · merge and report |
 | `/wrap-daily` | look · build and unit tests · browser tests · broken things · record and merge · next day |
 | `/check-app-health` | quick check and choice of scenes · walk · find the causes · fix · record |
-
 | `/bug-run --ready` | for each bug: build · check-code · check-ui · repairs · archive |
 | `/bug-run --merge` | tests · look at each bug · merge and report |
 | `/run-micro-batch` | prepare and first tests · for each card: build · precheck · then `/check-micro-fixes` in one row |
 | `/check-micro-fixes` | each card · the batch together, with check-ui · lessons for the tools · record and merge |
 
-- **`/bug-run` and `/run-micro-batch` have the times of their stages already** (`.reports/bug-run/<run>.json`, `run.json` of the batch). The table reads them there: no second clock, and nobody can forget a step. The three bug runs since 2026-12-23 count from the first day. `/bug-run` keeps whole minutes only, so its table shows no seconds.
+- **`/bug-run --ready` and `/run-micro-batch` have the times of their stages already** (`.reports/bug-run/<run>.json`, `run.json` of the batch). The table reads them there: no second clock, and nobody can forget a step. The three bug runs since 2026-12-23 count from the first day. `/bug-run` keeps whole minutes only, so its table shows no seconds. `/bug-run --merge` and `/check-micro-fixes` use the clock.
 - **The other parts of `/bug-run`** (`--sweep`, `--qualify`, `--prepare`) are talks with the user: no table.
 - **`/check-daily`:** how long it takes depends on how many features wait. So its reviews are compared per feature, and its sum is not compared at all.
 - **Its table also goes into the saved night report,** because the user may be away.
@@ -100,7 +99,7 @@ For a run over several bugs, one line each (made-up numbers):
 Each run notes the skill, agent, model, what it was for, when it began, and its rows. No words of the user and nothing from the chat.
 
 ### 2.6 Files
-- **agents:** `tools/times.mjs` and `tools/times.test.mjs` (new); `SKILL.md` of the eight skills with a clock, of `ship-build` and `check-micro-fixes`, a few lines each; `run-micro-batch/SKILL.md`, `bug-run/references/ready.md` and `finish.md`, one line for the table; `bug-run/agents/bug-checker.md` (its own table); `AGENTS.md` (`wrap-daily` may write `plans/times/`)
+- **agents:** `tools/times.mjs` and `tools/times.test.mjs` (new); `SKILL.md` of the eight skills with a clock, of `ship-build` and `check-micro-fixes`, a few lines each; `run-micro-batch/SKILL.md` and `bug-run/references/ready.md`, one line for the table; `finish.md` there, the clock; `bug-run/agents/bug-checker.md` (its own table); `AGENTS.md` (`wrap-daily` may write `plans/times/`)
 - **DeepForagers:** this spec. `plans/times/` comes with the first wrap.
 
 **Out of scope:** averages for the one-feature skills, though their runs are saved too, in case we want to chase something; how many bugs a check found; the talks (`/ideate`, `/bug-run --sweep`, `--qualify`, `--prepare`) and other skills; making anything faster.
