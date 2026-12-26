@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"yes. agreed."*) |
+| Fix Spec | Implemented | 2026-12-25 | *"Spec approved"* (draft: *"yes. agreed."*) |
 | 2a — Build & Polish | Done | 2026-12-25 | *"i think you can build them all"* |
 | 2b — Checkpoint & Review | PASS | 2026-12-25 | *"Verify all three"* · built by Opus 5.6 · Commit (`fix(night-feature-check): implemented`): `10c2d7c`, `agents@ec8dbc4`; after the review `agents@74cf847`, then `agents@d0a153c` with the last repairs of `bug-run-one-check`; then the reviews as in `/check-features`: `agents@997395c` (last Decision Log line) |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-26 | *"can we bring all of your changes in now :)"* · live: `agents@02aba1b` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-25: the day and night model, *"we can move the check-feature to night"*
