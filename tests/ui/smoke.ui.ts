@@ -410,8 +410,8 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
           await page.keyboard.press(step);
           const expectedStep = String(Number(step) - 1);
           await page.waitForFunction((exp: string) => {
-            const active = document.querySelector('#phase-stepper .phase-step.active') as HTMLElement | null;
-            return active?.dataset.step === exp;
+            const active = document.querySelector('#chapter-circle') as HTMLElement | null;
+            return active?.dataset.activeStep === exp;
           }, expectedStep);
         }
 
@@ -956,8 +956,8 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
           name: document.getElementById('brand-title')?.textContent ?? '',
           xrayPressed: document.getElementById('btn-xray')?.getAttribute('aria-pressed'),
           activeStep: (
-            document.querySelector('#phase-stepper .phase-step.active') as HTMLElement | null
-          )?.dataset.step,
+            document.querySelector('#chapter-circle') as HTMLElement | null
+          )?.dataset.activeStep,
         }));
         assert.match(diverState.name, /Narwhal/i);
         assert.equal(diverState.xrayPressed, 'false');
@@ -969,8 +969,8 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
         await page.waitForFunction(() => {
           const welcomeHidden =
             document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false;
-          const active = document.querySelector('#phase-stepper .phase-step.active') as HTMLElement | null;
-          return welcomeHidden && active?.dataset.step === '2';
+          const active = document.querySelector('#chapter-circle') as HTMLElement | null;
+          return welcomeHidden && active?.dataset.activeStep === '2';
         });
 
         await page.goto(`${baseUrl}/?episode=invalid_nonexistent_id`, {

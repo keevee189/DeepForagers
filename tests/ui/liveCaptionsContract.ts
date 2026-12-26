@@ -38,15 +38,15 @@ export async function assertLiveCaptionsContract(
     assert.equal(await page.locator('#story-archive-count').isVisible(), false, 'Kame counter hides when CC is ON');
     assert.equal(await page.locator('#caption-indicator').isVisible(), true, 'Glowing CC pill shows when CC is ON');
 
-    // Turning Story Panel OFF disables CC and shows the note without losing the saved ON choice.
-    await page.locator('#btn-story-panel').click();
+    // Turning Story Panel OFF (top-bar button or B) disables CC and shows the note without losing the saved ON choice.
+    await page.keyboard.press('b');
     assert.equal(await ccBtn.isDisabled(), true, 'CC must be disabled when Story Panel is OFF');
     assert.equal(await ccBtn.getAttribute('aria-checked'), 'false', 'Effective CC must be false when panel is OFF');
     assert.equal(await ccNote.isVisible(), true, '"Needs Story Panel" note must show when panel is OFF');
     assert.equal((await ccNote.textContent())?.trim(), 'Needs Story Panel');
 
     // Turning Story Panel back ON restores the saved CC=true choice.
-    await page.locator('#btn-story-panel').click();
+    await page.keyboard.press('b');
     assert.equal(await ccBtn.isDisabled(), false, 'CC must re-enable when Story Panel is ON');
     assert.equal(await ccBtn.getAttribute('aria-checked'), 'true', 'Saved CC=true must return with Story Panel');
     assert.equal(await ccNote.isVisible(), false);

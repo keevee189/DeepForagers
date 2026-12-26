@@ -734,7 +734,6 @@ describe('Live Captions settings & Story Panel coupling', () => {
     const els = {
       appRoot: makeEl(),
       btnStoryPanel: makeEl(),
-      storyPanelNote: makeEl(),
       btnLiveCaptions: makeEl(),
       liveCaptionsNote: makeEl(['hidden']),
       btnSettings: makeEl(),

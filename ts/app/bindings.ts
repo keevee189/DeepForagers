@@ -369,19 +369,16 @@ export function bindAppEvents(host: BindingsHost): void {
     host.setShortcutsOpen(false);
   });
 
-  host.dom.phaseSteps.forEach((stepEl, idx) => {
-    const stepIdx = idx as 0 | 1 | 2 | 3;
-    stepEl.addEventListener('click', () => {
-      if (!host.started) return;
-      host.seekExperienceStep(stepIdx);
-    });
-    stepEl.addEventListener('keydown', (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      if (!host.started) return;
-      e.preventDefault();
-      host.seekExperienceStep(stepIdx);
-    });
-  });
+  const stepByDelta = (delta: -1 | 1, btn: HTMLButtonElement): void => {
+    if (!host.started || btn.getAttribute('aria-disabled') === 'true') return;
+    const current = Number(host.dom.chapterCircle.dataset.activeStep ?? '0');
+    const total = Math.max(1, Number(host.dom.chapterCircle.dataset.totalSteps ?? '4'));
+    const next = Math.max(0, Math.min(total - 1, current + delta));
+    if (next === current) return;
+    host.seekExperienceStep(next as 0 | 1 | 2 | 3);
+  };
+  host.dom.btnChapterPrev.addEventListener('click', () => stepByDelta(-1, host.dom.btnChapterPrev));
+  host.dom.btnChapterNext.addEventListener('click', () => stepByDelta(1, host.dom.btnChapterNext));
 
   host.dom.btnGuide.addEventListener('click', () => {
     host.passportWiring.setExplorerMenuOpen(false);

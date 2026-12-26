@@ -652,29 +652,6 @@
     opacity: 0;
   }
 
-  .phase-step[data-tooltip]::after {
-    top: auto;
-    bottom: calc(100% + 10px);
-    left: 50%;
-    transform: translateX(-50%) translateY(2px);
-  }
-
-  .phase-step[data-tooltip]:hover::after,
-  .phase-step[data-tooltip]:focus-visible::after {
-    transform: translateX(-50%) translateY(0);
-  }
-
-  .phase-step:last-child[data-tooltip]::after {
-    left: auto;
-    right: 0;
-    transform: translateY(2px);
-  }
-
-  .phase-step:last-child[data-tooltip]:hover::after,
-  .phase-step:last-child[data-tooltip]:focus-visible::after {
-    transform: translateY(0);
-  }
-
   #app.settings-open .controls [data-tooltip]::after {
     opacity: 0 !important;
   }

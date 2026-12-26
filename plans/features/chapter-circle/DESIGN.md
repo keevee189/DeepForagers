@@ -6,7 +6,7 @@ One circle with two large arrows replaces the four small chapter dots, and the S
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-25 | Vijay: *"approve it. looks good"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | In Progress | 2026-12-25 | Built on `20261225-text-labels` alongside `text-labels` for combined review |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(chapter-circle): implemented`): |
 | Archived | Pending | | |
 
@@ -95,3 +95,4 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `568×320`; table
 - 2026-12-24 · Straight from the white dots to the circle, no numbered dots in between · Vijay: *"that will be awesome"*
 - 2026-12-24 · Moved out of `phone-view` to a follow-up (told to that session)
 - 2026-12-25 · Spec approved · Desktop look, and "previous" always goes to the chapter before · rejected: restarting the chapter first, as in a music player · Vijay: *"approve it. looks good"*
+- 2026-12-25 · Built directly on branch `20261225-text-labels` (same worktree) so both `text-labels` and `chapter-circle` can be reviewed together on `:8129`; pause behavior matches `[` / `]` · Vijay: *"1. same branch. we want to do check-features skill on multiple specs in a branch"* and *"behavior should be same as before"*

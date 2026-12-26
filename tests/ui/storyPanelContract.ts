@@ -21,9 +21,7 @@ export async function assertStoryPanelContract(
   const isOff = (): Promise<boolean> =>
     page.evaluate(() => document.getElementById('app')?.classList.contains('story-panel-off') ?? false);
   const toggle = async (): Promise<void> => {
-    await page.keyboard.press(',');
     await page.locator('#btn-story-panel').click();
-    await page.locator('#btn-close-settings').click();
   };
   const kameBox = async (): Promise<{ x: number; y: number; width: number; height: number }> => {
     const box = await page.locator('#kame-dock-wrap').boundingBox();

@@ -11,6 +11,7 @@ const HUD_OBSTACLE_LANDSCAPE_SELECTORS = [
   '.hud-left > *',
   '.hud-right > *',
   '#btn-story-archive',
+  '#chapter-circle',
   '.chapter-toast.is-visible',
   '#voice-qa-panel:not(.hidden)',
   '#fact-popup',
@@ -21,6 +22,7 @@ const HUD_OBSTACLE_PANEL_OFF_SELECTORS = [
   '.hud-left > *',
   '.hud-right > *',
   '#btn-story-archive',
+  '#chapter-circle',
   '.chapter-toast.is-visible',
   '#voice-qa-panel:not(.hidden)',
   '#fact-popup',
@@ -115,7 +117,7 @@ export class HudLayoutObserver {
   public connect(): void {
     if (this.resizeObserver) return;
     this.resizeObserver = new ResizeObserver(() => this.schedule(false));
-    for (const sel of ['.story-card', '.top-bar', '#mobile-telemetry-bar', '.hud-left', '.hud-right', '.story-dock', '#fact-popup', '#btn-story-archive', '#voice-qa-panel']) {
+    for (const sel of ['.story-card', '.top-bar', '#mobile-telemetry-bar', '.hud-left', '.hud-right', '.story-dock', '#fact-popup', '#btn-story-archive', '#chapter-circle', '#voice-qa-panel']) {
       this.root.querySelectorAll(sel).forEach((el) => this.resizeObserver!.observe(el));
     }
     // State classes (cinema-mode, gemini-open, is-rare-episode, is-onboarding, story-panel-off) move/fade HUD chrome:

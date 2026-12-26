@@ -133,16 +133,14 @@ describe('Story Panel off: chapter title and chapter-name focus', () => {
     assert.equal(off.toast.classList.contains('is-visible'), false);
   });
 
-  it('hides the title and restores chapter-name focus at once when the panel comes back', () => {
+  it('hides the title at once when the panel comes back (chapter circle remains focusable)', () => {
     const f = makeHud(['story-panel-off']);
     f.hud.syncStoryPanel();
-    assert.deepEqual(f.steps.map((s) => s.getAttribute('tabindex')), ['-1', '-1', '-1', '-1']);
     f.showTitle('ep:x:1', 'Hollow Ice Chimney');
 
     f.app.classList.remove('story-panel-off');
     f.hud.syncStoryPanel();
     assert.equal(f.toast.classList.contains('is-visible'), false);
-    assert.deepEqual(f.steps.map((s) => s.getAttribute('tabindex')), ['0', '0', '0', '0']);
   });
 });
 
@@ -367,8 +365,8 @@ describe('B shortcut', () => {
 });
 
 describe('Story Panel switch', () => {
-  it('applies the class, switch state, note and gear dot, and saves only when asked', () => {
-    const els = { appRoot: makeEl(), btnStoryPanel: makeEl(), storyPanelNote: makeEl(), btnSettings: makeEl() };
+  it('applies the class, button state, and saves only when asked (gear dot ignores panel)', () => {
+    const els = { appRoot: makeEl(), btnStoryPanel: makeEl(), btnSettings: makeEl() };
     let notified = 0;
     const host = {
       dom: els,
@@ -384,18 +382,35 @@ describe('Story Panel switch', () => {
     applyStoryPanel(host, false, false);
     assert.equal(storage.size, 0);
     assert.equal(els.appRoot.classList.contains('story-panel-off'), true);
-    assert.equal(els.btnStoryPanel.getAttribute('aria-checked'), 'false');
-    assert.equal(els.storyPanelNote.classList.contains('hidden'), true);
-    assert.equal(els.btnSettings.classList.contains('has-custom-state'), true);
+    assert.equal(els.btnStoryPanel.getAttribute('aria-pressed'), 'false');
+    assert.equal(els.btnStoryPanel.classList.contains('active-toggle'), false);
+    assert.equal(els.btnSettings.classList.contains('has-custom-state'), false);
 
     persistUserSettings(host);
     assert.equal(parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanel, false);
 
     applyStoryPanel(host, true, true);
     assert.equal(els.appRoot.classList.contains('story-panel-off'), false);
+    assert.equal(els.btnStoryPanel.getAttribute('aria-pressed'), 'true');
+    assert.equal(els.btnStoryPanel.classList.contains('active-toggle'), true);
     assert.equal(els.btnSettings.classList.contains('has-custom-state'), false);
     assert.equal(parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanel, true);
     assert.equal(notified, 2);
+  });
+
+  it('buildChapterRingArcs renders done, active, and todo segments for any chapter count', async () => {
+    const { buildChapterRingArcs } = await import('../ts/ui/controllers/hud.js');
+    const four = buildChapterRingArcs(4, 1, false);
+    assert.equal((four.match(/chapter-arc-done/g) ?? []).length, 1);
+    assert.equal((four.match(/chapter-arc-active/g) ?? []).length, 1);
+    assert.equal((four.match(/chapter-arc-todo/g) ?? []).length, 2);
+
+    const fiveDone = buildChapterRingArcs(5, 4, true);
+    assert.equal((fiveDone.match(/chapter-arc-done/g) ?? []).length, 5);
+    assert.equal((fiveDone.match(/chapter-arc-todo/g) ?? []).length, 0);
+
+    const one = buildChapterRingArcs(1, 0, false);
+    assert.ok(one.includes('<circle class="chapter-arc-active"'));
   });
 
   /** A page load on the current screen; `saved()` reads back what is stored. */
@@ -435,7 +450,7 @@ describe('Story Panel switch', () => {
     assert.deepEqual([parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanel, parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanelPhone], [true, undefined], 'saving another setting makes no choice');
 
     applyStoryPanel(host, true, true);
-    assert.equal(gearDot(host), true);
+    assert.equal(gearDot(host), false, 'gear dot no longer counts the Story Panel');
     setViewport(844, 390);
     syncStoryPanelToScreen(host);
     assert.equal(host.storyPanel, true, 'turning the phone keeps the phone choice');
