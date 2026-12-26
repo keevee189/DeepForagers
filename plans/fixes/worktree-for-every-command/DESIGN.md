@@ -61,7 +61,7 @@ If `:8123` still runs from that worktree, its files are gone after step 3. Vijay
 A server that is off is a good sign, but no proof: an agent can write code without one.
 
 ### 2.5 Two system users
-Antigravity often runs as `vijay_oci`, Claude as `vijay`. Checked on 2026-12-25: `vijay` can use git and write in a worktree of `vijay_oci`, because git was told to trust `/data/agent-home/*` and the group may write. The other direction is not checked: trial, case 7.
+Antigravity often runs as `vijay_oci`, Claude as `vijay`. Checked on 2026-12-25: `vijay` can use git and write in a worktree of `vijay_oci`, because git was told to trust `/data/agent-home/*` and the group may write. The other direction works too, checked on 2026-12-26: trial, case 7.
 
 ### 2.6 Files
 **Agents repo:**
@@ -111,7 +111,7 @@ On a throwaway clone of DeepForagers in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-
 | 4 | Matched: unmerged, uncommitted file, unfinished merge, each with *Nothing was removed* |
 | 5 | Matched |
 | 6 | Matched in part: a server on `8124` ran from the worktree and was off afterwards, one on another port still ran. The change in the trial was not one a page shows |
-| 7 | **Open.** `vijay` can run git and write in a worktree of `vijay_oci`; a commit and `remove` were not tried, because the only one there is a build in progress. The other direction is Vijay's to run |
+| 7 | Matched on 2026-12-26 with `agents@9e22d11`, in a small throwaway repo with the same group rights: each user committed to, merged and removed a worktree of the other. Vijay ran the `vijay_oci` side. `$AGENT_HOME/scratch/claude/20261226-answers/two-users/` (`two-users.sh`, `result.txt`) |
 | 8 | Matched, on the real repo: port 8129 listens and `text-labels` waits to be shipped, so the agent would have to ask. The question itself is only read through |
 | 9 | Matched: the 71 `bug-run` tests are unchanged and pass |
 
@@ -141,8 +141,8 @@ On a throwaway clone of DeepForagers in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 778/778; tools: `worktree` 18/18, `bug-run` 71/71 |
-| Trial (replaces the browser check and `/check-ui`) | PASS | 2026-12-25 | Repeated by an independent reviewer: cases 1–6, 8 and 9 on `agents@30fc07b` (8 by reading the text and list); S1, N1–N3, cases 4 and 5 and both test files again on `agents@86d9777`. Case 7 open (needs `vijay_oci`). Must-Fix: 0; fixed: S1, N2, N3, N1 in part; listed: N4, N5, N6 (`plans/fixes/findings/20261225-worktree-for-every-command/`) |
+| Trial (replaces the browser check and `/check-ui`) | PASS | 2026-12-25 | Repeated by an independent reviewer: cases 1–6, 8 and 9 on `agents@30fc07b` (8 by reading the text and list); S1, N1–N3, cases 4 and 5 and both test files again on `agents@86d9777`. Case 7 run on 2026-12-26 by Vijay and the builder, both directions (trial record). Must-Fix: 0; fixed: S1, N2, N3, N1 in part; listed: N4, N5, N6 (`plans/fixes/findings/20261225-worktree-for-every-command/`) |
 | Local checkpoint commit | Done | 2026-12-25 | `21bfc3c`, `agents@30fc07b` |
 | `/check-code 20261225 plans/fixes/worktree-for-every-command` | PASS | 2026-12-25 | Both repos, by the builder; nothing to repair |
 | `/check-ui` | `N/A — nothing shipped changed` | 2026-12-25 | |
-| `/check-feature plans/fixes/worktree-for-every-command` | BLOCKED | 2026-12-25 | By Antigravity: reviewed `86023e7`, `agents@8ccdc0c`; Must-Fix: 0; fixed: S1–S3, N1–N3 (`agents@9e22d11`); report: `plans/code_reviews/20261225_worktree-for-every-command_feature_check/report.md`; blocked: R11, T7 (trial case 7, needs `vijay_oci`); awaiting sign-off |
+| `/check-feature plans/fixes/worktree-for-every-command` | BLOCKED | 2026-12-25 | By Antigravity: reviewed `86023e7`, `agents@8ccdc0c`; Must-Fix: 0; fixed: S1–S3, N1–N3 (`agents@9e22d11`); report: `plans/code_reviews/20261225_worktree-for-every-command_feature_check/report.md`; blocked then: R11, T7, since run in both directions (trial record, case 7); awaiting sign-off |
