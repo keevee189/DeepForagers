@@ -22,7 +22,6 @@ import {
   stepCoralSpawningEpisode,
   stepDolphinMudRingEpisode,
   iguanaSceneDepthToWorld,
-  swordfishSceneDepthToWorld,
   gannetAltToWorldDepth,
   stepBrinePoolEpisode,
   stepBrinicleEpisode,
@@ -285,14 +284,14 @@ export function updateEpisode(
       const sq = ep.predators.find((p) => p.kind === 'squid');
       if (sq) {
         emitSparkles(s, pxPerMeter, ep.anchorX + sq.x, ep.haloclineDepthM, '#fde047', 16, rng);
-        addPopup(s, ep.anchorX + sq.x, ep.haloclineDepthM - 5, 'HEAD-FOOT DIP • 165 PSU SHOCK! 🦑⚡', '#fde047');
+        addPopup(s, ep.anchorX + sq.x, ep.haloclineDepthM - 5, 'Salt shock!', '#fde047');
       }
     } else if (res.predatorShockEvent === 'shark') {
       events.push({ kind: 'sound', sound: 'brine_recoil' });
       const sh = ep.predators.find((p) => p.kind === 'shark');
       if (sh) {
         emitSparkles(s, pxPerMeter, ep.anchorX + sh.x - 36, ep.haloclineDepthM, '#6ee7b7', 14, rng);
-        addPopup(s, ep.anchorX + sh.x, ep.haloclineDepthM - 6, 'TAIL GRAZED BRINE • AMPULLAE JOLT! 🦈⚡', '#6ee7b7');
+        addPopup(s, ep.anchorX + sh.x, ep.haloclineDepthM - 6, 'JOLT!', '#6ee7b7');
       }
     }
 
@@ -366,7 +365,7 @@ export function updateEpisode(
       events.push({ kind: 'sound', sound: 'thresher_whip_crack' });
       const bubble = thresherBubbleWorld();
       emitSparkles(s, pxPerMeter, bubble.x, bubble.depth, '#ecfeff', 22, rng);
-      addPopup(s, bubble.x, bubble.depth - 5, '~80 km/h WHIP-CRACK! ⚡🫧', '#38e8ff');
+      addPopup(s, bubble.x, bubble.depth - 5, 'WHIP-CRACK!', '#38e8ff');
     }
     if (res.rewindStarted) {
       clearActiveSpotlight(s, runtime, events, false);
@@ -375,7 +374,6 @@ export function updateEpisode(
       events.push({ kind: 'sound', sound: 'thresher_slowmo_boom' });
       const bubble = thresherBubbleWorld();
       emitSparkles(s, pxPerMeter, bubble.x, bubble.depth, '#f5b942', 18, rng);
-      addPopup(s, bubble.x, bubble.depth - 5, 'TAIL-TIP BUBBLES • 0.25× 🫧', '#f5b942');
     }
 
     s.sonarLabel = ep.phaseLabel;
@@ -648,14 +646,14 @@ export function updateEpisode(
     if (res.gulpEvent) {
       events.push({ kind: 'sound', sound: 'bluewhale_gulp' });
       emitSparkles(s, pxPerMeter, ep.mouthX, ep.mouthDepthM, '#fb7185', 20, rng);
-      addPopup(s, ep.mouthX, ep.mouthDepthM - 8, 'GULP! ~80 TONNES OF WATER 🐋', '#60a5fa');
+      addPopup(s, ep.mouthX, ep.mouthDepthM - 8, 'GULP!', '#60a5fa');
     }
     if (res.heartbeatEvent) {
       events.push({ kind: 'sound', sound: 'bluewhale_heartbeat' });
     }
     if (res.spoutEvent) {
       events.push({ kind: 'sound', sound: 'bluewhale_spout' });
-      addPopup(s, ep.mouthX, -4, 'WHOOSH! 9 m SPOUT 💨', '#e0f2fe');
+      addPopup(s, ep.mouthX, -4, 'WHOOSH!', '#e0f2fe');
     }
 
     s.sonarLabel = ep.phaseLabel;
@@ -691,7 +689,7 @@ export function updateEpisode(
     }
     if (res.turnBackEvent) {
       events.push({ kind: 'sound', sound: 'iguana_turn_back' });
-      addPopup(s, ep.iguanaX, worldD(ep.iguanaDepthM) - 24, `BRRR — ${Math.round(ep.bodyTempC)}°C. TIME TO GO! 🥶`, '#93c5fd');
+      addPopup(s, ep.iguanaX, worldD(ep.iguanaDepthM) - 24, 'BRRR!', '#93c5fd');
     }
     if (res.hauledOutEvent) {
       events.push({ kind: 'sound', sound: 'splash' });
@@ -724,7 +722,6 @@ export function updateEpisode(
     w.angle = 0;
     w.swimFreq = 2.2;
 
-    const worldD = (depthM: number): number => swordfishSceneDepthToWorld(depthM, ep.cameraDepthM, pxPerMeter, ep.scenePxPerM);
 
     // Soft "shutter" ticks in the cold-eye view (story effect; heater hum lives in EPISODE_SOUNDSCAPE)
     runtime.swordfishColdTickTimer += dt;
@@ -735,7 +732,6 @@ export function updateEpisode(
 
     if (res.diveEvent) events.push({ kind: 'sound', sound: 'swordfish_dive' });
     if (res.coldEyeEvent) {
-      addPopup(s, ep.schoolX, worldD(ep.schoolDepthM) - 60, 'IF ITS EYES WERE COLD… ❄️', '#93c5fd');
     }
     if (res.bulletEvent) events.push({ kind: 'sound', sound: 'replay_slowmo_onset' });
     if (res.lockEvent) {
@@ -778,7 +774,7 @@ export function updateEpisode(
     if (res.slowMoStarted) events.push({ kind: 'sound', sound: 'replay_slowmo_onset' });
     if (res.splashHit) {
       events.push({ kind: 'sound', sound: 'gannet_slowmo_boom' });
-      addPopup(s, ep.anchorX + ep.birdOffsetX, birdWorldDepth - 18, '19 G IMPACT • AIRBAGS CUSHION! 🛡️', '#fde047');
+      addPopup(s, ep.anchorX + ep.birdOffsetX, birdWorldDepth - 18, 'IMPACT!', '#fde047');
     }
     if (res.underwaterFlightStarted) events.push({ kind: 'sound', sound: 'gannet_underwater_flight' });
     if (res.gulpStarted) events.push({ kind: 'sound', sound: 'fish_swallow' });

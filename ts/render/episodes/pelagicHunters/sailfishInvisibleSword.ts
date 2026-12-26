@@ -814,6 +814,23 @@ function drawSailfishEnvLabel(
     const hit = bx < r.x + r.w + 8 && bx + bw > r.x - 8 && by < r.y + r.h + 8 && by + bh > r.y - 8;
     if (hit) bx = Math.max(14, r.x - 8 - bw);
   }
+  if (rctx.enqueueSceneLabel) {
+    rctx.enqueueSceneLabel(
+      {
+        id: `scene:sailfish:${text.split(/[•·(:]/)[0]!.trim().toLowerCase()}`,
+        text,
+        color,
+        kind: 'scene',
+        anchor: { x: anchorX, y: anchorY },
+        bw,
+        bh,
+      },
+      1.0,
+      exclusions
+    );
+    ctx.restore();
+    return { x: bx, y: by, w: bw, h: bh };
+  }
   const cx = bx + bw / 2;
   const cy = by + bh / 2;
   drawDottedCalloutLeader(ctx, cx, cy, anchorX, anchorY, `${color}99`, color);
@@ -1199,7 +1216,7 @@ export function drawSailfishInvisibleSwordEpisode(
     envLabelRects.push(drawSailfishEnvLabel(ctx, rctx, bigX + ballR * 1.9, bigY + ballR * 1.6, bigX + ballR * 0.9, bigY + ballR * 0.8, 'Big school', '#94a3b8', w, h, calloutExclusions));
   } else if (ep.chapter === 1) {
     drawDottedCalloutLeader(ctx, heroTip.x, Math.max(120, heroTip.y - ballR - 22), heroTip.x, heroTip.y, '#fde04799', '#fde047');
-    drawCuttlefishKineticBadge(ctx, rctx, heroTip.x, heroTip.y - ballR - 26, 'NO FLINCH', '#fde047', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, heroTip.x, heroTip.y - ballR - 26, 'NO FLINCH!', '#fde047', w, h);
     envLabelRects.push(drawSailfishEnvLabel(ctx, rctx, heroTip.x - ballR * 0.4, heroTip.y + ballR + 24, heroTip.x, heroTip.y + 4, 'Bill tip • inside school', '#fde047', w, h, calloutExclusions));
   } else if (ep.chapter === 3) {
     envLabelRects.push(drawSailfishEnvLabel(ctx, rctx, layout.stragglerX + 70, layout.stragglerY + 30, layout.stragglerX, layout.stragglerY, 'Wounded sardine', '#fb7185', w, h, calloutExclusions));
@@ -1210,20 +1227,15 @@ export function drawSailfishInvisibleSwordEpisode(
   const centerX = Math.min(w * 0.48, (w - (w >= 700 ? 156 : 112)) * 0.52);
   if (ep.chapter === 2) {
     if (ep.ch3Beat === 'real_speed' && ep.strikeU > 0.5) {
-      drawCuttlefishKineticBadge(ctx, rctx, centerX, topBadgeY, '1.0× REAL SPEED • SLASH', '#fde047', w, h);
+      drawCuttlefishKineticBadge(ctx, rctx, centerX, topBadgeY, '1.0× REAL SPEED', '#fde047', w, h);
     } else if (ep.ch3Beat === 'rewind') {
       drawCuttlefishKineticBadge(ctx, rctx, centerX, topBadgeY, '↺ REWIND', '#38e8ff', w, h);
     } else if (ep.ch3Beat === 'slow_mo') {
       drawCuttlefishKineticBadge(ctx, rctx, centerX, topBadgeY, '↺  SLOW-MO REPLAY', '#5ce1ff', w, h);
       if (evaluateSailfishSlash(ep.strikeU).hitCount >= 2) {
-        drawCuttlefishKineticBadge(ctx, rctx, heroTip.x, Math.max(140, topBadgeY + 34), 'HIT ×2', '#fb7185', w, h);
+        drawCuttlefishKineticBadge(ctx, rctx, heroTip.x, Math.max(140, topBadgeY + 34), 'HIT TWO!', '#fb7185', w, h);
       }
     }
-  } else if (ep.chapter === 3 && ep.mythBadgeAlpha > 0.05) {
-    ctx.save();
-    ctx.globalAlpha = ep.mythBadgeAlpha;
-    drawCuttlefishKineticBadge(ctx, rctx, centerX, topBadgeY, '110 km/h? MYTH', '#fb923c', w, h);
-    ctx.restore();
   }
 
   // Tier 4 Hunt Card & Ch 3 Top-View Inset (passed as exclusions to layoutXrayOrganPills)
@@ -1237,10 +1249,9 @@ export function drawSailfishInvisibleSwordEpisode(
     ctx.restore();
   }
 
-  // Layer 5: 5 Upright Museum-Diagram Organ Pills (<= 32 chars, HUD-safe via layoutXrayOrganPills)
+  // Layer 5: Upright Museum-Diagram Organ Pills (stomach count already shown in side card per text-labels §4 Group A)
   if (xrayAlpha > 0.04) {
     const exclusions: HudRect[] = [...calloutExclusions, ...envLabelRects];
-    const stomachText = ep.stomachFill >= 0.5 ? 'Stomach • 1 sardine' : 'Stomach • 0 sardines';
     drawXrayOrganPills(
       ctx,
       rctx,
@@ -1249,7 +1260,6 @@ export function drawSailfishInvisibleSwordEpisode(
         { organ: heroOrgans.teeth, slot: { x: heroOrgans.teeth.x + 36, y: heroOrgans.teeth.y - 52 }, text: 'Bill teeth • worn on left', color: '#e2f4ff' },
         { organ: heroOrgans.heart, slot: { x: heroOrgans.heart.x + 28, y: heroOrgans.heart.y + 62 }, text: '♥ Heart', color: '#ff5c7c' },
         { organ: heroOrgans.gills, slot: { x: heroOrgans.gills.x + 68, y: heroOrgans.gills.y + 38 }, text: 'Gills • warm water', color: '#fb7185' },
-        { organ: heroOrgans.stomach, slot: { x: heroOrgans.stomach.x - 48, y: heroOrgans.stomach.y + 66 }, text: stomachText, color: '#4ade80' },
       ],
       w,
       h,

@@ -49,7 +49,7 @@ hud.temp: -#°C
 hud.zone: Polar Surface • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 popup: SPLASH! 🌊
-popup: WHOOSH! #° Spout! 💨
+popup: WHOOSH!
 spotlight.badge: Muscle Myoglobin O₂ Bank
 spotlight.text: Packed up to #× denser than land mammals, dark crimson myoglobin inside the dorsal propulsion muscles fuels steady deep-sea swimming.
 spotlight.title: Super-Dense Muscle Myoglobin Releases Oxygen!
@@ -155,7 +155,6 @@ hud.sonar: # kHz Buzz!
 hud.sonar: Foraging Scan 📡
 hud.temp: #°C
 hud.zone: Midnight Zone • # – # m+ • Pitch Black
-popup: Caught! Colossal Squid Fights Back! ⚡
 spotlight.badge: Spermaceti Wax Cooling
 spotlight.text: Cold seawater flushed through nasal passages cools two tons of head wax into denser crystal—helping the giant hover weightlessly at depth. See the blue-chilled spermaceti organ inside the massive forehead!
 spotlight.title: Chilled Spermaceti Wax Tunes Buoyancy!
@@ -222,8 +221,8 @@ hud.sonar: Silent Rest
 hud.temp: -#°C
 hud.zone: Polar Surface • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: #% Oxygen! Ready! 💨
-popup: WHOOSH! #° Spout! 💨
+popup: Ready!
+popup: WHOOSH!
 story.phase: CALM SURFACE LOGGING • #M
 story.phase: SINKING INTO VERTICAL DRIFT SLEEP
 story.text: Instead of diving nose-first, his heavy hind body sinks quietly beneath the waves while warm, buoyant spermaceti oil in his huge head floats him nose-up into silent vertical rest!
@@ -269,7 +268,7 @@ hud.sonar: 💤 Passive Drift Sleep
 hud.temp: -#°C
 hud.zone: Polar Surface • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: Silent Pod Drift Sleep 💤
+popup: Zzz...
 spotlight.badge: Vertical Logging Pod 💤
 spotlight.text: Resting nearly motionless vertically below surface waves, sperm whales take deep #–# minute power naps—among the shortest sleepers in nature.
 spotlight.title: Sperm Whales Bob Nose-Up in Vertical Sleep!
@@ -336,7 +335,7 @@ hud.sonar: 💤 Passive Drift Sleep
 hud.temp: -#°C
 hud.zone: Polar Surface • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: Calm Surface Breath! 💨
+popup: Calm breath!
 story.phase: BACK AT THE SURFACE • #M
 story.phase: DRIFT SLEEP COMPLETE • RISING CALMLY
 story.text: After ~# minutes of still vertical rest with the pod, our bull sperm whale wakes gently, sweeps his tail flukes, and glides back to the sunlit surface!
@@ -373,7 +372,6 @@ hud.mobileZone: Surface
 hud.sonar: Eyes & Whiskers
 hud.temp: -#°C
 hud.zone: Polar Surface • # m • Polar Sunlight
-popup: Loading Blood O₂! 🩸
 popup: Porpoise Splash! 🦭
 spotlight.badge: Muscle Myoglobin O₂ Bank
 spotlight.text: Packed up to #× denser than land mammals, dark crimson myoglobin inside the dorsal propulsion muscles fuels steady deep-sea swimming.
@@ -475,7 +473,6 @@ hud.sonar: Wake Tracking 〰️
 hud.sonar: Whisker Lock! 〰️
 hud.temp: #°C
 hud.zone: Midnight Zone • # – # m+ • Pitch Black
-popup: Caught! Prey Twists in Jaws! ⚡
 spotlight.badge: Bradycardia • # bpm
 spotlight.text: Extreme diving bradycardia drops heart rate from ~# bpm down to # bpm—stretching oxygen reserves across marathon abyssal dives.
 spotlight.title: Heart Rate Slows to Just a Few Beats Per Minute!
@@ -538,7 +535,6 @@ hud.mobileZone: Surface
 hud.sonar: Eyes & Whiskers
 hud.temp: -#°C
 hud.zone: Polar Surface • # m • Polar Sunlight
-popup: Loading Blood O₂! 🩸
 popup: Porpoise Splash! 🦭
 spotlight.badge: Muscle Myoglobin O₂ Bank
 spotlight.text: Packed up to #× denser than land mammals, dark crimson myoglobin inside the dorsal propulsion muscles fuels steady deep-sea swimming.
@@ -630,7 +626,6 @@ hud.sonar: Wake Sense 〰️
 hud.sonar: 💤 REM Drift Sleep
 hud.temp: #°C
 hud.zone: Twilight Zone • # – # m • Twilight Dark
-popup: Nap Complete — Swimming Up! 🦭
 spotlight.badge: Upside-Down REM Spiral 💤
 spotlight.text: Far below surface sharks and killer whales, elephant seals enter REM sleep upside-down while drifting in slow sinking spirals!
 spotlight.title: Belly-Up Corkscrew REM Sleep at # m!
@@ -703,8 +698,6 @@ hud.mobileZone: Surface
 hud.sonar: Ice Vision
 hud.temp: -#°C
 hud.zone: Fast-Ice Breathing Hole • # m • Polar Sunlight
-popup: Charging Spleen O₂! 🩸
-popup: EXHALE Before Diving! 💨
 story.phase: BREATHING-HOLE PLUNGE • DIVING!
 story.phase: FAST-ICE BREATHING HOLE • #M
 story.text: Exhaled and spleen charged with red blood cells! Our Weddell seal glides straight down through his glowing ice hole to hunt Antarctic silverfish and toothfish!
@@ -787,8 +780,6 @@ hud.sonar: Shelf & Ice Patrol
 hud.temp: #°C
 hud.zone: Twilight Zone • # – # m • Twilight Dark
 popup: Caught Antarctic Toothfish (#/#)! 🎉
-popup: Caught! Prey Twists in Jaws! ⚡
-popup: Rising to #m! ⬆️
 spotlight.badge: Weddell Spleen Turbo
 spotlight.text: Mid-dive, the Weddell Seal squeezes its giant spleen like a living scuba tank, boosting red blood cell volume mid-hunt. Watch the glowing spleen contract inside the abdomen to flood the bloodstream!
 spotlight.title: Spleen Scuba Tank Injects Extra O₂ Cells!
@@ -858,9 +849,7 @@ hud.sonar: Silent Rest
 hud.temp: -#°C
 hud.zone: Fast-Ice Breathing Hole • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: Charging Spleen O₂! 🩸
-popup: EXHALE Before Diving! 💨
-popup: Zzz... Under-Ice Float Nap! 💤
+popup: Zzz...
 spotlight.badge: Bradycardia • # bpm
 spotlight.text: Extreme diving bradycardia drops heart rate from ~# bpm down to # bpm—stretching oxygen reserves across marathon abyssal dives.
 spotlight.title: Heart Rate Slows to Just a Few Beats Per Minute!
@@ -909,7 +898,7 @@ hud.sonar: Under-Ice Nap
 hud.temp: -#°C
 hud.zone: Fast-Ice Breathing Hole • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: Zzz... Under-Ice Float Nap! 💤
+popup: Zzz...
 popup: 💤
 spotlight.badge: Bradycardia • # bpm
 spotlight.text: Extreme diving bradycardia drops heart rate from ~# bpm down to # bpm—stretching oxygen reserves across marathon abyssal dives.
@@ -946,7 +935,6 @@ hud.sonar: Silent Rest
 hud.sonar: Under-Ice Nap
 hud.temp: -#°C
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: Refreshed — Returning to Breathing Hole! ❄️
 spotlight.badge: Under-Ice Ice-Hole Nap
 spotlight.text: Suspended safely under Antarctic fast ice, the seal drops heart rate into energy-saving slumber right below its ice-sawed airway.
 spotlight.title: Weddell Seal Naps Just Beneath Its Breathing Hole!
@@ -979,7 +967,7 @@ hud.sonar: Under-Ice Nap
 hud.temp: -#°C
 hud.zone: Fast-Ice Breathing Hole • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: Calm Surface Breath! 💨
+popup: Calm breath!
 story.phase: BACK AT THE BREATHING HOLE • #M
 story.phase: WAKING UP BENEATH THE ICE
 story.text: After a peaceful ~#-minute float nap at ~# bpm right beneath the fast ice, our Weddell seal glides upward into his turquoise breathing hole for fresh Antarctic air!
@@ -1018,8 +1006,8 @@ hud.mobileZone: Surface
 hud.sonar: Ice Lead Scan
 hud.temp: -#°C
 hud.zone: Arctic Ice Lead • # m • Polar Sunlight
-popup: #% Oxygen! Ready! 💨
-popup: Crisp Arctic Breath! 💨
+popup: Arctic breath!
+popup: Ready!
 story.phase: ARCTIC PACK-ICE DIVE • DIVING!
 story.phase: ARCTIC PACK-ICE LEAD • #M
 story.text: Beneath the emerald Aurora Borealis of Baffin Bay, our dorsal-finless Narwhal breathes through a narrow winter ice lead—his #-meter sensory tusk sampling the frigid water before a steep deep dive!
@@ -1065,7 +1053,7 @@ hud.temp: #°C
 hud.temp: -#°C
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Twilight Zone • # – # m • Twilight Dark
-popup: #° Laser Sonar 🎯
+popup: Laser sonar!
 spotlight.badge: Passive Glide • Freefall
 spotlight.text: As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.
 spotlight.title: Negative-Buoyancy Freefall Saves Oxygen!
@@ -1124,7 +1112,6 @@ hud.sonar: Quiet
 hud.temp: #°C
 hud.zone: Midnight Zone • # – # m+ • Pitch Black
 popup: Caught Greenland Halibut (#/#)! 🎉
-popup: Rising to #m! ⬆️
 spotlight.badge: Alveoli Sealed • N₂ Limited
 spotlight.text: Below ~# m, flexible alveoli fold flat and push air into the stiff windpipe, so far less nitrogen dissolves into blood—lowering the risk of the bends. Notice the chest air-sac folded flat as air shunts safely into the rigid trachea!
 spotlight.title: Alveoli Collapse Flat to Limit Nitrogen!
@@ -1169,7 +1156,7 @@ hud.temp: -#°C
 hud.zone: Arctic Ice Lead • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Twilight Zone • # – # m • Twilight Dark
-popup: BIG RECOVERY BREATH! 💨
+popup: Big breath!
 spotlight.badge: Muscle Myoglobin O₂ Bank
 spotlight.text: Packed up to #× denser than land mammals, dark crimson myoglobin inside the dorsal propulsion muscles fuels steady deep-sea swimming.
 spotlight.title: Super-Dense Muscle Myoglobin Releases Oxygen!
@@ -1219,9 +1206,9 @@ hud.sonar: Ice Lead Scan
 hud.temp: -#°C
 hud.zone: Arctic Ice Lead • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: #% Oxygen! Ready! 💨
-popup: Crisp Arctic Breath! 💨
-popup: Half-Brain Ice-Lead Sleep 🧠💤
+popup: Arctic breath!
+popup: Ready!
+popup: Zzz...
 spotlight.badge: Bradycardia • # bpm
 spotlight.text: Extreme diving bradycardia drops heart rate from ~# bpm down to # bpm—stretching oxygen reserves across marathon abyssal dives.
 spotlight.title: Heart Rate Slows to Just a Few Beats Per Minute!
@@ -1277,7 +1264,7 @@ hud.sonar: Ice Lead Scan
 hud.temp: -#°C
 hud.zone: Arctic Ice Lead • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: Half-Brain Ice-Lead Sleep 🧠💤
+popup: Zzz...
 spotlight.badge: Bradycardia • # bpm
 spotlight.text: Extreme diving bradycardia drops heart rate from ~# bpm down to # bpm—stretching oxygen reserves across marathon abyssal dives.
 spotlight.title: Heart Rate Slows to Just a Few Beats Per Minute!
@@ -1345,7 +1332,7 @@ hud.sonar: Ice Lead Scan
 hud.temp: -#°C
 hud.zone: Arctic Ice Lead • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: Calm Surface Breath! 💨
+popup: Calm breath!
 story.phase: BACK AT THE ARCTIC ICE LEAD • #M
 story.phase: WAKING UNDER THE ARCTIC ICE LEAD
 story.text: After resting both halves of his brain in turn while tracking the shifting Arctic pack ice, our Narwhal glides up to the ice lead for fresh polar air!
@@ -1389,8 +1376,6 @@ hud.sonar: Corneal Vision
 hud.temp: -#°C
 hud.zone: Antarctic Fast-Ice Shelf • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: Air Sacs #% O₂! 🫁
-popup: Plumage Air-Coat Sealed! 🫧
 story.phase: ANTARCTIC FAST-ICE SHELF • #M
 story.phase: ICE-SHELF PLUNGE • DIVING!
 story.text: Plumage air-coat sealed tight! Our Emperor penguin arcs off the snow shelf into the glowing turquoise water, flying downward on stiff hydrofoil wings!
@@ -1481,7 +1466,6 @@ hud.sonar: Wing-Torpedo Sight 👁️
 hud.temp: #°C
 hud.zone: Twilight Zone • # – # m • Twilight Dark
 popup: Caught Deep Antarctic Lanternfish (#/#)! 🎉
-popup: Climbing Closer to Surface! ⬆️
 spotlight.badge: Air Sacs Compressed • #% O₂
 spotlight.text: Unlike mammalian alveoli that collapse flat, compressible air sacs cushion depth pressure while rigid parabronchial lungs feed ~#% of stored oxygen!
 spotlight.title: Compressible Air Sacs & Rigid Avian Lungs!
@@ -1553,8 +1537,7 @@ hud.sonar: #s Microsleep 💤
 hud.sonar: Corneal Vision
 hud.temp: -#°C
 hud.zone: Antarctic Fast-Ice Shelf • # m • Polar Sunlight
-popup: #s Microsleep! 💤
-popup: Air Sacs #% O₂! 🫁
+popup: Microsleep!
 spotlight.badge: #s Ice-Shelf Micro-Naps 💤
 spotlight.text: Never sleeping underwater, Emperor penguins rest atop the snow shelf in rapid #-second microsleeps—blinking awake to watch the Leopard seal below.
 spotlight.title: Emperor Penguins Take #-Second Microsleeps on Sea Ice!
@@ -1604,7 +1587,7 @@ hud.sonar: Alert Watch 👁️
 hud.sonar: Corneal Vision
 hud.temp: -#°C
 hud.zone: Antarctic Fast-Ice Shelf • # m • Polar Sunlight
-popup: #s Microsleep! 💤
+popup: Microsleep!
 popup: 💤
 spotlight.badge: #s Ice-Shelf Micro-Naps 💤
 spotlight.text: Never sleeping underwater, Emperor penguins rest atop the snow shelf in rapid #-second microsleeps—blinking awake to watch the Leopard seal below.
@@ -1702,8 +1685,6 @@ hud.lungs: Lung Volume: #% Full
 hud.mobileZone: Surface
 hud.sonar: Sight
 hud.zone: Nova Scotia Shelf • # m • Sunlight
-popup: Airway Clear • Diving
-popup: Surface Breath
 story.phase: NOVA SCOTIA SHELF • #M
 story.text: Off Nova Scotia, a leatherback surfaces for air after migrating thousands of kilometres from tropical nesting beaches—all for one food: jellyfish.
 story.title: A Long Way for Lunch
@@ -1777,7 +1758,6 @@ hud.mobileZone: Twilight
 hud.sonar: Sight
 hud.zone: Twilight Zone • # – # m • Twilight Dark
 popup: Caught Pelagic Pyrosome (#/#)! 🎉
-popup: Rising to #m! ⬆️
 spotlight.badge: Muscle Myoglobin O₂ Bank
 spotlight.text: Packed up to #× denser than land mammals, dark crimson myoglobin inside the dorsal propulsion muscles fuels steady deep-sea swimming.
 spotlight.title: Super-Dense Muscle Myoglobin Releases Oxygen!
@@ -1838,8 +1818,6 @@ hud.lungs: Lung Volume: #% Full
 hud.mobileZone: Surface
 hud.sonar: Sight
 hud.zone: Nova Scotia Shelf • # m • Sunlight
-popup: Airway Clear • Diving
-popup: Surface Breath
 story.phase: NOVA SCOTIA SHELF • #M
 story.text: Open-ocean leatherbacks rarely stop swimming for long. Our turtle takes a quiet breath before drifting gently in shallow shelf water.
 story.title: Settling Into Calm Pelagic Rest
@@ -1951,7 +1929,6 @@ hud.lungs: Lung Volume: #% Full
 hud.mobileZone: Surface
 hud.sonar: Radio Silence
 hud.zone: Cape Hatteras Slope • # m • Sunlight
-popup: Brief Surface Breath
 popup: Flippers tucked!
 story.phase: CAPE HATTERAS SLOPE • #M
 story.text: Off Cape Hatteras, a Cuvier’s beaked whale takes a brief breath, tucks its small flippers into recessed flank pockets, and pitches down steeply.
@@ -2037,8 +2014,7 @@ hud.sonar: Echolocation
 hud.sonar: Foraging Scan 📡
 hud.zone: Midnight Zone • # – # m+ • Pitch Black
 popup: Caught Deep-Sea Squid (#/#)! 🎉
-popup: Piston-tongue suction!
-popup: Rising to #m! ⬆️
+popup: SLURP!
 spotlight.badge: Squid Jet & Ink Burst ⚡
 spotlight.text: Target ## off Cape Hatteras! Cuvier’s beaked whale flares its V-throat grooves and retracts its piston-like tongue to draw the squid straight into its mouth without chewing.
 spotlight.title: Mantle Jet-Burst & Bioluminescent Ink Defense!
@@ -2094,7 +2070,6 @@ hud.lungs: Lung Volume: #% Full
 hud.mobileZone: Surface
 hud.sonar: Radio Silence
 hud.zone: Cape Hatteras Slope • # m • Sunlight
-popup: Brief Surface Breath
 popup: Flippers tucked!
 story.phase: CAPE HATTERAS SLOPE • #M
 story.text: Between deep plunges, Cuvier’s beaked whales perform silent shallow dives whose exact role is still debated—and spend more time resting near the surface at night.
@@ -2215,8 +2190,6 @@ hud.heartRate: steady
 hud.mobileZone: Sunlight
 hud.sonar: Sharp Vision
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: #/# Ram Ventilation
-popup: #st Dorsal Folding • Diving
 story.phase: KUROSHIO CURRENT • #/# RAM SWIM
 story.phase: KUROSHIO THERMOCLINE • DESCENDING
 story.text: Off Japan’s Kuroshio Current, a Pacific bluefin tuna cruises with its mouth slightly parted—forcing oxygenated water over its gills #/#.
@@ -2284,8 +2257,6 @@ hud.sonar: Sharp Vision
 hud.sonar: Target Captured!
 hud.zone: Twilight Zone • # – # m • Twilight Dark
 popup: Caught Japanese Flying Squid (#/#)! 🎉
-popup: Diving to #m! ⬇️
-popup: Hydraulic #nd Dorsal Lock!
 spotlight.badge: Squid Jet & Ink Burst ⚡
 spotlight.text: Deep twilight target! Diving to #–# m chills the bluefin’s ambient-temperature heart, triggering a bounce dive back to the warm Kuroshio surface.
 spotlight.title: Mantle Jet-Burst & Bioluminescent Ink Defense!
@@ -2350,9 +2321,6 @@ hud.mobileZone: Sunlight
 hud.sonar: Sharp Vision
 hud.sonar: Steady Ram-Cruise
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: #/# Ram Ventilation
-popup: #/# Ram-Cruise
-popup: #st Dorsal Folding • Diving
 story.phase: STEADY RAM-CRUISE • #/# FLOW
 story.phase: STEADY RAM-CRUISE • #M
 story.phase: STEADY RAM-CRUISE • #–#M
@@ -2393,7 +2361,6 @@ hud.mobileZone: Sunlight
 hud.sonar: Sharp Vision
 hud.sonar: Steady Ram-Cruise
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: #/# Ram-Cruise
 spotlight.badge: Steady Ram-Cruise
 spotlight.text: As obligate ram ventilators, bluefin never stop swimming—even at night they keep gliding or hunting in the dark to keep water flowing over their gills.
 spotlight.title: #/# Obligate Ram Ventilation
@@ -2450,7 +2417,6 @@ hud.heartRate: steady
 hud.mobileZone: Sunlight
 hud.sonar: Steady Ram-Cruise
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: Steady Ram-Cruise
 story.phase: CRUISE COMPLETE • RISING
 story.phase: KUROSHIO FRONT • SURFACE
 story.text: Accelerating smoothly back into the sunlit Kuroshio front with uninterrupted gill flow.
@@ -2679,7 +2645,6 @@ gemini.prompt: - Exhibit Notes: Right now we're watching The Great Vertical Migr
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 hud.mobileZone: Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: Phantom Seafloor Echo! 📡
 spotlight.badge: Gas Bladders Mimic Rock
 spotlight.badge: Phantom Seafloor Echo 📡
 spotlight.badge: Snoozing Top Predators 💤
@@ -2748,7 +2713,6 @@ gemini.prompt: - Exhibit Notes: Right now we're watching Humpback Bubble-Net Fee
 gemini.prompt: - Habitat / Zone: Polar Surface • # m
 hud.mobileZone: Surface
 hud.zone: Polar Surface • # m • Polar Sunlight
-popup: # dB Trumpet Call! 🎺
 spotlight.badge: # dB Trumpet Call 🎺
 spotlight.badge: #° Articulated Scoop Jaw
 spotlight.badge: #° Jaw & #-Gal Lunge
@@ -2956,8 +2920,7 @@ spotlight.badge: Pectoral Fins Stall the Lunge
 gemini.desc: Right now we're watching Pelagic Thresher Shark — The Underwater Bullwhip (Sonic Whip & Slow-Mo Replay) at # m in Pescador Island, Philippines (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Pelagic Thresher Shark — The Underwater Bullwhip — Chapter: Sonic Whip & Slow-Mo Replay
 gemini.prompt: - Exhibit Notes: Right now we're watching Pelagic Thresher Shark — The Underwater Bullwhip (Sonic Whip & Slow-Mo Replay) at # m in Pescador Island, Philippines (Sunlight Zone). Ask any question about what's happening on screen!
-popup: TAIL-TIP BUBBLES • #× 🫧
-popup: ~# km/h WHIP-CRACK! ⚡🫧
+popup: WHIP-CRACK!
 spotlight.badge: Bubbles Burst at the Tail Tip
 spotlight.badge: ~# km/h Overhead Whip!
 spotlight.badge: ↺ Slow-Mo Replay • #×
@@ -3008,7 +2971,7 @@ spotlight.badge: Rolling onto Its Side
 gemini.desc: Right now we're watching Blue Whale — The Biggest Gulp on Earth (The Biggest Gulp on Earth) at # m in Santa Barbara Channel, California (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Blue Whale — The Biggest Gulp on Earth — Chapter: The Biggest Gulp on Earth
 gemini.prompt: - Exhibit Notes: Right now we're watching Blue Whale — The Biggest Gulp on Earth (The Biggest Gulp on Earth) at # m in Santa Barbara Channel, California (Sunlight Zone). Ask any question about what's happening on screen!
-popup: GULP! ~# TONNES OF WATER 🐋
+popup: GULP!
 spotlight.badge: Baleen Keeps the Krill
 spotlight.badge: Parachute Brake: # → <# m/s
 spotlight.badge: Ram, Not Suction: Pleats Balloon!
@@ -3018,7 +2981,7 @@ gemini.desc: Right now we're watching Blue Whale — The Biggest Gulp on Earth (
 gemini.prompt: - Active Rare Episode: Blue Whale — The Biggest Gulp on Earth — Chapter: Heartbeat of a Giant
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Blue Whale — The Biggest Gulp on Earth (Heartbeat of a Giant) at # m in Santa Barbara Channel, California (Sunlight Zone). Ask any question about what's happening on screen!
-popup: WHOOSH! # m SPOUT 💨
+popup: WHOOSH!
 spotlight.badge: # Beats a Minute!
 spotlight.badge: # m Spout!
 spotlight.badge: ~# Tonnes of Krill a Day
@@ -3060,7 +3023,7 @@ spotlight.badge: Heart Slows Underwater
 gemini.desc: Right now we're watching Marine Iguana — The Sun-Powered Cold-Current Diver (Lunch Against the Clock) at # m in Punta Espinoza, Fernandina Island (Sunlit Surface). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Marine Iguana — The Sun-Powered Cold-Current Diver — Chapter: Lunch Against the Clock
 gemini.prompt: - Exhibit Notes: Right now we're watching Marine Iguana — The Sun-Powered Cold-Current Diver (Lunch Against the Clock) at # m in Punta Espinoza, Fernandina Island (Sunlit Surface). Ask any question about what's happening on screen!
-popup: BRRR — #°C. TIME TO GO! 🥶
+popup: BRRR!
 spotlight.badge: Claws vs. Surge
 spotlight.badge: Three-Pointed Teeth Crop Algae
 spotlight.badge: Too Cold = Too Slow!
@@ -3161,7 +3124,7 @@ spotlight.badge: Dolphins Herd the Baitball
 gemini.desc: Right now we're watching Cape Gannet — # km/h Plunge-Dive (The # km/h Living Dart) at # m in Wild Coast (Port St Johns), South Africa (Sunlit Surface). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Cape Gannet — # km/h Plunge-Dive — Chapter: The # km/h Living Dart
 gemini.prompt: - Exhibit Notes: Right now we're watching Cape Gannet — # km/h Plunge-Dive (The # km/h Living Dart) at # m in Wild Coast (Port St Johns), South Africa (Sunlit Surface). Ask any question about what's happening on screen!
-popup: # G IMPACT • AIRBAGS CUSHION! 🛡️
+popup: IMPACT!
 spotlight.badge: Chest Airbags Inflating!
 spotlight.badge: M-Shape Mid-Air Steering
 spotlight.badge: Replay: # km/h • # g Airbags

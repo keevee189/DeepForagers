@@ -391,7 +391,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         title: 'Filling Up with Super-Oxygen!',
         text: 'He rests at the surface ("logging") and blows a tall 45° forward spout from his left-front blowhole! Instead of keeping air in his lungs, he packs oxygen into his dark-red muscles (myoglobin) for a 60-minute dive!',
       },
-      spoutMidLabel: 'WHOOSH! 45° Spout! 💨',
+      spoutMidLabel: 'WHOOSH!',
       diveStart: {
         icon: '🐋',
         phase: 'FLUKING UP • DIVING!',
@@ -411,7 +411,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         completePreyLabel: 'Logging Sleep',
       },
       sleepStart: {
-        popupText: 'Silent Pod Drift Sleep 💤',
+        popupText: 'Zzz...',
         popupColor: '#a5f3fc',
         banner: (depthMeters) => ({
           icon: '💤',
@@ -421,7 +421,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         }),
       },
       sleepWake: {
-        popupText: 'Gently Waking Up! 🐋',
+        popupText: '',
         popupColor: '#5bf5c8',
         banner: () => ({
           icon: '🐋',
@@ -658,7 +658,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         title: 'Charging Super-Blood — Then Exhaling!',
         text: 'His heart beats ~100 bpm as he packs oxygen into his huge blood volume (20% of his weight!) and dark muscles. Right before diving, watch him EXHALE through his snout!',
       },
-      firstBreathPopup: 'Loading Blood O₂! 🩸',
+      firstBreathPopup: '',
       diveStart: {
         icon: '🦭',
         phase: 'FLIPPER PLUNGE • DIVING!',
@@ -678,7 +678,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         completePreyLabel: 'REM Sleep Spiral',
       },
       sleepStart: {
-        popupText: 'Zzz... Drift-Dive Sleep Spiral! 💤',
+        popupText: 'Zzz...',
         popupColor: '#a5f3fc',
         banner: (depthMeters) => ({
           icon: '💤',
@@ -688,7 +688,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         }),
       },
       sleepWake: {
-        popupText: 'Nap Complete — Swimming Up! 🦭',
+        popupText: '',
         popupColor: '#5bf5c8',
         banner: (depthMeters) => ({
           icon: '🦭',
@@ -903,7 +903,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         title: 'Meet the Under-Ice Weddell Seal!',
         text: 'Living farther south than any other mammal, our Weddell seal saws open this glowing turquoise breathing hole with his upper canine teeth—loading his spleen with oxygen-rich red blood cells before slipping beneath the ice!',
       },
-      firstBreathPopup: 'Charging Spleen O₂! 🩸',
+      firstBreathPopup: '',
       diveStart: {
         icon: '❄️',
         phase: 'BREATHING-HOLE PLUNGE • DIVING!',
@@ -923,7 +923,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         completePreyLabel: 'Breathing-Hole Nap',
       },
       sleepStart: {
-        popupText: 'Zzz... Under-Ice Float Nap! 💤',
+        popupText: 'Zzz...',
         popupColor: '#a5f3fc',
         banner: (depthMeters) => ({
           icon: '💤',
@@ -933,7 +933,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         }),
       },
       sleepWake: {
-        popupText: 'Refreshed — Returning to Breathing Hole! ❄️',
+        popupText: '',
         popupColor: '#5bf5c8',
         banner: () => ({
           icon: '❄️',
@@ -1141,7 +1141,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         title: 'Meet the Arctic Narwhal beneath the Northern Lights!',
         text: 'Beneath the emerald Aurora Borealis of Baffin Bay, our dorsal-finless Narwhal breathes through a narrow winter ice lead—his 3-meter sensory tusk sampling the frigid water before a steep deep dive!',
       },
-      spoutMidLabel: 'Crisp Arctic Breath! 💨',
+      spoutMidLabel: 'Arctic breath!',
       diveStart: {
         icon: '🦄',
         phase: 'ARCTIC PACK-ICE DIVE • DIVING!',
@@ -1161,7 +1161,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         completePreyLabel: 'Half-Brain Sleep',
       },
       sleepStart: {
-        popupText: 'Half-Brain Ice-Lead Sleep 🧠💤',
+        popupText: 'Zzz...',
         popupColor: '#a5b4fc',
         banner: (depthMeters) => ({
           icon: '🧠',
@@ -1171,7 +1171,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         }),
       },
       sleepWake: {
-        popupText: 'Both Hemispheres Awake — Surfacing! 🦄',
+        popupText: '',
         popupColor: '#5bf5c8',
         banner: () => ({
           icon: '🦄',
@@ -1400,7 +1400,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         title: 'Settling on the Snow Shelf for Micro-Naps!',
         text: 'Emperor penguins never sleep underwater! Our penguin settles atop the glowing snow shelf while a Leopard seal patrols quietly beneath the emerald ice.',
       },
-      firstBreathPopup: 'Air Sacs 45% O₂! 🫁',
+      firstBreathPopup: '',
       diveStart: {
         icon: '🐧',
         phase: 'ICE-SHELF PLUNGE • DIVING!',
@@ -1420,7 +1420,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         completePreyLabel: 'Ice-Shelf Micro-Naps',
       },
       sleepStart: {
-        popupText: '4s Microsleep! 💤',
+        popupText: 'Microsleep!',
         popupColor: '#fde68a',
         banner: () => ({
           icon: '💤',
@@ -1430,7 +1430,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         }),
       },
       sleepWake: {
-        popupText: 'Wide Awake on the Shelf! 🐧',
+        popupText: '',
         popupColor: '#5bf5c8',
         banner: () => ({
           icon: '🐧',
@@ -1670,7 +1670,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         title: 'Settling Into Calm Pelagic Rest',
         text: 'Open-ocean leatherbacks rarely stop swimming for long. Our turtle takes a quiet breath before drifting gently in shallow shelf water.',
       },
-      firstBreathPopup: 'Airway Clear • Diving',
+      firstBreathPopup: '',
       diveStart: {
         icon: '🐢',
         phase: 'WING-FLIGHT DESCENT • DIVING',
@@ -1690,7 +1690,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         completePreyLabel: 'Calm Pelagic Rest',
       },
       sleepStart: {
-        popupText: 'Resting drift',
+        popupText: '',
         popupColor: '#a5f3fc',
         banner: (depthMeters) => ({
           icon: '🌊',
@@ -1700,7 +1700,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         }),
       },
       sleepWake: {
-        popupText: 'Resuming wing-flight',
+        popupText: '',
         popupColor: '#5bf5c8',
         banner: () => ({
           icon: '🐢',
@@ -1956,7 +1956,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         completePreyLabel: 'Shallow Recovery & Night Rest',
       },
       sleepStart: {
-        popupText: 'Shallow recovery dive',
+        popupText: '',
         popupColor: '#a5f3fc',
         banner: (depthMeters) => ({
           icon: '🌙',
@@ -1966,7 +1966,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         }),
       },
       sleepWake: {
-        popupText: 'Silent ascent',
+        popupText: '',
         popupColor: '#5bf5c8',
         banner: () => ({
           icon: '🐋',
@@ -2195,7 +2195,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         title: 'Gliding on Autopilot Without Stopping',
         text: 'Obligate ram ventilators never stop motionless—even at night they keep swimming forward or hunting deep-scattering-layer prey.',
       },
-      firstBreathPopup: '24/7 Ram Ventilation',
+      firstBreathPopup: '',
       diveStart: {
         icon: '🌡️',
         phase: 'KUROSHIO THERMOCLINE • DESCENDING',
@@ -2215,7 +2215,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         completePreyLabel: 'Steady Ram-Cruise (24/7 Swim)',
       },
       sleepStart: {
-        popupText: '24/7 Ram-Cruise',
+        popupText: '',
         popupColor: '#a5f3fc',
         banner: (depthMeters) => ({
           icon: '🌙',
@@ -2225,7 +2225,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         }),
       },
       sleepWake: {
-        popupText: 'Rising in Kuroshio',
+        popupText: '',
         popupColor: '#5bf5c8',
         banner: () => ({
           icon: '🐟',

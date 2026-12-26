@@ -12,7 +12,12 @@
  */
 
 import type { HudLayout, HudRect } from './render/hudLayout.js';
-import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, isCompactCanvas, sideCardAlpha, placePopupCallouts, placeSpotlightBadge, usableHudLayout } from './render/hudLayout.js';
+import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, isCompactCanvas, sideCardAlpha, usableHudLayout, xrayPillMetrics } from './render/hudLayout.js';
+import {
+  SceneLabelManager,
+  labelEvictionPriority,
+  type SceneLabelRequest,
+} from './render/sceneLabels.js';
 import {
   THERMOCLINE_CENTER_DEPTH_M,
   computeBathymetryBaseDepthAtX,
@@ -57,6 +62,8 @@ import {
   type DepthSnowParticle,
 } from './render/depth25d.js';
 import {
+  drawFrameSplash,
+  flushSceneLabelsToCanvas,
   episodeDrawers,
   ensureEpisodeChunk,
   mantaSpotlightExclusions,
@@ -188,6 +195,13 @@ export class OceanRenderer {
   private _hudLayout: HudLayout | null = null;
   private _lastSpotlightRect: HudRect | null = null;
   private _placedXrayPillRects: HudRect[] = [];
+  private readonly _sceneLabels = new SceneLabelManager();
+  private readonly _splashLockedSlots = new WeakMap<PopupCallout, 0 | 1>();
+  private _pendingSceneLabels: Array<{ req: SceneLabelRequest; alpha: number }> = [];
+  private _pendingSceneExclusions: HudRect[] = [];
+  private _activeSpeciesKey: string | null = null;
+  private _activeSceneCtxKey = '';
+  private _activeSceneTimeSec = 0;
   /** This frame's episode-hero 2× Inspect Zoom transform (`null` at 1× or outside zoomable episodes). */
   private _episodeInspect: HeroInspectTransform | null = null;
   /** Where this frame's episode 2× badge goes (pills avoid it), or `null` while it is hidden. */
@@ -246,6 +260,12 @@ export class OceanRenderer {
       recordXrayPillRect: (rect) => {
         self._placedXrayPillRects.push(rect);
       },
+      enqueueSceneLabel: (req, alpha, exclusions) => {
+        self._enqueueSceneLabel(req, alpha, exclusions);
+      },
+      get speciesKey(): string | null {
+        return self._activeSpeciesKey;
+      },
       zoomStroke: (baseWidth) => self._zoomStroke(baseWidth),
       getCachedGradient: (key, factory) => self._getCachedGradient(key, factory),
       drawGlowSprite: (ctx, x, y, rx, ry, key, r, g, b, alpha) =>
@@ -265,6 +285,19 @@ export class OceanRenderer {
       },
       recordXrayPillRect: (rect) => {
         self._placedXrayPillRects.push(rect);
+      },
+      enqueueSceneLabel: (req, alpha, exclusions) => {
+        self._enqueueSceneLabel(req, alpha, exclusions);
+      },
+      addSceneExclusion: (r) => self._pendingSceneExclusions.push(r),
+      get speciesKey(): string | null {
+        return self._activeSpeciesKey;
+      },
+      get sceneTimeSec(): number {
+        return self._activeSceneTimeSec;
+      },
+      get sceneCtxKey(): string {
+        return self._activeSceneCtxKey;
       },
       get heroInspect(): HeroInspectTransform | null {
         return self._episodeInspect;
@@ -547,6 +580,7 @@ export class OceanRenderer {
     this._drawAtmosphericVignette(ctx, width, height, spec.vignetteDepth);
     const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
     this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
+    this._flushSceneLabels(ctx, state, heroX, heroY, this._episodeInspect?.s ?? 1);
     this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter, [
       ...(spec.omitBluefinCard !== true && state.diver === 'bluefin_tuna'
         ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode)
@@ -622,6 +656,15 @@ export class OceanRenderer {
 
     ctx.clearRect(0, 0, width, height);
     this._placedXrayPillRects.length = 0;
+    this._pendingSceneLabels.length = 0;
+    this._pendingSceneExclusions.length = 0;
+    this._lastSpotlightRect = null;
+    this._activeSpeciesKey = state.episode ? state.episode.kind : state.diver;
+    this._activeSceneTimeSec = state.time;
+    const diverChapter = state.phase === 'IDLE' || state.phase === 'BREACHING' || state.phase === 'BREATHING' ? 0 : state.phase === 'FLUKING' || state.phase === 'DESCENDING' ? 1 : state.phase === 'FORAGING' || state.phase === 'SLEEPING' || state.phase === 'HUNTING' || state.phase === 'REPOSITIONING' ? 2 : 3;
+    this._activeSceneCtxKey = state.episode
+      ? `ep:${state.episode.kind}:ch${state.episode.chapter}|${width}x${height}|xray:${state.xrayMode ? 1 : 0}`
+      : `diver:${state.diver}:ch${diverChapter}|${width}x${height}|xray:${state.xrayMode ? 1 : 0}`;
 
     // Smooth X-Ray crossfade (~0.32 s transition)
     const nowMs = typeof performance !== 'undefined' ? performance.now() : time * 1000;
@@ -1163,6 +1206,7 @@ export class OceanRenderer {
     // 11.75 Synchronized Phenomenon Spotlight Balloon (Canvas Focus Halo + Corner Badge)
     // Hero Diver zoom or episode-hero zoom: spotlights step aside past zoomT 0.35 either way.
     this._drawPhenomenonSpotlight(ctx, state, diverX, diverY, Math.max(zoomT, this._episodeInspect?.t ?? 0), time);
+    this._flushSceneLabels(ctx, state, diverX, diverY, this.activeInspectZoom);
 
     const activeDivePanel = !state.episode && !this.cinemaMode && state.phase !== 'IDLE' ? divePhonePanel(state, width, height) : null;
     if (activeDivePanel && zoomT <= 0.05) {
@@ -1306,7 +1350,7 @@ export class OceanRenderer {
     width: number,
     height: number
   ): void {
-    drawLeatherbackHudCallouts(this._layerDeps, ctx, state, width, height);
+    drawLeatherbackHudCallouts(this._layerDeps, ctx, state, width, height, (rect) => this._placedXrayPillRects.push(rect));
   }
 
   /** Tier 4 right-edge Thermal Engine telemetry card for Pacific Bluefin Tuna (matches `bluefinEngineCardRects`). */
@@ -1562,6 +1606,12 @@ export class OceanRenderer {
       return;
     }
 
+    // Hold the spotlight's 4 s timer and ring together while all 4 label slots hold labels < 3 s old.
+    if (sp.elapsedSec < 0.05 && !this._sceneLabels.canAcceptSpotlight(state.time)) {
+      sp.elapsedSec = 0;
+      return;
+    }
+
     const env = computeSpotlightEnvelope(sp.elapsedSec, sp.durationSec);
     if (env.opacity <= 0.01) return;
 
@@ -1636,11 +1686,12 @@ export class OceanRenderer {
       return;
     }
 
-    // 5. Auto-flipped 45-deg leader line + frosted-glass corner badge clamped clear of HUD & Story Dock
-    ctx.font = '700 11.5px "Outfit", system-ui, sans-serif';
+    // 5. Route spotlight badge through the centralized 4-slot SceneLabelManager (`plans/features/text-labels`).
+    const metrics = xrayPillMetrics(width, height);
+    ctx.font = metrics.font;
     const textW = ctx.measureText(sp.badgeText).width;
-    const badgeW = textW + 20;
-    const badgeH = 24;
+    const badgeW = textW + metrics.padX;
+    const badgeH = metrics.height;
     const sideCard = sideCardAlpha(state.xrayMode ? 1 : 0, width, height) > 0;
     const activeDivePanel = !state.episode && !this.cinemaMode && state.phase !== 'IDLE' ? divePhonePanel(state, width, height) : null;
     const spotlightExclusions = [
@@ -1648,52 +1699,55 @@ export class OceanRenderer {
       ...(state.episode?.kind === 'manta_ricochet' ? mantaSpotlightExclusions(state.episode, width, height, sideCard) : []),
       ...(!state.episode && state.diver === 'bluefin_tuna' ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode) : []),
       ...(activeDivePanel ? [activeDivePanel.rect] : []),
-      ...this._placedXrayPillRects,
     ];
-    const placed = placeSpotlightBadge({
-      anchorX: pos.x,
-      anchorY: pos.y,
-      radius,
-      badgeW,
-      badgeH,
-      viewportWidth: width,
-      viewportHeight: height,
-      hud: this._hudLayout,
-      exclusions: spotlightExclusions,
-    });
-    if (!placed.fits) {
-      ctx.restore();
-      return;
-    }
-    const { startX, startY, elbowX, badgeCx, badgeCy, badgeEdgeX } = placed;
-    this._lastSpotlightRect = placed.rect;
-
-    ctx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, 0.85)`;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(startX, startY);
-    ctx.lineTo(elbowX, badgeCy);
-    ctx.lineTo(badgeEdgeX, badgeCy);
-    ctx.stroke();
-
-    ctx.fillStyle = `rgb(${cr}, ${cg}, ${cb})`;
-    ctx.beginPath();
-    ctx.arc(startX, startY, 3, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(4, 15, 34, 0.88)';
-    ctx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, 0.85)`;
-    ctx.lineWidth = 1.25;
-    this._roundRect(ctx, badgeCx - badgeW * 0.5, badgeCy - badgeH * 0.5, badgeW, badgeH, 12);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#f8fbff';
-    ctx.fillText(sp.badgeText, badgeCx, badgeCy + 0.5);
-
+    this._enqueueSceneLabel(
+      {
+        id: `spotlight:${sp.id}`,
+        text: sp.badgeText,
+        color: sp.accent,
+        kind: 'spotlight',
+        anchor: { x: pos.x, y: pos.y },
+        bw: badgeW,
+        bh: badgeH,
+        ttlSec: sp.durationSec,
+      },
+      alpha,
+      spotlightExclusions
+    );
     ctx.restore();
+  }
+
+  private _enqueueSceneLabel(
+    req: SceneLabelRequest,
+    alpha: number,
+    exclusions?: ReadonlyArray<HudRect>
+  ): void {
+    const priority = labelEvictionPriority(this._activeSpeciesKey, req.kind, req.text, req.priority);
+    this._pendingSceneLabels.push({
+      req: { ...req, priority },
+      alpha,
+    });
+    if (exclusions && exclusions.length > 0) {
+      for (const r of exclusions) {
+        this._pendingSceneExclusions.push(r);
+      }
+    }
+  }
+
+  private _flushSceneLabels(
+    ctx: CanvasRenderingContext2D,
+    state: SimulationState,
+    heroX: number,
+    heroY: number,
+    inspectZoom = 1
+  ): void {
+    const sceneWide =
+      state.episode !== null &&
+      (state.episode.kind === 'brinicle' || state.episode.kind === 'hydrothermal' || state.episode.kind === 'whalefall' || state.episode.kind === 'brine_pool' || state.episode.kind === 'coral_spawning');
+    const focal = sceneWide ? { x: this.width * 0.5, y: this.height * 0.45 } : { x: heroX, y: heroY };
+    const res = flushSceneLabelsToCanvas(ctx, this._sceneLabels, state.time, this._activeSceneCtxKey, focal, this._pendingSceneLabels, this._pendingSceneExclusions, inspectZoom, this.width, this.height, this._hudLayout, this._roundRect.bind(this));
+    for (const r of res.pillRects) this._placedXrayPillRects.push(r);
+    if (res.spotlightRect) this._lastSpotlightRect = res.spotlightRect;
   }
 
   private _drawPopups(
@@ -1704,53 +1758,44 @@ export class OceanRenderer {
     pxPerMeter: number,
     avoidRectOrList?: HudRect | readonly HudRect[]
   ): void {
+    const visible = (isCompactCanvas(this.width, this.height) ? allPopups.filter((pop) => !pop.hideOnPhones) : allPopups)
+      .filter((pop) => pop.active !== false && pop.life > 0)
+      .slice(0, 2);
+    if (visible.length === 0) return;
     const avoidRects: readonly HudRect[] = !avoidRectOrList
       ? []
       : Array.isArray(avoidRectOrList)
         ? avoidRectOrList
         : [avoidRectOrList];
-    const popups = isCompactCanvas(this.width, this.height) ? allPopups.filter((pop) => !pop.hideOnPhones) : allPopups;
-    ctx.save();
-    ctx.font = '700 13px Fredoka, sans-serif';
-    ctx.textAlign = 'center';
-    const layoutInputs = popups.map((pop) => {
-      const textWidth = ctx.measureText(pop.text).width;
-      return {
-        rawX: pop.x - cameraX,
-        rawY: this.depthToY(pop.depth, cameraDepth, pxPerMeter),
-        boxW: textWidth + 20,
-        boxH: 26,
-      };
+    const obstacles: HudRect[] = [
+      ...avoidRects,
+      ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ...this._placedXrayPillRects,
+    ];
+    visible.forEach((pop, idx) => {
+      const locked = this._splashLockedSlots?.get(pop);
+      const slot: 0 | 1 = locked ?? pop.slot ?? (idx === 0 ? 0 : 1);
+      const rect = drawFrameSplash(
+        ctx,
+        pop.text,
+        pop.x - cameraX,
+        this.depthToY(pop.depth, cameraDepth, pxPerMeter),
+        pop.life,
+        this.width,
+        this.height,
+        this._hudLayout,
+        obstacles,
+        this.prefersReducedMotion,
+        slot
+      );
+      if (rect && locked === undefined && this._splashLockedSlots) this._splashLockedSlots.set(pop, rect.y < this.height * 0.5 ? 0 : 1);
+      if (rect) {
+        obstacles.push(rect);
+      } else if (!pop.warnedBlocked) {
+        pop.warnedBlocked = true;
+        console.warn(`[splash] Could not place splash "${pop.text}" (both top and bottom splash spots blocked)`);
+      }
     });
-    const placedPopups = placePopupCallouts(layoutInputs, this.width, this.height, {
-      hud: this._hudLayout,
-      exclusions: [
-        ...avoidRects,
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-        ...this._placedXrayPillRects,
-      ],
-    });
-    for (let i = 0; i < popups.length; i++) {
-      const pop = popups[i]!;
-      const placed = placedPopups[i];
-      if (!placed) continue;
-      const alpha = Math.min(1, pop.life / 0.6);
-      ctx.globalAlpha = Math.max(0, alpha);
-
-      const { cx: px, cy: py, w: boxW, h: boxH } = placed;
-
-      ctx.fillStyle = 'rgba(8, 22, 48, 0.85)';
-      ctx.strokeStyle = pop.color || '#38e8ff';
-      ctx.lineWidth = 1.5;
-
-      this._roundRect(ctx, px - boxW / 2, py - boxH / 2, boxW, boxH, 12);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(pop.text, px, py + 4.5);
-    }
-    ctx.restore();
   }
 
   /** Renders the contiguous continental-slope seabed (or volcanic rift floor) with anchored sponges and brittle stars. */

@@ -1737,7 +1737,7 @@ export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = {
   narrator: true,
   liveCaptions: true,
   xray: true,
-  storyPanel: true,
+  storyPanel: false,
 };
 
 /**

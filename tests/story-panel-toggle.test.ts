@@ -53,6 +53,7 @@ function makeRoot(classes: string[], hidden: string[] = []): ParentNode {
     '.top-bar': [0, 0, 1280, 60],
     '.story-card': [130, 660, 1020, 126],
     '#btn-story-archive': [1212, 732, 52, 52],
+    '#chapter-circle': [16, 692, 52, 92],
     '.chapter-toast.is-visible': [1080, 741, 120, 34],
     '#voice-qa-panel:not(.hidden)': [253, 610, 947, 94],
   };
@@ -76,7 +77,7 @@ describe('Story Panel off: HUD clearance', () => {
     const off = measureHudLayout(makeRoot(['story-panel-off']));
     assert.equal(off.topInset, on.topInset, 'top measurement must not change');
     assert.equal(off.bottomInset, 24);
-    assert.deepEqual(off.obstacles.map((o) => o.x), [1212, 1080, 253]);
+    assert.deepEqual(off.obstacles.map((o) => o.x), [1212, 16, 1080, 253]);
   });
 
   it('leaves landscape phones on their own rules', () => {
@@ -98,24 +99,21 @@ interface HudFixture {
   hud: HudController;
   app: MockEl;
   toast: MockEl;
-  steps: MockEl[];
   showTitle: (key: string, label: string) => void;
 }
 
 function makeHud(classes: string[]): HudFixture {
   const app = makeEl({ classList: makeClassList(classes) });
   const toast = makeEl();
-  const steps = [makeEl(), makeEl(), makeEl(), makeEl()];
   const dom = {
     appRoot: app,
     chapterToast: toast,
-    phaseSteps: steps,
     welcomeOverlay: makeEl({ classList: makeClassList(['hidden']) }),
   };
   const hud = new HudController(dom as unknown as ConstructorParameters<typeof HudController>[0]);
   const showTitle = (key: string, label: string): void =>
     (hud as unknown as { _syncChapterToast(k: string, l: string): void })._syncChapterToast(key, label);
-  return { hud, app, toast, steps, showTitle };
+  return { hud, app, toast, showTitle };
 }
 
 describe('Story Panel off: chapter title and chapter-name focus', () => {
@@ -133,16 +131,66 @@ describe('Story Panel off: chapter title and chapter-name focus', () => {
     assert.equal(off.toast.classList.contains('is-visible'), false);
   });
 
-  it('hides the title and restores chapter-name focus at once when the panel comes back', () => {
+  it('hides the title at once when the panel comes back (chapter circle remains focusable)', () => {
     const f = makeHud(['story-panel-off']);
     f.hud.syncStoryPanel();
-    assert.deepEqual(f.steps.map((s) => s.getAttribute('tabindex')), ['-1', '-1', '-1', '-1']);
     f.showTitle('ep:x:1', 'Hollow Ice Chimney');
 
     f.app.classList.remove('story-panel-off');
     f.hud.syncStoryPanel();
     assert.equal(f.toast.classList.contains('is-visible'), false);
-    assert.deepEqual(f.steps.map((s) => s.getAttribute('tabindex')), ['0', '0', '0', '0']);
+  });
+
+  it('peekChapterToast({ hold: false }) shows the current title for 4 s when panel is off and ignores panel-on', () => {
+    const on = makeHud([]);
+    on.showTitle('ep:x:1', 'Hollow Ice Chimney');
+    on.hud.peekChapterToast({ hold: false });
+    assert.equal(on.toast.classList.contains('is-visible'), false);
+
+    const off = makeHud(['story-panel-off']);
+    off.showTitle('ep:x:1', 'Hollow Ice Chimney');
+    timers.at(-1)!.cb();
+    assert.equal(off.toast.classList.contains('is-visible'), false);
+
+    const beforeCount = timers.length;
+    off.hud.peekChapterToast({ hold: false });
+    assert.equal(off.toast.textContent, 'Hollow Ice Chimney');
+    assert.equal(off.toast.classList.contains('is-visible'), true);
+    assert.equal(timers.length, beforeCount + 1);
+    assert.equal(timers.at(-1)!.ms, 4000);
+    timers.at(-1)!.cb();
+    assert.equal(off.toast.classList.contains('is-visible'), false);
+  });
+
+  it('peekChapterToast({ hold: true }) holds the title with no timer until releaseChapterToastHold()', () => {
+    const off = makeHud(['story-panel-off']);
+    off.showTitle('ep:x:1', 'Hollow Ice Chimney');
+    timers.at(-1)!.cb();
+
+    const beforeCount = timers.length;
+    off.hud.peekChapterToast({ hold: true });
+    assert.equal(off.toast.textContent, 'Hollow Ice Chimney');
+    assert.equal(off.toast.classList.contains('is-visible'), true);
+    assert.equal(timers.length, beforeCount, 'hover hold must not schedule an auto-hide timer');
+
+    off.hud.releaseChapterToastHold();
+    assert.equal(off.toast.classList.contains('is-visible'), false);
+  });
+
+  it('updates the chapter title in place while hover-held without starting a hide timer', () => {
+    const off = makeHud(['story-panel-off']);
+    off.showTitle('ep:x:1', 'Hollow Ice Chimney');
+    timers.at(-1)!.cb();
+
+    off.hud.peekChapterToast({ hold: true });
+    const beforeCount = timers.length;
+    off.showTitle('ep:x:2', 'Abyssal Bloom');
+    assert.equal(off.toast.textContent, 'Abyssal Bloom');
+    assert.equal(off.toast.classList.contains('is-visible'), true);
+    assert.equal(timers.length, beforeCount, 'chapter change while hovering stays held');
+
+    off.hud.releaseChapterToastHold();
+    assert.equal(off.toast.classList.contains('is-visible'), false);
   });
 });
 
@@ -367,8 +415,8 @@ describe('B shortcut', () => {
 });
 
 describe('Story Panel switch', () => {
-  it('applies the class, switch state, note and gear dot, and saves only when asked', () => {
-    const els = { appRoot: makeEl(), btnStoryPanel: makeEl(), storyPanelNote: makeEl(), btnSettings: makeEl() };
+  it('applies the class, button state, and saves only when asked (gear dot ignores panel)', () => {
+    const els = { appRoot: makeEl(), btnStoryPanel: makeEl(), btnSettings: makeEl() };
     let notified = 0;
     const host = {
       dom: els,
@@ -384,18 +432,35 @@ describe('Story Panel switch', () => {
     applyStoryPanel(host, false, false);
     assert.equal(storage.size, 0);
     assert.equal(els.appRoot.classList.contains('story-panel-off'), true);
-    assert.equal(els.btnStoryPanel.getAttribute('aria-checked'), 'false');
-    assert.equal(els.storyPanelNote.classList.contains('hidden'), true);
-    assert.equal(els.btnSettings.classList.contains('has-custom-state'), true);
+    assert.equal(els.btnStoryPanel.getAttribute('aria-pressed'), 'false');
+    assert.equal(els.btnStoryPanel.classList.contains('active-toggle'), false);
+    assert.equal(els.btnSettings.classList.contains('has-custom-state'), false);
 
     persistUserSettings(host);
     assert.equal(parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanel, false);
 
     applyStoryPanel(host, true, true);
     assert.equal(els.appRoot.classList.contains('story-panel-off'), false);
+    assert.equal(els.btnStoryPanel.getAttribute('aria-pressed'), 'true');
+    assert.equal(els.btnStoryPanel.classList.contains('active-toggle'), true);
     assert.equal(els.btnSettings.classList.contains('has-custom-state'), false);
     assert.equal(parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanel, true);
     assert.equal(notified, 2);
+  });
+
+  it('buildChapterRingArcs renders done, active, and todo segments for any chapter count', async () => {
+    const { buildChapterRingArcs } = await import('../ts/ui/controllers/hud.js');
+    const four = buildChapterRingArcs(4, 1, false);
+    assert.equal((four.match(/chapter-arc-done/g) ?? []).length, 1);
+    assert.equal((four.match(/chapter-arc-active/g) ?? []).length, 1);
+    assert.equal((four.match(/chapter-arc-todo/g) ?? []).length, 2);
+
+    const fiveDone = buildChapterRingArcs(5, 4, true);
+    assert.equal((fiveDone.match(/chapter-arc-done/g) ?? []).length, 5);
+    assert.equal((fiveDone.match(/chapter-arc-todo/g) ?? []).length, 0);
+
+    const one = buildChapterRingArcs(1, 0, false);
+    assert.ok(one.includes('<circle class="chapter-arc-active"'));
   });
 
   /** A page load on the current screen; `saved()` reads back what is stored. */
@@ -416,15 +481,23 @@ describe('Story Panel switch', () => {
   };
   const gearDot = (host: SettingsHost): boolean => host.dom.btnSettings.classList.contains('has-custom-state');
 
-  it('starts hidden on phones, also with an old saved "on", and on everywhere else (phone-view)', () => {
-    for (const old of [null, JSON.stringify({ storyPanel: true }), '{broken']) {
+  it('starts hidden on all screens by default, and ignores an old saved "on" only on phones', () => {
+    for (const old of [null, '{broken']) {
       if (old) storage.set(USER_SETTINGS_STORAGE_KEY, old);
-      for (const [w, h, on] of [[390, 844, false], [844, 390, false], [768, 1024, true], [1280, 800, true]] as const) {
+      else storage.delete(USER_SETTINGS_STORAGE_KEY);
+      for (const [w, h] of [[390, 844], [844, 390], [768, 1024], [1280, 800]] as const) {
         setViewport(w, h);
         const host = load();
-        assert.equal(host.storyPanel, on, `${w}x${h}, saved ${old}`);
+        assert.equal(host.storyPanel, false, `${w}x${h}, saved ${old}`);
         assert.equal(gearDot(host), false, `${w}x${h}: the start is no custom setting`);
       }
+    }
+    storage.set(USER_SETTINGS_STORAGE_KEY, JSON.stringify({ storyPanel: true }));
+    for (const [w, h, on] of [[390, 844, false], [844, 390, false], [768, 1024, true], [1280, 800, true]] as const) {
+      setViewport(w, h);
+      const host = load();
+      assert.equal(host.storyPanel, on, `${w}x${h}, saved storyPanel:true`);
+      assert.equal(gearDot(host), false, `${w}x${h}: gear dot ignores Story Panel`);
     }
   });
 
@@ -432,22 +505,22 @@ describe('Story Panel switch', () => {
     setViewport(390, 844);
     const host = load();
     persistUserSettings(host);
-    assert.deepEqual([parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanel, parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanelPhone], [true, undefined], 'saving another setting makes no choice');
+    assert.deepEqual([parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanel, parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanelPhone], [false, undefined], 'saving another setting makes no choice');
 
     applyStoryPanel(host, true, true);
-    assert.equal(gearDot(host), true);
+    assert.equal(gearDot(host), false, 'gear dot no longer counts the Story Panel');
     setViewport(844, 390);
     syncStoryPanelToScreen(host);
     assert.equal(host.storyPanel, true, 'turning the phone keeps the phone choice');
 
     setViewport(1280, 800);
     syncStoryPanelToScreen(host);
-    applyStoryPanel(host, false, true);
+    applyStoryPanel(host, true, true);
     setViewport(390, 844);
     syncStoryPanelToScreen(host);
-    assert.equal(host.storyPanel, true, 'the desktop choice does not change the phone');
-    assert.equal(load().storyPanel, true, 'the phone choice survives a reload');
+    applyStoryPanel(host, false, true);
+    assert.equal(load().storyPanel, false, 'the phone choice survives a reload');
     setViewport(1280, 800);
-    assert.equal(load().storyPanel, false, 'and so does the desktop one');
+    assert.equal(load().storyPanel, true, 'and so does the desktop one');
   });
 });

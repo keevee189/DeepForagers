@@ -936,26 +936,15 @@ export function drawHammerheadBreathHoldEpisode(
       y: sharkCy + lx * sin + ly * cos,
     });
     const gOrg = toScr(L * 0.18, -L * 0.02);
-    const hOrg = toScr(L * 0.17, L * 0.04);
     const lOrg = toScr(-L * 0.03, L * 0.03);
     const eOrg = toScr(L * 0.43, -L * 0.01);
-    const gillLbl = isSealed
-      ? 'Gills: SEALED • Thermos'
-      : isChill
-        ? `Gills: OPEN • ${ep.waterTempC.toFixed(1)}°C Chill!`
-        : `Gills: OPEN • ${ep.waterTempC.toFixed(1)}°C`;
+    const gillLbl = isSealed ? 'Gills: SEALED' : 'Gills: OPEN';
     const gillCol = isSealed ? '#ffd166' : isChill ? '#38bdf8' : '#fb7185';
     drawXrayOrganPills(
       ctx,
       rctx,
       [
         { organ: gOrg, slot: { x: gOrg.x - 32, y: gOrg.y - 68 }, text: gillLbl, color: gillCol },
-        {
-          organ: hOrg,
-          slot: { x: hOrg.x + 22, y: hOrg.y + 68 },
-          text: `♥ ${ep.bpm} bpm • Core ${ep.coreTempC.toFixed(1)}°C`,
-          color: '#ff3b5c',
-        },
         { organ: lOrg, slot: { x: lOrg.x - 72, y: lOrg.y + 62 }, text: 'Oily Liver (No Lungs)', color: '#facc15' },
         { organ: eOrg, slot: { x: eOrg.x + 56, y: eOrg.y - 54 }, text: 'Electro-Pores (<1 m)', color: '#38e8ff' },
       ],
@@ -972,15 +961,15 @@ export function drawHammerheadBreathHoldEpisode(
     );
   }
 
-  // Tier 3 Transient Kinetic Badges
+  // Tier 3 Transient Splash Messages (GILLS SHUT! synced to isSealed, resolving hammerhead-gills-tag-early)
   const badgeY = Math.max(112, realSpeedBadgeY(rctx.hudLayout));
   const badgeCenterX = Math.min(w * 0.44, (w - (w >= 700 && h >= 620 ? 314 : 168)) * 0.5);
-  if (storyT >= 27.5 && storyT < 33.5) {
-    drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, badgeY, 'GILLS SEALED • THERMOS LOCKED', '#ffd166', w, h);
-  } else if (storyT >= 56.0 && storyT < 62.5) {
-    drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, badgeY, '< 1 m ELECTRO-LOCK', '#38e8ff', w, h);
-  } else if (isChill && storyT >= 81.5 && storyT < 87.5) {
-    drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, badgeY, '290 m ASCENT CHILL: -2.8°C!', '#38bdf8', w, h);
+  if (isSealed && storyT >= 27.5 && storyT < 30.5) {
+    drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, badgeY, 'GILLS SHUT!', '#ffd166', w, h);
+  } else if (storyT >= 56.0 && storyT < 59.0) {
+    drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, badgeY, 'LOCKED ON!', '#38e8ff', w, h);
+  } else if (isChill && storyT >= 81.5 && storyT < 84.5) {
+    drawCuttlefishKineticBadge(ctx, rctx, badgeCenterX, badgeY, 'BRRR!', '#38bdf8', w, h);
   }
 
   // Tier 4 Stacked Right-Edge Column (Thermos + Synchronized Top-Down Dorsal Inset)

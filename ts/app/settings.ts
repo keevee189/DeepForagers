@@ -39,9 +39,9 @@ function isPhoneWindow(): boolean {
   return isCompactCanvas(window.innerWidth, window.innerHeight);
 }
 
-/** On phones the panel starts hidden, everywhere else it starts on. A saved choice always wins. */
+/** The Story Panel starts hidden on all screens; a saved choice for that screen class always wins. */
 function wantedStoryPanel(host: SettingsHost): boolean {
-  const { wide, phone } = host.storyPanelChoice ?? { wide: true };
+  const { wide, phone } = host.storyPanelChoice ?? { wide: false };
   return isPhoneWindow() ? (phone ?? false) : wide;
 }
 
@@ -261,32 +261,32 @@ export function applyLiveCaptionsEnabled(host: SettingsHost, enabled: boolean, p
   }
 }
 
-/** Shows or hides the bottom Story Panel (off leaves only Kame at the bottom right) and syncs its switch. */
+/** Shows or hides the bottom Story Panel (off leaves the chapter circle left and Kame right) and syncs its top-bar button. */
 export function applyStoryPanel(host: SettingsHost, enabled: boolean, persist: boolean): void {
   host.storyPanel = enabled;
   host.dom.appRoot.classList.toggle('story-panel-off', !enabled);
-  host.dom.btnStoryPanel.classList.toggle('is-on', enabled);
-  host.dom.btnStoryPanel.classList.toggle('muted-toggle', !enabled);
-  host.dom.btnStoryPanel.setAttribute('aria-checked', String(enabled));
-  host.dom.storyPanelNote.classList.toggle('hidden', !enabled);
+  host.dom.btnStoryPanel.classList.toggle('active-toggle', enabled);
+  host.dom.btnStoryPanel.setAttribute('aria-pressed', String(enabled));
+  const label = enabled ? 'Story Panel: On' : 'Story Panel: Off';
+  host.dom.btnStoryPanel.setAttribute('aria-label', label);
+  host.dom.btnStoryPanel.setAttribute('data-tooltip', `${label} · B`);
   syncLiveCaptionsState(host);
   host.onStoryPanelChange?.();
   if (persist) {
-    host.storyPanelChoice = { wide: true, ...host.storyPanelChoice, [isPhoneWindow() ? 'phone' : 'wide']: enabled };
+    host.storyPanelChoice = { wide: false, ...host.storyPanelChoice, [isPhoneWindow() ? 'phone' : 'wide']: enabled };
     persistUserSettings(host);
   }
   syncSettingsBadge(host);
   host.markDirty(true);
 }
 
-/** Lights up the status dot on the Settings gear when speed, audio, narrator, live captions, or Story Panel differs from this screen's defaults. */
+/** Lights up the status dot on the Settings gear when speed, audio, narrator, or live captions differs from defaults. */
 export function syncSettingsBadge(host: SettingsHost): void {
   const isCustom =
     host.speedMultiplier !== 1 ||
     !host.audio.enabled ||
     !host.narrator.enabled ||
-    host.liveCaptions === false ||
-    host.storyPanel === isPhoneWindow();
+    host.liveCaptions === false;
   host.dom.btnSettings.classList.toggle('has-custom-state', isCustom);
 }
 

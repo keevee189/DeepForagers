@@ -413,7 +413,7 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
       samples++;
       const storyT = getEpisodeStoryTime(ep);
       const inputs = cuttlefishXrayPillInputs(ep, w, h);
-      assert.equal(inputs.length, 5);
+      assert.ok(inputs.length <= 4 && inputs.length >= 3, `expected 3-4 cuttlefish pills, got ${inputs.length}`);
       for (const p of inputs) {
         assert.ok(p.organ.y >= bandTop && p.organ.y <= bandBottom, `${p.text} organ at y=${p.organ.y.toFixed(0)} is outside the visible band (ch ${ep.chapter + 1})`);
       }
@@ -424,7 +424,7 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
           h,
           { hud, exclusions: [card] }
         );
-        assert.equal(placed.length, 5);
+        assert.equal(placed.length, inputs.length);
         for (const p of placed) {
           assert.ok(p.lx - p.bw / 2 >= 8 && p.lx + p.bw / 2 <= w - 8, `${p.text} exceeds horizontal bounds (charW=${charW})`);
           assert.ok(p.ly - p.bh / 2 >= bandTop - 0.01 && p.ly + p.bh / 2 <= bandBottom + 0.01, `${p.text} pill leaves the band`);
@@ -571,15 +571,23 @@ describe('Bluefin tuna says each fact once (quick-fixes-20261224)', () => {
           : own[key as string] ?? (() => {}),
       });
       type Drawing = Record<'_drawPopups' | '_drawPhenomenonSpotlight', (...args: unknown[]) => void>;
+      const pending: Array<{ req: { text: string } }> = [];
       const renderer = Object.assign(Object.create(OceanRenderer.prototype) as Drawing, {
-        width, height, _hudLayout: null, _placedXrayPillRects: [], _lastSpotlightRect: null, cinemaMode: false, prefersReducedMotion: true,
+        width, height,
+        _hudLayout: { topInset: height <= 500 ? 44 : 60, bottomInset: height <= 500 ? 24 : 120, obstacles: [], viewportW: width, viewportH: height },
+        _placedXrayPillRects: [], _lastSpotlightRect: null, cinemaMode: false, prefersReducedMotion: true,
+        _pendingSceneLabels: pending,
+        _pendingSceneExclusions: [],
+        _sceneLabels: { canAcceptSpotlight: () => true },
+        _activeSpeciesKey: 'bluefin_tuna',
         _resolveSpotlightScreenPos: () => ({ x: width / 2, y: height / 2, visibilityAlpha: 1 }),
+        depthToY: () => height / 2 - 40,
         _parseColorRgb: () => [255, 209, 102],
         _drawGlowSprite: () => {},
         _getCachedGradient: () => null,
         _roundRect: () => {},
       });
-      const popup = { x: width / 2, depth: 20, color: '#fff', life: 2 };
+      const popup = { x: width / 2, depth: 20, color: '#fff', life: 1.0 };
       renderer._drawPopups(ctx, [{ ...popup, text: 'Caught' }, { ...popup, text: 'Lock', hideOnPhones: true }], 0, 0, 4.5);
       const state = createDiveTripState('bluefin_tuna', 'typical');
       for (const hideBadgeOnPhones of [false, true]) {
@@ -589,7 +597,7 @@ describe('Bluefin tuna says each fact once (quick-fixes-20261224)', () => {
         } as unknown as NonNullable<typeof state.activeSpotlight>;
         renderer._drawPhenomenonSpotlight(ctx, state, 0, 0, 0, 0);
       }
-      return texts;
+      return [...texts, ...pending.map((p) => p.req.text)];
     };
     assert.deepEqual(drawn(1280, 800), ['Caught', 'Lock', 'Other badge', 'Struggle']);
     assert.deepEqual(drawn(390, 844), ['Caught', 'Other badge']);

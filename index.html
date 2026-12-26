@@ -15,6 +15,7 @@
   <link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/chewy-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles/01-base-shell.css?v=66" />
   <link rel="stylesheet" href="styles/02-top-bar-popovers.css?v=66" />
   <link rel="stylesheet" href="styles/03-hud-globe.css?v=66" />
@@ -147,6 +148,11 @@
         </button>
         <button id="btn-xray" class="ctrl-btn icon-only active-toggle" aria-label="X-Ray Physiology: On" aria-pressed="true" data-tooltip="X-Ray: On · X">
           <span class="btn-icon" id="xray-icon"></span>
+        </button>
+        <button type="button" id="btn-story-panel" class="ctrl-btn icon-only" aria-label="Story Panel: Off" aria-pressed="false" data-tooltip="Story Panel: Off · B">
+          <span class="btn-icon" aria-hidden="true">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/><path d="M7 17h7"/></svg>
+          </span>
         </button>
         <div class="explorer-menu-wrap">
           <button type="button" id="btn-explorer-menu" class="ctrl-btn icon-only explorer-menu-btn tooltip-right" aria-label="Explorer Menu (Field Guide, Ocean Passport &amp; Settings)" aria-haspopup="menu" aria-expanded="false" data-tooltip="Explorer · P / F">
@@ -348,29 +354,6 @@
 
       <div class="settings-section">
         <div class="settings-section-label"><span>View &amp; Utilities</span></div>
-        <button
-          type="button"
-          id="btn-story-panel"
-          class="settings-row-btn is-on"
-          role="switch"
-          aria-checked="true"
-          aria-labelledby="story-panel-label"
-          aria-describedby="story-panel-note"
-        >
-          <span class="settings-row-main">
-            <span class="btn-icon" aria-hidden="true">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/><path d="M7 17h7"/></svg>
-            </span>
-            <span class="settings-row-copy">
-              <span id="story-panel-label">Story Panel</span>
-              <span class="settings-row-note" id="story-panel-note">Hides story text</span>
-            </span>
-          </span>
-          <span class="settings-row-meta">
-            <kbd>B</kbd>
-            <span class="toggle-switch" aria-hidden="true"></span>
-          </span>
-        </button>
         <button type="button" id="btn-cinema" class="settings-row-btn" aria-pressed="false">
           <span class="settings-row-main">
             <span class="btn-icon" id="cinema-icon"></span>
@@ -687,7 +670,18 @@
         <div class="story-spotlight-bar" id="story-spotlight-bar" aria-hidden="true">
           <div class="story-spotlight-fill" id="story-spotlight-fill"></div>
         </div>
-        <div class="story-icon" id="story-icon" aria-hidden="true">🌊</div>
+        <div class="chapter-circle" id="chapter-circle" data-active-step="0" data-total-steps="4">
+          <button type="button" class="chapter-circle-btn chapter-circle-prev is-dimmed" id="btn-chapter-prev" aria-label="Previous chapter" aria-disabled="true">
+            <svg class="chapter-circle-arrow" viewBox="0 0 24 14" width="22" height="12" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="chapter-arrow-back" d="M4 11L12 3L20 11"/><path class="chapter-arrow-front" d="M4 11L12 3L20 11"/></svg>
+          </button>
+          <div class="chapter-circle-ring" id="chapter-circle-ring" role="status" aria-label="Chapter 1 of 4">
+            <svg class="chapter-circle-svg" id="chapter-circle-svg" viewBox="0 0 44 44" aria-hidden="true"></svg>
+            <span class="chapter-circle-count" id="chapter-circle-count">1/4</span>
+          </div>
+          <button type="button" class="chapter-circle-btn chapter-circle-next" id="btn-chapter-next" aria-label="Next chapter" aria-disabled="false">
+            <svg class="chapter-circle-arrow" viewBox="0 0 24 14" width="22" height="12" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="chapter-arrow-back" d="M4 3L12 11L20 3"/><path class="chapter-arrow-front" d="M4 3L12 11L20 3"/></svg>
+          </button>
+        </div>
         <div class="voice-qa-panel hidden" id="voice-qa-panel">
           <div class="voice-qa-top">
             <span class="voice-qa-badge" id="voice-qa-badge">■ Story paused</span>
@@ -704,31 +698,11 @@
         <div class="story-body" id="story-body">
           <div class="story-meta-row">
             <div class="story-phase-wrap">
+              <span class="story-icon" id="story-icon" aria-hidden="true">🌊</span>
               <div class="story-phase" id="story-phase">SURFACE BREACHING</div>
               <span class="narrator-wave hidden" id="narrator-wave" aria-label="Documentary narrator speaking" title="Naturalist narrator speaking">
                 <span></span><span></span><span></span>
               </span>
-            </div>
-            <div class="phase-stepper" id="phase-stepper" aria-label="Dive progress">
-              <div class="phase-step active" data-step="0">
-                <span class="step-dot"></span>
-                <span class="step-name">Surface</span>
-              </div>
-              <span class="step-line" data-line="0"></span>
-              <div class="phase-step" data-step="1">
-                <span class="step-dot"></span>
-                <span class="step-name">Descent</span>
-              </div>
-              <span class="step-line" data-line="1"></span>
-              <div class="phase-step" data-step="2">
-                <span class="step-dot"></span>
-                <span class="step-name" id="step-action-label">Hunt</span>
-              </div>
-              <span class="step-line" data-line="2"></span>
-              <div class="phase-step" data-step="3">
-                <span class="step-dot"></span>
-                <span class="step-name">Ascent</span>
-              </div>
             </div>
           </div>
           <h2 class="story-title" id="story-title">Welcome to the Deep</h2>

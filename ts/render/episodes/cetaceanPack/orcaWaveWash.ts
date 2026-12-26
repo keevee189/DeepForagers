@@ -492,7 +492,7 @@ function drawOrcaSpyhopSideStage(
       {
         organ: layout.sealAnchor,
         slot: { x: layout.sealAnchor.x + 18, y: layout.sealAnchor.y - 54 },
-        text: 'Weddell Seal • ♥ 38 bpm',
+        text: 'Weddell Seal',
         color: '#ff5c7c',
       },
     ];
@@ -1201,36 +1201,20 @@ export function drawOrcaWaveWashEpisode(
         pills.push({
           organ: { x: lp.x, y: lp.y },
           slot: { x: lp.x - 42, y: lp.y - 46 },
-          text: `Type B1 Pod • ${Math.round(ep.syncFactor * 100)}% Sync`,
+          text: 'Type B1 Pod',
           color: '#38e8ff',
         });
         pillHeroes.push(ORCA_POD_HERO);
       }
       if (ep.sealState !== 'captured') {
-        const sealBpm = ep.sealState === 'swimming' ? 84 : ep.sealState === 'escaped' ? 62 : 38;
         pills.push({
           organ: { x: sealPos.x, y: sealPos.y },
           slot: { x: sealPos.x + 18, y: sealPos.y - 48 },
-          text: `Weddell Seal • ♥ ${sealBpm} bpm`,
+          text: 'Weddell Seal',
           color: '#ff5c7c',
         });
         pillHeroes.push(ORCA_SEAL_HERO);
       }
-      if (ep.waveActive && ep.waveAmplitudeM > 0.35) {
-        const wp = proj(ep.waveCrestX, -20, ep.waveAmplitudeM);
-        pills.push({
-          organ: { x: wp.x, y: wp.y },
-          slot: { x: wp.x - 16, y: wp.y + 54 },
-          text: `Soliton Crest • +${ep.waveAmplitudeM.toFixed(1)} m`,
-          color: '#f6e5b3',
-        });
-      }
-      pills.push({
-        organ: { x: floeScreen.x, y: floeScreen.y + 18 },
-        slot: { x: floeScreen.x + 28, y: floeScreen.y + 58 },
-        text: `Ice Floe • ${Math.round(ep.floeRemainingPct)}% Area`,
-        color: '#7dd3fc',
-      });
       while (pillHeroes.length < pills.length) pillHeroes.push(null);
       drawXrayOrganPills(ctx, rctx, pills, viewportWidth, viewportHeight, xrayAlpha, {
         exclusions: shownCanvasExclusions(ep, viewportWidth, viewportHeight, sideCardAlpha(xrayAlpha, viewportWidth, viewportHeight) > 0.02),

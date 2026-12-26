@@ -99,10 +99,11 @@ export function updateBreathing(
 
     if (s.breathCount === 0 && s.phaseTimer >= 0.85) {
       s.breathCount = 1;
-      addPopup(s, w.x + 28, -14, spec.story.firstBreathPopup ?? 'Air Sacs 45% O₂! 🫁', '#7dd3fc');
+      if (spec.story.firstBreathPopup) {
+        addPopup(s, w.x + 28, -14, spec.story.firstBreathPopup, '#7dd3fc');
+      }
     } else if (!s.isSleepDive && s.breathCount === 1 && s.phaseTimer >= 2.0) {
       s.breathCount = 2;
-      addPopup(s, w.x + 28, -14, 'Plumage Air-Coat Sealed! 🫧', '#38e8ff');
     }
   } else if (s.diver === 'bluefin_tuna') {
     w.depth += (18.0 - w.depth) * Math.min(1, dt * 3.5);
@@ -120,15 +121,6 @@ export function updateBreathing(
     const nextCueAt = 0.9 + s.breathCount * 2.2;
     if (s.breathCount < 2 && s.phaseTimer >= nextCueAt) {
       s.breathCount += 1;
-      addPopup(
-        s,
-        w.x - 20,
-        w.depth - 22,
-        s.breathCount === 2 ? '1st Dorsal Folding • Diving' : '24/7 Ram Ventilation',
-        '#5bf5c8',
-        // On a phone the label or the card already says "24/7".
-        s.breathCount !== 2
-      );
     }
   } else {
     const breathTargetDepth = s.diver === 'beaked_whale' ? 2.4 : 1.4;
@@ -142,7 +134,9 @@ export function updateBreathing(
     if (spec.exhalesBeforeDive) {
       if (s.breathCount === 0 && s.phaseTimer >= 1.1) {
         s.breathCount = 1;
-        addPopup(s, w.x + 60, -12, spec.story.firstBreathPopup ?? 'Loading Blood O₂! 🩸', '#fb7185');
+      if (spec.story.firstBreathPopup) {
+        addPopup(s, w.x + 60, -12, spec.story.firstBreathPopup, '#fb7185');
+      }
       } else if (s.breathCount === 1 && s.phaseTimer >= 3.2) {
         s.breathCount = 2;
         emitSealBreath(s, pxPerMeter, w, events, rng);
@@ -175,26 +169,15 @@ export function updateBreathing(
       if (s.breathCount < 2 && s.phaseTimer >= nextBreathAt) {
         s.breathCount += 1;
         emitBubbles(s, w.x + 62, 0.5, 4, rng);
-        addPopup(
-          s,
-          w.x + 85,
-          -14,
-          s.breathCount === 2 ? 'Airway Clear • Diving' : 'Surface Breath',
-          '#5bf5c8'
-        );
       }
     } else if (s.diver === 'beaked_whale') {
       const nextBreathAt = 1.1 + s.breathCount * 3.4;
       if (s.breathCount < 2 && s.phaseTimer >= nextBreathAt) {
         s.breathCount += 1;
         emitSpout(s, pxPerMeter, w, events, rng);
-        addPopup(
-          s,
-          w.x + 125,
-          -34,
-          s.breathCount === 2 ? 'Flippers tucked!' : 'Brief Surface Breath',
-          '#5bf5c8'
-        );
+        if (s.breathCount === 2) {
+          addPopup(s, w.x + 125, -34, 'Flippers tucked!', '#5bf5c8');
+        }
       }
     } else {
       const maxSpouts = isCalmSleep ? 2 : 3;
@@ -204,8 +187,8 @@ export function updateBreathing(
         emitSpout(s, pxPerMeter, w, events, rng);
         const spoutLabel =
           s.breathCount === maxSpouts
-            ? '100% Oxygen! Ready! 💨'
-            : spec.story.spoutMidLabel ?? 'WHOOSH! 45° Spout! 💨';
+            ? 'Ready!'
+            : spec.story.spoutMidLabel ?? 'WHOOSH!';
         if (!s.popups.some((p) => p.text === spoutLabel)) {
           addPopup(s, w.x + 85, -14, spoutLabel, '#5bf5c8');
         }
@@ -487,28 +470,27 @@ export function updateAscending(
       });
     }
     if (s.diver === 'bluefin_tuna') {
-      addPopup(s, w.x - 40, w.depth - 20, s.isSleepDive ? 'Steady Ram-Cruise' : 'Heart Rewarmed (Kuroshio)', '#5bf5c8');
+      // Dropped: body-fact / plain status popup
     } else if (s.diver === 'penguin') {
-      addPopup(s, w.x + 30, -24, 'ROCKET +2 m LAUNCH! 🚀', '#38e8ff');
+      addPopup(s, w.x + 30, -24, 'ROCKET LAUNCH!', '#38e8ff');
     } else if (spec.exhalesBeforeDive) {
       emitSealBreath(s, pxPerMeter, w, events, rng);
       addPopup(
         s,
         w.x + 70,
         -14,
-        s.isSleepDive ? 'Calm Surface Breath! 💨' : 'BIG RECOVERY BREATH! 💨',
+        s.isSleepDive ? 'Calm breath!' : 'Big breath!',
         '#5bf5c8'
       );
     } else if (s.diver === 'leatherback') {
       emitBubbles(s, w.x + 60, 0.5, 5, rng);
-      addPopup(s, w.x + 70, -14, s.isSleepDive ? 'Resting drift complete' : 'Surfacing for Air', '#5bf5c8');
     } else {
       emitSpout(s, pxPerMeter, w, events, rng);
       addPopup(
         s,
         w.x + 70,
         -14,
-        s.isSleepDive ? 'Calm Surface Breath! 💨' : 'BIG RECOVERY BREATH! 💨',
+        s.isSleepDive ? 'Calm breath!' : 'Big breath!',
         '#5bf5c8'
       );
     }
@@ -642,7 +624,6 @@ export function updateSurfacing(
         emitSealBreath(s, pxPerMeter, w, events, rng);
       } else if (s.diver === 'leatherback') {
         emitBubbles(s, w.x + 60, 0.5, 5, rng);
-        addPopup(s, w.x + 70, -14, s.isSleepDive ? 'Resting drift complete' : 'Surfacing for Air', '#5bf5c8');
       } else {
         emitSpout(s, pxPerMeter, w, events, rng);
       }

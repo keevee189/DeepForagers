@@ -1,5 +1,5 @@
 # Micro-Spec: The chapter stepper lies on the Story card's heading on upright tablets (`story-stepper-over-heading-tablet`)
-- **Status:** Exploring
+- **Status:** Abandoned (superseded by `chapter-circle`) — 2026-12-25, Vijay: *"yes please"*. The old 4-step `.phase-stepper` was replaced by `#chapter-circle` at the left of the Story Panel.
 - **Suitability:** needs bigger model — the layout needs a look on screen
 - **Track:** B (Visual)
 - **Source:** found while fixing `manta-spotlight-badge-covers-cards` in the bug run `20261223-bugs-1`, 2026-12-23; was there before, not caused by that fix

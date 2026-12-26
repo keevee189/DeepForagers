@@ -4,6 +4,7 @@ import {
   heroInspectFor,
   endHeroInspect,
   drawDottedCalloutLeader,
+  drawCuttlefishKineticBadge,
 } from "../../episodesShared.js";
 import { computeHaloclineWaveOffsetPx } from "../../../episodes.js";
 import { computeEpisodeActorDepth } from "../../depth25d.js";
@@ -170,15 +171,6 @@ function drawCutthroatEel(
       ctx.beginPath();
       ctx.arc(-1.8 - g * 2.4, 0, 2.6, -Math.PI * 0.45, Math.PI * 0.45);
       ctx.stroke();
-    }
-    if (isShocked) {
-      ctx.font = '700 12px "Outfit", "Plus Jakarta Sans", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.strokeStyle = `rgba(10, 14, 26, ${xrayAlpha * 0.9})`;
-      ctx.lineWidth = 3.5;
-      ctx.strokeText('OSMOTIC SHOCK!', 0, -18);
-      ctx.fillStyle = `rgba(254, 202, 202, ${xrayAlpha})`;
-      ctx.fillText('OSMOTIC SHOCK!', 0, -18);
     }
   }
   ctx.restore();
@@ -699,14 +691,8 @@ export function drawBrinePoolEpisode(
         ctx.beginPath();
         ctx.arc(0, 0, 42 + (1 - pred.shockFlash) * 24, 0, Math.PI * 2);
         ctx.stroke();
-        if (xrayAlpha > 0.1) {
-          ctx.font = '700 12px "Outfit", "Plus Jakarta Sans", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.strokeStyle = `rgba(10, 14, 26, ${pred.shockFlash * 0.9})`;
-          ctx.lineWidth = 3.5;
-          ctx.strokeText('AMPULLAE 165 PSU JOLT!', 0, -32);
-          ctx.fillStyle = `rgba(254, 240, 138, ${pred.shockFlash})`;
-          ctx.fillText('AMPULLAE 165 PSU JOLT!', 0, -32);
+        if (xrayAlpha > 0.1 && (!shockSplash || pred.shockFlash > shockSplash.alpha)) {
+          shockSplash = { text: 'JOLT!', alpha: pred.shockFlash };
         }
       }
     } else {
@@ -793,21 +779,22 @@ export function drawBrinePoolEpisode(
         ctx.beginPath();
         ctx.arc(0, 0, 30 + (1 - pred.shockFlash) * 28, 0, Math.PI * 2);
         ctx.stroke();
-        if (xrayAlpha > 0.1) {
-          ctx.font = '700 12px "Outfit", "Plus Jakarta Sans", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.strokeStyle = `rgba(10, 14, 26, ${pred.shockFlash * 0.9})`;
-          ctx.lineWidth = 3.5;
-          ctx.strokeText('HEAD-FOOT 165 PSU SHOCK!', 0, -30);
-          ctx.fillStyle = `rgba(254, 240, 138, ${pred.shockFlash})`;
-          ctx.fillText('HEAD-FOOT 165 PSU SHOCK!', 0, -30);
+        if (xrayAlpha > 0.1 && (!shockSplash || pred.shockFlash > shockSplash.alpha)) {
+          shockSplash = { text: 'Salt shock!', alpha: pred.shockFlash };
         }
       }
     }
     ctx.restore();
   };
+  let shockSplash: { text: string; alpha: number } | null = null;
+  if (xrayAlpha > 0.1 && ep.eels.some((eel) => eel.shockLevel > 0.25)) {
+    shockSplash = { text: 'Salt shock!', alpha: xrayAlpha };
+  }
   for (const pred of ep.predators) {
     drawPredator(pred);
+  }
+  if (shockSplash) {
+    drawCuttlefishKineticBadge(ctx, rctx, viewportWidth * 0.5, 100, shockSplash.text, '#ffd166', viewportWidth, viewportHeight, shownCanvasExclusions(ep, viewportWidth, viewportHeight));
   }
 
   // 10. X-Ray Mode: High-Contrast Margin Callout Cards + Longer Dotted Leaders Clear of Action

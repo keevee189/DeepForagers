@@ -7,6 +7,7 @@ import { larvaceanCardRect } from '../episodes/larvaceanMucusPalace.js';
 import { octopusBroodCardRect } from '../episodes/octopusLongWatch.js';
 import { sailfishHuntCardRect, sailfishTopViewRect } from '../episodes/sailfishInvisibleSword.js';
 import type { EpisodeState } from '../types.js';
+import { canvasPanelCadence } from '../ui/panelCadence.js';
 import {
   cuttlefishTelemetryCardRect,
   electricRayTelemetryCardRect,
@@ -305,15 +306,38 @@ export function drawSideCard(
   if (alpha <= 0.02) return;
   ctx.save();
   ctx.globalAlpha *= alpha;
+  const drawFullThrottled = (): void => {
+    // Throttle continuously changing numbers inside every story's big side card to ≤ 2 Hz (`Q8` / M4)
+    // while leaving gauges, bars, sparklines, and waveforms smooth at 60 FPS.
+    const nowSec = rctx.sceneTimeSec ?? 0;
+    const ctxKey = rctx.sceneCtxKey ?? ep.kind;
+    const hadOwnFillText = Object.prototype.hasOwnProperty.call(ctx, 'fillText');
+    const origFillText = ctx.fillText;
+    let callIdx = 0;
+    ctx.fillText = function throttledFillText(text: string, tx: number, ty: number, maxWidth?: number): void {
+      const idx = callIdx++;
+      const shown = /\d/.test(text)
+        ? canvasPanelCadence.sample(`${ctxKey}|big:${idx}`, text, nowSec, ctxKey)
+        : text;
+      if (maxWidth !== undefined) origFillText.call(this, shown, tx, ty, maxWidth);
+      else origFillText.call(this, shown, tx, ty);
+    };
+    try {
+      drawFull();
+    } finally {
+      if (hadOwnFillText) ctx.fillText = origFillText;
+      else delete (ctx as Partial<CanvasRenderingContext2D>).fillText;
+    }
+  };
   if (hasSideCard(ep) && isUprightPhone(w, h)) {
     const rect = sideCardRect(ep, w, h);
-    if (ep.sideCardOpen) drawFull();
+    if (ep.sideCardOpen) drawFullThrottled();
     else drawSmallCard(ctx, rctx, rect, smallSideCard(ep).rows);
     drawCornerMark(ctx, rect.x, rect.y + rect.h, ep.sideCardOpen === true);
   } else if (ep.kind === 'hammerhead_breath_hold' && isLandscapePhone(w, h)) {
     drawSmallCard(ctx, rctx, sideCardRect(ep, w, h), smallSideCard(ep).rows);
   } else {
-    drawFull();
+    drawFullThrottled();
   }
   ctx.restore();
 }
@@ -328,6 +352,8 @@ export function drawSmallCard(ctx: CanvasRenderingContext2D, rctx: EpisodeRender
   ctx.stroke();
   ctx.textBaseline = 'middle';
   const firstY = y + h / 2 - ((rows.length - 1) * ROW_STEP_PX) / 2;
+  const nowSec = rctx.sceneTimeSec ?? 0;
+  const ctxKey = rctx.sceneCtxKey ?? '';
   rows.forEach(({ label, value, peak }, i) => {
     const rowY = firstY + i * ROW_STEP_PX;
     if (label) {
@@ -336,10 +362,11 @@ export function drawSmallCard(ctx: CanvasRenderingContext2D, rctx: EpisodeRender
       ctx.fillStyle = '#a9cbe0';
       ctx.fillText(label, x + 12, rowY);
     }
+    const shown = canvasPanelCadence.sample(`${ctxKey}|${label || i}`, value, nowSec, ctxKey);
     ctx.textAlign = label ? 'right' : 'center';
     ctx.font = '800 12px Nunito, sans-serif';
     ctx.fillStyle = peak ? '#fde047' : '#f8fbff';
-    ctx.fillText(value, label ? x + w - 12 : x + w / 2, rowY);
+    ctx.fillText(shown, label ? x + w - 12 : x + w / 2, rowY);
   });
   ctx.restore();
 }

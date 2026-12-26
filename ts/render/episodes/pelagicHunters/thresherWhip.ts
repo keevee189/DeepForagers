@@ -519,27 +519,12 @@ export function drawThresherWhipEpisode(
     ctx.fill();
     endHeroInspect(ctx, pocketInspect);
 
-    // Readout sits beside the plume (left of it) so it never crowds the top HUD or replay pill
-    ctx.fillStyle = '#38e8ff';
-    ctx.font = '700 12px Outfit, Nunito, sans-serif';
-    ctx.textBaseline = 'middle';
-    const readout = `PEAK TIP SPEED ${ep.tipSpeedKmh} km/h (${ep.tipSpeedMps} m/s) • BUBBLES MAY FORM`;
-    const readoutW = ctx.measureText(readout).width;
-    const besideX = layout.bubbleX - Math.max(24, 0.4 * P);
-    if (besideX - readoutW >= 12) {
-      ctx.textAlign = 'right';
-      ctx.fillText(readout, besideX, Math.max(150, layout.bubbleY));
-    } else {
-      // Narrow screens: centred above the plume, clamped inside the frame
-      ctx.textAlign = 'center';
-      const cx = Math.min(width - readoutW * 0.5 - 8, Math.max(readoutW * 0.5 + 8, layout.bubbleX));
-      ctx.fillText(readout, cx, Math.max(150, layout.bubbleY - Math.max(28, 0.45 * P)));
-    }
+    // Tip-speed readout removed: already shown in left card (per text-labels §4 Group A).
     ctx.restore();
   }
 
-  // 6. Documentary 0.25× Slow-Mo Replay vignette, rewind glint & top-center pill
-  const replayCenterX = Math.min(width * 0.5, width - 178 - 140);
+  // 6. Documentary 0.25× Slow-Mo Replay vignette, rewind glint & bottom-center pill
+  const replayCenterX = width * 0.5;
   // Keep the replay/rewind pill below the measured top chrome (the mobile telemetry bar reaches ~104 px)
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
     drawReplayPill(ctx, rctx, '↺  REWINDING STRIKE…', replayCenterX, width, height, {
@@ -561,9 +546,9 @@ export function drawThresherWhipEpisode(
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, height);
 
-    drawReplayPill(ctx, rctx, '↺  SLOW-MO REPLAY • 0.25×', replayCenterX, width, height, {
+    drawReplayPill(ctx, rctx, '↺  REPLAY • 0.25×', replayCenterX, width, height, {
       ...SLOW_MO_PILL_STYLE,
-      minW: 228,
+      minW: 165,
       fill: 'rgba(8, 28, 56, 0.88)',
       stroke: 'rgba(245, 185, 66, 0.72)',
       pulseDot: { color: 'rgb(245, 185, 66)', phase: time * 5.2 },

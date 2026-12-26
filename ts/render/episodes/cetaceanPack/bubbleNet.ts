@@ -685,31 +685,7 @@ export function drawBubbleNetEpisode(
     ctx.setLineDash([]);
   }
 
-  // 9. Compact Episode Physics Status Pill parked safely below flankers with dotted leader
-  const badgeText = `🫧 ${ep.phaseLabel} • Net Ø ${Math.round(ep.spiralRadiusPx * 2)} px • ${ep.boyleExpansionFactor.toFixed(1)}× Boyle Vol`;
-  ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
-  const boxW = ctx.measureText(badgeText).width + 26;
-  const boxX = Math.max(18, Math.min(viewportWidth - boxW - 18, anchorSx - boxW * 0.5));
-  const badgeY = Math.max(92, Math.max(baitballY + 114, flankerY + 104));
-  drawDottedCalloutLeader(
-    ctx,
-    boxX + boxW * 0.5,
-    badgeY - 16,
-    anchorSx,
-    Math.max(baitballY + 26, flankerY + 14),
-    'rgba(56, 189, 248, 0.82)',
-    '#38bdf8'
-  );
-  ctx.fillStyle = 'rgba(6, 14, 34, 0.94)';
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.86)';
-  ctx.lineWidth = 1.5;
-  rctx.roundRect(ctx, boxX, badgeY - 16, boxW, 32, 11);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#f0f9ff';
-  ctx.textAlign = 'center';
-  ctx.fillText(badgeText, boxX + boxW * 0.5, badgeY + 4.5);
-
+  // 9. Bubble-net status pill removed (left card already shows phase, depth, and Boyle volume; Net Ø px dropped per text-labels §4).
   ctx.restore();
 }
 

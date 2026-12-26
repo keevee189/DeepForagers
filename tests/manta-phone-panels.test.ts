@@ -109,4 +109,17 @@ describe('manta panels on an upright phone', () => {
       }
     }
   });
+
+  it('clears the sideways chapter circle on iPhone SE (667×375) and wider landscape phones', () => {
+    for (const [w, h] of [[667, 375], [844, 390]] as const) {
+      const ep = fresh();
+      playTo(ep, 78);
+      const lens = mantaPanels(ep, w, h).lens!;
+      const circleTop = h - 122;
+      assert.ok(
+        lens.rect.y + lens.rect.h <= circleTop - 8,
+        `${w}x${h}: lens bottom ${lens.rect.y + lens.rect.h} must clear chapter circle top ${circleTop}`
+      );
+    }
+  });
 });

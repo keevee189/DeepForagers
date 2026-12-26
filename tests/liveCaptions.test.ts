@@ -259,8 +259,6 @@ describe('HudController strict either/or CC behavior', () => {
       storyArchiveIcon: mk(),
       btnStoryArchive: mk(),
       captionIndicator: mk(['hidden']),
-      phaseSteps: [],
-      stepLines: [],
       chapterToast: mk(),
       welcomeOverlay: mk(['hidden']),
     };
@@ -734,7 +732,6 @@ describe('Live Captions settings & Story Panel coupling', () => {
     const els = {
       appRoot: makeEl(),
       btnStoryPanel: makeEl(),
-      storyPanelNote: makeEl(),
       btnLiveCaptions: makeEl(),
       liveCaptionsNote: makeEl(['hidden']),
       btnSettings: makeEl(),

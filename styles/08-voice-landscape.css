@@ -1131,7 +1131,8 @@
 }
 
 #app.is-onboarding .chapter-toast,
-#app.cinema-mode .chapter-toast {
+#app.cinema-mode .chapter-toast,
+#app:has(.story-card.is-voice-active) .chapter-toast {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1163,22 +1164,27 @@
   }
 
   .chapter-toast {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    top: max(8px, env(safe-area-inset-top));
-    left: 50%;
-    transform: translate(-50%, -6px);
-    max-width: min(320px, calc(100vw - 320px));
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    top: auto;
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 28px);
+    left: calc(max(16px, env(safe-area-inset-left)) + 62px);
+    right: auto;
+    max-width: calc(100vw - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)) - 120px);
+    white-space: normal;
+    text-align: left;
+    transform: translateX(-6px);
   }
 
   .chapter-toast.is-visible {
-    transform: translate(-50%, 0);
+    transform: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .chapter-toast {
-      transform: translate(-50%, 0);
+      transform: none;
     }
   }
 
@@ -1228,7 +1234,7 @@
   .kame-dock-wrap {
     position: fixed;
     right: max(16px, env(safe-area-inset-right));
-    bottom: max(16px, env(safe-area-inset-bottom));
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 23px);
     pointer-events: auto;
     z-index: 25;
   }
@@ -1276,8 +1282,8 @@
     --kame-size: 52px;
     --kame-right: max(16px, env(safe-area-inset-right));
     --hud-edge-bottom: max(16px, env(safe-area-inset-bottom));
-    /* Centered on the 94 px conversation panel beside it. */
-    --kame-bottom: calc(var(--hud-edge-bottom) + (94px - var(--kame-size)) / 2);
+    /* Raised ~23 px so the mirrored chapter circle's lower arrow clears the timeline bar. */
+    --kame-bottom: calc(var(--hud-edge-bottom) + (94px - var(--kame-size)) / 2 + 23px);
   }
 
   /* Zero-inset dock: Kame stays put even when a transform or `contain` makes the dock its containing block. */
@@ -1356,11 +1362,17 @@
   }
 
   #app.story-panel-off .chapter-toast {
-    display: block;
-    right: calc(var(--kame-right) + var(--kame-size) + 12px);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    left: calc(var(--kame-right) + 60px);
+    right: auto;
     bottom: calc(var(--kame-bottom) + (var(--kame-size) - 34px) / 2);
-    max-width: calc(100vw - var(--kame-right) - var(--kame-size) - 28px);
-    transform: translateX(6px);
+    max-width: calc(100vw - var(--kame-right) * 2 - var(--kame-size) - 72px);
+    white-space: normal;
+    text-align: left;
+    transform: translateX(-6px);
   }
 
   #app.story-panel-off .chapter-toast.is-visible {
@@ -1381,7 +1393,7 @@
 
   @media (max-width: 640px) {
     #app.story-panel-off {
-      --kame-bottom: var(--hud-edge-bottom);
+      --kame-bottom: calc(var(--hud-edge-bottom) + 23px);
     }
   }
 

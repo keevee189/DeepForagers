@@ -169,8 +169,8 @@ describe('Room for the story: thin seabeds and scenes that stay in view', () => 
       recordXrayPillRect: (rect: HudRect) => { recorded.push(rect); },
     } as EpisodeRenderContext;
     const cases = [
-      { w: 861, h: 384, chapter: 1 as const, badge: 'Bundles Setting at Mouth', radius: 78, badgesOn: { bundlesSetBadgeAlpha: 1 }, minLabels: 2 },
-      { w: 844, h: 390, chapter: 1 as const, badge: 'Bundles Setting at Mouth', radius: 78, badgesOn: { bundlesSetBadgeAlpha: 1 }, minLabels: 2 },
+      { w: 861, h: 384, chapter: 1 as const, badge: 'Bundles Setting at Mouth', radius: 78, badgesOn: { bundlesSetBadgeAlpha: 1 }, minLabels: 1 },
+      { w: 844, h: 390, chapter: 1 as const, badge: 'Bundles Setting at Mouth', radius: 78, badgesOn: { bundlesSetBadgeAlpha: 1 }, minLabels: 1 },
       { w: 568, h: 320, chapter: 1 as const, badge: 'Bundles Setting at Mouth', radius: 78, badgesOn: { bundlesSetBadgeAlpha: 0 }, minLabels: 1 },
       { w: 861, h: 384, chapter: 2 as const, badge: 'Synchronized Reef Eruption', radius: 88, badgesOn: { upwardSnowBadgeAlpha: 0 }, minLabels: 1 },
       { w: 568, h: 320, chapter: 2 as const, badge: 'Synchronized Reef Eruption', radius: 88, badgesOn: { upwardSnowBadgeAlpha: 0 }, minLabels: 1 },
@@ -347,11 +347,11 @@ describe('Feature check: nothing covers anything on phones', () => {
       };
       for (const [w, h] of SIDEWAYS) {
         const t = cuttlefish(w, h);
-        assert.ok(!t.some((x) => x.startsWith('SUCKER-PAD LOCK')), `${w}x${h}: no lock sign`);
+        assert.ok(!t.some((x) => x.startsWith('GOTCHA!')), `${w}x${h}: no lock sign`);
         assert.ok(t.some((x) => x.startsWith('Cuttlebone •')) && t.some((x) => x.includes('Tentacles')), `${w}x${h}: ${t.join(' | ')}`);
       }
       for (const [w, h] of [[390, 844], [1280, 800]] as const) {
-        assert.ok(cuttlefish(w, h).some((x) => x.startsWith('SUCKER-PAD LOCK')), `${w}x${h}: the lock sign stays`);
+        assert.ok(cuttlefish(w, h).some((x) => x.startsWith('GOTCHA!')), `${w}x${h}: the lock sign stays`);
       }
 
       const manta = (w: number, h: number): string[] =>
@@ -359,10 +359,9 @@ describe('Feature check: nothing covers anything on phones', () => {
       const ray = (w: number, h: number): string[] =>
         drawn(() => drawElectricRayBatteryEpisode(canvas, rctx, story<ElectricRayBatteryState>('electric_ray_battery', w), w, h, 5, 1));
       assert.deepEqual([manta(568, 320).includes('STOMACH FILL'), manta(568, 320).includes('FILTER CLOG')], [false, true]);
-      assert.ok(manta(568, 320).some((x) => x.startsWith('Stomach •')), 'the label still says it');
+      // Stomach % and Lorenzini µV pills were removed per text-labels §4 Group A (shown in side cards).
       assert.ok(manta(844, 390).includes('STOMACH FILL') && manta(1280, 800).includes('STOMACH FILL'));
       assert.deepEqual([ray(568, 320).includes('PREY BIO-SIGNAL'), ray(568, 320).includes('BATTERY CHARGE')], [false, true]);
-      assert.ok(ray(568, 320).some((x) => x.startsWith('Lorenzini •')), 'the label still says it');
       assert.ok(ray(844, 390).includes('PREY BIO-SIGNAL') && ray(1280, 800).includes('PREY BIO-SIGNAL'));
 
       const mudBank = (w: number, h: number, xray: number): boolean =>

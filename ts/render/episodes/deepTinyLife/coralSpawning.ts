@@ -594,10 +594,8 @@ export function drawCoralSpawningEpisode(
   // Tier 3 story-beat badges (≤ 5 words, < 3.5 s) + Ch 4 time-lapse pill
   const badgeEx = [...exclusions, ...labelRects];
   const badges: (HudRect | null)[] = [
-    drawOctopusBadge(ctx, rctx, L.polypX, L.polypY - 64, 'LUNAR CUE', '#38bdf8', ep.lunarCueBadgeAlpha, w, h, badgeEx),
-    drawOctopusBadge(ctx, rctx, L.polypX, L.polypY - 64, 'BUNDLES SET', '#fb7185', ep.bundlesSetBadgeAlpha, w, h, badgeEx),
     drawOctopusBadge(ctx, rctx, L.colonyX, L.waterlineY + 58, 'UPWARD SNOW!', '#ffd166', ep.upwardSnowBadgeAlpha, w, h, badgeEx),
-    drawOctopusBadge(ctx, rctx, L.basalPlateX - 24, L.basalPlateY - 56, 'NEW REEF', '#4ade80', ep.newReefBadgeAlpha, w, h, badgeEx),
+    drawOctopusBadge(ctx, rctx, L.basalPlateX - 24, L.basalPlateY - 56, 'NEW REEF!', '#4ade80', ep.newReefBadgeAlpha, w, h, badgeEx),
     drawOctopusBadge(ctx, rctx, w * 0.45, 0, '⏩ Time-lapse: days', '#cbd5e1', ep.timeLapseAlpha, w, h, badgeEx),
   ];
   for (const b of badges) if (b) labelRects.push(b);

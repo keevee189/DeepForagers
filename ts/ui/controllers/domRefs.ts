@@ -178,10 +178,12 @@ export interface DomRefs {
   shortcutsTitle: HTMLElement;
   shortcutsGridAtlas: HTMLElement;
   shortcutsGridExpedition: HTMLElement;
-  stepActionLabel: HTMLElement;
-  stepNames: NodeListOf<HTMLElement>;
-  phaseSteps: NodeListOf<HTMLElement>;
-  stepLines: NodeListOf<HTMLElement>;
+  chapterCircle: HTMLElement;
+  btnChapterPrev: HTMLButtonElement;
+  btnChapterNext: HTMLButtonElement;
+  chapterCircleRing: HTMLElement;
+  chapterCircleSvg: SVGSVGElement;
+  chapterCircleCount: HTMLElement;
   mobLabel1: HTMLElement;
   mobDepth: HTMLElement;
   mobLabel2: HTMLElement;
@@ -200,7 +202,6 @@ export interface DomRefs {
   btnLiveCaptions: HTMLButtonElement;
   liveCaptionsNote: HTMLElement;
   btnStoryPanel: HTMLButtonElement;
-  storyPanelNote: HTMLElement;
   btnCinema: HTMLButtonElement;
   btnQuickTour: HTMLButtonElement;
   btnAtlasQuickTour: HTMLButtonElement;

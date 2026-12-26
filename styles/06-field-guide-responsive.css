@@ -393,11 +393,6 @@
     padding: 10px 14px;
     gap: 11px;
   }
-  .story-icon {
-    width: 40px;
-    height: 40px;
-    font-size: 20px;
-  }
   .story-title {
     font-size: 0.94rem;
   }
@@ -548,7 +543,7 @@
   #app.story-panel-off .story-card.is-voice-active .voice-qa-panel:not(.hidden) {
     position: fixed;
     right: calc(var(--kame-right) + var(--kame-size) + 12px);
-    bottom: var(--hud-edge-bottom);
+    bottom: calc(var(--hud-edge-bottom) + 23px);
     width: calc((100vw - var(--kame-right) - var(--kame-size) - 28px) * 0.8);
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr) auto;

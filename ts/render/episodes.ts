@@ -9,6 +9,10 @@ import type { RareEpisodeId } from '../types.js';
 export { mantaTelemetryCardRect, mantaRicochetLensRect, mantaXrayLabelExclusions, mantaSpotlightExclusions } from './mantaPanels.js';
 export {
   layoutXrayOrganPills,
+  flushSceneLabelsToCanvas,
+  drawFrameSplash,
+  drawPlacedSceneLabel,
+  drawSplashText,
   computeBubbleNetLeadPose,
   isOnBubbleNetLead,
   iguanaThermalRgb,

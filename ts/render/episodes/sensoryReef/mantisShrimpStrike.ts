@@ -1305,7 +1305,6 @@ export function drawMantisShrimpStrikeEpisode(
     const sadWorld = toScreen((merusJointX + elbowX) * 0.5, (merusJointY + elbowY) * 0.5);
     const clubWorld = toScreen(clubTipX, clubTipY);
     const eyeWorld = toScreen(0.28, -0.11);
-    const heartWorld = toScreen(-0.03, -0.048);
     const gillWorld = toScreen(-0.2, 0.08);
 
     const pills: XrayOrganPillInput[] = [
@@ -1316,34 +1315,23 @@ export function drawMantisShrimpStrikeEpisode(
         text: '16-Ch Eyes • 3 Pseudopupils',
       },
       {
+        id: 'meral_saddle',
         organ: sadWorld,
         slot: { x: sadWorld.x - 10, y: sadWorld.y - 98 },
         color: '#fde047',
-        text:
-          ep.latchLocked > 0.5
-            ? `Saddle ${Math.round(ep.saddleLoad * 100)}% • Latch Locked`
-            : `Meral Saddle • ${Math.round(ep.saddleLoad * 100)}% Load`,
+        text: ep.latchLocked > 0.5 ? 'Saddle Latch Locked' : 'Meral Saddle Spring',
       },
       {
         organ: clubWorld,
         slot: { x: clubWorld.x + 58, y: clubWorld.y + 42 },
         color: '#e2f4ff',
-        text:
-          ep.clubSpeedMps > 5
-            ? `Club ${ep.clubSpeedMps.toFixed(1)} m/s • Bouligand`
-            : 'Bouligand Armor Club',
-      },
-      {
-        organ: heartWorld,
-        slot: { x: heartWorld.x - 56, y: heartWorld.y - 68 },
-        color: '#ff5c7c',
-        text: `♥ ${Math.round(ep.bpm)} bpm • Blue Blood`,
+        text: 'Bouligand Armor Club',
       },
       {
         organ: gillWorld,
         slot: { x: gillWorld.x - 42, y: gillWorld.y + 46 },
         color: '#38bdf8',
-        text: 'Pleopod Gills • 26°C',
+        text: 'Pleopod Gills',
       },
     ];
     drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [sideCardRect(ep, w, h)], onHero: true });
@@ -1373,20 +1361,22 @@ export function drawMantisShrimpStrikeEpisode(
     ctx.fillRect(0, 0, w, h);
   }
 
-  // Top-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
-  const replayCenterX = Math.min(w * 0.48, w - 178 - 140);
+  // Bottom-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
+  const replayCenterX = w * 0.5;
+  let replayPillRect: ReturnType<typeof drawReplayPill> | undefined;
   const signHud = hudBelowSideCard(rctx.hudLayout, ep, w, h);
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
-    drawReplayPill(ctx, rctx, '↺  REWINDING 2.7 ms STRIKE…', replayCenterX, w, h, {
+    replayPillRect = drawReplayPill(ctx, rctx, '↺  REWINDING 2.7 ms STRIKE…', replayCenterX, w, h, {
       ...REWIND_PILL_STYLE,
       hud: signHud,
       minW: 210,
     });
   } else if (ep.replayActive) {
-    drawReplayPill(ctx, rctx, `↺  SLOW-MO REPLAY • 500× SLOWER  (${ep.strikeMs.toFixed(2)} ms)`, replayCenterX, w, h, {
+    const displayMs = (Math.floor(ep.strikeMs * 10) / 10).toFixed(1);
+    replayPillRect = drawReplayPill(ctx, rctx, `↺  REPLAY • 500× SLOWER  (${displayMs} ms)`, replayCenterX, w, h, {
       ...SLOW_MO_PILL_STYLE,
       hud: signHud,
-      minW: 280,
+      minW: 210,
       pulseDot: { color: 'rgb(245, 185, 66)', phase: t * 5.2 },
     });
   }
@@ -1399,7 +1389,7 @@ export function drawMantisShrimpStrikeEpisode(
       rctx,
       replayCenterX,
       mantisSafeTopY,
-      w < 500 ? '1.0× REAL SPEED • 2.7 ms!' : '1.0× REAL SPEED • 2.7 ms (50× FASTER THAN A BLINK!)',
+      '1.0× REAL SPEED',
       '#38e8ff',
       w,
       h
@@ -1410,32 +1400,23 @@ export function drawMantisShrimpStrikeEpisode(
       rctx,
       replayCenterX,
       mantisSafeTopY + 30,
-      'HIT #2 • 4,700°C SONOLUMINESCENCE',
+      'HIT TWO!',
       '#fde047',
       w,
-      h
+      h,
+      [sideCardRect(ep, w, h)]
     );
   } else if (ep.replayActive && ep.hit1Wave > 0.05 && ep.hit1Wave < 0.75) {
     drawCuttlefishKineticBadge(
       ctx,
       rctx,
       replayCenterX,
-      replayBadgeY(signHud, w, h),
-      'HIT #1 • 1,500 N DIRECT IMPACT (23 m/s)',
+      replayBadgeY(signHud, w, h, replayPillRect),
+      'HIT ONE!',
       '#38e8ff',
       w,
-      h
-    );
-  } else if (ep.scanAlpha > 0.5 && storyT >= 10 && storyT < 21) {
-    drawCuttlefishKineticBadge(
-      ctx,
-      rctx,
-      ep.snailX * w,
-      ep.snailY * h - 62,
-      '3-PUPIL LOCK • CIRCULAR POLARIZED',
-      '#38e8ff',
-      w,
-      h
+      h,
+      [sideCardRect(ep, w, h)]
     );
   } else if (ep.latchLocked > 0.75 && storyT >= 42 && storyT < 48) {
     drawCuttlefishKineticBadge(
@@ -1443,21 +1424,11 @@ export function drawMantisShrimpStrikeEpisode(
       rctx,
       mx + 30,
       my - 88,
-      'SADDLE COCKED • LATCH LOCKED',
+      'LOADED!',
       '#fbbf24',
       w,
-      h
-    );
-  } else if (ep.meralSpread > 0.5) {
-    drawCuttlefishKineticBadge(
-      ctx,
-      rctx,
-      mx + 35,
-      my - 92,
-      'CIRCULAR-POLARIZED MERAL DISPLAY',
-      '#34d399',
-      w,
-      h
+      h,
+      [sideCardRect(ep, w, h)]
     );
   }
 
