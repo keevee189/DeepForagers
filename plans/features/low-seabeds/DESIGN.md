@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | PASS | 2026-12-26 | Vijay: *"Run build low-seabeds"*, *"Run verify-build"* · built by Opus 5.6 (Claude) |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(low-seabeds): implemented`): `eb6a531` · `/check-ui` consultation 2026-12-26, open. Agreed, Vijay: *"Fix 1 to 5"*: labels clear of Kame and the chapter arrows (M1); circles on target in Ray and Shrimp (S5) and, in a commit of its own, in Cuttlefish, Manta and Hammerhead; "Brine" row readable (S6); standards: replay sign above the animal where there is no room below; the second "380°C • 241 atm" label at the vents is left out on every screen (M2: *"Leave it out"*) |
+| 2b — Checkpoint & Review | Pending | | Commit (`feat(low-seabeds): implemented`): `eb6a531` · `/check-ui` consultation 2026-12-26, open. Agreed, Vijay: *"Fix 1 to 5"*: labels clear of Kame and the chapter arrows (M1); circles on target in Ray and Shrimp (S5) and, in a commit of its own, in Cuttlefish, Manta and Hammerhead; "Brine" row readable (S6); standards: replay sign above the animal where there is no room below; the second "380°C • 241 atm" label at the vents is left out on every screen (M2: *"Leave it out"*); in the five stories, on upright phones, big words go just below the small card when the top has no room (S1: *"Below the small card"*) |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
