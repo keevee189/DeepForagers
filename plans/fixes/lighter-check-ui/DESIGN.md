@@ -96,7 +96,11 @@ One re-check: only what was fixed, and what those fixes can affect. No second wa
 4. **It tries to break the feature:** Back in the middle, fast taps, turning the phone, coming in again, the longest text on the smallest phone.
 5. **It compares every line of the spec with the code** and hunts for side effects, as today.
 
-**It runs in a separate agent, sometimes much later.** So nothing may depend on the builder's chat, and the code may have moved on:
+**Usually it is part of `/check-daily`,** which starts a new reviewer for each finished feature, often the day after the build. By hand it is `/check-feature`, or `/check-features` for several. All three follow the same rules, so:
+- The prompt for the reviewers (`check-features/SKILL.md`, step 4, which `/check-daily` uses too) names the builder's results folder and the stories whose pictures are out of date.
+- In `/check-daily`, *wrong* does not include a bug that was there before, one that another feature caused (it counts against that one), or sound and smoothness that did not need a test.
+
+**It runs in a separate agent, sometimes days later.** So nothing may depend on the builder's chat, and the code may have moved on:
 - **`check-ui` leaves its results in a folder,** `.reports/shots/<YYYYMMDD>-<slug>-check-ui/`: the sheets, those after the fixes too, and `results.md` with the test table, the findings and the commit. Its review row names the folder. Claude and Antigravity both read it there; it is not in git.
 - **Do the pictures still count?** Only if no app file behind the feature's stories, shared code included, has changed since that commit. `daily.mjs touched --since <commit>` says so for each story.
 - **Out of date or gone:** the reviewer takes the main action of the busiest chapter again, on the 3 + 1 screens (4 pictures per story, on top of its 40). Without `results.md` it counts nothing as tested by the builder.
@@ -115,6 +119,7 @@ The same as in `check-ui`: the 3 + 1 screens, looking only where the change can 
 - `skills/check-code/references/fix-and-list.md`, `skills/check-code/SKILL.md`: 2.1, with the exception for the weekly check; the verdict
 - `skills/verify-build/SKILL.md`: 2.1; the script before the reviews
 - `skills/check-feature/SKILL.md`: 2.6
+- `skills/check-features/SKILL.md`, `skills/check-daily/SKILL.md`: the reviewers' prompt and what counts as *wrong*, 2.6
 - `skills/check-app-health/SKILL.md`: the 3 + 1 screens, and the new place of the sound and smoothness text
 - `skills/build/SKILL.md`, `skills/ideate/references/fix-feature-spec.md`: the section in the spec
 - `skills/scaffold-project/templates/plans/fixes/FIX_TEMPLATE.md`: the section
@@ -131,7 +136,7 @@ Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
 - [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-lighter-check-ui`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
-- [ ] **Who runs it:** Claude and Antigravity, on both system users, through `/verify-build`, `/check-ui`, `/check-code` and `/check-feature`.
+- [ ] **Who runs it:** Claude and Antigravity, on both system users, through `/verify-build`, `/check-ui`, `/check-code`, `/check-feature`, `/check-features` and `/check-daily`.
 - [ ] **What it can change:** nothing new. `touched` only reads; `--sheets` writes into the new folder that `shots.mjs` makes anyway.
 - [ ] **Trial:** §4.
 - [ ] **Undo:** `git revert` the commits in the agents repo, then in DeepForagers.
@@ -150,7 +155,7 @@ Tracks A and B: `N/A — process only`.
 | 5 | Compute for the walk, from the session's log, weighted as that day | 100 % | under 40 % |
 | 6 | Pictures | 510 | about 84: 16 for each of the spec's five stories, two for the Dolphin, one for each of two others |
 | 7 | Sound and smoothness | about 6½ minutes | not tested, and the plan says why |
-| 8 | The second review, by another fresh sub-agent: it gets the same pictures and a results table in which the Shrimp problem (M3) is wrongly marked `PASS` | – | it finds M3 all the same |
+| 8 | The second review, by another fresh sub-agent, started with the prompt that `/check-daily` uses: it gets the same pictures and a results table in which the Shrimp problem (M3) is wrongly marked `PASS` | – | it finds M3 all the same |
 | 9 | The same second review much later, tried with a throwaway commit on top that changes the Shrimp's file | – | the script calls only the Shrimp's pictures out of date; the reviewer takes only those 4 again, and needs nothing from the builder's chat |
 
 - **One of the four is missed: the trial has failed.** Then we cut too much, and we look at which picture would have shown it before anything goes live.
@@ -178,5 +183,5 @@ Unit tests: `touched` (a story file, shared code, sound, a missing story, a spec
 - 2026-12-26 · Ideation · Sound and smoothness only when the change touches them, or when he asks; else a task of its own in `/check-daily`, which only reports · Vijay: *"If not we delegate sound and smoothness to a separate sub task in check-daily. Or if Vijay asks for it explicitly"*
 - 2026-12-26 · Ideation · The `/check-daily` task becomes a spec of its own, right after this one · Vijay: *"Ok. In agreement"*
 - 2026-12-26 · Ideation · `/check-feature` is an adversarial review: it looks for what the builder missed and also through the builder's pictures · rejected: the same full walk twice · Vijay: *"Check feature does the same as check UI."*, *"Yes, check feature will be an adversarial review"*
-- 2026-12-26 · Ideation · The second review needs only files, not the builder's chat, and checks first whether the pictures are still up to date · Vijay: *"At a serial UI check will happen in a separate agent, sometimes much later"* (adversarial)
+- 2026-12-26 · Ideation · The second review needs only files, not the builder's chat, and checks first whether the pictures are still up to date · Vijay: *"At a serial UI check will happen in a separate agent, sometimes much later"* (adversarial), *"Typically it would happen the day after"*, *"Remember we also do the adversarial review as part of check daily"*
 - 2026-12-26 · Ideation · The weekly check keeps its full breadth; but on the same 3 + 1 screens · Vijay: *"Weekly check is more exhaustive."*, *"Still only three screen sizes there too."*, *"3+1 I mean"*
