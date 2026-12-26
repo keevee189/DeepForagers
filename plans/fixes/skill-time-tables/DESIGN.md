@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(skill-time-tables): approved` |
+| Fix Spec | Implementation Ready | 2026-12-26 | *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | |
 | Archived | Pending | | |
@@ -148,7 +148,7 @@ Cases 1 to 11 in a throwaway copy, with a clock that is given to the script.
 | 2026-12-26 | Waiting for the user is counted, as a row of its own (*"it would be a great addition to our time data"*) | Inside the other rows: the skill would look slow |
 | 2026-12-26 | A stopwatch script | Reading the session logs afterwards: each agent has its own format, and it can change |
 
-**Claude's choices, for Vijay to look at before the approval:** the rows (§2.2); `?` above 2 hours; *usually* from three runs on and per agent (§2.1); a reviewer's own table in its report (§2.3); no table for the talks of `/bug-run` (§2.2); the evening's wrap comes into the next day's file (§2.5).
+**Claude's choices, listed for Vijay before the approval (2026-12-26, *"Spec approved"*):** the rows (§2.2); `?` above 2 hours; *usually* from three runs on and per agent (§2.1); a reviewer's own table in its report (§2.3); no table for the talks of `/bug-run` (§2.2); the evening's wrap comes into the next day's file (§2.5).
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
