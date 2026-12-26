@@ -25,7 +25,7 @@ The dots are tiny and about a finger apart, so taps go wrong. Since `phone-view`
 
 1. **Look:** a ring with "2/4" inside, an arrow above (previous) and one below (next). One piece of the ring per chapter: blue is done, white is now, gray is still to come. It works for any number of chapters.
 2. **Place:** at the left of the Story Panel. Ring 38 px, arrows 22 px wide and about 10 px from the panel's edge. The chapter icon moves beside the chapter name. On phones the panel stays 96 px high.
-3. **Tap areas:** the whole upper half is "previous", the whole lower half "next", each about 52 × 48 px. At the first and last chapter the arrow without a target is dimmed.
+3. **Tap areas:** the whole upper half is "previous", the whole lower half "next", each about 52 × 48 px. With the panel hidden, a tap on the ring shows the name; each arrow still has a forgiving unobstructed tap zone (~44 × 56 px upright, ~39 × 56 px sideways). At the first and last chapter the arrow without a target is dimmed.
 4. **The yellow line** shows only the chapter's name, without the animal and "Ch 3/4". On the narrowest phones a long name ends in "…".
 5. **Dives** use it for Surface, Descent, Hunt or Sleep, and Ascent.
 6. **What is lost:** a tap straight to any chapter, and the step names on desktop. The keys `1` to `4`, `[` and `]` still work.
@@ -37,7 +37,7 @@ This is what a phone shows first, since the panel starts hidden there.
 ![Circle bottom left, chapter name beside it, Kame bottom right](shots/circle-panel-off.webp)
 *Mock-up. Top: `448×893`. Bottom: `320×568`.*
 
-1. The circle mirrors Kame: same size, height and distance from the edge. Kame moves up about 23 px, so that the lower arrow clears the timeline.
+1. The circle mirrors Kame: same height and distance from the edge; the ring stays 38 px. Kame moves up about 23 px, so that the lower arrow clears the timeline. Floating arrows use a two-stroke dark-navy-backed chevron with a subtle translucent dark-navy disc so both active and dimmed arrows stay readable on light backgrounds like sand.
 2. A new chapter's name shows for a few seconds **to the right of the circle**, level with it, never above it. Up to two lines, always clear of Kame. This replaces the label beside Kame. Hovering the chapter circle (desktop/pointer) holds the current chapter's title open in that same spot until the pointer leaves; tapping/clicking the center ring peeks it there for 4 s.
 3. **Sideways phones** have no panel, so this is how they always look, with a ring of 44 px like Kame there. The bottom left corner is free: the dive readouts are gone, and `tests/scene-room.test.ts` keeps the first 74 px clear of Sailfish's "TOP VIEW" box. That box starts at 212 px on the smallest screen, so the chapter name gets two lines there.
 4. No captions while the panel is hidden, as today.
@@ -74,6 +74,16 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `568×320`; table
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| `/check-feature M1` | New | `38d6db8` | Shortened 2× caption notice to `"No CC at 2x Speed"`; verified at `320×568` (single line, fits) and `tests/ui/topBarContract.ts` PASS |
+| `/check-feature M2` | New | `38d6db8` | Added `storyPanel: true` to ghost-pill test in `tests/ui/smoke.ui.ts`; Story-Archive ghost pill browser test PASS |
+| `/check-feature M3` | New | `38d6db8` | Dropped `"SLOW-MO"` from replay signs + obstacle-aware lift in `replayPillTopY`/`replayBadgeY`; verified via `tests/replay-pill-top.test.ts` and `390×844` / `320×568` Mantis Shrimp live screenshots |
+| `/check-feature M5` | New | `38d6db8` | Added arrow-click, paused-step, ring-tap, focus-retention, single-circle, tap-height & phone-panel checks in `tests/ui/keyboardFocusContract.ts`; browser contract test PASS |
+| `/check-feature S2` | New | `38d6db8` | Extended floating `#chapter-circle` tap zones (`44 × 56 px` upright, `39 × 56 px` sideways) while keeping `38 px` ring; verified in `tests/ui/keyboardFocusContract.ts` + live measurements |
+| `/check-feature S3` | New | `38d6db8` | Removed leftover `40×40` `.story-icon` override in `styles/06-field-guide-responsive.css` (icon now `20 px`); verified in `tests/ui/keyboardFocusContract.ts` + `320×568`/`390×844` screenshots |
+| `/check-feature S4` | New | `38d6db8` | Removed `min-height: 84px` when panel is on (`styles/04-story-dock-modals.css`); phone arrows symmetric `13 px / 13 px` (`<= 2 px` diff asserted in `tests/ui/keyboardFocusContract.ts`) |
+| `/check-feature S5` | New | `38d6db8` | Two-stroke dark-navy-backed SVG chevrons + subtle `26 px` dark-navy translucent discs (`A2`) behind floating arrows; visually verified on Dolphin Mud Ring sand (`390×844`) and Manta (`667×375`) |
+| `/check-feature N1` | New | `38d6db8` | Scoped panel-off `.chapter-circle` out of landscape media query, aligned sideways ring/toast/Kame centers (`314/314/314`), and hid `.chapter-toast` during voice Q&A; visually verified at `667×375` |
+| `/check-feature N2` | New | `38d6db8` | Updated `AGENTS.md:20`, moved/updated `storyCardPhase` comment in `ts/ui/controllers/hud.ts`, removed unused `stepLines` in `tests/liveCaptions.test.ts`; `npm test` 795/795 PASS |
 
 ## Verification & Review Record
 | Check | Result | Date | Notes |
@@ -84,6 +94,7 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `568×320`; table
 | Local checkpoint commit (`feat(chapter-circle): implemented`) | Done | 2026-12-25 | `86ba152` on `20261225-text-labels` |
 | `/check-code 20261225 plans/features/chapter-circle` | PASS | 2026-12-25 | Reviewed `86ba152`, fixes verified at `1d71e8d`; fixed: M1, M2, S1, S2; listed: none |
 | `/check-ui plans/features/chapter-circle 20261225 http://localhost:8129/` | PASS | 2026-12-25 | Reviewed `e797c84` (built from `e797c84`), Antigravity's server `:8129`; Must-Fix: 0; fixed: none; listed: none; blocked: T9 (Atlas rig-throttled rAF; Whale 100%, max 16.8 ms) |
+| `/check-feature plans/features/chapter-circle http://localhost:32979` | PASS AFTER FIXES | 2026-12-25 | Reviewed `445349d` on `20261225-text-labels`; Must-Fix: 5; report: `plans/code_reviews/20261225_chapter-circle_feature_check/report.md`; deferred: none; blocked: T11 (real phone); awaiting sign-off |
 
 ## Decision Log
 - 2026-12-24 · Idea 1 · Circle with arrows above and below · rejected: `1 — 2 — 3 — 4` in a row, arrows left and right · Vijay: *"i definitey want it … they were tiny and sometimes just the finger length"*
@@ -98,3 +109,4 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `568×320`; table
 - 2026-12-25 · Built directly on branch `20261225-text-labels` (same worktree) so both `text-labels` and `chapter-circle` can be reviewed together on `:8129`; pause behavior matches `[` / `]` · Vijay: *"1. same branch. we want to do check-features skill on multiple specs in a branch"* and *"behavior should be same as before"*
 - 2026-12-25 · Hovering `#chapter-circle` or tapping/clicking its center ring displays the current chapter title in the same spot beside the circle as on chapter start · Vijay: *"Hover or tap/click on the chapter circle should display the title in the same place we show now when the chapter starts."*
 - 2026-12-25 · Story Panel defaults to hidden (`false`) on all screens (desktop, tablet, and phone) as an opt-in feature via the top-bar button or `B` · Vijay: *"it will be switched off my default (story panel) and they can simply flip it up using that button"* and *"yes please"*
+- 2026-12-26 · Feature-check answers (`38d6db8`) · Clear-cut fixes M2, M5, S3, S4, N2 approved (*"pls go ahead"*); M1 shortened to `"No CC at 2x Speed"` (*"or No CC at 2x Speed" / "even smaller"*); M3 dropped `"SLOW-MO"` + obstacle-aware lift (*"remove SLOW -MO is waht i meant" / "we can also lift it up by 15px"*); M4 dropped as below minimum phone size iPhone SE `375×667` / `667×375` (*"lets not worry about such small phones. the min dimension we should focus on is iphone SE (667x375)."*); S1 kept `38 px` ring (*"the ring will be smaller than kame... it looks ok and we can settle for tihs small divergence"*); S2 extended forgiving arrow tap zones (*"yes. a bit more forgiving zone around the arrows would be nice for the trembling hands."*); S5 two-stroke dark-navy chevron + subtle `26 px` dark-navy translucent disc (`A2`), fix N1, leave N3 (*"A2 looks better on lighter background, right?"* → *"go"*)
