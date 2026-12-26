@@ -1018,7 +1018,10 @@ export function drawReplayPill(
 ): HudRect {
   ctx.save();
   ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
-  const pillW = Math.max(style.minW, ctx.measureText(label).width + style.pad);
+  // Measure against a fixed-width digit template so live counters (e.g. `4.08 ms` -> `4.31 ms`)
+  // never resize the pill, shift the pulsing dot, or jitter the label horizontally.
+  const widthTemplate = label.replace(/\d/g, '0');
+  const pillW = Math.max(style.minW, ctx.measureText(widthTemplate).width + style.pad);
   const pillX = Math.max(12, Math.min(w - pillW - 12, centerX - pillW * 0.5));
   const pillY = replayPillTopY(style.hud ?? rctx.hudLayout, w, h, { x: pillX, w: pillW, h: style.h });
   ctx.fillStyle = style.fill;
@@ -1040,10 +1043,18 @@ export function drawReplayPill(
   }
 
   ctx.fillStyle = style.text;
-  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const textOffsetX = style.pulseDot ? 7 : 0;
-  ctx.fillText(label, pillX + pillW * 0.5 + textOffsetX, pillY + style.h * 0.5 + 0.5);
+  if (/\d/.test(label)) {
+    const measuredTemplateW = ctx.measureText(widthTemplate).width;
+    const textOffsetX = style.pulseDot ? 7 : 0;
+    const startX = pillX + (pillW - measuredTemplateW) * 0.5 + textOffsetX;
+    ctx.textAlign = 'left';
+    ctx.fillText(label, startX, pillY + style.h * 0.5 + 0.5);
+  } else {
+    const textOffsetX = style.pulseDot ? 7 : 0;
+    ctx.textAlign = 'center';
+    ctx.fillText(label, pillX + pillW * 0.5 + textOffsetX, pillY + style.h * 0.5 + 0.5);
+  }
   ctx.restore();
   const rect: HudRect = { x: pillX, y: pillY, w: pillW, h: style.h };
   rctx.addSceneExclusion?.(rect);

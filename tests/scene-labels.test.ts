@@ -327,4 +327,43 @@ describe('SceneLabelManager (text-labels)', () => {
     const rewound = mgr.update(0.1, 'diver:seal:ch1:tr0', focal, [req('xray:seal:blood_flow', 'Blood: Full Flow', 'xray', { x: 640, y: 400 })], 1280, 800, { hud });
     assert.equal(rewound[0]!.text, 'Blood: Full Flow');
   });
+
+  it('keeps drawReplayPill width, x, and text anchor fixed across live ms digit changes', async () => {
+    const { drawReplayPill, SLOW_MO_PILL_STYLE } = await import('../ts/render/episodesShared.js');
+    const charWidths: Record<string, number> = { '1': 4, '4': 8, '8': 9, '0': 9 };
+    const textXs: number[] = [];
+    const ctx = {
+      save() {},
+      restore() {},
+      beginPath() {},
+      arc() {},
+      fill() {},
+      stroke() {},
+      font: '',
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 0,
+      globalAlpha: 1,
+      textAlign: 'left',
+      textBaseline: 'middle',
+      measureText(s: string) {
+        let w = 0;
+        for (const ch of s) w += charWidths[ch] ?? 7;
+        return { width: w };
+      },
+      fillText(_s: string, x: number) {
+        textXs.push(x);
+      },
+    } as unknown as CanvasRenderingContext2D;
+    const rctx = { roundRect() {}, hudLayout: { topInset: 60, bottomInset: 190, obstacles: [], viewportW: 1280, viewportH: 800 } } as never;
+    const r1 = drawReplayPill(ctx, rctx, '↺  REPLAY • 500× SLOWER  (1.11 ms)', 640, 1280, 800, { ...SLOW_MO_PILL_STYLE, minW: 210 });
+    const r2 = drawReplayPill(ctx, rctx, '↺  REPLAY • 500× SLOWER  (4.08 ms)', 640, 1280, 800, { ...SLOW_MO_PILL_STYLE, minW: 210 });
+    const r3 = drawReplayPill(ctx, rctx, '↺  REPLAY • 500× SLOWER  (8.88 ms)', 640, 1280, 800, { ...SLOW_MO_PILL_STYLE, minW: 210 });
+    assert.equal(r1.w, r2.w);
+    assert.equal(r2.w, r3.w);
+    assert.equal(r1.x, r2.x);
+    assert.equal(r2.x, r3.x);
+    assert.equal(textXs[0], textXs[1]);
+    assert.equal(textXs[1], textXs[2]);
+  });
 });
