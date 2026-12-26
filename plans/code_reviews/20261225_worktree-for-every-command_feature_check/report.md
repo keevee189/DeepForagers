@@ -161,9 +161,9 @@ none
 
 | Finding | Builder: answer | Builder: commit or reason | Vijay | Reviewer: sign-off |
 | :--- | :--- | :--- | :--- | :--- |
-| S1 | | | | |
-| S2 | | | | |
-| S3 | | | | |
-| N1 | | | | |
-| N2 | | | | |
-| N3 | | | | |
+| S1 | fixed | `agents@9e22d11`: `ideate`: the tests before the merge are left out when parking |  | |
+| S2 | fixed | `agents@9e22d11`: `ship-build` Mode A: work in the build's worktree from step 1 on, with the command |  | |
+| S3 | fixed | `agents@9e22d11`: new test: `.env` is linked, and each link is ignored once. It fails without the code |  | |
+| N1 | fixed | Noted in `DESIGN.md` §2.6, in the commit with these answers. The two edits stay: they are only the `2a` rows, and the branches above have them already |  | |
+| N2 | fixed | `agents@9e22d11`: `--agent` added in `verify-build`, `check-feature` and `AGENTS.md` |  | |
+| N3 | fixed | `agents@9e22d11`: `list` shows every branch that is not merged, except `main`, `master` and day branches; tested |  | |
