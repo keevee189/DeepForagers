@@ -31,6 +31,8 @@ Each agent runs its own port so parallel sessions never disturb each other:
 
 > **Overrides global §1/§3 stop command:** Agents never run `npm run stop` in DeepForagers because it kills every `dist-server` on the machine (including Vijay's `:8123` and sibling agents). Use only your own port and stop only your own server with `fuser -k <port>/tcp`.
 
+**Exception, reviewers started by `/check-features`:** each gets a temporary port from the computer for as long as its review takes, so that it disturbs neither a build nor another reviewer. Never `8123`. It starts its server from its own worktree and stops only that one.
+
 ## Browser Testing Rules (All `/check-ui` Runs)
 Applies whenever `/check-ui` runs (via `/verify-build`, `/ship-build merge-gate`, `/check-micro-fixes`, `/check-weekly`, `/check-feature`, or standalone):
 - Regular browser checks use the built-in browser.
