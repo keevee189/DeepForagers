@@ -7,7 +7,7 @@ One circle with two large arrows replaces the four small chapter dots, and the S
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-25 | Vijay: *"approve it. looks good"* |
 | 2a — Build & Polish | Done | 2026-12-25 | Built on `20261225-text-labels` alongside `text-labels` for combined review |
-| 2b — Checkpoint & Review | In Progress | 2026-12-25 | Commit (`feat(chapter-circle): implemented`): `86ba152` |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | Commit (`feat(chapter-circle): implemented`): `86ba152`; fixes at `1d71e8d`; built by Gemini Neon (Medium) |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI`
@@ -83,7 +83,7 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `568×320`; table
 | Real phone, by Vijay | | | |
 | Local checkpoint commit (`feat(chapter-circle): implemented`) | Done | 2026-12-25 | `86ba152` on `20261225-text-labels` |
 | `/check-code 20261225 plans/features/chapter-circle` | PASS | 2026-12-25 | Reviewed `86ba152`, fixes verified at `1d71e8d`; fixed: M1, M2, S1, S2; listed: none |
-| `/check-ui plans/features/chapter-circle <base-branch> <url>` | | | |
+| `/check-ui plans/features/chapter-circle 20261225 http://localhost:8129/` | PASS | 2026-12-25 | Reviewed `e797c84` (built from `e797c84`), Antigravity's server `:8129`; Must-Fix: 0; fixed: none; listed: none; blocked: T9 (Atlas rig-throttled rAF; Whale 100%, max 16.8 ms) |
 
 ## Decision Log
 - 2026-12-24 · Idea 1 · Circle with arrows above and below · rejected: `1 — 2 — 3 — 4` in a row, arrows left and right · Vijay: *"i definitey want it … they were tiny and sometimes just the finger length"*
