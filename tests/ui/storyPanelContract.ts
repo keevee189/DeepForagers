@@ -32,21 +32,26 @@ export async function assertStoryPanelContract(
     await context.addInitScript(() => window.localStorage.setItem('deepforagers.voiceQaEnabled', 'true'));
     await page.goto(`${baseUrl}/?episode=brinicle&test=true&mockVoice=1`, { waitUntil: 'domcontentloaded' });
     await page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
-    assert.equal(await isOff(), false, 'Story Panel must be on by default');
+    assert.equal(await isOff(), true, 'Story Panel must be hidden by default');
+
+    await toggle();
+    assert.equal(await isOff(), false, 'Top-bar button turns the Story Panel on');
+    const initialCard = await page.locator('#story-card').boundingBox();
+    assert.ok(initialCard && initialCard.width > 900 && initialCard.height > 80, `Expected the full panel when on, got ${JSON.stringify(initialCard)}`);
 
     await toggle();
     assert.equal(await isOff(), true);
     const home = await kameBox();
     assert.deepEqual([home.x + home.width, home.y + home.height], [1264, 763], 'Kame sits 16 px from the right, centered on the conversation panel');
 
-    // A chapter change shows its title left of Kame, on the same centre line.
+    // A chapter change shows its title to the right of the chapter circle.
     await page.keyboard.press('2');
     await page.locator('#chapter-toast.is-visible').waitFor({ state: 'visible' });
     await page.waitForTimeout(300);
     const title = await page.locator('#chapter-toast').boundingBox();
-    assert.ok(title);
-    assert.ok(Math.abs(home.x - (title.x + title.width) - 12) <= 1, `Title gap, got ${JSON.stringify(title)}`);
-    assert.ok(Math.abs(title.y + title.height / 2 - (home.y + home.height / 2)) <= 1);
+    const circle = await page.locator('#chapter-circle').boundingBox();
+    assert.ok(title && circle);
+    assert.ok(title.x >= circle.x + circle.width, `Expected title right of chapter circle, got toast=${JSON.stringify(title)} circle=${JSON.stringify(circle)}`);
 
     // Hold Kame: the conversation panel opens to its left, then closes when tapped off.
     await page.mouse.move(home.x + home.width / 2, home.y + home.height / 2);

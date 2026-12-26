@@ -483,15 +483,23 @@ describe('Story Panel switch', () => {
   };
   const gearDot = (host: SettingsHost): boolean => host.dom.btnSettings.classList.contains('has-custom-state');
 
-  it('starts hidden on phones, also with an old saved "on", and on everywhere else (phone-view)', () => {
-    for (const old of [null, JSON.stringify({ storyPanel: true }), '{broken']) {
+  it('starts hidden on all screens by default, and ignores an old saved "on" only on phones', () => {
+    for (const old of [null, '{broken']) {
       if (old) storage.set(USER_SETTINGS_STORAGE_KEY, old);
-      for (const [w, h, on] of [[390, 844, false], [844, 390, false], [768, 1024, true], [1280, 800, true]] as const) {
+      else storage.delete(USER_SETTINGS_STORAGE_KEY);
+      for (const [w, h] of [[390, 844], [844, 390], [768, 1024], [1280, 800]] as const) {
         setViewport(w, h);
         const host = load();
-        assert.equal(host.storyPanel, on, `${w}x${h}, saved ${old}`);
+        assert.equal(host.storyPanel, false, `${w}x${h}, saved ${old}`);
         assert.equal(gearDot(host), false, `${w}x${h}: the start is no custom setting`);
       }
+    }
+    storage.set(USER_SETTINGS_STORAGE_KEY, JSON.stringify({ storyPanel: true }));
+    for (const [w, h, on] of [[390, 844, false], [844, 390, false], [768, 1024, true], [1280, 800, true]] as const) {
+      setViewport(w, h);
+      const host = load();
+      assert.equal(host.storyPanel, on, `${w}x${h}, saved storyPanel:true`);
+      assert.equal(gearDot(host), false, `${w}x${h}: gear dot ignores Story Panel`);
     }
   });
 
@@ -499,7 +507,7 @@ describe('Story Panel switch', () => {
     setViewport(390, 844);
     const host = load();
     persistUserSettings(host);
-    assert.deepEqual([parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanel, parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanelPhone], [true, undefined], 'saving another setting makes no choice');
+    assert.deepEqual([parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanel, parseUserSettings(storage.get(USER_SETTINGS_STORAGE_KEY)).storyPanelPhone], [false, undefined], 'saving another setting makes no choice');
 
     applyStoryPanel(host, true, true);
     assert.equal(gearDot(host), false, 'gear dot no longer counts the Story Panel');
@@ -509,12 +517,12 @@ describe('Story Panel switch', () => {
 
     setViewport(1280, 800);
     syncStoryPanelToScreen(host);
-    applyStoryPanel(host, false, true);
+    applyStoryPanel(host, true, true);
     setViewport(390, 844);
     syncStoryPanelToScreen(host);
-    assert.equal(host.storyPanel, true, 'the desktop choice does not change the phone');
-    assert.equal(load().storyPanel, true, 'the phone choice survives a reload');
+    applyStoryPanel(host, false, true);
+    assert.equal(load().storyPanel, false, 'the phone choice survives a reload');
     setViewport(1280, 800);
-    assert.equal(load().storyPanel, false, 'and so does the desktop one');
+    assert.equal(load().storyPanel, true, 'and so does the desktop one');
   });
 });

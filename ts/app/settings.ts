@@ -39,9 +39,9 @@ function isPhoneWindow(): boolean {
   return isCompactCanvas(window.innerWidth, window.innerHeight);
 }
 
-/** On phones the panel starts hidden, everywhere else it starts on. A saved choice always wins. */
+/** The Story Panel starts hidden on all screens; a saved choice for that screen class always wins. */
 function wantedStoryPanel(host: SettingsHost): boolean {
-  const { wide, phone } = host.storyPanelChoice ?? { wide: true };
+  const { wide, phone } = host.storyPanelChoice ?? { wide: false };
   return isPhoneWindow() ? (phone ?? false) : wide;
 }
 
@@ -273,7 +273,7 @@ export function applyStoryPanel(host: SettingsHost, enabled: boolean, persist: b
   syncLiveCaptionsState(host);
   host.onStoryPanelChange?.();
   if (persist) {
-    host.storyPanelChoice = { wide: true, ...host.storyPanelChoice, [isPhoneWindow() ? 'phone' : 'wide']: enabled };
+    host.storyPanelChoice = { wide: false, ...host.storyPanelChoice, [isPhoneWindow() ? 'phone' : 'wide']: enabled };
     persistUserSettings(host);
   }
   syncSettingsBadge(host);

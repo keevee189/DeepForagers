@@ -27,18 +27,25 @@ export async function assertLiveCaptionsContract(
     await page.goto(`${baseUrl}/?episode=brinicle&test=true`, { waitUntil: 'domcontentloaded' });
     await page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
 
-    // Open Settings and verify CC defaults to ON and enabled beside Documentary Voiceover.
+    // Open Settings: Story Panel starts hidden by default, so CC starts disabled with the note until enabled.
     await page.keyboard.press(',');
     const ccBtn = page.locator('#btn-live-captions');
     const ccNote = page.locator('#live-captions-note');
     await ccBtn.waitFor({ state: 'visible' });
-    assert.equal(await ccBtn.getAttribute('aria-checked'), 'true', 'CC must default to ON');
+    assert.equal(await ccBtn.isDisabled(), true, 'CC must start disabled while Story Panel is OFF');
+    assert.equal(await ccBtn.getAttribute('aria-checked'), 'false', 'Effective CC must be false while panel is OFF');
+    assert.equal(await ccNote.isVisible(), true, '"Needs Story Panel" note shows while panel is OFF');
+    assert.equal((await ccNote.textContent())?.trim(), 'Needs Story Panel');
+
+    // Turning Story Panel ON (top-bar button or B) enables CC with the default ON choice.
+    await page.keyboard.press('b');
     assert.equal(await ccBtn.isDisabled(), false, 'CC must be enabled while Story Panel is ON');
+    assert.equal(await ccBtn.getAttribute('aria-checked'), 'true', 'CC must default to ON when panel opens');
     assert.equal(await ccNote.isVisible(), false, '"Needs Story Panel" note stays hidden while panel is ON');
     assert.equal(await page.locator('#story-archive-count').isVisible(), false, 'Kame counter hides when CC is ON');
     assert.equal(await page.locator('#caption-indicator').isVisible(), true, 'Glowing CC pill shows when CC is ON');
 
-    // Turning Story Panel OFF (top-bar button or B) disables CC and shows the note without losing the saved ON choice.
+    // Turning Story Panel OFF disables CC and shows the note without losing the saved ON choice.
     await page.keyboard.press('b');
     assert.equal(await ccBtn.isDisabled(), true, 'CC must be disabled when Story Panel is OFF');
     assert.equal(await ccBtn.getAttribute('aria-checked'), 'false', 'Effective CC must be false when panel is OFF');
