@@ -130,7 +130,7 @@ On a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-night-feature-ch
 
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code` S1: the builder was read from any "built by" in the spec | New | `agents@111c919` | Test; its first version caused trial M1 |
+| /check-code S1: the builder was read from any "built by" in the spec | New | `agents@111c919` | Test; its first version caused trial M1 |
 | Trial M1: an episode's `2b` row was not found, so no episode could be checked | New | `agents@433aaf5` | Test; reviewer, with the real episode template |
 | Trial S1: a check that died twice was offered again for ever (`--skip`) | New | `agents@433aaf5` | Test; reviewer's steps again |
 | Trial S2: a feature merged without archiving went in unchecked | New | `agents@433aaf5` | Test; reviewer's steps again |

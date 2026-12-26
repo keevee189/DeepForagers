@@ -158,8 +158,8 @@ The trial showed two flaws, both repaired and tested: the report called a fix *p
 
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code` M1: a verdict was accepted on the report of an earlier check | New | `agents@4eb237a` | Test; reviewer's steps again |
-| `/check-code` M2: no way on once the cards were archived | New | `agents@4eb237a` | Test; reviewer's steps again |
+| /check-code M1: a verdict was accepted on the report of an earlier check | New | `agents@4eb237a` | Test; reviewer's steps again |
+| /check-code M2: no way on once the cards were archived | New | `agents@4eb237a` | Test; reviewer's steps again |
 | Trial M1: a left-out fix that was not undone went into the daily branch | New | `agents@3687c17` | Test; reviewer's steps again |
 | Trial M2: *wrong* with the number of an unfixed bug counted as good | New | `agents@3687c17` | Test; reviewer's steps again |
 | Trial M3: code added after the check went unnoticed | New | `agents@3687c17` | Test; reviewer's steps again |
