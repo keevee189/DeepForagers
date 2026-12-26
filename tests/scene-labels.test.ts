@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { pillHitsRect } from '../ts/render/hudLayout.js';
 import {
   LABEL_MIN_AGE_SEC,
   LABEL_SWAP_FADE_SEC,
@@ -247,5 +248,28 @@ describe('SceneLabelManager (text-labels)', () => {
     const farXray = req('x_blocked', 'Blocked Organ', 'xray', { x: 200, y: 600 });
     const placed = mgr.update(0, 'ctx_blk', focal, [farXray], 1280, 800, { hud: blockedHud });
     assert.equal(placed.length, 0, 'blocked local label must not draw under obstacle');
+  });
+
+  it('pushes organ pills clear of an excluded bottom-center Mode / Playback Sign rect', () => {
+    const mgr = new SceneLabelManager();
+    const modeSignRect = { x: 470, y: 574, w: 340, h: 28 };
+    const shrimpFocal = { x: 560, y: 520 };
+    const items = [
+      req('saddle', 'Meral Saddle Spring', 'xray', { x: 600, y: 540 }),
+      req('eyes', '16-Ch Eyes', 'xray', { x: 620, y: 490 }),
+      req('club', 'Bouligand Armor Club', 'xray', { x: 580, y: 545 }),
+      req('gills', 'Pleopod Gills', 'xray', { x: 480, y: 520 }),
+    ];
+    const placed = mgr.update(0, 'ep:mantis:3', shrimpFocal, items, 1280, 800, {
+      hud: { topInset: 60, bottomInset: 190, obstacles: [], viewportW: 1280, viewportH: 800 },
+      exclusions: [modeSignRect],
+    });
+    for (const p of placed) {
+      assert.equal(
+        pillHitsRect(p.lx, p.ly, p.bw, p.bh, modeSignRect, 8),
+        false,
+        `${p.id} must clear bottom-center Mode / Playback Sign`
+      );
+    }
   });
 });

@@ -288,6 +288,7 @@ export class OceanRenderer {
       enqueueSceneLabel: (req, alpha, exclusions) => {
         self._enqueueSceneLabel(req, alpha, exclusions);
       },
+      addSceneExclusion: (r) => self._pendingSceneExclusions.push(r),
       get speciesKey(): string | null {
         return self._activeSpeciesKey;
       },
@@ -1788,7 +1789,7 @@ export class OceanRenderer {
         obstacles.push(rect);
       } else if (!pop.warnedBlocked) {
         pop.warnedBlocked = true;
-        console.warn(`[splash] Could not place splash "${pop.text}" (both top and bottom 100px spots blocked)`);
+        console.warn(`[splash] Could not place splash "${pop.text}" (both top and bottom splash spots blocked)`);
       }
     });
   }

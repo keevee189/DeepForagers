@@ -68,6 +68,7 @@ export interface EpisodeRenderContext {
   recordXrayPillRect?(rect: HudRect): void;
   /** Optional per-frame collector for the centralized 4-slot SceneLabelManager. */
   enqueueSceneLabel?(req: SceneLabelRequest, alpha: number, exclusions?: ReadonlyArray<HudRect>): void;
+  addSceneExclusion?(rect: HudRect): void;
   /** Active species / episode key for X-Ray label priority ordering. */
   readonly speciesKey?: string | null;
   /** Simulation time in seconds (`state.time`) for pause-safe panel cadence throttling. */
@@ -977,7 +978,7 @@ export const SLOW_MO_PILL_STYLE: Omit<ReplayPillStyle, 'minW' | 'pulseDot'> = {
   text: '#fef3c7',
 };
 
-/** Draws a top-center documentary replay pill and returns its screen rect for exclusion tracking. */
+/** Draws a bottom-center documentary Mode / Playback Sign pill, registers its scene exclusion, and returns its rect. */
 export function drawReplayPill(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
@@ -1016,5 +1017,7 @@ export function drawReplayPill(
   const textOffsetX = style.pulseDot ? 7 : 0;
   ctx.fillText(label, pillX + pillW * 0.5 + textOffsetX, pillY + style.h * 0.5 + 0.5);
   ctx.restore();
-  return { x: pillX, y: pillY, w: pillW, h: style.h };
+  const rect: HudRect = { x: pillX, y: pillY, w: pillW, h: style.h };
+  rctx.addSceneExclusion?.(rect);
+  return rect;
 }
