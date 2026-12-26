@@ -448,4 +448,36 @@ describe('SceneLabelManager (text-labels)', () => {
     });
     assert.equal(Object.prototype.hasOwnProperty.call(ctx, 'fillText'), false, 'ctx must not keep an own fillText shadow');
   });
+
+  it('never flips a label across a moving waterline band in small sub-pixel steps (667x375, 844x390, 874x402)', () => {
+    for (const [w, h] of [[667, 375], [844, 390], [874, 402]] as const) {
+      const mgr = new SceneLabelManager();
+      const card = { x: w - 197, y: 120, w: 185, h: 100 };
+      const focalY = h * 0.44;
+      let firstSideBelow: boolean | null = null;
+      let t = 0;
+      for (let by = 60; by <= 130; by += 0.3) {
+        t += 0.05;
+        const band = { x: 0, y: by, w, h: 48 };
+        const bandMidY = band.y + band.h * 0.5;
+        const out = mgr.update(
+          t,
+          `diver:bluefin_tuna:ch3|${w}x${h}`,
+          { x: w * 0.5, y: focalY },
+          [req('ul', 'Hydraulic 2nd Dorsal', 'xray', { x: w * 0.5 - 70, y: focalY - 20 }, { bw: 112, bh: 22 })],
+          w,
+          h,
+          {
+            hud: { topInset: 58, bottomInset: 70, obstacles: [card], viewportW: w, viewportH: h },
+            exclusions: [band],
+          }
+        );
+        const ul = out.find((p) => p.id === 'ul');
+        if (!ul) continue;
+        const below = ul.ly >= bandMidY;
+        if (firstSideBelow === null) firstSideBelow = below;
+        else assert.equal(below, firstSideBelow, `UL flipped across waterline at ${w}x${h}, band.y=${by.toFixed(1)}`);
+      }
+    }
+  });
 });

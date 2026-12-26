@@ -287,10 +287,10 @@ export function computeFixedSlots(
           break;
         }
         const candidates = [
-          { x: lx, y: hit.y + hit.h + pad + sampleBh / 2 },
-          { x: lx, y: hit.y - pad - sampleBh / 2 },
-          { x: hit.x - pad - sampleBw / 2, y: ly },
-          { x: hit.x + hit.w + pad + sampleBw / 2, y: ly },
+          { x: lx, y: hit.y + hit.h + pad + sampleBh / 2 + 0.01 },
+          { x: lx, y: hit.y - pad - sampleBh / 2 - 0.01 },
+          { x: hit.x - pad - sampleBw / 2 - 0.01, y: ly },
+          { x: hit.x + hit.w + pad + sampleBw / 2 + 0.01, y: ly },
         ].filter((c) => inBandX(c.x, sampleBw) && inBandY(c.y));
         const free = candidates.filter((c) => !hitsAny(c.x, c.y, sampleBw, sampleBh));
         if (free.length === 0) break;
@@ -692,8 +692,8 @@ export class SceneLabelManager {
           const hitObs = obstacles.find((o) => pillHitsRect(pos.lx, holdY, occ.bw, occ.bh, o, pad));
           const sameSideY = hitObs
             ? holdY >= hitObs.y + hitObs.h * 0.5
-              ? hitObs.y + hitObs.h + pad + occ.bh / 2
-              : hitObs.y - pad - occ.bh / 2
+              ? hitObs.y + hitObs.h + pad + occ.bh / 2 + 0.01
+              : hitObs.y - pad - occ.bh / 2 - 0.01
             : holdY;
           if (
             sameSideY >= minY &&
