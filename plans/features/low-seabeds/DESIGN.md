@@ -111,7 +111,7 @@ N/A — no controls, links or saved settings change.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | 823/823 | 2026-12-26 | builder's run, 21 new tests in `tests/low-seabeds.test.ts` |
-| Browser suite (`npm run test:ui`) | | | |
+| Browser suite (`npm run test:ui`) | 63/63 | 2026-12-26 | builder's run, on `fad66b7` |
 | Smoothness, 1280×800, chapter 3, X-Ray on | same as before | 2026-12-26 | 16.5 ms per frame before and after, all five stories |
 | `/check-code 20261226-feature plans/features/low-seabeds` | | | |
 | `/check-ui plans/features/low-seabeds 20261226-feature http://localhost:8124` | | | |
