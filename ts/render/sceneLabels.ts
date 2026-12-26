@@ -682,21 +682,32 @@ export class SceneLabelManager {
         // If a panel later blocks a local label, omit instead of drawing under the panel or jumping.
         if (obstacles.some((o) => pillHitsRect(lx, ly, occ.bw, occ.bh, o, pad))) continue;
       } else {
-        // Keep a slot-mode label at its established offset from the focal animal as long as that
-        // spot stays clear of obstacles and inside the viewport band — prevents 60–90 px teleports
-        // when the waterline band drifts past the raw slot (`Hydraulic 2nd Dorsal` on iPhone SE).
+        // Keep a slot-mode label on the same side of any wide moving obstacle (e.g. waterline band):
+        // if holding `prevDy` barely touches the band edge, slide clear on the same side instead of
+        // teleporting 60–90 px across it (`Hydraulic 2nd Dorsal` on iPhone SE landscape).
         const prevDy = occ.lastLy - focal.y;
         const holdY = focal.y + prevDy;
         const jumpDist = Math.abs(pos.ly - occ.lastLy);
-        if (
-          jumpDist > 24 &&
-          holdY >= minY &&
-          holdY <= maxY &&
-          !obstacles.some((o) => pillHitsRect(pos.lx, holdY, occ.bw, occ.bh, o, pad)) &&
-          !placedBoxes.some((r) => pillHitsRect(pos.lx, holdY, occ.bw, occ.bh, r, 4))
-        ) {
-          lx = pos.lx;
-          ly = holdY;
+        if (jumpDist > 24) {
+          const hitObs = obstacles.find((o) => pillHitsRect(pos.lx, holdY, occ.bw, occ.bh, o, pad));
+          const sameSideY = hitObs
+            ? holdY >= hitObs.y + hitObs.h * 0.5
+              ? hitObs.y + hitObs.h + pad + occ.bh / 2
+              : hitObs.y - pad - occ.bh / 2
+            : holdY;
+          if (
+            sameSideY >= minY &&
+            sameSideY <= maxY &&
+            Math.abs(sameSideY - occ.lastLy) < jumpDist &&
+            !obstacles.some((o) => pillHitsRect(pos.lx, sameSideY, occ.bw, occ.bh, o, pad)) &&
+            !placedBoxes.some((r) => pillHitsRect(pos.lx, sameSideY, occ.bw, occ.bh, r, 4))
+          ) {
+            lx = pos.lx;
+            ly = sameSideY;
+          } else {
+            lx = pos.lx;
+            ly = pos.ly;
+          }
         } else {
           lx = pos.lx;
           ly = pos.ly;
