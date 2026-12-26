@@ -3,27 +3,23 @@
 DeepForagers-only settings for global `/wrap-daily` (`$AGENT_HOME/agents/skills/wrap-daily/SKILL.md`). Its script reads this file, so keep the form of the lines. *(Local server ports live in `AGENTS.md`.)*
 
 ## Tests by machine
-`npm run typecheck && npm run build && npm test && npm run test:ui:built`. The last one is the whole browser suite on the build that is there already: about 2 minutes, never in parts picked by name.
+- **Build and unit tests:** `npm run typecheck && npm run build && npm test`
+- **The browser suite,** on the build that is there already: `npm run test:ui:built`, about 2 minutes, never in parts picked by name. It runs on the clock: `daily timed -- npm run test:ui:built`
 
-## Limits: at most this many tests
-- `fix`: `3`
-- `feature`: `5` (also an episode)
-- `global`: `6` scenes, one size each
-- `global_from`: `6` scenes that a feature's own files belong to (`plans/weekly_checks/CONFIG.md`, *Scoped T Rules*) make it global
-- `bag`: `5` once per wrap
-- `whole_wrap`: `30`
+## Time
+- `browser_minutes`: `5` for all browser tests of a wrap together, the suite included
 
 ## Files
 - `app_files`: `ts/**`, `styles/**`, `audio/**`, `fonts/**`, `icons/**`, `media/**`, `index.html`, `manifest.webmanifest`
 - `always_changed`: `ts/pwa.ts` (every change raises the cache version there, so it says nothing about where two changes meet)
-- `panel_files`: `ts/ui/**`, `ts/render/sideCards.ts`, `ts/render/divePanels.ts`, `ts/render/hudLayout.ts`, `styles/**`, `index.html` (a change here gets one test on a sideways phone)
 
-## The bag: what the browser suite does not do
+## The bag: main paths that the browser suite does not take
+Only whether they work. How they look, and how smooth they are, is checked elsewhere.
+
 | Bag test | What | Scenes |
 | :--- | :--- | :--- |
-| `story-end` | play the story to its end card, with sound on | `Deep Stories` |
-| `sound` | measure its sound for 15 to 20 s: silence, clipping, voice against background | `any` |
-| `smoothness` | measure 10 s of normal play, after a comparison sample | `any` |
+| `story-end` | play the story to its end card, sped up if there is a way | `Deep Stories` |
+| `sound` | there is sound: background and narration are not silent, and pause stops them | `any` |
 | `new-breath` | a dive with a second trip: surface, breathe, dive again | `Heroes` |
 | `voice` | ask a question with `?test=true&mockVoice=1` | `any` |
 | `quiz` | the quiz from the first question to the result | `Deep Stories` |

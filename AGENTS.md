@@ -7,7 +7,7 @@ Every global lifecycle skill automatically loads its matching DeepForagers adden
 - **`/ideate`** → [`rules/skills/ideate.md`](rules/skills/ideate.md) (Hero Divers & Rare Ocean Episodes `1a/1b/1c`, `preview-base.html`, narration timing, Copy Deck §10b, pinned exemplars; templates: [`plans/episodes/DESIGN_TEMPLATE.md`](plans/episodes/DESIGN_TEMPLATE.md) & [`plans/fixes/FIX_TEMPLATE.md`](plans/fixes/FIX_TEMPLATE.md))
 - **`/build`** → [`rules/skills/build.md`](rules/skills/build.md) (`audio/narration/`, `npm run text-review`, Beat 1 `smoke.ui.ts` contract cases, DeepForagers test suites)
 - **`/verify-build`** → [`rules/skills/verify-build.md`](rules/skills/verify-build.md) (orchestrates `/check-code` & `/check-ui`; Beat 2 smoke-test habit)
-- **`/wrap-daily`** → [`rules/skills/wrap-daily.md`](rules/skills/wrap-daily.md) (how many tests each change gets, the bag, the command for all tests). It ends the day and brings it into `main`; `/prepare-daily` begins the next one
+- **`/wrap-daily`** → [`rules/skills/wrap-daily.md`](rules/skills/wrap-daily.md) (the five minutes for the browser tests, the bag, the commands for all tests). It ends the day and brings it into `main`; `/prepare-daily` begins the next one
 
 **Micro-card gate:** Specs in `plans/fixes/micro/<id>/` (`plans/fixes/micro/README.md`) run in batches via `/build-micro-batch` → Gate 1 (*"Spec approved"*) → Gate 2 (*"Run the batch"* / `/run-micro-batch`) → `/check-micro-fixes`, which archives and merges what passed into the day branch (status via `/check-micro-batch`; batch records in `plans/fixes/micro/batches/`); a final-`PASS` `` `/check-micro-fixes <batch>` `` row replaces per-card `/check-code`.
 
@@ -34,7 +34,7 @@ Each agent runs its own port so parallel sessions never disturb each other:
 **Exception, reviewers started by `/check-features` or `/check-daily`:** each gets a temporary port from the computer for as long as its review takes, so that it disturbs neither a build nor another reviewer. Never `8123`. It starts its server from its own worktree and stops only that one.
 
 ## Browser Testing Rules (All `/check-ui` Runs)
-Applies whenever `/check-ui` runs (via `/verify-build`, `/wrap-daily`'s short list, `/check-micro-fixes`, `/check-app-health`, `/check-feature`, or standalone):
+Applies whenever `/check-ui` runs (via `/verify-build`, `/wrap-daily`'s browser tests, `/check-micro-fixes`, `/check-app-health`, `/check-feature`, or standalone):
 - Regular browser checks use the built-in browser. **Exception, reviewers started by `/check-features` or `/check-daily`:** each uses its own headless Playwright browser, with the graphics chip where there is one, because several reviewers cannot share the built-in one.
 - Never record from a real microphone in a headless or webview browser.
 - For voice questions, choose by what you are checking. The on-screen states of a turn and the `0` / `1` voice-limit options: `?test=true` and `?test=true&mockVoice=1` (no microphone, Playwright, or live Gemini connection needed). The microphone path itself, and touch long-press: `check-ui/SKILL.md`'s Playwright + Chrome fake-media recipe. Both count as `PASS (simulated input)`; one real-phone row always stays with Vijay.
