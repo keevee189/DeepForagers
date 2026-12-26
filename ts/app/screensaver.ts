@@ -271,7 +271,7 @@ function loadNextScreensaverClip(host: ScreensaverHost): void {
     seekDiverToStep(
       s,
       spec.stepIndex,
-      { viewportWidth: host.renderer.width, pxPerMeter: host.pxPerMeter, rng: Math.random },
+      { viewportWidth: host.renderer.width, viewportHeight: host.renderer.height, pxPerMeter: host.pxPerMeter, rng: Math.random },
       host.simRuntime,
       { creatures }
     );
@@ -281,13 +281,13 @@ function loadNextScreensaverClip(host: ScreensaverHost): void {
   } else {
     const spec = SCREENSAVER_CLIPS[clipId];
     host.screensaverClipDurationSec = spec.durationSec;
-    const anchorX = episodeAnchorX(host.renderer.width);
+    const anchorX = episodeAnchorX(host.renderer.width, clipId);
     const creatures = host.spawnEpisodeWildlife(clipId, anchorX);
     seekEpisodeToSec(
       host.state,
       clipId,
       spec.startSec,
-      { viewportWidth: host.renderer.width, pxPerMeter: host.pxPerMeter, rng: Math.random },
+      { viewportWidth: host.renderer.width, viewportHeight: host.renderer.height, pxPerMeter: host.pxPerMeter, rng: Math.random },
       host.simRuntime,
       { xray: spec.xray, creatures }
     );

@@ -1,3 +1,5 @@
+import { isLandscapePhone, isUprightPhone } from '../render/hudLayout.js';
+import { gnSmoothstep } from './shared.js';
 import type { WhaleFallState } from '../types.js';
 
 /** Initializes a fresh 4-chapter Abyssal Whale Fall episode starting at the surface pod vigil (`6 m`) above `seafloorDepth` (m). */
@@ -131,4 +133,21 @@ export function stepWhaleFallEpisode(
     settledNow,
     justCompleted: ep.completed,
   };
+}
+
+/** Fluke to snout of the carcass at size 1, with a little air. */
+const WHALE_SPAN_PX = 288;
+
+/** Size of the whale at rest on the seafloor: as big as the screen allows, and always whole in view. */
+export function whaleFallRestScale(w: number, h: number): number {
+  if (isLandscapePhone(w, h)) return 1.3;
+  if (isUprightPhone(w, h)) return Math.max(1, Math.min(1.46, (w - 48) / WHALE_SPAN_PX));
+  return Math.min(2, w / 440);
+}
+
+/** Size of the whale right now: life-size among its pod at the surface, growing on the way down, so nothing jumps on landing. */
+export function whaleFallScale(ep: Pick<WhaleFallState, 'chapter' | 'carcassDepth' | 'seafloorDepth'>, w: number, h: number): number {
+  const rest = whaleFallRestScale(w, h);
+  if (ep.chapter > 0) return rest;
+  return 1 + (rest - 1) * gnSmoothstep(200, ep.seafloorDepth - 200, ep.carcassDepth);
 }

@@ -1,3 +1,4 @@
+import { isUprightPhone, lowFloorStripPx } from '../render/hudLayout.js';
 import { gnClamp, gnLerp, gnSmoothstep } from './shared.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { MantisCh3Beat, MantisShrimpStrikeState } from '../types.js';
@@ -559,6 +560,9 @@ export function stepMantisShrimpEpisode(
   };
 }
 
+/** Legs and snail reach this far below the floor line on wide screens. */
+const MANTIS_BELOW_FLOOR_PX = 22;
+
 export interface MantisActorScreenCoords {
   L: number;
   floorY: number;
@@ -589,8 +593,9 @@ export function computeMantisActorScreenCoords(
   const safeW = Math.max(320, w);
   const safeH = Math.max(320, h);
   const L = Math.min(safeW, safeH) * 0.44;
-  const floorY = safeH * 0.695;
-  const arenaCenterX = Math.min(safeW * 0.44, (safeW - 178) * 0.5);
+  const floorY = safeH - lowFloorStripPx(safeW, safeH, MANTIS_BELOW_FLOOR_PX);
+  // Upright phones have the side card at the top: shrimp, club and snail share the middle there.
+  const arenaCenterX = isUprightPhone(safeW, safeH) ? safeW * 0.5 - L * 0.2 : Math.min(safeW * 0.44, (safeW - 178) * 0.5);
   const shrimpX = arenaCenterX + (ep.mx - 0.44) * L * 1.85;
   const shrimpY = floorY - L * 0.045 + (ep.my - 0.736) * L * 1.4;
   const snailX = arenaCenterX + (ep.snailX - 0.44) * L * 3.18;

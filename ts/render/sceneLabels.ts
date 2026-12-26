@@ -713,6 +713,8 @@ export class SceneLabelManager {
           ly = pos.ly;
         }
       }
+      // Slots are found for a standard width; a wider label moves in from the edge instead of being cut off.
+      lx = Math.max(10 + occ.bw / 2, Math.min(viewportWidth - 10 - occ.bw / 2, lx));
       if (placedBoxes.some((r) => pillHitsRect(lx, ly, occ.bw, occ.bh, r, 4))) {
         continue;
       }

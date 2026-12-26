@@ -1,3 +1,4 @@
+import { BASE_PX_PER_METER } from '../simEngine.js';
 import type { OceanAudio } from '../audio.js';
 import type { PlaybackSpeed } from '../chatContext.js';
 import { getDiverSpec } from '../divers.js';
@@ -176,6 +177,7 @@ export function resetToLandingState(host: RoutingHost): void {
     s.phase = 'IDLE';
     s.phaseTimer = 0;
     s.episode = null;
+    s.pxPerMeter = BASE_PX_PER_METER;
     s.cameraX = 0;
     s.cameraDepth = 0;
     s.seafloorDepth = null;

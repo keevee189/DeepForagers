@@ -822,7 +822,9 @@ export class OceanRenderer {
         cameraX,
         cameraDepth,
         pxPerMeter,
-        time
+        time,
+        width,
+        height
       );
     } else if (state.episode?.kind === 'whalefall') {
       episodeDrawers.drawWhaleFallEpisode?.(
@@ -833,7 +835,9 @@ export class OceanRenderer {
         cameraX,
         cameraDepth,
         pxPerMeter,
-        time
+        time,
+        width,
+        height
       );
     } else if (state.episode?.kind === 'dvm') {
       episodeDrawers.drawDvmEpisode?.(ctx, this.episodeRenderCtx, state.episode, state.hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height, this.xrayAlpha);

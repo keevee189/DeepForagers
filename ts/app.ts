@@ -77,7 +77,7 @@ import {
   getDiverPhaseStepIndex,
   resetSimRuntime,
   seekDiverToStep,
-  episodeAnchorX, seekEpisodeToChapter,
+  BASE_PX_PER_METER, episodeAnchorX, seekEpisodeToChapter,
   seekEpisodeToSec,
   stepSimulation,
   stepSpotlight,
@@ -245,7 +245,7 @@ export class DeepForagersApp {
   private speedMultiplier = 1;
   private readonly speeds: readonly number[] = [0.5, 1, 1.5, 2];
   private speedIdx = 1;
-  private readonly pxPerMeter = 4.5;
+  private readonly pxPerMeter = BASE_PX_PER_METER;
   private lastFrame: number;
 
   private readonly state: SimulationState;
@@ -682,13 +682,13 @@ export class DeepForagersApp {
         return seed / 4294967296;
       };
 
-      const env = { viewportWidth: 960, pxPerMeter: 4.5, rng };
+      const env = { viewportWidth: 960, viewportHeight: 588, pxPerMeter: 4.5, rng };
       const runtime = createSimRuntime(0, rng);
 
       if (item.kind === 'episode') {
         const clip = SCREENSAVER_CLIPS[item.episodeId];
         const snapState = createEpisodeTripState(item.episodeId, 'whale', {
-          viewportWidth: 960,
+          viewportWidth: 960, viewportHeight: 588,
           pxPerMeter: 4.5,
           xrayMode: clip.xray,
           rng,
@@ -1075,12 +1075,11 @@ export class DeepForagersApp {
     const ep = this.state.episode;
     let events: SimEvent[];
     if (ep) {
-      const anchorX = episodeAnchorX(this.renderer.width);
-      const creatures = this._spawnEpisodeWildlife(ep.kind, anchorX);
+      const creatures = this._spawnEpisodeWildlife(ep.kind, episodeAnchorX(this.renderer.width, ep.kind));
       events = seekEpisodeToChapter(
         this.state,
         stepIndex,
-        { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter },
+        { viewportWidth: this.renderer.width, viewportHeight: this.renderer.height, pxPerMeter: this.pxPerMeter },
         this.simRuntime,
         { creatures }
       );
@@ -1096,7 +1095,7 @@ export class DeepForagersApp {
       events = seekDiverToStep(
         s,
         stepIndex,
-        { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter },
+        { viewportWidth: this.renderer.width, viewportHeight: this.renderer.height, pxPerMeter: this.pxPerMeter },
         this.simRuntime,
         { creatures }
       );
@@ -1259,6 +1258,7 @@ export class DeepForagersApp {
     this.voiceDock.syncVisibility();
     this.episodeBoundaryHoldSec = 0;
     s.episode = null;
+    s.pxPerMeter = this.pxPerMeter;
     this._syncTopSwitcher(null);
     s.diver = diver;
     this._applyDiverUI(diver);
@@ -1416,11 +1416,11 @@ export class DeepForagersApp {
     this.heroInspectLatched = false;
     this.pausedByHeroHover = false;
 
-    const anchorX = episodeAnchorX(this.renderer.width);
+    const anchorX = episodeAnchorX(this.renderer.width, episodeId);
     const creatures = this._spawnEpisodeWildlife(episodeId, anchorX);
     const fresh = createEpisodeTripState(episodeId, this.selectedDiver, {
-      viewportWidth: this.renderer.width,
-      pxPerMeter: this.state.pxPerMeter,
+      viewportWidth: this.renderer.width, viewportHeight: this.renderer.height,
+      pxPerMeter: this.pxPerMeter,
       xrayMode: this.state.xrayMode,
       creatures,
       rng: Math.random,
@@ -2229,7 +2229,7 @@ export class DeepForagersApp {
     const events = stepSimulation(
       this.state,
       simDt,
-      { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter },
+      { viewportWidth: this.renderer.width, viewportHeight: this.renderer.height, pxPerMeter: this.pxPerMeter },
       this.simRuntime
     );
     if (this.screensaverActive) {

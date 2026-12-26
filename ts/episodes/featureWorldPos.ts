@@ -16,6 +16,8 @@ import { blueWhaleLocalToWorld } from './blueWhaleGulp.js';
 import { iguanaLocalToScene, iguanaSceneDepthToWorld } from './iguanaColdDive.js';
 import { swordfishLocalToScene, swordfishSceneDepthToWorld } from './swordfishBulletTime.js';
 import { gannetAltToWorldDepth } from './gannetPlungeDive.js';
+import { ventScale } from './hydrothermal.js';
+import { whaleFallScale } from './whalefall.js';
 import { computeMantisActorScreenCoords } from './mantisShrimpStrike.js';
 import { computeMantaActorScreenCoords } from './mantaRicochet.js';
 import { computeElectricRayActorScreenCoords } from './electricRayBattery.js';
@@ -101,12 +103,13 @@ export function resolveEpisodeFeatureWorldPos(
   if (ep.kind === 'hydrothermal') {
     const primary = ep.chimneys.find((c) => c.isPrimary) ?? ep.chimneys[0];
     const secondary = ep.chimneys.find((c) => !c.isPrimary) ?? primary;
-    const primaryDx = primary?.dx ?? 0;
-    const primaryHeightM = (primary?.heightPx ?? 148) / Math.max(1, state.pxPerMeter);
-    const plumeHeightM = ep.plumeHeightPx / Math.max(1, state.pxPerMeter);
+    const { sx, sy } = ventScale(viewportWidth, viewportHeight);
+    const primaryDx = (primary?.dx ?? 0) * sx;
+    const primaryHeightM = ((primary?.heightPx ?? 148) * sy) / Math.max(1, state.pxPerMeter);
+    const plumeHeightM = (ep.plumeHeightPx * sy) / Math.max(1, state.pxPerMeter);
     switch (featureKey) {
       case 'vent_rift_crack':
-        return { x: ep.anchorX + (secondary?.dx ?? -95), depth: ep.seafloorDepth - 4, visible: true };
+        return { x: ep.anchorX + (secondary?.dx ?? -95) * sx, depth: ep.seafloorDepth - 4, visible: true };
       case 'vent_sulfide_chimney':
       case 'vent_pressure_wall':
         return {
@@ -153,14 +156,15 @@ export function resolveEpisodeFeatureWorldPos(
   }
 
   if (ep.kind === 'whalefall') {
+    const k = whaleFallScale(ep, viewportWidth, viewportHeight);
     switch (featureKey) {
       case 'whalefall_pod_vigil':
       case 'whalefall_abyssal_sink':
         return { x: ep.anchorX, depth: ep.carcassDepth, visible: true };
       case 'whalefall_final_breath':
-        return { x: ep.anchorX + 75, depth: Math.max(2, ep.carcassDepth - 3), visible: true };
+        return { x: ep.anchorX + 75 * k, depth: Math.max(2, ep.carcassDepth - 3 * k), visible: true };
       case 'whalefall_scent_plume':
-        return { x: ep.anchorX + 125, depth: ep.seafloorDepth - 18, visible: true };
+        return { x: ep.anchorX + 125 * k, depth: ep.seafloorDepth - 18 * k, visible: true };
       case 'whalefall_scavengers': {
         const scav = findNearest(['shark', 'hagfish']);
         return scav
@@ -175,13 +179,13 @@ export function resolveEpisodeFeatureWorldPos(
       }
       case 'whalefall_ivory_skeleton':
       case 'whalefall_stepping_stone':
-        return { x: ep.anchorX - 24, depth: ep.seafloorDepth - 6, visible: true };
+        return { x: ep.anchorX - 24 * k, depth: ep.seafloorDepth - 6 * k, visible: true };
       case 'whalefall_osedax':
       case 'whalefall_lipid_harvest':
-        return { x: ep.anchorX + 14, depth: ep.seafloorDepth - 7, visible: true };
+        return { x: ep.anchorX + 14 * k, depth: ep.seafloorDepth - 7 * k, visible: true };
       case 'whalefall_sulfide_mats':
       case 'whalefall_reef':
-        return { x: ep.anchorX + 42, depth: ep.seafloorDepth - 8, visible: true };
+        return { x: ep.anchorX + 42 * k, depth: ep.seafloorDepth - 8 * k, visible: true };
     }
   }
 

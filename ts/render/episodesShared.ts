@@ -862,7 +862,8 @@ export function drawCuttlefishKineticBadge(
   color: string,
   w: number,
   h: number,
-  extraObstacles: ReadonlyArray<HudRect> = []
+  extraObstacles: ReadonlyArray<HudRect> = [],
+  signHud: HudLayout | null | undefined = rctx.hudLayout
 ): void {
   if (!isReplaySignText(text)) {
     const nowSec = rctx.sceneTimeSec ?? 0;
@@ -886,6 +887,7 @@ export function drawCuttlefishKineticBadge(
   }
   drawReplayPill(ctx, rctx, text, w * 0.5, w, h, {
     ...REWIND_PILL_STYLE,
+    hud: signHud,
     minW: 120,
     stroke: color,
     text: color,

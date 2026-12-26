@@ -1,4 +1,4 @@
-import { isLandscapePhone, landscapePhoneRightCardY, topRightOnUprightPhone } from '../render/hudLayout.js';
+import { isLandscapePhone, landscapePhoneRightCardY, lowFloorStripPx, topRightOnUprightPhone } from '../render/hudLayout.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { DolphinMudRingCh3Beat, DolphinMudRingState } from '../types.js';
 
@@ -309,7 +309,7 @@ export function computeDolphinMudRingActorScreenCoords(
   // A thin strip of sand (it only has to clear the Story Panel), then tall water, then sky to leap into.
   // The water is drawn taller than its true 0.6 m, so that the animals have room; the label says 0.6 m.
   const short = H <= 500;
-  const sandPx = Math.round(short ? H * 0.12 : W > 640 ? 150 : Math.max(104, H * 0.125));
+  const sandPx = lowFloorStripPx(W, H);
   const waterPx = Math.max(mob || short ? 72 : 96, Math.round(H * 0.22));
   const seafloorY = H - sandPx;
   const waterlineY = seafloorY - waterPx;

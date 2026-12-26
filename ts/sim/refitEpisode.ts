@@ -8,14 +8,22 @@ import {
   stepIguanaColdDiveEpisode,
   stepSwordfishBulletTimeEpisode,
 } from '../episodes.js';
-import type { PhenomenonSpotlight, SimulationState } from '../types.js';
+import { COMPACT_CANVAS_MAX_WIDTH } from '../render/hudLayout.js';
+import type { PhenomenonSpotlight, RareEpisodeId, SimulationState } from '../types.js';
+import { BASE_PX_PER_METER, computeTargetCameraDepth, perchYetiCrabs, scenePxPerMeter } from './sceneCamera.js';
 import type { SimRuntime } from './runtime.js';
 
 /** Where `episodeUpdate.ts` parks the Hero Diver in stories that do not use it. */
 const PARKED_HERO_X = -360;
 
-/** Horizontal centre of a story for a window width: right of the middle, but never closer than 260 px to the left edge. */
-export function episodeAnchorX(viewportWidth: number): number {
+/**
+ * Horizontal centre of a story for a window width: right of the middle, but never closer than 260 px to the left edge.
+ * The whale and the vents fill the width of a phone, so there they stand in the middle.
+ */
+export function episodeAnchorX(viewportWidth: number, episodeId?: RareEpisodeId): number {
+  if (viewportWidth <= COMPACT_CANVAS_MAX_WIDTH && (episodeId === 'whalefall' || episodeId === 'hydrothermal')) {
+    return viewportWidth * 0.5;
+  }
   return Math.max(260, viewportWidth * 0.56);
 }
 
@@ -25,13 +33,13 @@ function shiftSpotlight(sp: PhenomenonSpotlight | null, dx: number): void {
 }
 
 /**
- * Places the running story as if it had been opened in a window of this width, for example after turning a phone.
+ * Places the running story as if it had been opened in a window of this size, for example after turning a phone.
  * A story fixes its centre once, when it starts. Everything moves together, so it also works while paused.
  */
-export function refitEpisodeToWidth(state: SimulationState, runtime: SimRuntime, viewportWidth: number): void {
+export function refitEpisodeToScreen(state: SimulationState, runtime: SimRuntime, viewportWidth: number, viewportHeight?: number, basePxPerMeter = BASE_PX_PER_METER): void {
   const ep = state.episode;
   if (!ep) return;
-  const anchorX = episodeAnchorX(viewportWidth);
+  const anchorX = episodeAnchorX(viewportWidth, ep.kind);
   const dx = anchorX - ep.anchorX;
   if ('sceneWidthPx' in ep) ep.sceneWidthPx = Math.max(320, viewportWidth);
   if (ep.kind === 'orca_wave_wash') ep.fastIceEdgeX = computeOrcaFastIceEdgeX(viewportWidth, anchorX);
@@ -54,6 +62,13 @@ export function refitEpisodeToWidth(state: SimulationState, runtime: SimRuntime,
     ep.preyX += dx;
     ep.fishX += dx;
     ep.eyeWorldX += dx;
+  }
+
+  // These stand on a floor line that follows the height of the screen.
+  if (ep.kind === 'brinicle' || ep.kind === 'hydrothermal' || (ep.kind === 'whalefall' && ep.chapter > 0)) {
+    state.pxPerMeter = scenePxPerMeter(ep.kind, basePxPerMeter, viewportWidth, viewportHeight);
+    state.cameraDepth = computeTargetCameraDepth(state, { viewportWidth, viewportHeight });
+    perchYetiCrabs(state, viewportWidth, viewportHeight);
   }
 
   // These lay out the whole scene across the window: work it out again for the same moment.

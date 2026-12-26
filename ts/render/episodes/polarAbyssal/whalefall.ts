@@ -6,6 +6,8 @@ import {
   drawDorsalCaustics,
 } from "../../depth25d.js";
 import { computeTurbulentPlumePuffs } from "../../../episodePhysics.js";
+import { whaleFallScale } from "../../../episodes/whalefall.js";
+import { gnLerp, gnSmoothstep } from "../../../episodes/shared.js";
 import type {
   HoveredTarget,
   WhaleFallState,
@@ -111,11 +113,15 @@ export function drawWhaleFallEpisode(
   cameraX: number,
   cameraDepth: number,
   pxPerMeter: number,
-  time: number
+  time: number,
+  viewW: number,
+  viewH: number
 ): void {
   const baseScreenX = ep.anchorX - cameraX;
   const carcassY = rctx.depthToY(ep.carcassDepth, cameraDepth, pxPerMeter);
   const floorY = rctx.depthToY(ep.seafloorDepth, cameraDepth, pxPerMeter);
+
+  const k = whaleFallScale(ep, viewW, viewH);
 
   ctx.save();
 
@@ -217,10 +223,14 @@ export function drawWhaleFallEpisode(
       }
     }
 
-    const sinkTilt = ep.carcassDepth > 12 ? Math.min(0.24, (ep.carcassDepth - 12) / 220) : -0.04;
+    // The nose-down tilt levels out before the landing, and the body settles at the height where it will rest.
+    const landing = gnSmoothstep(ep.seafloorDepth - 400, ep.seafloorDepth - 10, ep.carcassDepth);
+    const touchdown = gnSmoothstep(ep.seafloorDepth - 60, ep.seafloorDepth - 10, ep.carcassDepth);
+    const sinkTilt = ep.carcassDepth > 12 ? Math.min(0.24, (ep.carcassDepth - 12) / 220) * (1 - landing) : -0.04;
     ctx.save();
-    ctx.translate(baseScreenX, carcassY);
+    ctx.translate(baseScreenX, gnLerp(carcassY, floorY - 18 * k, touchdown));
     ctx.rotate(sinkTilt);
+    ctx.scale(k, k);
     drawElderWhaleBody(ctx, 1, time, true);
     if (ep.carcassDepth < 65) {
       const causticA = Math.max(0, 1 - ep.carcassDepth / 65) * 0.32;
@@ -270,7 +280,10 @@ export function drawWhaleFallEpisode(
     }
     ctx.restore();
   } else {
-    const restY = floorY - 12;
+    // Whale, bone-eaters and mats are drawn at size 1 around the spot where the body rests on the floor.
+    const restY = -12;
+    ctx.translate(baseScreenX, floorY);
+    ctx.scale(k, k);
 
     if (ep.scentPlumeStrength > 0.04) {
       const sAlpha = ep.scentPlumeStrength * 0.24;
@@ -283,20 +296,20 @@ export function drawWhaleFallEpisode(
         ctx.lineCap = 'round';
         ctx.beginPath();
         const startY = restY - 12 - r * 14;
-        ctx.moveTo(baseScreenX - 60, startY);
+        ctx.moveTo(-60, startY);
         ctx.bezierCurveTo(
-          baseScreenX + 90,
+          90,
           startY - 18 + Math.sin(time * 0.9 + r) * 10,
-          baseScreenX + 240,
+          240,
           startY + 14 + Math.cos(time * 0.8 + r) * 12,
-          baseScreenX + 410,
+          410,
           startY - 6 + Math.sin(time * 0.7 + r * 1.4) * 14
         );
         ctx.stroke();
       }
     }
 
-    const haloGrad = ctx.createRadialGradient(baseScreenX, floorY + 2, 14, baseScreenX, floorY + 2, 215);
+    const haloGrad = ctx.createRadialGradient(0, 2, 14, 0, 2, 215);
     if (ep.sulfideMatGlow > 0.15) {
       haloGrad.addColorStop(0, `rgba(253, 224, 71, ${0.22 * ep.sulfideMatGlow})`);
       haloGrad.addColorStop(0.5, `rgba(45, 212, 191, ${0.14 * ep.sulfideMatGlow})`);
@@ -308,12 +321,12 @@ export function drawWhaleFallEpisode(
     }
     ctx.fillStyle = haloGrad;
     ctx.beginPath();
-    ctx.ellipse(baseScreenX, floorY + 2, 215, 34, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 2, 215, 34, 0, 0, Math.PI * 2);
     ctx.fill();
 
     if (ep.fleshAlpha > 0.02) {
       ctx.save();
-      ctx.translate(baseScreenX, restY - 6);
+      ctx.translate(0, restY - 6);
       drawElderWhaleBody(ctx, ep.fleshAlpha, time, false);
       ctx.restore();
     }
@@ -324,10 +337,10 @@ export function drawWhaleFallEpisode(
       // Benthic silt puffs stirred off the abyssal floor by sleeper-shark tail beats
       const siltPuffs = computeTurbulentPlumePuffs(
         (st) => {
-          const sx = baseScreenX + Math.sin(st * 0.75) * 165;
+          const sx = Math.sin(st * 0.75) * 165;
           return {
             x: sx,
-            y: floorY - 3,
+            y: -3,
             vx: Math.cos(st * 0.75) * 18,
             vy: -9,
             baseRadius: 10,
@@ -356,8 +369,12 @@ export function drawWhaleFallEpisode(
       for (let i = 0; i < latchPts.length; i++) {
         const lp = latchPts[i]!;
         const tug = Math.sin(time * 5.2 + i * 2.1);
-        const hx = baseScreenX + lp.dx;
-        const hy = restY - 6 + lp.dy;
+        // Hagfish keep their size; only the bite site moves with the bigger body.
+        const hx = 0;
+        const hy = 0;
+        ctx.save();
+        ctx.translate(lp.dx, restY - 6 + lp.dy);
+        ctx.scale(1 / k, 1 / k);
         ctx.strokeStyle = `rgba(219, 146, 162, ${(0.88 * scvAlpha).toFixed(3)})`;
         ctx.lineWidth = 3.2;
         ctx.lineCap = 'round';
@@ -381,15 +398,16 @@ export function drawWhaleFallEpisode(
           ctx.arc(hx + lp.side * fp * 22 + Math.sin(time * 3 + f) * 4, hy - fp * 26, 1.5 * (1 - fp * 0.5), 0, Math.PI * 2);
           ctx.fill();
         }
+        ctx.restore();
       }
 
       // Two latched giant deep-sea isopods gripping the carcass flank
       for (const ixOff of [-22, 46]) {
-        const ix = baseScreenX + ixOff;
+        const ix = ixOff;
         const iy = restY - 4 + Math.sin(time * 3.5 + ixOff) * 1.2;
         ctx.fillStyle = `rgba(214, 198, 178, ${(0.9 * scvAlpha).toFixed(3)})`;
         ctx.beginPath();
-        ctx.ellipse(ix, iy, 7.5, 4.2, 0.1, 0, Math.PI * 2);
+        ctx.ellipse(ix, iy, 7.5 / k, 4.2 / k, 0.1, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -398,7 +416,7 @@ export function drawWhaleFallEpisode(
     if (ep.skeletonAlpha > 0.02) {
       ctx.save();
       ctx.globalAlpha = ep.skeletonAlpha;
-      ctx.translate(baseScreenX, restY);
+      ctx.translate(0, restY);
 
       if (ep.sulfideMatGlow > 0.08) {
         rctx.drawGlowSprite(ctx, -10, -4, 158, 46, 'sulfide_gold', 253, 224, 71, 0.34 * ep.sulfideMatGlow);
@@ -472,7 +490,7 @@ export function drawWhaleFallEpisode(
       ];
       for (let i = 0; i < plumeAnchors.length; i++) {
         const a = plumeAnchors[i]!;
-        const px = baseScreenX + a.dx;
+        const px = a.dx;
         const py = restY + a.dy;
         const h = a.h * bloom;
         const sway = Math.sin(time * 2.2 + i * 0.9) * (3.5 * bloom);
@@ -498,7 +516,7 @@ export function drawWhaleFallEpisode(
       const sg = ep.sulfideMatGlow;
 
       for (let w = 0; w < 14; w++) {
-        const wx = baseScreenX - 95 + w * 15 + Math.sin(time * 1.3 + w) * 6;
+        const wx = -95 + w * 15 + Math.sin(time * 1.3 + w) * 6;
         const wy = restY - 10 - ((w * 17 + time * 15) % 68);
         ctx.fillStyle =
           w % 2 === 0
@@ -511,7 +529,7 @@ export function drawWhaleFallEpisode(
 
       const clamSpots = [-78, -46, -18, 12, 42, 74, 108];
       for (let c = 0; c < clamSpots.length; c++) {
-        const cx = baseScreenX + clamSpots[c]!;
+        const cx = clamSpots[c]!;
         const cy = restY + 6 + (c % 2) * 3;
         ctx.fillStyle = `rgba(248, 250, 252, ${0.88 * sg})`;
         ctx.strokeStyle = `rgba(148, 163, 184, ${0.75 * sg})`;
@@ -528,7 +546,7 @@ export function drawWhaleFallEpisode(
       ctx.lineWidth = 2.4;
       ctx.setLineDash([6, 4]);
       ctx.beginPath();
-      ctx.ellipse(baseScreenX, restY - 12, 148, 52, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, restY - 12, 148, 52, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
     }

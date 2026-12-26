@@ -1,3 +1,4 @@
+import { isUprightPhone, lowFloorStripPx } from '../render/hudLayout.js';
 import { gnClamp, gnLerp, gnSmoothstep } from './shared.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { ElectricRayBatteryState, ElectricRayCh3Beat } from '../types.js';
@@ -508,6 +509,7 @@ export interface ElectricRayActorScreenCoords {
 /**
  * Projects Marbled Electric Ray and Red Mullet anatomy into screen coordinates,
  * reserving right-edge clearance (`rightMargin = 180 px`) for the Tier 4 Oscilloscope card.
+ * Upright phones have that card at the top, so there the whole ray, tail included, sits in the middle.
  */
 export function computeElectricRayActorScreenCoords(
   ep: Pick<ElectricRayBatteryState, 'rayX' | 'rayY' | 'mulletX' | 'mulletY' | 'bulletBlend'>,
@@ -516,9 +518,9 @@ export function computeElectricRayActorScreenCoords(
 ): ElectricRayActorScreenCoords {
   const safeW = Math.max(320, w);
   const safeH = Math.max(320, h);
-  const L = Math.min(safeW, safeH) * 0.44;
-  const floorY = safeH * 0.72;
-  const arenaCenterX = Math.min(safeW * 0.43, (safeW - 180) * 0.5);
+  const L = Math.min(safeW, safeH) * 0.5;
+  const floorY = safeH - lowFloorStripPx(safeW, safeH);
+  const arenaCenterX = isUprightPhone(safeW, safeH) ? safeW * 0.5 + L * 0.13 : Math.min(safeW * 0.43, (safeW - 180) * 0.5);
   const rayX = arenaCenterX + (ep.rayX - 0.42) * L * 1.8;
   const rayY = floorY - L * 0.02 + (ep.rayY - 0.745) * L * 1.6;
   const snoutX = rayX + 0.34 * L;

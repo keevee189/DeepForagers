@@ -313,7 +313,7 @@ function isPointWithinViewport(
   const vw = env.viewportWidth;
   const vh = env.viewportHeight ?? 720;
   const sx = worldX - state.cameraX;
-  const sy = depthToScreenY(depthM, state.cameraDepth, env.pxPerMeter, vh);
+  const sy = depthToScreenY(depthM, state.cameraDepth, state.pxPerMeter, vh);
   return sx >= -95 && sx <= vw + 95 && sy >= -95 && sy <= vh + 95;
 }
 

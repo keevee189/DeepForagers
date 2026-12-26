@@ -177,6 +177,17 @@ export function projectCreatureScreenX(
   return viewportWidth * 0.5 + (baseX - viewportWidth * 0.5) * parallax;
 }
 
+/** World X that `projectCreatureScreenX` puts at `screenX`. */
+export function unprojectCreatureScreenX(
+  screenX: number,
+  cameraX: number,
+  viewportWidth: number,
+  scale: number
+): number {
+  const mid = viewportWidth * 0.5;
+  return cameraX + mid + (screenX - mid) / (0.72 + 0.28 * scale);
+}
+
 export type EpisodeActorRole = 'hero' | 'target' | 'support' | 'background';
 
 /** Deterministic 32-bit FNV-1a hash of an episode ID combined with actor index -> [0, 1). */

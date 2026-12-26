@@ -1,4 +1,4 @@
-import { drawSideCard, hudBelowSideCard, sideCardRect } from "../../sideCards.js";
+import { drawSideCard, hudAboveFloorHero, floorHeroExclusion, hudBelowSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -306,7 +306,7 @@ export function drawElectricRayBatteryEpisode(
   ctx.fillStyle = sandGrad;
   ctx.beginPath();
   ctx.moveTo(0, floorY + 4);
-  for (let sx = 0; sx <= w; sx += 48) {
+  for (let sx = 0; sx < w + 48; sx += 48) {
     const ripple = Math.sin(sx * 0.025 + 1.2) * 3.5;
     ctx.lineTo(sx, floorY + ripple);
   }
@@ -992,7 +992,10 @@ export function drawElectricRayBatteryEpisode(
         text: 'Brain • Fatty Insulated',
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [sideCardRect(ep, w, h)], onHero: true });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, {
+      exclusions: [sideCardRect(ep, w, h), ...floorHeroExclusion({ x: rx - L * 0.6, y: ry - L * 0.12, w: L * 0.96, h: L * 0.2 }, w, h)],
+      onHero: true,
+    });
   }
 
   // Subtle radial vignette during 25x Slow-Mo Instant Replay
@@ -1021,17 +1024,18 @@ export function drawElectricRayBatteryEpisode(
 
   // Bottom-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
   const replayCenterX = w * 0.5;
+  const signHud = hudAboveFloorHero(hudBelowSideCard(rctx.hudLayout, ep, w, h), layout.floorY - L * 0.3 - 70, w, h);
   let replayPillRect: ReturnType<typeof drawReplayPill> | undefined;
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
     replayPillRect = drawReplayPill(ctx, rctx, '↺  REWINDING 200 V STRIKE…', replayCenterX, w, h, {
       ...REWIND_PILL_STYLE,
-      hud: hudBelowSideCard(rctx.hudLayout, ep, w, h),
+      hud: signHud,
       minW: 210,
     });
   } else if (ep.replayActive) {
     replayPillRect = drawReplayPill(ctx, rctx, `↺  REPLAY • 25× SLOWER  (${ep.strikeMs.toFixed(0)} ms)`, replayCenterX, w, h, {
       ...SLOW_MO_PILL_STYLE,
-      hud: hudBelowSideCard(rctx.hudLayout, ep, w, h),
+      hud: signHud,
       minW: 205,
       stroke: 'rgba(253, 224, 71, 0.88)',
       pulseDot: { color: 'rgb(253, 224, 71)', phase: time * 5.2 },
@@ -1044,18 +1048,20 @@ export function drawElectricRayBatteryEpisode(
       ctx,
       rctx,
       replayCenterX,
-      realSpeedBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h)),
+      realSpeedBadgeY(signHud),
       '1.0× REAL SPEED',
       '#38e8ff',
       w,
-      h
+      h,
+      [],
+      signHud
     );
   } else if (ep.replayActive && ep.voltageV > 100) {
     drawCuttlefishKineticBadge(
       ctx,
       rctx,
       replayCenterX,
-      replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h), w, h, replayPillRect),
+      replayBadgeY(signHud, w, h, replayPillRect),
       'ZAP!',
       '#fde047',
       w,

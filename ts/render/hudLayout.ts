@@ -135,6 +135,16 @@ export function cuttlefishStageLift(viewportWidth: number, viewportHeight: numbe
   return -Math.max(0, Math.round(viewportHeight * 0.215 - panelRoom - 10));
 }
 
+/**
+ * Height of the strip below the floor line in stories that stand on the seabed: thin, but always enough for the
+ * Story Panel. `extraPx` is for animals that reach below the line; phones have no room for it.
+ */
+export function lowFloorStripPx(viewportWidth: number, viewportHeight: number, extraPx = 0): number {
+  if (viewportHeight <= LANDSCAPE_PHONE_MAX_HEIGHT) return Math.round(viewportHeight * 0.12);
+  if (viewportWidth > COMPACT_CANVAS_MAX_WIDTH) return 150 + extraPx;
+  return Math.round(Math.max(104, viewportHeight * 0.125));
+}
+
 /** Returns `hud` only when it was measured for this exact viewport; otherwise `null` (use fallback). */
 export function usableHudLayout(
   hud: HudLayout | null | undefined,
