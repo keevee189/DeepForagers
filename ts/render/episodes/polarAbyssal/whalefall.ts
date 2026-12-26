@@ -370,8 +370,6 @@ export function drawWhaleFallEpisode(
         const lp = latchPts[i]!;
         const tug = Math.sin(time * 5.2 + i * 2.1);
         // Hagfish keep their size; only the bite site moves with the bigger body.
-        const hx = 0;
-        const hy = 0;
         ctx.save();
         ctx.translate(lp.dx, restY - 6 + lp.dy);
         ctx.scale(1 / k, 1 / k);
@@ -379,14 +377,14 @@ export function drawWhaleFallEpisode(
         ctx.lineWidth = 3.2;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(hx, hy);
+        ctx.moveTo(0, 0);
         ctx.bezierCurveTo(
-          hx + lp.side * 14,
-          hy - 10 + tug * 7,
-          hx + lp.side * 28,
-          hy - 4 - tug * 8,
-          hx + lp.side * 42,
-          hy - 12 + tug * 6
+          lp.side * 14,
+          -10 + tug * 7,
+          lp.side * 28,
+          -4 - tug * 8,
+          lp.side * 42,
+          -12 + tug * 6
         );
         ctx.stroke();
 
@@ -395,7 +393,7 @@ export function drawWhaleFallEpisode(
         for (let f = 0; f < 3; f++) {
           const fp = (time * 0.65 + i * 0.27 + f * 0.33) % 1;
           ctx.beginPath();
-          ctx.arc(hx + lp.side * fp * 22 + Math.sin(time * 3 + f) * 4, hy - fp * 26, 1.5 * (1 - fp * 0.5), 0, Math.PI * 2);
+          ctx.arc(lp.side * fp * 22 + Math.sin(time * 3 + f) * 4, -fp * 26, 1.5 * (1 - fp * 0.5), 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();

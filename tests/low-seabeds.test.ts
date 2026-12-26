@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { BASE_PX_PER_METER, createEpisodeTripState, createSimRuntime, refitEpisodeToScreen, seekEpisodeToSec, stepSimulation } from '../ts/simEngine.js';
 import {
   computeElectricRayActorScreenCoords,
@@ -75,7 +76,9 @@ describe('low seabeds: the floor line', () => {
           stepSimulation(s, 1 / 20, env(w, h), runtime);
           if (!s.episode) break;
           const y = floorLine(s, w, h);
-          if (last !== null && last < h * 1.5 && y > -h) assert.ok(Math.abs(y - last) < h * 0.12, `${id} ${w}x${h} at ${(i / 20).toFixed(1)} s: ${last} to ${y}`);
+          // From chapter 2 on the floor stands still; before that it may only glide in.
+          if (last !== null && s.episode.chapter > 0) assert.ok(Math.abs(y - last) < 1.5, `${id} ${w}x${h} at ${(i / 20).toFixed(1)} s: ${last} to ${y}`);
+          else if (last !== null && last < h) assert.ok(Math.abs(y - last) < h * 0.12, `${id} ${w}x${h} at ${(i / 20).toFixed(1)} s: ${last} to ${y}`);
           last = y;
         }
       }
@@ -215,6 +218,15 @@ describe('low seabeds: taps and spotlights', () => {
   });
 });
 
+describe('low seabeds: the app uses the scale of the scene on screen', () => {
+  it('never places anything on screen with the fixed 4.5', () => {
+    const source = readFileSync('ts/app.ts', 'utf8');
+    assert.ok(source.includes('depthToY('));
+    assert.doesNotMatch(source, /depthToY\([^;\n]*this\.pxPerMeter/, 'the Brinicle has its own scale: use state.pxPerMeter');
+    assert.doesNotMatch(source, /emitSparkles\([^;\n]*this\.pxPerMeter/);
+  });
+});
+
 describe('low seabeds: turning and resizing', () => {
   it('puts the floor back on its line at once, also while paused', () => {
     for (const id of ['whalefall', 'hydrothermal', 'brinicle'] as const) {
@@ -255,5 +267,18 @@ describe('low seabeds: signs on phones', () => {
       assert.equal(placed.length, 1);
       assert.ok(placed[0]!.lx - 95 >= 0 && placed[0]!.lx + 95 <= 390, `label at ${placed[0]!.lx}`);
     }
+  });
+
+  it('and is left out where moving in would put it under a panel', () => {
+    const args = (obstacles: HudLayout['obstacles']) => new SceneLabelManager().update(
+      1, 'low-seabeds', { x: 30, y: 500 },
+      [{ id: 'spotlight:a', text: 'wide', color: '#fff', kind: 'spotlight', anchor: { x: 30, y: 500 }, bw: 190 }],
+      390, 844, { hud: { viewportW: 390, viewportH: 844, topInset: 100, bottomInset: 60, obstacles } as unknown as HudLayout }
+    );
+    const free = args([]);
+    assert.equal(free.length, 1);
+    // A thin panel at the inner end of the moved label, on every row it could take.
+    const placed = args([{ x: 185, y: 100, w: 12, h: 684 }]);
+    for (const l of placed) assert.ok(l.lx + 95 <= 185 || l.lx - 95 >= 197, `label under the panel at ${l.lx}`);
   });
 });

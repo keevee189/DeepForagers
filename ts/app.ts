@@ -1519,7 +1519,7 @@ export class DeepForagersApp {
 
   /** Emits celebratory discovery sparkles when clicking a creature or reaching an episode milestone. */
   private _emitSparkles(x: number, depth: number, color = '#5bf5c8', count = 18): void {
-    emitSparkles(this.state, this.pxPerMeter, x, depth, color, count);
+    emitSparkles(this.state, this.state.pxPerMeter, x, depth, color, count);
   }
 
   // ==================== INTERACTIVE HIT-TESTING & FACT CARDS ====================
@@ -1550,7 +1550,7 @@ export class DeepForagersApp {
 
     if (s.prey && s.prey.visible) {
       const sx = s.prey.x - s.cameraX;
-      const sy = this.renderer.depthToY(s.prey.depth, s.cameraDepth, this.pxPerMeter);
+      const sy = this.renderer.depthToY(s.prey.depth, s.cameraDepth, this.state.pxPerMeter);
       if (sx >= -pad && sx <= maxX && sy >= -pad && sy <= maxY) {
         entries.push({
           key: this._getEntityTrailKey('prey', s.prey),
@@ -1564,7 +1564,7 @@ export class DeepForagersApp {
 
     for (const c of s.creatures) {
       const sx = c.x - s.cameraX;
-      const sy = this.renderer.depthToY(c.depth, s.cameraDepth, this.pxPerMeter);
+      const sy = this.renderer.depthToY(c.depth, s.cameraDepth, this.state.pxPerMeter);
       if (sx >= -pad && sx <= maxX && sy >= -pad && sy <= maxY) {
         entries.push({
           key: this._getEntityTrailKey('creature', c),
@@ -1856,7 +1856,7 @@ export class DeepForagersApp {
       interaction: getDiverInteraction(creature.data, s.diver),
       portraitTarget: { kind: 'creature', creatureId: creature.data.id },
       anchorX: anchorX ?? (onScreen ? sx : undefined),
-      anchorY: anchorY ?? this.renderer.depthToY(creature.depth, s.cameraDepth, this.pxPerMeter),
+      anchorY: anchorY ?? this.renderer.depthToY(creature.depth, s.cameraDepth, this.state.pxPerMeter),
     });
     this.audio.playChime();
   }
@@ -1866,7 +1866,7 @@ export class DeepForagersApp {
     return resolveSubjectFactData(this.state, subjectName, {
       width: this.renderer.width,
       height: this.renderer.height,
-      depthToY: (depth) => this.renderer.depthToY(depth, this.state.cameraDepth, this.pxPerMeter),
+      depthToY: (depth) => this.renderer.depthToY(depth, this.state.cameraDepth, this.state.pxPerMeter),
     });
   }
 
@@ -1919,7 +1919,7 @@ export class DeepForagersApp {
       let bestDist = Infinity;
       for (const c of s.creatures) {
         if (c.data.id !== hit.creatureId) continue;
-        const sy = this.renderer.depthToY(c.depth, s.cameraDepth, this.pxPerMeter);
+        const sy = this.renderer.depthToY(c.depth, s.cameraDepth, this.state.pxPerMeter);
         const dist = Math.hypot(worldX - c.x, cy - sy);
         if (dist < bestDist) {
           bestDist = dist;
