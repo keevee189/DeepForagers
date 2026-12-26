@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-26 | The five rules were shown in chat; *"yes. but can you break todays time …"* |
-| 2a — Build & Polish | In progress | 2026-12-26 | |
-| 2b — Checkpoint & Review | Pending | | |
-| Archived | Pending | | |
+| Fix Spec | Implemented | 2026-12-26 | The five rules were shown in chat; *"yes. but can you break todays time …"* |
+| 2a — Build & Polish | Done | 2026-12-26 | Rerun shown to Vijay: *"fantastic. this is good result"* |
+| 2b — Checkpoint & Review | PASS | 2026-12-26 | `agents@1dc8b1d`; built and read through by Claude Opus 5.6, no separate review: Vijay was told so before he answered |
+| Archived | Yes | 2026-12-26 | Asked to archive the spec and merge it into agents `main` and `20261225`: *"sure."* |
 
 - **Track:** `Process / Tooling`
 - **Source:** the first real wrap, 2026-12-26: 29 small tests took 11 minutes, found small glitches only, and did not change the decision
@@ -30,11 +30,11 @@ A red browser test is only reported until all tests are sorted into vital and go
 Track A: N/A — tool. Track B: N/A — tool.
 
 ### Track C — Process / Tooling (replaces A and B)
-- [ ] **Where it lives:** both repos, branch `20261226-wrap-five-minutes`; agents into `main`, DeepForagers into the day branch, together: the new script needs the new rules file.
-- [ ] **Who runs it:** Claude and Antigravity, by `/wrap-daily`.
-- [ ] **What it can change:** `clock` writes one file in the worktree's git folder; `timed` stops only the process group of the command it started.
-- [ ] **Trial:** `list` on the day `20261225` as it was before its wrap: 5 changes and 6 main paths instead of 29 tests. `timed` with the real browser suite and a short clock: it is stopped, and no browser, server or test process is left.
-- [ ] **Undo:** revert the one commit in each repo.
+- [x] **Where it lives:** both repos, branch `20261226-wrap-five-minutes`; agents into `main`, DeepForagers into the day branch, together: the new script needs the new rules file.
+- [x] **Who runs it:** Claude and Antigravity, by `/wrap-daily`.
+- [x] **What it can change:** `clock` writes one file in the worktree's git folder; `timed` stops only the process group of the command it started.
+- [x] **Trial:** `list` on the day `20261225` as it was before its wrap: 5 changes and 6 main paths instead of 29 tests. `timed` with the real browser suite and a short clock: it is stopped, and no browser, server or test process is left.
+- [x] **Undo:** revert the one commit in each repo.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -43,8 +43,8 @@ Track A: N/A — tool. Track B: N/A — tool.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Trial | Builder: matched | 2026-12-26 | `agents@1dc8b1d`. The whole wrap of `20261225` (`bde9534` against `main` at `b1fd979`) in a throwaway copy, without the merge, scripts written fresh: 3:32 in all, browser tests 2:36, suite 63/63, 11 of 11 ok, nothing broken, no question. Before: 21 min. `timed` with the real suite and 25 s: stopped, exit 124, nothing left running, the next command not started |
-| `/check-code` | Pending | | |
+| Trial | PASS (builder's own trial, no repeat by a reviewer) | 2026-12-26 | `agents@1dc8b1d`. The whole wrap of `20261225` (`bde9534` against `main` at `b1fd979`) in a throwaway copy, without the merge, scripts written fresh: 3:32 in all, browser tests 2:36, suite 63/63, 11 of 11 ok, nothing broken, no question. Before: 21 min. `timed` with the real suite and 25 s: stopped, exit 124, nothing left running, the next command not started |
+| `/check-code` | PASS (builder's own read-through of the diff) | 2026-12-26 | `agents@1dc8b1d`; no findings |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-26 | |
 
 ## 5. Decision Log
