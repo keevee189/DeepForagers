@@ -171,6 +171,14 @@ In `$AGENT_HOME/scratch/claude/20261225-check-features/`. **Real reviews** of `c
 | Trial S10: a `PASS` was refused when only a check on a real phone was left | new | agents@14973e9 | new test: allowed if the review row names it |
 | Trial S11: after a crash, an older report could count as the new one | new | agents@14973e9 | new test; `--after <reviewed commit>` |
 | Trial N5, N6, N7: a timer for the 60 minutes; the line about missing fixes names the right branch; three small misreadings | new | agents@14973e9 | tests for N6 and N7 |
+| /check-feature M1: the builder of a tool was not read from its commits in the agents repo | new | agents@212b614 | new test; all 25 finished tools of the project |
+| /check-feature M2: a `2b` row counted as ready if its notes began with `PASS` | new | agents@212b614 | new test |
+| /check-feature M3: tools that stand on each other only in the agents repo were listed in the wrong order | new | agents@212b614 | new test |
+| /check-feature S1: a branch with another date in the agents repo was not found | new | agents@212b614 | new test |
+| /check-feature S2: the project's browser rule contradicted the reviewers' own browser | new | d487fa3 | read through |
+| /check-feature S3: the reviewer switched back, and the parent switched forward again | new | agents@212b614 | read through |
+| /check-feature S4: `N/A` for a requirement was refused, and a picture named in plain text had to exist | new | agents@212b614 | new tests; the second review's own report |
+| /check-feature N1, N2, N3: Antigravity's timer; the fixed ports; `partial` without a finding | new | agents@212b614 | new tests for N2 and N3 |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -180,3 +188,4 @@ In `$AGENT_HOME/scratch/claude/20261225-check-features/`. **Real reviews** of `c
 | Local checkpoint commit | `2535a6d`, `agents@61f2db1` | 2026-12-25 | |
 | `/check-code 20261225 plans/fixes/check-features` | PASS | 2026-12-25 | Reviewed `64c5974`, agents@61f2db1, fixes verified at agents@14973e9; Must-Fix: 0 open; fixed: M1, S1; listed: none |
 | `/check-ui` | `N/A — nothing shipped changed` | | |
+| `/check-feature plans/fixes/check-features` | PASS AFTER FIXES | 2026-12-25 | Reviewed 0c27f5b, agents@14973e9 on 20261225-check-features; Must-Fix: 3; report: plans/code_reviews/20261225_check-features_feature_check/report.md; deferred: none; all 10 answered as fixed at d487fa3, agents@212b614; awaiting sign-off |
