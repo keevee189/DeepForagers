@@ -4,7 +4,7 @@
  * and unit tests share a single source of truth for offline caching and build-version checks.
  */
 
-export const SHELL_CACHE = 'deepforagers-shell-v176';
+export const SHELL_CACHE = 'deepforagers-shell-v184';
 export const AUDIO_CACHE = 'deepforagers-audio-v2';
 export const STAMP_CACHE = 'deepforagers-stamps-v1';
 
@@ -35,6 +35,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/fonts/outfit-latin.woff2',
   '/fonts/plus-jakarta-sans-latin.woff2',
   '/fonts/nunito-latin.woff2',
+  '/fonts/chewy-latin.woff2',
   '/icons/icon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -155,6 +156,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/render/heroOverlays.js',
   '/dist/render/hitTest.js',
   '/dist/render/hudLayout.js',
+  '/dist/render/sceneLabels.js',
   '/dist/render/mantaPanels.js',
   '/dist/render/divePanels.js',
   '/dist/render/sideCards.js',
@@ -196,6 +198,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/ui/episodeChapterStory.js',
   '/dist/ui/hudPanels.js',
   '/dist/ui/hudText.js',
+  '/dist/ui/panelCadence.js',
   '/dist/ui/passportModal.js',
   '/dist/ui/passportWiring.js',
   '/dist/ui/quickTourModal.js',

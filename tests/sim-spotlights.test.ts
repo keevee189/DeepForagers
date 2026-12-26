@@ -32,12 +32,12 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
     assert.ok(midIn.opacity > 0.5 && midIn.opacity < 1);
     assert.ok(midIn.scale > 0.78 && midIn.scale < 1);
 
-    const plateau = computeSpotlightEnvelope(1.75, SPOTLIGHT_DURATION_SEC);
+    const plateau = computeSpotlightEnvelope(2.0, SPOTLIGHT_DURATION_SEC);
     assert.equal(plateau.opacity, 1);
     assert.equal(plateau.scale, 1);
     assert.ok(Math.abs(plateau.remainingFrac - 0.5) < 1e-6);
 
-    const fadeOut = computeSpotlightEnvelope(3.31, SPOTLIGHT_DURATION_SEC);
+    const fadeOut = computeSpotlightEnvelope(3.81, SPOTLIGHT_DURATION_SEC);
     assert.ok(fadeOut.opacity > 0 && fadeOut.opacity < 1);
     assert.ok(fadeOut.scale >= 0.94 && fadeOut.scale < 1);
 
@@ -71,12 +71,12 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
       assert.equal(ev[0].temporaryDurationSec, SPOTLIGHT_DURATION_SEC);
     }
 
-    // Advance just short of 3.5 s: still active
-    const midEvents = stepSpotlight(state, 3.4, runtime, { viewportWidth: 1280, viewportHeight: 800, pxPerMeter: 4.5 });
+    // Advance just short of 4.0 s: still active
+    const midEvents = stepSpotlight(state, 3.9, runtime, { viewportWidth: 1280, viewportHeight: 800, pxPerMeter: 4.5 });
     assert.equal(midEvents.length, 0);
     assert.ok(state.activeSpotlight);
 
-    // Cross 3.5 s boundary: expires and emits spotlight_expired with restoreMainStory
+    // Cross 4.0 s boundary: expires and emits spotlight_expired with restoreMainStory
     const expEvents = stepSpotlight(state, 0.2, runtime, { viewportWidth: 1280, viewportHeight: 800, pxPerMeter: 4.5 });
     assert.equal(state.activeSpotlight, null);
     assert.deepEqual(expEvents, [{ kind: 'spotlight_expired', restoreMainStory: true }]);

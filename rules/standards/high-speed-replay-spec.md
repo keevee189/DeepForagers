@@ -43,7 +43,7 @@ flowchart LR
    - Scrub `strikeU` smoothly from `1 → 0` (re-cocking the spring/posture and restoring the target) while rendering a translucent cyan rewind wash (`rewindFlash`) and a soft reverse-sweep audio cue.
 3. **Beat C — `↺ Slow-Mo Replay`:**
    - Replay `strikeU: 0 → 1` across `~12–16 s`, displaying:
-     - Top-center documentary replay pill (`↺  SLOW-MO REPLAY • …`, adding a live millisecond clock such as `2.70 ms` for sub-`50 ms` strikes), clamped safely inside the live HUD safe band and clear of any Tier 4 card rect ([canvas-callouts-spec.md §2](./canvas-callouts-spec.md#2-viewport-safe-zone--collision-contract)).
+     - Bottom-center documentary replay pill (`↺  SLOW-MO REPLAY • …`, adding a live millisecond clock such as `2.70 ms` for sub-`50 ms` strikes) at `~100 px` above the bottom (lifting `8 px` above any open Story Panel), clamped safely inside the live HUD safe band ([canvas-callouts-spec.md §2](./canvas-callouts-spec.md#2-viewport-safe-zone--collision-contract)).
      - Subtle slow-mo edge vignette and time-stretched sub-bass / multi-hit SFX.
      - Clear separation of internal mechanics (elastic latch release, cavitation bubble growth/collapse, Bouligand spiral armor, shockwaves).
 4. **Beat D — Back to Live (`1.0×`):**
@@ -55,7 +55,7 @@ flowchart LR
 
 - **Never record frame buffers:** Both Beat A (`1.0×` real speed) and Beat C (`↺ Slow-Mo Replay`) MUST evaluate the **exact same pure parametric function** `evaluate<Action>(strikeU)` where `strikeU ∈ [0, 1]`.
 - **Why:** Guarantees 100% deterministic Pause/Resume, `1× / 1.5× / 2×` playback speed, backward/forward Chapter Jumper seeking (`seekEpisodeToChapter`), and $C^0$ boundary assertions in `tests/sim-*.test.ts`.
-- **HUD Non-Overlap:** When Beat C displays the top-center `↺ SLOW-MO REPLAY` pill (`y ≈ 106`), any concurrent Tier 3 Hit badge (`HIT #1`, `HIT #2`) MUST stack cleanly below it (`y >= 136`) and stay clear of Tier 1 X-Ray pills and Tier 4 side cards (`canvas-callouts-spec.md`).
+- **HUD Non-Overlap:** When Beat C displays the bottom-center `↺ SLOW-MO REPLAY` pill (`~100 px` above bottom, lifting `8 px` above any open Story Panel), any concurrent splash or Tier 3 badge stays clear (`bottom splash` at `130 px`, `replayBadgeY` stacked above the pill) and clear of Tier 1 X-Ray pills and Tier 4 side cards (`canvas-callouts-spec.md`).
 - **Narration & Headroom Alignment:** Chapter voiceover scripts MUST call out the *"blink and you missed it → rewind"* beat, and `EPISODE_STORY_CLOCKS` MUST preserve `≥ 3.0 s` headroom (`episode-pacing-and-continuity-spec.md`).
 
 ---
@@ -65,5 +65,5 @@ flowchart LR
 - [ ] **Single pure evaluator:** Beat A (`1.0×`) and Beat C (`Slow-Mo`) share one pure `evaluate<Action>(strikeU)` function (`strikeU ∈ [0, 1]`).
 - [ ] **Unfiltered Real-Speed Beat:** Beat A runs at `1.0×` with motion-blur streak, crisp real-speed SFX, and `≥ 2.0 s` aftermath hold.
 - [ ] **Clean Rewind Scrub:** Beat B smoothly scrubs `u: 1 → 0` with translucent cyan `rewindFlash` and rewind pill.
-- [ ] **Forensic Slow-Mo Clarity:** Beat C displays the top-center `↺ SLOW-MO REPLAY` pill (HUD-safe, non-overlapping with Hit badges), vignette, and separated SFX/telemetry.
+- [ ] **Forensic Slow-Mo Clarity:** Beat C displays the bottom-center `↺ SLOW-MO REPLAY` pill (HUD-safe, `~100 px` above bottom, non-overlapping with splashes/badges), vignette, and separated SFX/telemetry.
 - [ ] **$C^0$ Continuity & Headroom Green:** `npm run typecheck && npm run build && npm test` pass with zero chapter-seam blips and `≥ 3.0 s` narration headroom.

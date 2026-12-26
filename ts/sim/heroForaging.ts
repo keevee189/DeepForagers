@@ -297,7 +297,6 @@ export function updateRepositioning(
     s.phaseTimer = 0;
     events.push({ kind: 'sync_mission_hud' });
     const stepNum = Math.min(s.foragingStops.length, s.currentStopIndex + 1);
-    addPopup(s, w.x + 65, w.depth - 8, 'Diving Back Down! ⬇️', '#38e8ff');
     const art = /^[aeiou]/i.test(s.targetPreyData.name) ? 'an' : 'a';
     events.push({
       kind: 'story',
@@ -526,7 +525,9 @@ export function updateSleeping(
     const { popupText, popupColor, banner } = spec.story.sleepWake;
     const popupDx = s.diver === 'whale' ? -140 : 0;
     const popupDy = s.diver === 'whale' ? 14 : s.diver === 'seal' ? -10 : -8;
-    addPopup(s, w.x + popupDx, w.depth + popupDy, popupText, popupColor);
+    if (popupText) {
+      addPopup(s, w.x + popupDx, w.depth + popupDy, popupText, popupColor);
+    }
     const wakeBanner = banner(w.depth);
     events.push({
       kind: 'story',
@@ -588,7 +589,7 @@ export function updateHunting(
           events.push({ kind: 'sound', sound: 'tusk_tap' });
           emitSparkles(s, pxPerMeter, prey.x, prey.depth, '#f5b942', TUSK_SPARKLE_COUNT, rng);
           if (s.episode !== null || s.triggeredMilestones.has('species_skill')) {
-            addPopup(s, prey.x, prey.depth - TUSK_POPUP_DEPTH_OFFSET_PX, 'Tusk-Tap Stun! ⚡', '#f5b942');
+            addPopup(s, prey.x, prey.depth - TUSK_POPUP_DEPTH_OFFSET_PX, 'Tusk tap!', '#f5b942');
           } else {
             triggerPhenomenonSpotlight(s, runtime, events, {
               id: 'species_skill',
@@ -1023,11 +1024,10 @@ export function updateHunting(
     } else if (s.diver === 'beaked_whale') {
       w.suctionProgress = 1;
       w.stomachFill = Math.min(0.28, (w.stomachFill ?? 0) + 0.09);
-      addPopup(s, w.x + 95, w.depth - 42, 'Piston-tongue suction!', '#38e8ff');
+      addPopup(s, w.x + 95, w.depth - 42, 'SLURP!', '#38e8ff');
     } else if (s.diver === 'bluefin_tuna') {
       w.finLockProgress = 1;
       w.stomachFill = Math.min(0.28, (w.stomachFill ?? 0) + 0.09);
-      addPopup(s, w.x - 95, w.depth - 52, 'Hydraulic 2nd Dorsal Lock!', '#38e8ff', true);
     }
     const caughtSoFar = s.caughtPreyThisTrip.length;
     const totalStops = Math.max(1, s.foragingStops.length);
@@ -1127,7 +1127,6 @@ export function updateHunting(
       const total = s.foragingStops.length;
       const nextArt = /^[aeiou]/i.test(nextStop.preyData.name) ? 'an' : 'a';
       if (s.repositionWaypoint !== null) {
-        addPopup(s, w.x + 65, w.depth - 10, 'Climbing Closer to Surface! ⬆️', '#38e8ff', s.diver === 'bluefin_tuna');
         events.push({
           kind: 'story',
           icon: '⬆️',
@@ -1136,7 +1135,6 @@ export function updateHunting(
           text: `Between catches, our ${spec.repositionNoun} climbs back up toward ~${s.repositionWaypoint} m closer to bright ocean waters before diving after ${nextArt} ${nextStop.preyData.name} at ${nextStop.depth} m!`,
         });
       } else if (nextStop.depth < prevDepth) {
-        addPopup(s, w.x + 65, w.depth - 10, `Rising to ${nextStop.depth}m! ⬆️`, '#38e8ff', s.diver === 'bluefin_tuna');
         events.push({
           kind: 'story',
           icon: '⬆️',
@@ -1145,14 +1143,6 @@ export function updateHunting(
           text: `Climbing upward from ${prevDepth} m closer toward the surface, our ${spec.storyNoun} scans shallower waters for ${nextArt} ${nextStop.preyData.name}!`,
         });
       } else {
-        addPopup(
-          s,
-          s.diver === 'bluefin_tuna' ? w.x - 65 : w.x + 65,
-          s.diver === 'bluefin_tuna' ? w.depth - 18 : w.depth + 10,
-          `Diving to ${nextStop.depth}m! ⬇️`,
-          '#ffd166',
-          s.diver === 'bluefin_tuna'
-        );
         events.push({
           kind: 'story',
           icon: '⬇️',

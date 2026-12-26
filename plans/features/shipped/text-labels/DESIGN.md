@@ -4,10 +4,10 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-25 | Vijay: *"spec approved."* |
-| **Build order check** | Pending | | Before 2a: `phone-fixes` and `mobile-panels` must be archived. See below |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(text-labels): implemented`): |
-| Archived | Pending | | |
+| **Build order check** | PASS | 2026-12-25 | Both `phone-fixes` and `mobile-panels` archived |
+| 2a — Build & Polish | Done | 2026-12-25 | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | Commit (`feat(text-labels): implemented`): `eebafa1`; fixes at `7511f9f`, `9fde57b`; built by Gemini Neon (Medium) |
+| Archived | Implemented | 2026-12-26 | Signed off by Claude (Opus 5.6) at `6b0e4b8`; archived per Vijay |
 
 > **Build order: 1 `phone-fixes` → 2 `mobile-panels` → 3 `text-labels` (this is 3).** Before the first code change, run this on the build branch:
 > ```bash
@@ -39,7 +39,7 @@ Too many labels around the animal, they jump, and their text changes while you r
 ## 2. Settled rules (Vijay)
 1. The text of a label on the scene does not change, except for a rare switch between fixed texts at a story moment (Q3).
 2. At most 4 labels around the animal, X-Ray labels included. They are ranked.
-3. The 4 labels have fixed places. A new one takes the freed place, so the others do not move.
+3. The 4 labels have fixed places. A new one takes the freed place, so the others do not move. A label near its target (decision of 2026-12-25) chooses its place once, when it enters, and keeps it until it leaves.
 4. A label may stay as long as no new one needs its place.
 5. When a new label comes and four are showing, an old one goes as soon as it is at least 3 seconds old. If several are, the least important goes (order in §4).
 6. The old one can come back later when a place is free again and it still makes sense.
@@ -48,7 +48,7 @@ Too many labels around the animal, they jump, and their text changes while you r
 
 **Example (shark):** Gills, Heart, Electro-Pores and Oily Liver show. "Oahu Seamount" appears, Oily Liver steps out, and returns when "Oahu Seamount" goes.
 
-**Pop-ups (Vijay, 2026-12-25)** are one or two words, no more, in a bigger font, for about 1 second. The word only has to register. The 3-second rule is for labels, not for pop-ups. They do not count towards the 4. Only one shows at a time, and one is skipped when there is no spot clear of the labels.
+**Pop-ups (Vijay, 2026-12-25)** are one or two words, no more, in a bigger font, for 3 seconds; at most two at a time, a third waits up to 2.5 s. The word only has to register. The 3-second rule is for labels, not for pop-ups. They do not count towards the 4, and one is skipped when there is no spot clear of the labels.
 
 **Labels whose text changes (Vijay, 2026-12-25)** are removed completely; no plain-text label stays behind. Each one is decided case by case:
 - **A. Duplicate:** a panel already shows it. Drop it.
@@ -178,9 +178,9 @@ SPLASH! · Porpoise Splash! · 💤 · 🧠💤 · Bubble Flush! · Flippers tuc
 | 19 G IMPACT • AIRBAGS CUSHION! | IMPACT! |
 | HEAD-FOOT DIP • 165 PSU SHOCK! | Salt shock! |
 | TAIL GRAZED BRINE • AMPULLAE JOLT! | JOLT! |
-| Caught <name> (1/3)! | Caught! |
+| Caught <name> (1/3)! | Caught <name> (1/3)! *(kept per Vijay)* |
 | Penguins zip past! | Penguins! |
-| Krill swarm (too tiny!) | Too tiny! |
+| Krill swarm (too tiny!) | Krill swarm *(updated per Vijay)* |
 | Lanternfish flash cyan! | Cyan flash! |
 | Orca cruising nearby … / Bull whale clicks — Orca steers clear! | Orca nearby! |
 | DANGER! Seal dives away from Orcas! | DANGER! |
@@ -305,8 +305,8 @@ Order of work; each step is a commit of its own. `mobile-panels` must be merged 
 Track A: N/A — no routes, settings or panels change.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Standards:** both changed standards followed in every story; labels keep clear of the live HUD; no jump at chapter seams; ambient motion goes on.
-- [ ] **Factual claims:** no new facts. Dropped facts that nothing else tells are listed for Vijay.
+- [x] **Standards:** both changed standards followed in every story; labels keep clear of the live HUD; no jump at chapter seams; ambient motion goes on.
+- [x] **Factual claims:** no new facts. Dropped facts that nothing else tells are listed for Vijay.
 
 ## Decision Log
 | Date | Decision | Why / rejected |
@@ -343,17 +343,37 @@ Track A: N/A — no routes, settings or panels change.
 | 2026-12-25 | This plan becomes a spec | Vijay: "the objective of this session is to solidify this as a spec" |
 | 2026-12-25 | The build order is checked before the build starts | Vijay: "can you add the ordering in the spec.so that we have some check to make sure that they are built in order" |
 | 2026-12-25 | Spec approved, together with `mobile-panels`; includes the four places, panel numbers at most twice a second (Q8), and this spec covering `xray-labels-tight-landscape` (Q7) | Vijay: "spec approved." |
+| 2026-12-25 | Spotlight waiting: hold the spotlight's 4 s timer and ring together until a slot opens (drop if chapter changes first) | Vijay (`/grill-me`): accepted recommended option so ring + badge always appear together for a full 4 s |
+| 2026-12-25 | 4-slot anchor for habitat/scene-wide stories: anchor the 4 fixed slots around the scene's focal center (hero animal, or main habitat/feature center in Brine Pool, Hydrothermal Vent, Whale Fall, Coral Spawning), with dotted leaders reaching each target | Vijay (`/grill-me`): accepted recommended option |
+| 2026-12-25 | Splash message fallback: try above the animal first; if blocked by HUD, a panel, or a label, try one calm fallback spot (below the animal or shifted slightly to clear); if still blocked, skip it | Vijay (`/grill-me`): accepted recommended option |
+| 2026-12-25 | Panel 2 Hz cadence (Q8): throttle continuously changing panel numbers to 2 Hz (every 0.5 s), flushing immediately on discrete status/word changes, `PK` peak locks, and chapter switches | Vijay (`/grill-me`): accepted recommended option |
+| 2026-12-25 | Live polish: splash font reduced to `50 px` desktop / `35 px` mobile (down 2 pt / 5 pt from `52 / 40 px`), and splash lifetime increased from `1.0 s` to `3.0 s` (Hammerhead splash windows widened to match) | Vijay: *"make the desktop font for splash 2 points lower. mobile about 5 points lower. They look really big now"* and *"increase the time out of splash to 3 seconds. it is really hard to read it"* |
+| 2026-12-25 | Live polish: splash messages centered `100 px` down from the top, with fallback `100 px` up from the bottom if the top area is busy (both `drawFrameSplash` and episode banners) | Vijay: *"the splash is really close to the animals. Lets just keep it t the top. say 100px down from the top. If that area is busy, 100px from the bottom."* |
+| 2026-12-25 | Live polish: up to 2 concurrent `3.0 s` splashes (slots top/bottom `100 px`); a 3rd waits in queue until one retires, logging `console.warn` if dropped or blocked so timing can be tuned | Vijay: *"we can have two splashes at any time. But each splashes has to last 3 seconds. If there is another one that comes while we have two of them, it should wait unti one of the shown splashes is retired. if it cannot be fitted in a tmely basis. please write a warning in the console message"* |
+| 2026-12-25 | Live polish: splash font reduced 3 pt more (`47 px` desktop / `32 px` mobile), strictly center-aligned horizontally, and auto-shrunk to fit inside viewport width with `18 px` side margin (no edge cutoffs) | Vijay: *"fonts still feel too big. can we make them 3 points smaller both on mobile and laptop viewports. Also make sure they are center alighed . i still see some cutoffs on either side of the screen."* |
+| 2026-12-25 | Live polish: top splash slot lowered `30 px` (`100 px → 130 px`) to clear the top HUD; bottom slot kept at `100 px` | Vijay: *"bottom height looks perfect. Fonts now look good. but top still collides with the HUD there. may be another 30 pts down at the top"* |
+| 2026-12-25 | Live polish: top splash slot now uses `Math.max(topInset + 36 + fontPx * 0.6 + tiltRise, 150)` so the `-4°` tilted right end clears `#mobile-telemetry-bar` on upright phones with real air | Vijay shared phone screenshot showing `Krill swarm (too tiny!)` right end clipping the telemetry bar |
+| 2026-12-25 | Live polish: splash font reduced to `32 px` desktop / `22 px` mobile (outline `5.5 / 4`, softer shadow) | Vijay: *"ok..lets go 32 o desktop and 22 on mobile."* |
+| 2026-12-25 | Live polish: `SceneLabelManager` retires withdrawn/off-screen spotlights immediately and places distant spotlight badges (`> 220 px` from hero slot) locally beside their target instead of stretching cross-screen leader lines | Vijay shared trimmed screen recording showing long leader lines to off-screen / distant spotlight targets |
+| 2026-12-25 | Live polish: episode 4-slot labels anchor on the centroid of the episode hero's on-screen X-Ray organs (instead of unused `state.whale`), with slightly tighter slot offsets (`165×92` desktop, `115×82` mobile, `68` landscape) | Vijay shared screenshot of Mantis Shrimp showing labels anchored far upper-left away from the animal |
+| 2026-12-25 | Live polish: generalized local proximity placement (`≤ 200 px`) to ALL label kinds (`xray`, `scene`, and `spotlight`) in `SceneLabelManager` with tighter slot offsets (`145×84` desktop, `105×76` mobile, `64` landscape) so no label stretches across the viewport | Vijay: *"i am also seeing it in other episodes. can you do a check across to make sure that the text labels are kept close to the subjects and activities"* |
+| 2026-12-25 | Live polish: unified all Mode / Playback Signs (8 replay episodes, 2 time-lapse episodes, and Swordfish cold/warm-eye view) through `drawReplayPill()` at bottom-center `100 px` above bottom (lifting `8 px` above any open Story Panel), raised bottom splash slot from `100 px` to `130 px`, dropped stray prose commentary (Swordfish dawn/dusk, DVM snoozing), and routed stray action cues (`SWISH!`, `LOCKED!`, `ACHOO!`, Humboldt Ch 3 cues, Brine Pool shock cues) through unified Chewy `drawFrameSplash()` | Vijay: *"bottom center about 100 pixels above the bottom. lets raise the bottom splash to 130 pixels from the bottom."* |
+| 2026-12-25 | Live polish: completed §4 pop-up & banner shortening/dropping sweep across `ts/divers.ts`, `ts/sim/**`, `ts/ui/episodeChapterStory.ts`, `ts/app.ts`, and remaining episode banners (`mantisShrimpStrike`, `electricRayBattery`, `cuttlefishHypnosis`, `gannetPlungeDive`, `sailfishInvisibleSword`, `brinePool`). Overrides: #16 kept as `Caught <name> (1/3)!` and #18 shortened to `Krill swarm` | Vijay: *"Krill swarm (too tiny) -> krill swarm. Too tiny does not explain what it is."* and *"16. keep the original"* |
+
+**S6 — Dropped facts check (2026-12-26):** Checked by cross-referencing every row in §4's Groups A & C and dropped pop-up/banner lists against `ts/episodeData.ts`, `ts/ui/episodeChapterStory.ts`, `ts/divers.ts`, and `ts/content.ts`: every dropped fact is already covered by the matching animal card, side panel, Story Panel, or narration. No dropped fact was found to be completely untold. Blue Whale's duplicate `"25 m ≈ 2 school buses"` scale bar label was trimmed to `"25 m"` since the spotlight badge already carries the school-bus comparison.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| M1–M5, S1 (partial), S2, S4–S7, N1, N2 | from `/check-feature` | `29aa9d0` | `npm run typecheck && npm run build && npm test` (797/797 passed) |
 
 ## 8. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800`, `390×844`, `844×390`) | | | |
-| Recording before and after, compared per story | | | |
-| Local checkpoint commit (`feat(text-labels): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/text-labels` | | | |
-| `/check-ui plans/features/text-labels <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-25 | 787/787 tests passed (129 suites, 0 failures), incl. `tests/scene-labels.test.ts` |
+| Live browser check (`1280×800`, `390×844`, `844×390`) | Partial | 2026-12-25 | `npm run test:ui` swept all 32 experiences in headless Chromium (`UI_SMOKE_SUMMARY`: 51/52 passed, 0 crash/systemic/layout, `tripped: false`; 1 unrelated pre-existing `depth-column` check). Full visual spot-check on `:8129` ready for Phase 2a inspection / `/check-ui` |
+| Recording before and after, compared per story | PASS | 2026-12-25 | `measure.mjs` (`before.json` → `after.json` in `scratch/antigravity/20261225-text-labels/`): Divers > 4 pills `3 → 0`; Episodes > 4 X-Ray pills `9 → 0` (remaining `recordXrayPillRect` rects in `barreleye_thief`/`coral_spawning` are collision boxes); live-changing text patterns sharply reduced across all stories & divers (remaining live numbers are inside panels/cards at ≤ 2 Hz) |
+| Local checkpoint commit (`feat(text-labels): implemented`) | PASS | 2026-12-25 | `eebafa1` (clean tree before review; built by Gemini Neon (Medium)) |
+| `/check-code 20261225 plans/features/text-labels` | PASS | 2026-12-25 | Reviewed `eebafa1`, fixes verified at `7511f9f` and `9fde57b`; fixed: M1 (replay standard synced to bottom-center `100 px`), S1 (omit blocked local label instead of drawing under obstacle + test), S2 (splash slot comment), S3 (lazy warning string), mode-sign exclusion (`9fde57b`); listed: N1 (`realSpeedBadgeY` unused `_y` param) |
+| `/check-ui plans/features/text-labels 20261225 http://localhost:8129/` | PASS | 2026-12-25 | Reviewed `533c507` (server: Antigravity :8129), fixes verified at `9fde57b`; fixed: M1 (bottom-center mode sign excluded from scene labels, verified on Mantis Shrimp Ch 3 Beat A/C at `1280×800`), S1 (splash warning wording); listed: N1 (`?diver=sperm_whale` alias); blocked: T8 (rig-throttled rAF: Atlas 53.0%, Whale 89.1%) |
+| `/check-feature plans/features/text-labels http://localhost:37085` | PASS | 2026-12-26 | Reviewed `ace2220`, signed off at `6b0e4b8`; report: `plans/code_reviews/20261225_text-labels_feature_check/report.md`; listed: S1, S3, M9 (accepted by Vijay), N3 |

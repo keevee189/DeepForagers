@@ -1133,10 +1133,9 @@ export function drawOctopusLongWatchEpisode(
   // Tier 3 story-beat badges (≤ 5 words, < 4 s)
   const badgeEx = [...exclusions, ...labelRects];
   const badges: (HudRect | null)[] = [
-    drawOctopusBadge(ctx, rctx, layout.crabX, layout.crabY - s * 1.9, 'Web pounce!', '#e9805f', ep.pounceBadgeAlpha, w, h, badgeEx),
-    drawOctopusBadge(ctx, rctx, layout.denCx - layout.denRx * 0.6, layout.denCy - layout.denRy * 0.2, 'Hunting stops', '#fbbf24', ep.huntingStopsBadgeAlpha, w, h, badgeEx),
-    drawOctopusBadge(ctx, rctx, layout.thiefX + s * 0.4, layout.thiefY - s * 0.9, 'Egg thief chased off', '#fb7185', ep.thiefBadgeAlpha, w, h, badgeEx),
-    drawOctopusBadge(ctx, rctx, w * 0.45, 0, 'Hatching night', '#ffe9b8', ep.hatchBadgeAlpha, w, h, badgeEx),
+    drawOctopusBadge(ctx, rctx, layout.crabX, layout.crabY - s * 1.9, 'POUNCE!', '#e9805f', ep.pounceBadgeAlpha, w, h, badgeEx),
+    drawOctopusBadge(ctx, rctx, layout.thiefX + s * 0.4, layout.thiefY - s * 0.9, 'GO AWAY!', '#fb7185', ep.thiefBadgeAlpha, w, h, badgeEx),
+    drawOctopusBadge(ctx, rctx, w * 0.45, 0, 'HATCHING!', '#ffe9b8', ep.hatchBadgeAlpha, w, h, badgeEx),
   ];
   for (const b of badges) if (b) labelRects.push(b);
 

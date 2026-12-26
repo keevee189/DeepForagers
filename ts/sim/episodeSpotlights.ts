@@ -8,7 +8,6 @@ import {
   type PhenomenonSpotlightSpec,
   type SimEvent,
   type SimRuntime,
-  addPopup,
   triggerPhenomenonSpotlight,
 } from './runtime.js';
 
@@ -406,16 +405,12 @@ export function triggerSpotlightOrPopup(
   runtime: SimRuntime,
   events: SimEvent[],
   spec: PhenomenonSpotlightSpec,
-  popupX: number,
-  popupDepth: number,
-  popupText: string,
-  popupColor: string
+  _popupX: number,
+  _popupDepth: number,
+  _popupText: string,
+  _popupColor: string
 ): void {
   if (!s.triggeredMilestones.has(spec.id)) {
-    const activated = triggerPhenomenonSpotlight(s, runtime, events, spec);
-    if (activated || runtime.pendingSpotlight?.id === spec.id) {
-      return;
-    }
+    triggerPhenomenonSpotlight(s, runtime, events, spec);
   }
-  addPopup(s, popupX, popupDepth, popupText, popupColor, spec.hideBadgeOnPhones);
 }

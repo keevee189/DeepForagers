@@ -80,7 +80,7 @@ describe('drawReplayPill', () => {
     assert.equal(rect.w, 260 + SLOW_MO_PILL_STYLE.pad);
     assert.equal(rect.x, 12);
     assert.equal(calls.arcs, 1);
-    assert.equal(calls.fillTextArgs[0].x, rect.x + rect.w * 0.5 + 7);
+    assert.equal(calls.fillTextArgs[0].x, rect.x + (rect.w - 260) * 0.5 + 7);
   });
 });
 
@@ -94,7 +94,7 @@ describe('source scan: replay pills use drawReplayPill', () => {
       const lines = fs.readFileSync(file, 'utf8').split('\n');
       lines.forEach((line, idx) => {
         if (
-          (line.includes('↺  REWINDING') || line.includes('SLOW-MO REPLAY •')) &&
+          (line.includes('↺  REWINDING') || line.includes('REPLAY •')) &&
           !line.includes('drawReplayPill(') &&
           // A pure label helper may return the label for drawReplayPill (e.g. cuttlefishSlowMoPill).
           !/return \{ label: `/.test(line)

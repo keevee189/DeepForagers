@@ -15,6 +15,7 @@ import {
   landscapePhoneRightCardY,
   layoutXrayOrganPills,
   replayPillTopY,
+  usableHudLayout,
   xrayPillMetrics,
   type HudLayout,
   type HudRect,
@@ -28,6 +29,7 @@ import type {
   BubbleNetState,
 } from "../types.js";
 import type { DepthSnowParticle } from "./depth25d.js";
+import type { SceneLabelRequest } from "./sceneLabels.js";
 
 
 
@@ -64,6 +66,15 @@ export interface EpisodeRenderContext {
   readonly heroInspectBadge?: HudRect | null;
   /** Optional per-frame collector for placed Tier 1 pill rects so transient popups keep clear. */
   recordXrayPillRect?(rect: HudRect): void;
+  /** Optional per-frame collector for the centralized 4-slot SceneLabelManager. */
+  enqueueSceneLabel?(req: SceneLabelRequest, alpha: number, exclusions?: ReadonlyArray<HudRect>): void;
+  addSceneExclusion?(rect: HudRect): void;
+  /** Active species / episode key for X-Ray label priority ordering. */
+  readonly speciesKey?: string | null;
+  /** Simulation time in seconds (`state.time`) for pause-safe panel cadence throttling. */
+  readonly sceneTimeSec?: number;
+  /** Context key for resetting panel cadence on story/chapter switch. */
+  readonly sceneCtxKey?: string;
   /** The visitor asked their device for less motion. */
   readonly reducedMotion?: boolean;
   /** Shared deterministic 3D snow/particle field for 2.5D episode water columns. */
@@ -227,10 +238,35 @@ export function drawXrayOrganPills(
     bw: ctx.measureText(p.text).width + metrics.padX,
   }));
   const badge = onHero ? rctx.heroInspectBadge ?? null : null;
+  const allExclusions = badge ? [...(layoutOpts.exclusions ?? []), badge] : layoutOpts.exclusions;
+
+  // Centralized 4-slot manager path (`plans/features/text-labels`):
+  // enqueue into the frame collector so X-Ray pills, spotlights, and scene labels share 4 fixed slots.
+  if (rctx.enqueueSceneLabel) {
+    const labelAlpha = Math.max(0, Math.min(1, xrayAlpha));
+    for (const p of measured) {
+      rctx.enqueueSceneLabel(
+        {
+          id: p.id ? `xray:${rctx.speciesKey ?? 'ep'}:${p.id}` : `xray:${rctx.speciesKey ?? 'ep'}:${p.text.split(/[•·(:]/)[0]!.trim().toLowerCase()}`,
+          text: p.text,
+          color: p.color,
+          kind: 'xray',
+          anchor: p.organ,
+          bw: p.bw,
+          bh: metrics.height,
+        },
+        labelAlpha,
+        allExclusions
+      );
+    }
+    ctx.restore();
+    return;
+  }
+
   const placed = layoutXrayOrganPills(measured, width, height, {
     hud: rctx.hudLayout,
     ...layoutOpts,
-    ...(badge ? { exclusions: [...(layoutOpts.exclusions ?? []), badge] } : {}),
+    ...(allExclusions ? { exclusions: allExclusions } : {}),
   });
 
   for (const p of placed) {
@@ -569,34 +605,291 @@ export function realSpeedBadgeY(hud: HudLayout | null | undefined): number {
 }
 
 
+export function drawSplashText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  _cx: number,
+  cy: number,
+  viewportWidth: number,
+  alpha = 1,
+  reducedMotion = false
+): void {
+  if (alpha <= 0.02) return;
+  const compact = viewportWidth <= 640;
+  let fontPx = compact ? 22 : 32;
+  const maxW = Math.max(120, viewportWidth - 36);
+  ctx.save();
+  ctx.globalAlpha *= Math.max(0, Math.min(1, alpha));
+  ctx.font = `400 ${fontPx}px Chewy, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  const measuredW = ctx.measureText(text).width;
+  if (measuredW > maxW && measuredW > 0) {
+    fontPx = Math.max(18, Math.floor(fontPx * (maxW / measuredW)));
+    ctx.font = `400 ${fontPx}px Chewy, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.translate(viewportWidth * 0.5, cy);
+  if (!reducedMotion) {
+    ctx.rotate((-4 * Math.PI) / 180);
+  }
+  const grad = ctx.createLinearGradient(0, -fontPx * 0.5, 0, fontPx * 0.5);
+  let fillStyle: string | CanvasGradient = '#2fb4e6';
+  if (grad && typeof grad.addColorStop === 'function') {
+    grad.addColorStop(0, '#6fdcee');
+    grad.addColorStop(0.5, '#2fb4e6');
+    grad.addColorStop(1, '#4a74e0');
+    fillStyle = grad;
+  }
+
+  ctx.shadowColor = 'rgba(7, 26, 51, 0.85)';
+  ctx.shadowBlur = 7;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 3.5;
+  ctx.lineJoin = 'round';
+  ctx.miterLimit = 2;
+  ctx.strokeStyle = '#071a33';
+  ctx.lineWidth = compact ? 4 : 5.5;
+  ctx.strokeText(text, 0, 0);
+
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.fillStyle = fillStyle;
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+
+export function drawFrameSplash(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  _rawWorldX: number,
+  _anchorY: number,
+  life: number,
+  w: number,
+  h: number,
+  hud: HudLayout | null | undefined,
+  obstacles: ReadonlyArray<HudRect>,
+  reducedMotion: boolean,
+  preferredSlot: 0 | 1 = 0
+): HudRect | null {
+  const compact = isCompactCanvas(w, h);
+  const usable = usableHudLayout(hud, w, h);
+  const topInset = usable ? usable.topInset : HUD_FALLBACK_TOP_INSET;
+  const bottomInset = usable ? usable.bottomInset : (compact ? 380 : 190);
+  const allObs: HudRect[] = [...(usable ? usable.obstacles : []), ...obstacles];
+  let fontPx = compact ? 22 : 32;
+  const pad = 8;
+  const minY = topInset + pad + fontPx * 0.6;
+  const maxY = h - bottomInset - pad - fontPx * 0.6;
+  if (maxY < minY) return null;
+
+  const maxW = Math.max(120, w - 36);
+  ctx.save();
+  ctx.font = `400 ${fontPx}px Chewy, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  let measuredW = ctx.measureText(text).width;
+  if (measuredW > maxW && measuredW > 0) {
+    fontPx = Math.max(18, Math.floor(fontPx * (maxW / measuredW)));
+    ctx.font = `400 ${fontPx}px Chewy, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    measuredW = ctx.measureText(text).width;
+  }
+  ctx.restore();
+  const textW = Math.min(maxW + 12, measuredW + 12);
+  const boxH = fontPx * 1.15;
+  const rawX = w * 0.5;
+  const tiltRise = reducedMotion ? 0 : Math.sin((4 * Math.PI) / 180) * (textW * 0.5);
+  const topSpot = { cx: rawX, cy: Math.max(topInset + 36 + fontPx * 0.6 + tiltRise, 150) };
+  const botSpot = { cx: rawX, cy: Math.min(maxY, h - 130) };
+  const candidates = preferredSlot === 1 ? [botSpot, topSpot] : [topSpot, botSpot];
+  let chosen: { cx: number; cy: number } | null = null;
+  for (const c of candidates) {
+    if (c.cy < minY || c.cy > maxY) continue;
+    const blocked = allObs.some(
+      (r) =>
+        c.cx + textW * 0.5 > r.x - pad &&
+        c.cx - textW * 0.5 < r.x + r.w + pad &&
+        c.cy + boxH * 0.5 > r.y - pad &&
+        c.cy - boxH * 0.5 < r.y + r.h + pad
+    );
+    if (!blocked) {
+      chosen = c;
+      break;
+    }
+  }
+  if (!chosen) return null;
+  const fadeOut = Math.min(1, Math.max(0, life) / 0.35);
+  drawSplashText(ctx, text, chosen.cx, chosen.cy, w, fadeOut, reducedMotion);
+  return { x: chosen.cx - textW * 0.5, y: chosen.cy - boxH * 0.5, w: textW, h: boxH };
+}
+
+
+export function flushSceneLabelsToCanvas(
+  ctx: CanvasRenderingContext2D,
+  manager: { update: Function },
+  nowSec: number,
+  ctxKey: string,
+  focal: { readonly x: number; readonly y: number },
+  pending: ReadonlyArray<{ req: SceneLabelRequest; alpha: number }>,
+  exclusions: ReadonlyArray<HudRect>,
+  inspectZoom: number,
+  w: number,
+  h: number,
+  hud: HudLayout | null | undefined,
+  roundRect: (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => void
+): { pillRects: HudRect[]; spotlightRect: HudRect | null } {
+  const dedup = new Map<string, { req: SceneLabelRequest; alpha: number }>();
+  for (const item of pending) {
+    const prev = dedup.get(item.req.id);
+    if (!prev || (item.req.priority ?? 0) >= (prev.req.priority ?? 0)) dedup.set(item.req.id, item);
+  }
+  let resolvedFocal = focal;
+  if (ctxKey.startsWith('ep:') && !ctxKey.includes(':brinicle:') && !ctxKey.includes(':hydrothermal:') && !ctxKey.includes(':whalefall:') && !ctxKey.includes(':brine_pool:') && !ctxKey.includes(':coral_spawning:') && pending.length > 0) {
+    const xrayPts = pending
+      .filter((p) => p.req.kind === 'xray' && p.req.anchor.x >= 0 && p.req.anchor.x <= w && p.req.anchor.y >= 0 && p.req.anchor.y <= h)
+      .map((p) => p.req.anchor);
+    const pts = xrayPts.length > 0 ? xrayPts : pending.map((p) => p.req.anchor);
+    if (pts.length > 0) {
+      resolvedFocal = {
+        x: pts.reduce((s, p) => s + p.x, 0) / pts.length,
+        y: pts.reduce((s, p) => s + p.y, 0) / pts.length,
+      };
+    }
+  }
+  const placed = manager.update(nowSec, ctxKey, resolvedFocal, [...dedup.values()].map((x) => x.req), w, h, {
+    hud,
+    exclusions,
+    inspectZoom,
+  }) as Array<Parameters<typeof drawPlacedSceneLabel>[2]>;
+  const pillRects: HudRect[] = [];
+  let spotlightRect: HudRect | null = null;
+  if (placed.length === 0) return { pillRects, spotlightRect };
+  const metrics = xrayPillMetrics(w, h);
+  ctx.save();
+  ctx.font = metrics.font;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  for (const lbl of placed) {
+    const baseAlpha = lbl.fadingOut ? 1 : (dedup.get(lbl.id)?.alpha ?? 1);
+    const rect = drawPlacedSceneLabel(ctx, roundRect, lbl, baseAlpha, metrics.radius, metrics.baselineOffset);
+    if (!rect) continue;
+    pillRects.push(rect);
+    if (lbl.kind === 'spotlight' && !lbl.fadingOut) spotlightRect = rect;
+  }
+  ctx.restore();
+  return { pillRects, spotlightRect };
+}
+
+
+/** Draws a placed SceneLabelManager pill with dashed leader line, pinpoint dot, and dark-navy border. */
+export function drawPlacedSceneLabel(
+  ctx: CanvasRenderingContext2D,
+  roundRect: (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => void,
+  lbl: {
+    readonly id: string;
+    readonly kind: string;
+    readonly text: string;
+    readonly color: string;
+    readonly anchor: { readonly x: number; readonly y: number };
+    readonly lx: number;
+    readonly ly: number;
+    readonly bw: number;
+    readonly bh: number;
+    readonly alpha: number;
+    readonly fadingOut: boolean;
+  },
+  baseAlpha: number,
+  radius: number,
+  baselineOffset: number
+): HudRect | null {
+  const drawAlpha = Math.max(0, Math.min(1, lbl.alpha * baseAlpha));
+  if (drawAlpha <= 0.01) return null;
+  const rect: HudRect = {
+    x: lbl.lx - lbl.bw / 2,
+    y: lbl.ly - lbl.bh / 2,
+    w: lbl.bw,
+    h: lbl.bh,
+  };
+  ctx.globalAlpha = drawAlpha;
+  ctx.strokeStyle = `${lbl.color}99`;
+  ctx.lineWidth = lbl.kind === 'spotlight' ? 1.4 : 1.15;
+  ctx.setLineDash([3, 3.5]);
+  ctx.beginPath();
+  ctx.moveTo(lbl.anchor.x, lbl.anchor.y);
+  ctx.lineTo(lbl.lx, lbl.ly);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = lbl.color;
+  ctx.beginPath();
+  ctx.arc(lbl.anchor.x, lbl.anchor.y, lbl.kind === 'spotlight' ? 3 : 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = lbl.kind === 'spotlight' ? 'rgba(4, 15, 34, 0.88)' : 'rgba(4, 12, 28, 0.84)';
+  ctx.strokeStyle = lbl.color;
+  ctx.lineWidth = lbl.kind === 'spotlight' ? 1.25 : 1;
+  roundRect(ctx, rect.x, rect.y, rect.w, rect.h, radius);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#f8fbff';
+  ctx.fillText(lbl.text, lbl.lx, lbl.ly + baselineOffset);
+  return rect;
+}
+
+
+function isReplaySignText(text: string): boolean {
+  return /REAL SPEED|REWIND|SLOW-MO|Time-lapse|0\.25×/i.test(text);
+}
+
+
+const BANNER_MAX_SEC = 3.0;
+const _bannerState = new Map<string, { startedAt: number; lastSeenAt: number }>();
+let _bannerCtxKey = '';
+let _bannerLastTime = -Infinity;
+
+/** Resets the 3 s kinetic banner lifetime tracker (for tests / chapter switches). */
+export function resetBannerSplashState(): void {
+  _bannerState.clear();
+  _bannerCtxKey = '';
+  _bannerLastTime = -Infinity;
+}
+
 export function drawCuttlefishKineticBadge(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
-  x: number,
-  y: number,
+  _x: number,
+  _y: number,
   text: string,
   color: string,
   w: number,
-  h: number
+  h: number,
+  extraObstacles: ReadonlyArray<HudRect> = []
 ): void {
-  ctx.save();
-  ctx.font = '800 11.5px Nunito, sans-serif';
-  const tw = ctx.measureText(text).width;
-  const bw = tw + 18;
-  const bh = 22;
-  const bx = Math.max(bw / 2 + 14, Math.min(w - 176 - bw / 2, x));
-  const by = Math.max(96, Math.min(h - 138, y));
-  ctx.fillStyle = 'rgba(4, 12, 26, 0.86)';
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.4;
-  rctx.roundRect(ctx, bx - bw / 2, by - bh / 2, bw, bh, 11);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = color;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, bx, by + 0.5);
-  ctx.restore();
+  if (!isReplaySignText(text)) {
+    const nowSec = rctx.sceneTimeSec ?? 0;
+    const ctxKey = rctx.sceneCtxKey ?? '';
+    if (ctxKey !== _bannerCtxKey || nowSec < _bannerLastTime - 0.05) {
+      _bannerState.clear();
+      _bannerCtxKey = ctxKey;
+    }
+    _bannerLastTime = nowSec;
+    const prev = _bannerState.get(text);
+    const entry = prev && nowSec - prev.lastSeenAt <= 0.6
+      ? prev
+      : { startedAt: nowSec, lastSeenAt: nowSec };
+    entry.lastSeenAt = nowSec;
+    _bannerState.set(text, entry);
+    const elapsed = nowSec - entry.startedAt;
+    if (elapsed >= BANNER_MAX_SEC) return;
+    const life = Math.max(0.01, 1 - elapsed / BANNER_MAX_SEC);
+    drawFrameSplash(ctx, text, w * 0.5, 100, life, w, h, rctx.hudLayout, extraObstacles, rctx.reducedMotion ?? false);
+    return;
+  }
+  drawReplayPill(ctx, rctx, text, w * 0.5, w, h, {
+    ...REWIND_PILL_STYLE,
+    minW: 120,
+    stroke: color,
+    text: color,
+  });
 }
 
 
@@ -714,7 +1007,7 @@ export const SLOW_MO_PILL_STYLE: Omit<ReplayPillStyle, 'minW' | 'pulseDot'> = {
   text: '#fef3c7',
 };
 
-/** Draws a top-center documentary replay pill and returns its screen rect for exclusion tracking. */
+/** Draws a bottom-center documentary Mode / Playback Sign pill, registers its scene exclusion, and returns its rect. */
 export function drawReplayPill(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
@@ -726,9 +1019,12 @@ export function drawReplayPill(
 ): HudRect {
   ctx.save();
   ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
-  const pillW = Math.max(style.minW, ctx.measureText(label).width + style.pad);
-  const pillX = Math.max(12, centerX - pillW * 0.5);
-  const pillY = replayPillTopY(style.hud ?? rctx.hudLayout, w, h);
+  // Measure against a fixed-width digit template so live counters (e.g. `4.08 ms` -> `4.31 ms`)
+  // never resize the pill, shift the pulsing dot, or jitter the label horizontally.
+  const widthTemplate = label.replace(/\d/g, '0');
+  const pillW = Math.max(style.minW, ctx.measureText(widthTemplate).width + style.pad);
+  const pillX = Math.max(12, Math.min(w - pillW - 12, centerX - pillW * 0.5));
+  const pillY = replayPillTopY(style.hud ?? rctx.hudLayout, w, h, { x: pillX, w: pillW, h: style.h });
   ctx.fillStyle = style.fill;
   ctx.strokeStyle = style.stroke;
   ctx.lineWidth = 1.4;
@@ -748,10 +1044,20 @@ export function drawReplayPill(
   }
 
   ctx.fillStyle = style.text;
-  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const textOffsetX = style.pulseDot ? 7 : 0;
-  ctx.fillText(label, pillX + pillW * 0.5 + textOffsetX, pillY + style.h * 0.5 + 0.5);
+  if (/\d/.test(label)) {
+    const measuredTemplateW = ctx.measureText(widthTemplate).width;
+    const textOffsetX = style.pulseDot ? 7 : 0;
+    const startX = pillX + (pillW - measuredTemplateW) * 0.5 + textOffsetX;
+    ctx.textAlign = 'left';
+    ctx.fillText(label, startX, pillY + style.h * 0.5 + 0.5);
+  } else {
+    const textOffsetX = style.pulseDot ? 7 : 0;
+    ctx.textAlign = 'center';
+    ctx.fillText(label, pillX + pillW * 0.5 + textOffsetX, pillY + style.h * 0.5 + 0.5);
+  }
   ctx.restore();
-  return { x: pillX, y: pillY, w: pillW, h: style.h };
+  const rect: HudRect = { x: pillX, y: pillY, w: pillW, h: style.h };
+  rctx.addSceneExclusion?.(rect);
+  return rect;
 }

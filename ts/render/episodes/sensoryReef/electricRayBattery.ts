@@ -982,45 +982,14 @@ export function drawElectricRayBatteryEpisode(
       x: rx + (lx * cosP - ly * sinP) * L,
       y: ry + (lx * sinP + ly * cosP) * L,
     });
-    const lorWorld = toScreen(0.33, -0.01);
-    const orgWorld = toScreen(0.14, -0.035 - archLift * 0.55);
     const brainWorld = toScreen(0.215, -0.02 - archLift * 0.48);
-    const heartWorld = toScreen(0.065, 0.008);
-    const stomWorld = toScreen(-0.045, 0.012);
 
     const pills: XrayOrganPillInput[] = [
-      {
-        organ: lorWorld,
-        slot: { x: lorWorld.x + 56, y: lorWorld.y - 68 },
-        color: '#38e8ff',
-        text: `Lorenzini • ${ep.preyBioMicroV.toFixed(1)} µV`,
-      },
-      {
-        organ: orgWorld,
-        slot: { x: orgWorld.x - 16, y: orgWorld.y - 102 },
-        color: '#fde047',
-        text:
-          ep.voltageV > 40
-            ? `Electric Organs • ${Math.round(ep.voltageV)} V`
-            : `Electric Organs • ${Math.round(ep.chargePct)}%`,
-      },
       {
         organ: brainWorld,
         slot: { x: brainWorld.x + 62, y: brainWorld.y - 116 },
         color: '#f472b6',
         text: 'Brain • Fatty Insulated',
-      },
-      {
-        organ: heartWorld,
-        slot: { x: heartWorld.x - 68, y: heartWorld.y - 66 },
-        color: '#ff5c7c',
-        text: `♥ ${Math.round(ep.bpm)} bpm • 5 Gill Arches`,
-      },
-      {
-        organ: stomWorld,
-        slot: { x: stomWorld.x - 84, y: stomWorld.y + 52 },
-        color: '#4ade80',
-        text: `Stomach • ${Math.round(ep.stomachFill * 100)}%`,
       },
     ];
     drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [sideCardRect(ep, w, h)], onHero: true });
@@ -1050,19 +1019,20 @@ export function drawElectricRayBatteryEpisode(
     ctx.fillRect(0, 0, w, h);
   }
 
-  // Top-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
-  const replayCenterX = Math.min(w * 0.48, w - 180 - 140);
+  // Bottom-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
+  const replayCenterX = w * 0.5;
+  let replayPillRect: ReturnType<typeof drawReplayPill> | undefined;
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
-    drawReplayPill(ctx, rctx, '↺  REWINDING 200 V STRIKE…', replayCenterX, w, h, {
+    replayPillRect = drawReplayPill(ctx, rctx, '↺  REWINDING 200 V STRIKE…', replayCenterX, w, h, {
       ...REWIND_PILL_STYLE,
       hud: hudBelowSideCard(rctx.hudLayout, ep, w, h),
       minW: 210,
     });
   } else if (ep.replayActive) {
-    drawReplayPill(ctx, rctx, `↺  SLOW-MO REPLAY • 25× SLOWER  (${ep.strikeMs.toFixed(0)} ms)`, replayCenterX, w, h, {
+    replayPillRect = drawReplayPill(ctx, rctx, `↺  REPLAY • 25× SLOWER  (${ep.strikeMs.toFixed(0)} ms)`, replayCenterX, w, h, {
       ...SLOW_MO_PILL_STYLE,
       hud: hudBelowSideCard(rctx.hudLayout, ep, w, h),
-      minW: 280,
+      minW: 205,
       stroke: 'rgba(253, 224, 71, 0.88)',
       pulseDot: { color: 'rgb(253, 224, 71)', phase: time * 5.2 },
     });
@@ -1075,7 +1045,7 @@ export function drawElectricRayBatteryEpisode(
       rctx,
       replayCenterX,
       realSpeedBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h)),
-      '1.0× REAL SPEED • 200 V AMBUSH!',
+      '1.0× REAL SPEED',
       '#38e8ff',
       w,
       h
@@ -1085,22 +1055,12 @@ export function drawElectricRayBatteryEpisode(
       ctx,
       rctx,
       replayCenterX,
-      replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h), w, h),
-      '200 V • 200 Hz TETANIC VOLLEY',
+      replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h), w, h, replayPillRect),
+      'ZAP!',
       '#fde047',
       w,
-      h
-    );
-  } else if (ep.replayActive && ep.nerveWave > 0.2 && ep.strikeU < 0.25) {
-    drawCuttlefishKineticBadge(
-      ctx,
-      rctx,
-      replayCenterX,
-      replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h), w, h),
-      'SYNC ELECTRIC LOBE COMMAND',
-      '#f472b6',
-      w,
-      h
+      h,
+      [sideCardRect(ep, w, h)]
     );
   } else if (ep.lorenziniGlow > 0.65 && storyT >= 11 && storyT < 22) {
     drawCuttlefishKineticBadge(
@@ -1108,10 +1068,11 @@ export function drawElectricRayBatteryEpisode(
       rctx,
       layout.mulletX,
       layout.mulletY - 58,
-      '15 µV PREY HEARTBEAT LOCKED',
+      'LOCKED ON!',
       '#38e8ff',
       w,
-      h
+      h,
+      [sideCardRect(ep, w, h)]
     );
   }
 

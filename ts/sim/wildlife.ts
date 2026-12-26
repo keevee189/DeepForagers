@@ -7,6 +7,10 @@ import {
   type SimEvent,
   type SimRuntime,
   addPopup,
+  MAX_ACTIVE_SPLASHES,
+  SPLASH_LIFETIME_SEC,
+  SPLASH_MAX_WAIT_SEC,
+  pickFreeSplashSlot,
   emitSparkles,
   triggerPhenomenonSpotlight,
 } from './runtime.js';
@@ -42,11 +46,39 @@ export function updateEffects(s: SimulationState, dt: number, pxPerMeter: number
     }
   }
 
+  // 1. Tick active splashes (3.0 s each) and retire expired ones.
   for (let i = s.popups.length - 1; i >= 0; i--) {
     const pop = s.popups[i]!;
+    if (pop.active === false) continue;
     pop.life -= dt;
     pop.depth -= 5.5 * dt;
     if (pop.life <= 0) {
+      s.popups.splice(i, 1);
+    }
+  }
+
+  // 2. Promote oldest queued splash whenever fewer than 2 are active.
+  let activeCount = s.popups.filter((p) => p.active !== false).length;
+  for (const pop of s.popups) {
+    if (activeCount >= MAX_ACTIVE_SPLASHES) break;
+    if (pop.active === false) {
+      pop.active = true;
+      pop.life = SPLASH_LIFETIME_SEC;
+      pop.slot = pickFreeSplashSlot(s.popups);
+      activeCount += 1;
+    }
+  }
+
+  // 3. Age remaining queued splashes; warn & drop if one cannot be shown in time.
+  for (let i = s.popups.length - 1; i >= 0; i--) {
+    const pop = s.popups[i]!;
+    if (pop.active !== false) continue;
+    pop.waitSec = (pop.waitSec ?? 0) + dt;
+    if (pop.waitSec >= SPLASH_MAX_WAIT_SEC) {
+      const activeTexts = s.popups.filter((p) => p.active !== false).map((p) => `"${p.text}"`).join(', ');
+      console.warn(
+        `[splash] Dropped queued splash "${pop.text}" after waiting ${pop.waitSec.toFixed(1)}s (active: ${activeTexts || 'none'})`
+      );
       s.popups.splice(i, 1);
     }
   }
@@ -99,31 +131,31 @@ export function updateWildlife(
 
       if (k === 'penguin') {
         emitSparkles(s, env.pxPerMeter, c.x, c.depth, '#d8f6ff', 10, rng);
-        addPopup(s, c.x, c.depth - 8, 'Penguins zip past! 🐧', '#74f2ff');
+        addPopup(s, c.x, c.depth - 8, 'Penguins!', '#74f2ff');
       } else if (k === 'orca') {
         if (s.diver === 'whale') {
           emitSonar(s, env.pxPerMeter, w, false, 0, events);
-          addPopup(s, c.x, c.depth - 10, 'Bull whale clicks — Orca steers clear! 🐋', '#ffd166');
+          addPopup(s, c.x, c.depth - 10, 'Orca nearby!', '#ffd166');
         } else if (s.diver === 'bluefin_tuna') {
-          addPopup(s, c.x, c.depth - 10, 'Orca cruising nearby — Bluefin accelerates!', '#ffd166');
+          addPopup(s, c.x, c.depth - 10, 'Orca nearby!', '#ffd166');
         } else {
-          addPopup(s, c.x, c.depth - 10, 'DANGER! Seal dives away from Orcas! 🦭', '#fb7185');
+          addPopup(s, c.x, c.depth - 10, 'DANGER!', '#fb7185');
         }
       } else if (k === 'leopard_seal') {
         addPopup(
           s,
           c.x,
           c.depth - 10,
-          s.diver === 'whale' ? 'Leopard seal steers clear of giant bull! 🐆' : 'Patrolling Leopard Seal nearby! 🐆',
+          'Leopard seal!',
           '#ffd166'
         );
       } else if (k === 'crabeater_seal') {
-        addPopup(s, c.x, c.depth - 8, 'Crabeater Seals hunting krill! 🦭', '#93c5fd');
+        addPopup(s, c.x, c.depth - 8, 'Crabeater seals!', '#93c5fd');
       } else if (k === 'bottlenose_whale') {
         emitSonar(s, env.pxPerMeter, w, false, 0, events);
-        addPopup(s, c.x, c.depth - 10, 'Fellow deep-diving Bottlenose Whale! 🐳', '#38e8ff');
+        addPopup(s, c.x, c.depth - 10, 'Bottlenose whale!', '#38e8ff');
       } else if (k === 'elephant_seal') {
-        addPopup(s, c.x, c.depth - 10, 'Fellow deep-diver! Sleeping Seal 💤', '#a5f3fc');
+        addPopup(s, c.x, c.depth - 10, 'Sleeping seal!', '#a5f3fc');
       } else if (k === 'sperm_whale') {
         const pattern = getSpermWhaleCodaPattern(runtime.tripNumber + Math.round(c.depth));
         if (s.diver === 'whale') {
@@ -147,7 +179,7 @@ export function updateWildlife(
             s,
             c.x,
             c.depth - 12,
-            s.diver === 'whale' ? `${pattern.name} Coda! ${pattern.label} 🐋` : `Sperm Whale Coda: ${pattern.label} 🐋`,
+            'Click-click!',
             '#fbbf24'
           );
         } else {
@@ -173,7 +205,7 @@ export function updateWildlife(
           });
         }
       } else if (k === 'krill') {
-        addPopup(s, c.x, c.depth - 8, 'Krill swarm (too tiny!) 🦐', '#ff9aa2');
+        addPopup(s, c.x, c.depth - 8, 'Krill swarm', '#ff9aa2');
       } else if (k === 'lanternfish') {
         emitSparkles(s, env.pxPerMeter, c.x, c.depth, '#7ef9ff', 14, rng);
         const allowLanternSpotlight = s.episode === null || s.episode.kind === 'dvm';
@@ -209,7 +241,7 @@ export function updateWildlife(
             '#38e8ff'
           );
         } else {
-          addPopup(s, c.x, c.depth - 8, 'Lanternfish flash cyan! ✨', '#38e8ff');
+          addPopup(s, c.x, c.depth - 8, 'Cyan flash!', '#38e8ff');
         }
       } else if (k === 'icefish') {
         emitSparkles(s, env.pxPerMeter, c.x, c.depth, '#bae6fd', 12, rng);
@@ -219,9 +251,7 @@ export function updateWildlife(
             s,
             c.x,
             c.depth - 10,
-            s.xrayMode
-              ? 'Icefish X-Ray: 0% Hemoglobin Clear Blood! 🧊'
-              : 'Antarctic Icefish — toggle X-Ray for Clear Blood! 🧊',
+            'Icefish!',
             '#bae6fd'
           );
         } else {
@@ -258,9 +288,7 @@ export function updateWildlife(
             },
             c.x,
             c.depth - 10,
-            s.xrayMode
-              ? 'Icefish X-Ray: 0% Hemoglobin Clear Blood! 🧊'
-              : 'Antarctic Icefish — toggle X-Ray for Clear Blood! 🧊',
+            'Icefish!',
             '#bae6fd'
           );
         }
@@ -269,7 +297,7 @@ export function updateWildlife(
           s,
           c.x,
           c.depth - 10,
-          s.diver === 'whale' ? 'Sleeper shark gives space! 🦈' : 'Seal stays alert near Sleeper Shark! 🦈',
+          'Sleeper shark!',
           '#cbd5e1'
         );
       } else if (k === 'dragonfish') {
@@ -304,11 +332,9 @@ export function updateWildlife(
             'Red sniper-beam Dragonfish! 🔴',
             '#fb7185'
           );
-        } else {
-          addPopup(s, c.x, c.depth - 10, 'Red sniper-beam Dragonfish! 🔴', '#fb7185');
         }
       } else if (k === 'sea_spider') {
-        addPopup(s, c.x, c.depth - 10, 'Giant Sea Spider on the shelf! 🕷️', '#fecdd3');
+        addPopup(s, c.x, c.depth - 10, 'Sea spider!', '#fecdd3');
       } else if (k === 'jellyfish' || k === 'comb_jelly') {
         c.alarmTimer = 4.2;
         events.push({ kind: 'sound', sound: 'biolum_pulse' });
@@ -321,8 +347,8 @@ export function updateWildlife(
             c.x,
             c.depth - 10,
             k === 'jellyfish'
-              ? 'Burglar Alarm! Spinning bioluminescent ring! 🪼'
-              : 'Comb Jelly rainbow alarm wave! ✨',
+              ? 'Burglar alarm!'
+              : 'Comb jelly!',
             k === 'jellyfish' ? '#38e8ff' : '#e879f9'
           );
         } else {
@@ -357,13 +383,16 @@ export function updateWildlife(
             c.x,
             c.depth - 10,
             k === 'jellyfish'
-              ? 'Burglar Alarm! Spinning bioluminescent ring! 🪼'
-              : 'Comb Jelly rainbow alarm wave! ✨',
+              ? 'Burglar alarm!'
+              : 'Comb jelly!',
             k === 'jellyfish' ? '#38e8ff' : '#e879f9'
           );
         }
       } else {
-        addPopup(s, c.x, c.depth - 8, `Spotted ${c.data.name}! ${c.data.emoji}`, '#5bf5c8');
+        const words = c.data.name.trim().split(/\s+/).filter(Boolean);
+        if (words.length <= 2) {
+          addPopup(s, c.x, c.depth - 8, c.data.name, '#5bf5c8');
+        }
       }
     }
   }

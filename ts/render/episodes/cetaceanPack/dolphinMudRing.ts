@@ -814,20 +814,10 @@ export function drawDolphinMudRingEpisode(
     ctx.globalAlpha = 0.5 + 0.5 * ep.slowMoBlend;
     drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, replayHeaderY, '↺ SLOW-MO REPLAY', '#38bdf8', w, h);
     ctx.restore();
-  } else if (ep.ringMakerBadgeAlpha > 0.04) {
-    ctx.save();
-    ctx.globalAlpha = ep.ringMakerBadgeAlpha;
-    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, topSafeY, 'RING-MAKER CIRCLING', '#38bdf8', w, h);
-    ctx.restore();
   } else if (ep.catcherReadyBadgeAlpha > 0.04) {
     ctx.save();
     ctx.globalAlpha = ep.catcherReadyBadgeAlpha;
-    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, topSafeY, 'CATCHER JAWS READY', '#fde047', w, h);
-    ctx.restore();
-  } else if (ep.rareSkillBadgeAlpha > 0.04) {
-    ctx.save();
-    ctx.globalAlpha = ep.rareSkillBadgeAlpha;
-    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, topSafeY, 'RARE LOCAL SKILL', '#e2f4ff', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, topSafeY, 'JAWS READY!', '#fde047', w, h);
     ctx.restore();
   }
 

@@ -462,7 +462,8 @@ export function drawBarreleyeEpisode(
     ctx.fillStyle = '#e0faff';
     ctx.fillText('FLUID SHIELD DOME', 18, domeLabelY);
 
-    const pitchLabel = `EYE PITCH: ${ep.eyePitchDeg}° • 475nm FILTER`;
+    // Eye pitch ° removed: already shown in left card (per text-labels §4 Group A). Keep fixed filter label.
+    const pitchLabel = '475nm FILTER';
     ctx.strokeText(pitchLabel, 18, pitchLabelY);
     ctx.fillStyle = '#a7f3d0';
     ctx.fillText(pitchLabel, 18, pitchLabelY);

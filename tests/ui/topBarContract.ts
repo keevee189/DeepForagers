@@ -7,7 +7,7 @@ interface ContractSession {
   assertClean: (contextLabel: string) => void;
 }
 
-const PARTS = ['#btn-brand', '#btn-experience-card', '#btn-live-profile-chip', '#live-profile-switcher', '#btn-live-replay', '#btn-play-pause', '#btn-xray', '#btn-explorer-menu'];
+const PARTS = ['#btn-brand', '#btn-experience-card', '#btn-live-profile-chip', '#live-profile-switcher', '#btn-live-replay', '#btn-play-pause', '#btn-xray', '#btn-story-panel', '#btn-explorer-menu'];
 
 /** Every visible button of the top bar, left to right: no two overlap, and the left ones share one height. */
 async function assertBarFits(page: Page, label: string): Promise<void> {
@@ -24,7 +24,7 @@ async function assertBarFits(page: Page, label: string): Promise<void> {
     assert.ok(a.right <= b.left + 0.5, `${label}: ${a.sel} ends at ${a.right}, ${b.sel} starts at ${b.left}`);
   }
   assert.ok(boxes.at(-1)!.right <= page.viewportSize()!.width, `${label}: the bar fits the screen`);
-  const heights = boxes.filter((b) => !/play|xray|explorer/.test(b.sel)).map((b) => Math.round(b.height));
+  const heights = boxes.filter((b) => !/play|xray|story-panel|explorer/.test(b.sel)).map((b) => Math.round(b.height));
   assert.equal(new Set(heights).size, 1, `${label}: heights ${heights.join(', ')}`);
 }
 
@@ -127,7 +127,7 @@ export async function assertTopBarContract(createSession: () => Promise<Contract
       // At 2× speed a line says that there are no captions; it fits on the smallest phone
       await phone.setViewportSize({ width: 320, height: 568 });
       await phone.goto(`${baseUrl}/?episode=hammerhead_breath_hold&speed=2&test=true`, { waitUntil: 'domcontentloaded' });
-      await phone.waitForFunction(() => document.getElementById('story-text')!.textContent === 'Closed captioning not available at 2× speed');
+      await phone.waitForFunction(() => document.getElementById('story-text')!.textContent === 'No CC at 2x Speed');
       assert.equal(await phone.locator('#story-text').evaluate((el) => el.scrollHeight <= el.clientHeight + 1), true);
     } finally {
       await touch.close();

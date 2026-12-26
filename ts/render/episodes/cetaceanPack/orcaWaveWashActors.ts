@@ -6,6 +6,7 @@ import {
   AERIAL_TILT_Y_SCALE,
 } from "../../../episodes.js";
 import { drawDorsalCaustics } from "../../depth25d.js";
+import { canvasPanelCadence } from "../../../ui/panelCadence.js";
 import { isLandscapePhone } from "../../hudLayout.js";
 import type {
   EpisodeFeatureId,
@@ -610,14 +611,14 @@ export function drawSideProfileWaveInset(
   ctx.ellipse(orcaX, orcaY, 13, 4.2, leadZ < -3 ? 0.25 : 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Footer metric readout
+  // Footer metric readout (throttled to ≤ 2 Hz per Q8 / M4)
+  const footerNowSec = rctx.sceneTimeSec ?? 0;
+  const footerCtxKey = rctx.sceneCtxKey ?? ep.kind;
+  const footerRaw = `Crest +${ep.waveAmplitudeM.toFixed(1)} m  •  Tilt ${Math.round(ep.floeTiltDeg)}°  •  Floe ${Math.round(ep.floeRemainingPct)}%`;
+  const footerText = canvasPanelCadence.sample(`${footerCtxKey}|orca:wave`, footerRaw, footerNowSec, footerCtxKey);
   ctx.font = '600 9.5px Plus Jakarta Sans, sans-serif';
   ctx.fillStyle = '#e0f2fe';
-  ctx.fillText(
-    `Crest +${ep.waveAmplitudeM.toFixed(1)} m  •  Tilt ${Math.round(ep.floeTiltDeg)}°  •  Floe ${Math.round(ep.floeRemainingPct)}%`,
-    x + 11,
-    y + insetH - 12
-  );
+  ctx.fillText(footerText, x + 11, y + insetH - 12);
 
   ctx.restore();
 }

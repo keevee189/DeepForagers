@@ -1878,7 +1878,7 @@ export function stepHeroInspectZoom(
   return Math.abs(safeTarget - next) < 0.005 ? safeTarget : next;
 }
 
-export const SPOTLIGHT_DURATION_SEC = 3.5;
+export const SPOTLIGHT_DURATION_SEC = 4.0;
 export const SPOTLIGHT_COOLDOWN_SEC = 2.5;
 export const EPISODE_SPOTLIGHT_COOLDOWN_SEC = 2.5;
 export const MAX_PHYSIOLOGY_SPOTLIGHTS_PER_PHASE = 4;

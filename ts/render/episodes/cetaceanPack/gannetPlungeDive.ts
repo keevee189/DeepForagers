@@ -19,7 +19,7 @@ import {
   getEpisodeStoryTime,
 } from "../../../episodes.js";
 import { drawEpisodeWaterColumn25d } from "../../depth25d.js";
-import { replayBadgeY, isLandscapePhone } from "../../hudLayout.js";
+import { isLandscapePhone } from "../../hudLayout.js";
 import {
   computeBodyRepulsionOffset,
   computeSplashCrown,
@@ -900,25 +900,21 @@ export function drawGannetPlungeEpisode(
   });
 
   // 6. Layer 5 Upright Museum-Diagram Organ Pills (shared helper + right-edge telemetry clearance)
-  const compact = width < 640;
-  const cardW = compact ? 112 : 140;
-  const rightMargin = cardW + 26;
   if (xa > 0.04) {
     const airbagPos = toScreen(0.24, 0.08);
     const nostrilPos = toScreen(0.64, -0.025);
-    const heartPos = toScreen(0.06, 0.032);
-    const lungsPos = toScreen(-0.08, -0.045);
     const stomachPos = toScreen(-0.26, 0.042);
 
     const airText =
       ep.impactPulse > 0.25
-        ? `Airbags: CUSHIONING (${ep.gForce.toFixed(0)} g)`
+        ? 'Airbags: CUSHIONING'
         : ep.airbagInflate > 0.65
           ? 'Chest Airbags: INFLATED'
           : 'Chest Airbags: Ready';
 
     const pills: XrayOrganPillInput[] = [
       {
+        id: 'airbags',
         organ: airbagPos,
         slot: { x: airbagPos.x + 114, y: airbagPos.y - 34 },
         text: airText,
@@ -930,21 +926,7 @@ export function drawGannetPlungeEpisode(
         text: 'Sealed Nostrils • Goggles ON',
         color: '#a5f3fc',
       },
-      {
-        organ: heartPos,
-        slot: { x: heartPos.x - 124, y: heartPos.y + 28 },
-        text: `♥ ${Math.round(ep.bpm)} bpm${ep.bpm < 80 ? ' • Bradycardia' : ''}`,
-        color: '#ff5c7c',
-      },
-      {
-        organ: lungsPos,
-        slot: { x: lungsPos.x - 124, y: lungsPos.y - 26 },
-        text: `Lungs • ${ep.pressureAtm.toFixed(1)} atm`,
-        color: '#ff9ab6',
-      },
     ];
-    // A sideways phone has room for the special organs only: the side card shows the heart rate.
-    if (isLandscapePhone(width, height)) pills.splice(pills.findIndex((p) => p.organ === heartPos), 1);
     if (ep.stomachFill > 0.2) {
       pills.push({
         organ: stomachPos,
@@ -982,7 +964,7 @@ export function drawGannetPlungeEpisode(
     ctx.fillRect(0, 0, width, height);
   }
 
-  const replayCenterX = Math.min(width * 0.48, width - rightMargin - 140);
+  const replayCenterX = width * 0.5;
   if (ep.chapter === 1 && ep.ch2Beat === 'rewind') {
     drawReplayPill(ctx, rctx, '↺  REWINDING 98 km/h ENTRY…', replayCenterX, width, height, {
       ...REWIND_PILL_STYLE,
@@ -990,19 +972,17 @@ export function drawGannetPlungeEpisode(
       minW: 216,
     });
   } else if (ep.replayActive) {
-    drawReplayPill(ctx, rctx, '↺  SLOW-MO REPLAY • 0.22× IMPACT', replayCenterX, width, height, {
+    drawReplayPill(ctx, rctx, '↺  REPLAY • 0.22× IMPACT', replayCenterX, width, height, {
       ...SLOW_MO_PILL_STYLE,
       hud: hudBelowSideCard(rctx.hudLayout, ep, width, height),
-      minW: 246,
+      minW: 185,
       pulseDot: { color: 'rgb(245, 185, 66)', phase: liveT * 5.2 },
     });
   }
 
   // Tier 3 Kinetic Story-Beat Badges (stacked cleanly below replay pill at y >= 138!)
   if (ep.chapter === 1 && ep.ch2Beat === 'real_speed' && t >= 33.6 && t < 35.9) {
-    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, realSpeedBadgeY(hudBelowSideCard(rctx.hudLayout, ep, width, height)), '1.0× REAL SPEED • 98 km/h IMPACT!', '#38e8ff', width, height);
-  } else if (ep.replayActive && ep.impactPulse > 0.28) {
-    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, width, height), width, height), '19 g IMPACT • CHEST AIRBAGS CUSHION', '#fde047', width, height);
+    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, realSpeedBadgeY(hudBelowSideCard(rctx.hudLayout, ep, width, height)), '1.0× REAL SPEED', '#38e8ff', width, height);
   }
 
   // 8. Tier 4 Right-Edge Ballistic Telemetry Card

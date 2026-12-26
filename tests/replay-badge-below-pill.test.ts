@@ -4,39 +4,38 @@ import fs from 'node:fs';
 import { replayBadgeY, replayPillTopY } from '../ts/render/hudLayout.js';
 import { listSources } from './helpers/repo.js';
 
-describe('replayBadgeY: stacked ≥ 5 px below replay pill', () => {
-  // Case 1: null HUD at phone viewport (uses fallback topInset = 104 → pill at 118)
-  it('null HUD at 390×844: badge top clears pill bottom', () => {
+describe('replayBadgeY: stacked cleanly above bottom-center replay pill', () => {
+  // Case 1: null HUD at phone viewport (pill at 730 → badge at 698)
+  it('null HUD at 390×844: badge bottom clears pill top', () => {
     const pillTop = replayPillTopY(null, 390, 844);
     const badgeY = replayBadgeY(null, 390, 844);
-    // Badge box height 22 → top = badgeY − 11. Pill height 28 → bottom = pillTop + 28.
-    // Gap = (badgeY − 11) − (pillTop + 28) must be ≥ 0.
-    assert.ok(badgeY - 11 >= pillTop + 28,
-      `badge top ${badgeY - 11} must be ≥ pill bottom ${pillTop + 28}`);
+    // Badge box height 22 → bottom = badgeY + 11. Must sit above pillTop.
+    assert.ok(badgeY + 11 <= pillTop,
+      `badge bottom ${badgeY + 11} must be ≤ pill top ${pillTop}`);
   });
 
-  // Case 2: live HUD at phone viewport
-  it('live HUD { topInset: 104 } at 390×844: badge top clears pill bottom', () => {
+  // Case 2: live HUD at phone viewport with Story Panel open
+  it('live HUD { topInset: 104, bottomInset: 380 } at 390×844: badge bottom clears pill top', () => {
     const hud = { topInset: 104, bottomInset: 380, obstacles: [], viewportW: 390, viewportH: 844 };
     const pillTop = replayPillTopY(hud, 390, 844);
     const badgeY = replayBadgeY(hud, 390, 844);
-    assert.ok(badgeY - 11 >= pillTop + 28,
-      `badge top ${badgeY - 11} must be ≥ pill bottom ${pillTop + 28}`);
+    assert.ok(badgeY + 11 <= pillTop,
+      `badge bottom ${badgeY + 11} must be ≤ pill top ${pillTop}`);
   });
 
-  // Case 3: live HUD at desktop viewport
-  it('live HUD { topInset: 60 } at 1280×800: badge top clears pill bottom', () => {
+  // Case 3: live HUD at desktop viewport with Story Panel open
+  it('live HUD { topInset: 60, bottomInset: 190 } at 1280×800: badge bottom clears pill top', () => {
     const hud = { topInset: 60, bottomInset: 190, obstacles: [], viewportW: 1280, viewportH: 800 };
     const pillTop = replayPillTopY(hud, 1280, 800);
     const badgeY = replayBadgeY(hud, 1280, 800);
-    assert.ok(badgeY - 11 >= pillTop + 28,
-      `badge top ${badgeY - 11} must be ≥ pill bottom ${pillTop + 28}`);
+    assert.ok(badgeY + 11 <= pillTop,
+      `badge bottom ${badgeY + 11} must be ≤ pill top ${pillTop}`);
   });
 
-  // Case 4: desktop unchanged — hard minimum 138
-  it('desktop layout: replayBadgeY === 138', () => {
+  // Case 4: desktop Story Panel open → pill at 574, badge at 542
+  it('desktop layout: replayBadgeY === 542', () => {
     const hud = { topInset: 60, bottomInset: 190, obstacles: [], viewportW: 1280, viewportH: 800 };
-    assert.strictEqual(replayBadgeY(hud, 1280, 800), 138);
+    assert.strictEqual(replayBadgeY(hud, 1280, 800), 542);
   });
 });
 

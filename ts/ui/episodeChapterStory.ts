@@ -69,7 +69,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'In real polar oceans, Sperm Whales—alongside Orcas and Pilot Whales—exhibit epimeletic ("caregiving") behavior—gently supporting a failing pod member at the surface before letting it slip peacefully toward the abyss.'
       );
     } else if (chapter === 1) {
-      host.addPopup(ep.anchorX, ep.seafloorDepth - 28, 'WEEKS 1–6 • 2,000 YEARS OF FOOD! 🦈', '#fbcfe8');
       host.hud.setStory(
         '🦈',
         'WHALE FALL CH 2/4 • MOBILE SCAVENGERS (WEEKS 1–6)',
@@ -78,7 +77,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
       );
     } else if (chapter === 2) {
       host.emitSparkles(ep.anchorX, ep.seafloorDepth - 10, '#f43f5e', 20);
-      host.addPopup(ep.anchorX, ep.seafloorDepth - 30, 'MONTHS 2–12 • OSEDAX BONE-EATERS! 🌺', '#fda4af');
       host.hud.setStory(
         '🌺',
         'WHALE FALL CH 3/4 • BONE-EATER BLOOM (MONTHS 2–12)',
@@ -87,7 +85,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
       );
     } else {
       host.emitSparkles(ep.anchorX, ep.seafloorDepth - 12, '#fde047', 22);
-      host.addPopup(ep.anchorX, ep.seafloorDepth - 32, 'YEAR 5+ • SULFOPHILIC REEF! ✨', '#fef08a');
       host.hud.setStory(
         '✨',
         'WHALE FALL CH 4/4 • SULFOPHILIC REEF (YEARS 2–5+)',
@@ -104,7 +101,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'As the polar equinox sun dips behind the ice, visual daytime predators like penguins and leopard seals settle in to snooze. Down at 580 m, the dim comfort-light band (isolume) starts climbing!'
       );
     } else if (chapter === 1) {
-      host.addPopup(ep.anchorX, ep.isolumeDepthM - 16, '540 m LIVING ELEVATOR RISING! 🌌', '#818cf8');
       host.hud.setStory(
         '🌌',
         'MIGRATION CH 2/4 • THE RISING WAVE (22:10)',
@@ -112,7 +108,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'Billions of krill, lanternfish, glass squids, and comb jellies ride the rising twilight contour together—hundreds of meters upward to feast under the cover of darkness!'
       );
     } else if (chapter === 2) {
-      host.addPopup(ep.anchorX, ep.isolumeDepthM - 14, 'PHANTOM SEAFLOOR • WWII SONAR MYSTERY! 📡', '#38e8ff');
       host.hud.setStory(
         '📡',
         'MIGRATION CH 3/4 • PHANTOM SEAFLOOR (00:30)',
@@ -120,7 +115,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'Under starlight, lanternfish match the sky with glowing belly photophores while penguins, leopard seals, and vertical-bobbing Sperm Whales snooze above! Their packed swim bladders bounce sonar back like solid rock!'
       );
     } else {
-      host.addPopup(ep.anchorX, ep.isolumeDepthM - 12, 'POLAR DAWN • BACK TO THE DARK! ☀️', '#fde047');
       host.hud.setStory(
         '🌅',
         'MIGRATION CH 4/4 • PRE-DAWN RETREAT (04:15)',
@@ -137,7 +131,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'Off the Antarctic Peninsula, a three-whale pod dives in a tightening downward spiral around scattered krill—setting up a three-dimensional acoustic trap in open water.'
       );
     } else if (chapter === 1) {
-      host.addPopup(ep.anchorX, ep.baitballDepthM - 6, 'BOYLE’S LAW • 6× VOLUME EXPANSION! 🫧', '#38bdf8');
       host.hud.setStory(
         '🌀',
         'BUBBLE NET CH 2/4 • BUBBLE CURTAIN',
@@ -145,7 +138,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'The lead whale exhales a rising ring of air at 52 m. As falling pressure lifts every bubble skyward, it expands roughly 6× in volume—forming a glittering wall krill refuse to cross!'
       );
     } else if (chapter === 2) {
-      host.addPopup(ep.anchorX, 24, '120 dB TRUMPET CALL + 80° SCOOP LUNGE! 🎺', '#7dd3fc');
       host.hud.setStory(
         '🎺',
         'BUBBLE NET CH 3/4 • VERTICAL LUNGE',
@@ -153,7 +145,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'A 120-decibel blast pins the krill inside the net floor guarded by pod mates—while the lead humpback rockets upward with an 80° gaping jaw and accordion pleats to engulf the entire swarm!'
       );
     } else {
-      host.addPopup(ep.anchorX, 18, 'SUBMERGED FILTER • 15,000 GAL OUT, KRILL TRAPPED! 🐋', '#fef08a');
       host.hud.setStory(
         '🧬',
         'BUBBLE NET CH 4/4 • BALEEN FILTER',
@@ -170,7 +161,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'Viewed from above, a Type B1 killer whale rises vertically to spot a Weddell seal resting on a turquoise-rimmed ice floe, pulsing underwater calls to align its pod!'
       );
     } else if (chapter === 1) {
-      host.addPopup(ep.anchorX - 110, 0, '4-ABREAST CONSTRUCTIVE WAVE! 🌊', '#22d3ee');
       host.hud.setStory(
         '🌊',
         'WAVE WASH CH 2/4 • FORMATION SURGE',
@@ -178,7 +168,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         `Swimming side-by-side at matching speed, the pod merges 4 V-shaped Kelvin wakes into one tall wave crest—cracking the floe smaller across ${ep.totalPasses} coordinated passes!`
       );
     } else if (chapter === 2) {
-      host.addPopup(ep.anchorX + ep.floeX, 0, 'FLOE SHRINKING • SEAL WASHED OFF! 🧊', '#7dd3fc');
       host.hud.setStory(
         '🧊',
         'WAVE WASH CH 3/4 • WASH & FRACTURE',
@@ -186,7 +175,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'The orcas dive straight underneath the ice while their wave rolls across the snow, fracturing chunks away until the shrunken floe tilts and washes the seal into the lead!'
       );
     } else if (ep.outcome === 'capture') {
-      host.addPopup(ep.anchorX + ep.floeX + ep.floeHalfW + 86, 0, 'POD CAPTURE • SHARED FEAST! 🐋', '#f87171');
       host.hud.setStory(
         '🐋',
         'WAVE WASH CH 4/4 • POD CAPTURE & FEAST',
@@ -194,7 +182,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'Underwater fluke-slap bubble rings disorient the Weddell seal before it can reach the coast. The four Type B1 orcas close in together, turning the lead crimson as the family circles to share their catch!'
       );
     } else {
-      host.addPopup(ep.anchorX + ep.fastIceEdgeX, 0, 'BUBBLE BURSTS • FAST-ICE ESCAPE! 🦭', '#5bf5c8');
       host.hud.setStory(
         '🦭',
         'WAVE WASH CH 4/4 • BUBBLE-BURST ESCAPE',
@@ -211,7 +198,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'At 1,800 m (181 atm), dissolved ancient salt beds form a hypersaline lake with slow-motion ripples and a razor-sharp frontier where two completely different liquids meet.'
       );
     } else if (chapter === 1) {
-      host.addPopup(ep.anchorX, ep.haloclineDepthM - 2, '165 PSU • SALT BEATS HEAT! 🧪', '#34d399');
       host.hud.setStory(
         '🧪',
         'BRINE POOL CH 2/4 • SALT BEATS HEAT',
@@ -219,7 +205,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'Nearly 5× saltier than seawater (1,137 vs. 1,036 kg/m³), dense brine stays trapped on the seafloor—so sinking carcasses physically bounce and float right on the invisible halocline!'
       );
     } else if (chapter === 2) {
-      host.addPopup(ep.anchorX - 18, ep.haloclineDepthM + 1, 'ANOXIC BRINE • TOXIC RECOIL! 🐍', '#f87171');
       host.hud.setStory(
         '🐍',
         'BRINE POOL CH 3/4 • THE TOXIC PLUNGE',
@@ -227,7 +212,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'Darting into the oxygen-free, sulfide-rich brine for pickled food triggers instant osmotic shock—twisting the eel into a tight spasm before it violently recoils into breathable ocean water!'
       );
     } else {
-      host.addPopup(ep.anchorX - ep.poolHalfWidthPx - 44, ep.haloclineDepthM - 3, 'METHANE MUSSEL OASIS! 🦪', '#6ee7b7');
       host.hud.setStory(
         '🦪',
         'BRINE POOL CH 4/4 • METHANE OASIS',
@@ -244,7 +228,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'Hovering motionless at 700 m (71 atm), Macropinna’s real glowing emerald eyes sit sealed inside a crystal-clear fluid dome—spotted intact only after MBARI ROVs filmed it beneath drifting 10 m siphonophores!'
       );
     } else if (chapter === 1) {
-      host.addPopup(ep.preyX, ep.preyDepthM - 4, 'GREEN-LENS 475 nm FILTER! 🟢', '#34d399');
       host.hud.setStory(
         '🟢',
         'BARRELEYE CH 2/4 • GREEN-LENS SILHOUETTE',
@@ -252,7 +235,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'A copepod blunders into a ghostly filament, firing a violet snare ripple. Looking straight up at 90°, the barreleye’s green-tinted lenses block dim 475 nm blue glare so trapped prey snaps into sharp contrast!'
       );
     } else if (chapter === 2) {
-      host.addPopup(ep.fishX + 26, ep.fishDepthM - 8, 'GIMBAL LOCK 90° → 0°! 👁️', '#38e8ff');
       host.hud.setStory(
         '⚡',
         'BARRELEYE CH 3/4 • THE TENTACLE HEIST',
@@ -758,7 +740,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'In total pitch blackness at 2,400 m (241 atm weight!), deep-diving Elephant Seals and Sperm Whales pass superheated cracks in the Earth’s crust oozing mineral-rich warmth into 1.1°C water.'
       );
     } else if (chapter === 1) {
-      host.addPopup(ep.anchorX, ep.seafloorDepth - 48, '380°C • Too High-Pressure to Boil! 🌋', '#f5b942');
       host.hud.setStory(
         '🔥',
         'HYDROTHERMAL CH 2/4 • 380°C NO-BOIL SMOKER!',
@@ -766,7 +747,6 @@ export function announceEpisodeChapter(host: ChapterStoryHost, chapter: 0 | 1 | 
         'Crushing 241-atmosphere ocean pressure raises water’s critical point so high that 380°C black mineral plumes blast out as dense supercritical water—cooling quickly as dark iron-sulfide smoke rises and flattens!'
       );
     } else if (chapter === 2) {
-      host.addPopup(ep.anchorX - 95, ep.seafloorDepth - 14, 'Yeti Crabs Farming Bacteria! 🦀', '#fde68a');
       host.hud.setStory(
         '🦀',
         'HYDROTHERMAL CH 3/4 • FLUFFY YETI CRAB FARM',

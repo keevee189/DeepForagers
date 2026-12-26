@@ -1,6 +1,5 @@
 import {
   EpisodeRenderContext,
-  drawDottedCalloutLeader,
 } from "../../episodesShared.js";
 import { computeEpisodeActorDepth } from "../../depth25d.js";
 import {
@@ -203,29 +202,6 @@ export function drawBrinicleEpisode(
     ctx.fill();
   }
 
-  const badgeY = Math.min(floorY - 48, Math.max(92, ceilY + colH * 0.32));
-  const labelText = `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`;
-  ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
-  const boxW = ctx.measureText(labelText).width + 26;
-  const boxX = cx + baseW + 124;
-  drawDottedCalloutLeader(
-    ctx,
-    boxX,
-    badgeY,
-    cx + baseW * 0.65,
-    ceilY + colH * 0.48,
-    'rgba(116, 242, 255, 0.78)',
-    '#74f2ff'
-  );
-  ctx.fillStyle = 'rgba(5, 16, 36, 0.94)';
-  ctx.strokeStyle = 'rgba(116, 242, 255, 0.82)';
-  ctx.lineWidth = 1.5;
-  rctx.roundRect(ctx, boxX, badgeY - 16, boxW, 32, 11);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#f0faff';
-  ctx.textAlign = 'left';
-  ctx.fillText(labelText, boxX + 13, badgeY + 4.5);
-
+  // Brine °C / PSU callout removed: already shown in left card (per text-labels §4 Group A).
   ctx.restore();
 }

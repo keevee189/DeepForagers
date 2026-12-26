@@ -5,8 +5,6 @@ import {
   EPISODE_CATALOG,
   computeDiveProgress,
   computeEpisodeProgress,
-  formatEpisodeTimestamp,
-  getEpisodeChapterStartSec,
   getEpisodeTelemetry,
 } from '../../episodes.js';
 import { getKameLifeStage, kameIconSvg, kameVentralIconSvg, type KameLifeStage } from '../../icons.js';
@@ -15,6 +13,7 @@ import { isLandscapePhone } from '../../render/hudLayout.js';
 import type { SimulationState } from '../../types.js';
 import { captionPieceAt, splitCaption, type CaptionPiece, type CaptionSpace } from '../captionPieces.js';
 import { buildHudIdentityText } from '../hudText.js';
+import { hudPanelCadence } from '../panelCadence.js';
 import type { DomRefs } from './domRefs.js';
 
 // ==================== HUD TELEMETRY & STORY DOCK CONTROLLER ====================
@@ -98,7 +97,7 @@ export function computeStoryGhostKeyframes(
 export type StoryDockBodyMode = 'kame' | 'caption' | 'summary';
 
 /** Shown in place of captions at 2× speed, where the narration is skipped. */
-export const CAPTIONS_FAST_FORWARD_TEXT = 'Closed captioning not available at 2× speed';
+export const CAPTIONS_FAST_FORWARD_TEXT = 'No CC at 2x Speed';
 
 export interface StoryDockBodyInput {
   kameTalkActive: boolean;
@@ -138,7 +137,46 @@ const CAPTION_LINES = 2;
 const CAPTION_RESUME_SLACK = 0.06;
 let measureCtx: CanvasRenderingContext2D | null = null;
 
-/** The chapter's name alone: the dots show its number and the picture its animal. The story log keeps the whole phase. */
+/** Pure SVG arc paths for the segmented chapter ring (works for any chapter count `>= 1`). */
+export function buildChapterRingArcs(
+  total: number,
+  activeIdx: number,
+  allDone: boolean
+): string {
+  const count = Math.max(1, Math.floor(total));
+  const cx = 22;
+  const cy = 22;
+  const r = 18;
+  const gapDeg = count === 1 ? 0 : 12;
+  const sweepDeg = 360 / count - gapDeg;
+  const toXY = (deg: number): [number, number] => {
+    const rad = (deg * Math.PI) / 180;
+    return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+  };
+  const paths: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const startDeg = -90 + i * (360 / count) + gapDeg * 0.5;
+    const endDeg = startDeg + sweepDeg;
+    const cls = allDone || i < activeIdx
+      ? 'chapter-arc-done'
+      : i === activeIdx
+        ? 'chapter-arc-active'
+        : 'chapter-arc-todo';
+    if (count === 1) {
+      paths.push(`<circle class="${cls}" cx="${cx}" cy="${cy}" r="${r}" />`);
+    } else {
+      const [x1, y1] = toXY(startDeg);
+      const [x2, y2] = toXY(endDeg);
+      const largeArc = sweepDeg > 180 ? 1 : 0;
+      paths.push(
+        `<path class="${cls}" d="M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}" />`
+      );
+    }
+  }
+  return paths.join('');
+}
+
+/** The chapter's name alone: the ring shows its number and the picture its animal. The story log keeps the whole phase. */
 export function storyCardPhase(phase: string): string {
   return phase.replace(/^.* CH \d\/\d • /, '');
 }
@@ -182,6 +220,8 @@ export class HudController {
   private pendingKameStage: { stage: KameLifeStage; flip: boolean } | null = null;
   private lastToastChapterKey: string | null = null;
   private chapterToastTimer: number | null = null;
+  private currentChapterToastLabel = '';
+  private chapterToastHoverHeld = false;
 
   constructor(
     private readonly dom: DomRefs,
@@ -221,6 +261,8 @@ export class HudController {
     this.currentStoryBeat = null;
     this.activeNarrationCaption = null;
     this.lastToastChapterKey = null;
+    this.currentChapterToastLabel = '';
+    this.chapterToastHoverHeld = false;
     this.hideChapterToast();
     this._clearKameFlipTimers();
     this.kameStage = 'hatchling';
@@ -857,6 +899,8 @@ export class HudController {
 
   /** Synchronizes the live telemetry HUD (depth ruler, sparkline, O₂, HR, lungs, pressure, temp, glide mode, and mobile bar). */
   public updateHUD(s: SimulationState, started: boolean): void {
+    this._hudNowSec = s.time;
+    this._hudCtxKey = s.episode ? `ep:${s.episode.kind}:ch${s.episode.chapter}` : `diver:${s.diver}`;
     const w = s.whale;
     const spec = getDiverSpec(s.diver);
     const t = buildHudIdentityText(s);
@@ -1009,11 +1053,16 @@ export class HudController {
     }
   }
 
+  private _hudNowSec = 0;
+  private _hudCtxKey = '';
+
   // Dirty-checking setters suppress unchanged DOM/style mutations so 60 FPS animation avoids layout thrash.
+  // Numeric text updates are throttled to <= 2 Hz via hudPanelCadence (Q8); discrete words & PK flush immediately.
   private _setTextIfChanged(key: string, el: Element, value: string): void {
-    if (this.hudCache.get(key) === value) return;
-    this.hudCache.set(key, value);
-    el.textContent = value;
+    const throttled = hudPanelCadence.sample(key, value, this._hudNowSec, this._hudCtxKey);
+    if (this.hudCache.get(key) === throttled) return;
+    this.hudCache.set(key, throttled);
+    el.textContent = throttled;
   }
 
   private _setStyleIfChanged(
@@ -1129,120 +1178,84 @@ export class HudController {
 
   private _syncPhaseStepper(s: SimulationState): void {
     const ep = s.episode;
-
-    if (ep) {
-      const labels = EPISODE_CATALOG[ep.kind].chapters;
-      this.dom.stepNames.forEach((el, idx) => {
-        if (labels[idx]) this._setTextIfChanged(`stepName:${idx}`, el, labels[idx]);
-      });
-      const activeIdx = ep.chapter;
-      const allDone = s.phase === 'COMPLETE';
-      this.dom.phaseSteps.forEach((stepEl, i) => {
-        const chIdx = i as 0 | 1 | 2 | 3;
-        const chLabel = labels[i] ?? `Chapter ${i + 1}`;
-        const timeLabel = formatEpisodeTimestamp(getEpisodeChapterStartSec(ep.kind, chIdx));
-        this._toggleClassIfChanged(`phaseStep:${i}:done`, stepEl, 'done', allDone || i < activeIdx);
-        this._toggleClassIfChanged(`phaseStep:${i}:active`, stepEl, 'active', !allDone && i === activeIdx);
-        this._setAttrIfChanged(`phaseStep:${i}:role`, stepEl, 'role', 'button');
-        this._setAttrIfChanged(`phaseStep:${i}:tabindex`, stepEl, 'tabindex', this._stepTabIndex());
-        this._setAttrIfChanged(
-          `phaseStep:${i}:ariaCurrent`,
-          stepEl,
-          'aria-current',
-          !allDone && i === activeIdx ? 'step' : 'false'
-        );
-        this._setAttrIfChanged(
-          `phaseStep:${i}:ariaLabel`,
-          stepEl,
-          'aria-label',
-          `Jump to Chapter ${i + 1}: ${chLabel} (${timeLabel})`
-        );
-        this._setAttrIfChanged(
-          `phaseStep:${i}:tooltip`,
-          stepEl,
-          'data-tooltip',
-          `Ch ${i + 1} · ${timeLabel} · Key ${i + 1}`
-        );
-      });
-      this.dom.stepLines.forEach((lineEl, i) => {
-        this._toggleClassIfChanged(`stepLine:${i}:done`, lineEl, 'done', allDone || i < activeIdx);
-      });
-      if (!allDone) {
-        this._syncChapterToast(`ep:${ep.kind}:${ep.chapter}`, labels[activeIdx] ?? `Chapter ${activeIdx + 1}`);
-      }
-      return;
-    }
-
-    const defaultLabels = ['Surface', 'Descent', s.isSleepDive ? 'Sleep' : 'Hunt', 'Ascent'];
-    this.dom.stepNames.forEach((el, idx) => {
-      if (defaultLabels[idx]) this._setTextIfChanged(`stepName:${idx}`, el, defaultLabels[idx]);
-    });
-    this._setTextIfChanged('stepActionLabel', this.dom.stepActionLabel, s.isSleepDive ? 'Sleep' : 'Hunt');
-
+    let labels: readonly string[];
     let activeIdx = 0;
     const allDone = s.phase === 'COMPLETE';
-    switch (s.phase) {
-      case 'IDLE':
-      case 'BREACHING':
-      case 'BREATHING':
-      case 'FLUKING':
-        activeIdx = 0;
-        break;
-      case 'DESCENDING':
-        activeIdx = 1;
-        break;
-      case 'FORAGING':
-      case 'HUNTING':
-      case 'REPOSITIONING':
-      case 'SLEEPING':
-        activeIdx = 2;
-        break;
-      case 'ASCENDING':
-      case 'SURFACING':
-      case 'COMPLETE':
-        activeIdx = 3;
-        break;
+    let toastKey = '';
+    let toastLabel = '';
+
+    if (ep) {
+      labels = EPISODE_CATALOG[ep.kind].chapters;
+      activeIdx = ep.chapter;
+      if (!allDone) {
+        toastKey = `ep:${ep.kind}:${ep.chapter}`;
+        toastLabel = labels[activeIdx] ?? `Chapter ${activeIdx + 1}`;
+      }
+    } else {
+      labels = ['Surface', 'Descent', s.isSleepDive ? 'Sleep' : 'Hunt', 'Ascent'];
+      switch (s.phase) {
+        case 'IDLE':
+        case 'BREACHING':
+        case 'BREATHING':
+        case 'FLUKING':
+          activeIdx = 0;
+          break;
+        case 'DESCENDING':
+          activeIdx = 1;
+          break;
+        case 'FORAGING':
+        case 'HUNTING':
+        case 'REPOSITIONING':
+        case 'SLEEPING':
+          activeIdx = 2;
+          break;
+        case 'ASCENDING':
+        case 'SURFACING':
+        case 'COMPLETE':
+          activeIdx = 3;
+          break;
+      }
+      if (!allDone && s.phase !== 'IDLE') {
+        const modeKey = s.isSleepDive ? 'sleep' : 'dive';
+        toastKey = `diver:${s.diver}:${activeIdx}:${modeKey}`;
+        toastLabel = labels[activeIdx] ?? '';
+      }
     }
 
-    this.dom.phaseSteps.forEach((stepEl, i) => {
-      const label = defaultLabels[i] ?? `Step ${i + 1}`;
-      this._toggleClassIfChanged(`phaseStep:${i}:done`, stepEl, 'done', allDone || i < activeIdx);
-      this._toggleClassIfChanged(`phaseStep:${i}:active`, stepEl, 'active', !allDone && i === activeIdx);
-      this._setAttrIfChanged(`phaseStep:${i}:role`, stepEl, 'role', 'button');
-      this._setAttrIfChanged(`phaseStep:${i}:tabindex`, stepEl, 'tabindex', this._stepTabIndex());
-      this._setAttrIfChanged(
-        `phaseStep:${i}:ariaCurrent`,
-        stepEl,
-        'aria-current',
-        !allDone && i === activeIdx ? 'step' : 'false'
-      );
-      this._setAttrIfChanged(
-        `phaseStep:${i}:ariaLabel`,
-        stepEl,
-        'aria-label',
-        `Jump to Step ${i + 1}: ${label}`
-      );
-      this._setAttrIfChanged(
-        `phaseStep:${i}:tooltip`,
-        stepEl,
-        'data-tooltip',
-        `Step ${i + 1} · ${label} · Key ${i + 1}`
-      );
-    });
-    this.dom.stepLines.forEach((lineEl, i) => {
-      this._toggleClassIfChanged(`stepLine:${i}:done`, lineEl, 'done', allDone || i < activeIdx);
-    });
-    if (!allDone && s.phase !== 'IDLE') {
-      const modeKey = s.isSleepDive ? 'sleep' : 'dive';
-      this._syncChapterToast(`diver:${s.diver}:${activeIdx}:${modeKey}`, defaultLabels[activeIdx] ?? '');
+    const total = Math.max(1, labels.length);
+    const clampedIdx = Math.max(0, Math.min(total - 1, activeIdx));
+    this.currentChapterToastLabel = ep || s.phase !== 'IDLE' ? (labels[clampedIdx] ?? '') : '';
+    const displayNum = clampedIdx + 1;
+    const circle = this.dom.chapterCircle;
+    this._setAttrIfChanged('chapterCircle:active', circle, 'data-active-step', String(clampedIdx));
+    this._setAttrIfChanged('chapterCircle:total', circle, 'data-total-steps', String(total));
+    this._setTextIfChanged('chapterCircle:count', this.dom.chapterCircleCount, `${displayNum}/${total}`);
+    this._setAttrIfChanged('chapterCircle:ringAria', this.dom.chapterCircleRing, 'aria-label', `Chapter ${displayNum} of ${total}`);
+
+    const ringKey = `${total}:${clampedIdx}:${allDone ? 1 : 0}`;
+    if (this.hudCache.get('chapterCircle:svg') !== ringKey) {
+      this.hudCache.set('chapterCircle:svg', ringKey);
+      this.dom.chapterCircleSvg.innerHTML = buildChapterRingArcs(total, clampedIdx, allDone);
+    }
+
+    const prevDisabled = clampedIdx <= 0;
+    const nextDisabled = clampedIdx >= total - 1;
+    const prevLabel = prevDisabled ? 'Previous chapter' : `Previous chapter: ${labels[clampedIdx - 1] ?? `Chapter ${clampedIdx}`}`;
+    const nextLabel = nextDisabled ? 'Next chapter' : `Next chapter: ${labels[clampedIdx + 1] ?? `Chapter ${clampedIdx + 2}`}`;
+    this._toggleClassIfChanged('chapterPrev:dim', this.dom.btnChapterPrev, 'is-dimmed', prevDisabled);
+    this._setAttrIfChanged('chapterPrev:disabled', this.dom.btnChapterPrev, 'aria-disabled', String(prevDisabled));
+    this._setAttrIfChanged('chapterPrev:aria', this.dom.btnChapterPrev, 'aria-label', prevLabel);
+    this._toggleClassIfChanged('chapterNext:dim', this.dom.btnChapterNext, 'is-dimmed', nextDisabled);
+    this._setAttrIfChanged('chapterNext:disabled', this.dom.btnChapterNext, 'aria-disabled', String(nextDisabled));
+    this._setAttrIfChanged('chapterNext:aria', this.dom.btnChapterNext, 'aria-label', nextLabel);
+
+    if (toastKey) {
+      this._syncChapterToast(toastKey, toastLabel);
     }
   }
 
-  /** Applies a Story Panel switch change at once (also while paused): step focusability, chapter title, and captions. */
+  /** Applies a Story Panel switch change at once (also while paused): chapter title and captions. */
   public syncStoryPanel(): void {
-    this.dom.phaseSteps.forEach((stepEl, i) => {
-      this._setAttrIfChanged(`phaseStep:${i}:tabindex`, stepEl, 'tabindex', this._stepTabIndex());
-    });
     if (!this.dom.appRoot.classList.contains('story-panel-off')) this.hideChapterToast();
     this._syncStoryBodyText();
     this._syncStoryArchiveBadge();
@@ -1256,13 +1269,49 @@ export class HudController {
     );
   }
 
-  /** Chapter names leave the Tab order while the Story Panel is hidden. */
-  private _stepTabIndex(): '0' | '-1' {
-    return this._isStoryPanelHidden() ? '-1' : '0';
+  /** True when the chapter toast is allowed to show (onboarding/atlas closed, and landscape phone or Story Panel off). */
+  private _canShowChapterToast(): boolean {
+    if (!this.dom.chapterToast || typeof window === 'undefined') return false;
+    if (
+      this.dom.appRoot.classList.contains('is-onboarding') ||
+      !this.dom.welcomeOverlay.classList.contains('hidden')
+    ) {
+      return false;
+    }
+    return isLandscapePhone(window.innerWidth, window.innerHeight) || this._isStoryPanelHidden();
+  }
+
+  /** Shows the current chapter title beside the chapter circle (held on hover, or auto-hidden after 4 s on tap/click). */
+  public peekChapterToast(options?: { hold?: boolean }): void {
+    if (!this._canShowChapterToast() || !this.currentChapterToastLabel) return;
+    const toast = this.dom.chapterToast;
+    if (!toast) return;
+    if (this.chapterToastTimer !== null) {
+      window.clearTimeout(this.chapterToastTimer);
+      this.chapterToastTimer = null;
+    }
+    this.chapterToastHoverHeld = options?.hold === true;
+    toast.textContent = this.currentChapterToastLabel;
+    toast.tabIndex = 0;
+    toast.classList.add('is-visible');
+    if (!this.chapterToastHoverHeld) {
+      this.chapterToastTimer = window.setTimeout(() => {
+        toast.classList.remove('is-visible');
+        toast.tabIndex = -1;
+        this.chapterToastTimer = null;
+      }, 4000);
+    }
+  }
+
+  /** Hides the chapter title if it is currently held open by pointer hover. */
+  public releaseChapterToastHold(): void {
+    if (!this.chapterToastHoverHeld) return;
+    this.hideChapterToast();
   }
 
   /** Hides the chapter title (landscape phones, or Story Panel off) immediately. */
   public hideChapterToast(): void {
+    this.chapterToastHoverHeld = false;
     if (this.chapterToastTimer !== null) {
       window.clearTimeout(this.chapterToastTimer);
       this.chapterToastTimer = null;
@@ -1276,15 +1325,10 @@ export class HudController {
   private _syncChapterToast(chapterKey: string, label: string): void {
     if (chapterKey === this.lastToastChapterKey) return;
     this.lastToastChapterKey = chapterKey;
+    this.currentChapterToastLabel = label;
+    if (!label || !this._canShowChapterToast()) return;
     const toast = this.dom.chapterToast;
-    if (!toast || !label || typeof window === 'undefined') return;
-    if (
-      this.dom.appRoot.classList.contains('is-onboarding') ||
-      !this.dom.welcomeOverlay.classList.contains('hidden')
-    ) {
-      return;
-    }
-    if (!isLandscapePhone(window.innerWidth, window.innerHeight) && !this._isStoryPanelHidden()) return;
+    if (!toast) return;
     if (this.chapterToastTimer !== null) {
       window.clearTimeout(this.chapterToastTimer);
       this.chapterToastTimer = null;
@@ -1292,10 +1336,12 @@ export class HudController {
     toast.textContent = label;
     toast.tabIndex = 0;
     toast.classList.add('is-visible');
-    this.chapterToastTimer = window.setTimeout(() => {
-      toast.classList.remove('is-visible');
-      toast.tabIndex = -1;
-      this.chapterToastTimer = null;
-    }, 4000);
+    if (!this.chapterToastHoverHeld) {
+      this.chapterToastTimer = window.setTimeout(() => {
+        toast.classList.remove('is-visible');
+        toast.tabIndex = -1;
+        this.chapterToastTimer = null;
+      }, 4000);
+    }
   }
 }

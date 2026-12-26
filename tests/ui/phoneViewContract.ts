@@ -87,7 +87,9 @@ export async function assertPhoneViewContract(
     await resize({ width: 390, height: 844 });
     await page.keyboard.press('b');
     await resize({ width: 1280, height: 800 });
-    assert.equal(await isOff(), false, 'Desktop keeps its own choice');
+    assert.equal(await isOff(), true, 'Desktop keeps its own default-off choice');
+    await page.keyboard.press('b');
+    assert.equal(await isOff(), false, 'Desktop turns on independently');
     await resize({ width: 390, height: 844 });
     assert.equal(await isOff(), true);
     await page.reload({ waitUntil: 'domcontentloaded' });
