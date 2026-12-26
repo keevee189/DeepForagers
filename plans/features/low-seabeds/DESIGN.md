@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | PASS | 2026-12-26 | Vijay: *"Run build low-seabeds"*, *"Run verify-build"* · built by Opus 5.6 (Claude) |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(low-seabeds): implemented`): `eb6a531` · `/check-ui` consultation 2026-12-26, open. Agreed, Vijay: *"Fix 1 to 5"*: labels clear of Kame and the chapter arrows (M1); circles on target in Ray and Shrimp (S5) and, in a commit of its own, in Cuttlefish, Manta and Hammerhead; "Brine" row readable (S6); standards: replay sign above the animal where there is no room below; the second "380°C • 241 atm" label at the vents is left out on every screen (M2: *"Leave it out"*); in the five stories, on upright phones, big words go just below the small card when the top has no room (S1: *"Below the small card"*). Right as it is: chapter arrows over the tail and the left vent (S2: *"Leave it as it is"*). Later, with the story camera: the sinking whale on sideways phones (S3: *"we need to redo the camera on the action. lets fix this at that time"*). The sand on the Ray blends into the ground (S4: *"Blend it in"*). N1 goes on the findings list. Re-check on `7122a89` (830/830, browser suite 63/63): all of these are fixed. New, open, for Vijay: M3, on upright phones the open Story Panel covers the Shrimp's clubs and most of the snail, so the strike cannot be seen (caused by the low floor) |
+| 2b — Checkpoint & Review | PASS | 2026-12-26 | Commit (`feat(low-seabeds): implemented`): `eb6a531` · `/check-ui` consultation 2026-12-26, finished. Agreed, Vijay: *"Fix 1 to 5"*: labels clear of Kame and the chapter arrows (M1); circles on target in Ray and Shrimp (S5) and, in a commit of its own, in Cuttlefish, Manta and Hammerhead; "Brine" row readable (S6); standards: replay sign above the animal where there is no room below; the second "380°C • 241 atm" label at the vents is left out on every screen (M2: *"Leave it out"*); in the five stories, on upright phones, big words go just below the small card when the top has no room (S1: *"Below the small card"*). Right as it is: chapter arrows over the tail and the left vent (S2: *"Leave it as it is"*). Later, with the story camera: the sinking whale on sideways phones (S3: *"we need to redo the camera on the action. lets fix this at that time"*). The sand on the Ray blends into the ground (S4: *"Blend it in"*). N1 goes on the findings list. Re-check on `7122a89` (830/830, browser suite 63/63): all of these are fixed. Then M3, on upright phones the open Story Panel covers the Shrimp's clubs and most of the snail, so the strike cannot be seen (caused by the low floor): Ray and Shrimp stand on Story Panel plus 15 % there (*"Yes, those two"*), `82ac291` · built by Opus 5.6 (Claude) |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -48,7 +48,7 @@ Share of the screen below the floor line, chapter 3:
 ## 2. The change
 ![Top: the build before. Bottom: this build, on a phone](shots/built-phone.webp)
 ![Top: the build before. Bottom: this build, on desktop](shots/built-desktop.webp)
-*Built, chapter 3 with X-Ray, `390×844` and `1280×800` · 2026-12-26*
+*Built, chapter 3 with X-Ray, `390×844` and `1280×800` · 2026-12-26; on phones the Ray and the Shrimp stand higher since the review*
 
 **The floor line:** one shared rule for all five, with the same numbers as the Dolphin's, so the bottom strip stays free for the Story Panel:
 
@@ -97,12 +97,12 @@ None.
 N/A — no controls, links or saved settings change.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Pacing and continuity:** no jump between chapters, on turning the phone or on resize; narration and timing unchanged.
-- [ ] **Callouts:** signs and X-Ray labels stay clear of the live HUD and the Story Panel (`exclusions`).
-- [ ] **X-Ray:** organs stay on the bigger animals, skin fade `1 - 0.74 * xa` unchanged.
-- [ ] **Replay:** real-speed action and replay still share one evaluator, at the new place.
-- [ ] **Depth and form:** shading, haze and 2.5D depth unchanged; tap areas follow (`projectCreatureScreenX`, `computeCreatureDepth`).
-- [ ] **Factual claims & telemetry:** no text or number changes; the vents and the icicle keep their stated sizes on the readouts.
+- [x] **Pacing and continuity:** no jump between chapters, on turning the phone or on resize; narration and timing unchanged.
+- [x] **Callouts:** signs and X-Ray labels stay clear of the live HUD and the Story Panel (`exclusions`).
+- [x] **X-Ray:** organs stay on the bigger animals, skin fade `1 - 0.74 * xa` unchanged.
+- [x] **Replay:** real-speed action and replay still share one evaluator, at the new place.
+- [x] **Depth and form:** shading, haze and 2.5D depth unchanged; tap areas follow (`projectCreatureScreenX`, `computeCreatureDepth`).
+- [x] **Factual claims & telemetry:** no text or number changes; the vents and the icicle keep their stated sizes on the readouts.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -110,6 +110,14 @@ N/A — no controls, links or saved settings change.
 | check-code M1: in the Brinicle, the app still placed taps in the last second, fact cards and sparkles with the fixed `4.5` pixels per meter, so they were off on screens where the story has its own scale | new | `6811347` | new test, fails without the fix |
 | check-code S1: a wide label that moves in from the edge could end up under a panel | new | `6811347` | new test, fails without the fix |
 | check-code S2: `REQUIREMENTS.md` still named `refitEpisodeToWidth()` | new | `6811347` | read again |
+| check-ui M1: labels under Kame or on the chapter arrows | new | `785a90b` | new test, fails without the fix; phones of 390, 360×740 and 360×640, Story Panel open and closed |
+| check-ui M2: "380°C • 241 atm" twice at the vents; other labels also keep off the vents' own sign now | new | `785a90b` | new test, fails without the fix; seen on desktop and phones |
+| check-ui M3: on upright phones the open Story Panel covered the Shrimp's clubs and the snail | new | `82ac291` | new test; Ray and Shrimp on phones of 390 and 360×640, Story Panel open and closed |
+| check-ui S1: big words over the animal on upright phones | new | `785a90b` | new test, fails without the fix; seen in the Ray, Shrimp and Brinicle |
+| check-ui S4: hard edge of the sand on the Ray | old | `785a90b` | seen on desktop and phones |
+| check-ui S5: spotlight circles beside their target in the Ray and the Shrimp | old | `785a90b` | new test, fails without the fix; seen on desktop and phones |
+| check-ui S6: faded "Brine" row; this should also settle F4 of the `20261226-wrap` list (a penguin over the same card) | old | `785a90b` | seen at 360×640 and 390×844; the penguin itself did not pass by |
+| the circles of S5 in Cuttlefish, Manta and Hammerhead; the Manta's first circle now sits on the plankton cloud | old | `7122a89` | new test, fails without the fix; seen on desktop |
 
 ## 7. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -117,8 +125,8 @@ N/A — no controls, links or saved settings change.
 | `npm run typecheck && npm run build && npm test` | 823/823 | 2026-12-26 | builder's run, 21 new tests in `tests/low-seabeds.test.ts` |
 | Browser suite (`npm run test:ui`) | 63/63 | 2026-12-26 | builder's run, on `fad66b7` |
 | Smoothness, 1280×800, chapter 3, X-Ray on | same as before | 2026-12-26 | 16.5 ms per frame before and after, all five stories |
-| `/check-code 20261226-feature plans/features/low-seabeds` | PASS | 2026-12-26 | Reviewed `eb6a531`, re-check on `6811347` (825/825, browser suite 63/63); Must-Fix: 1; fixed: M1, S1, S2; to consult: S3 (wording of two standards), S4 (hard edge of the sand on the Ray, was there before); reviewed by the builder, Opus 5.6 (Claude) |
-| `/check-ui plans/features/low-seabeds 20261226-feature http://localhost:8124` | | | |
+| `/check-code 20261226-feature plans/features/low-seabeds` | PASS | 2026-12-26 | Reviewed `eb6a531`, re-check on `6811347` (825/825, browser suite 63/63); Must-Fix: 1; fixed: M1, S1, S2; S3 (wording of two standards) and S4 (hard edge of the sand on the Ray) settled in the consultation, fixed in `785a90b`; re-check of the later fixes on `82ac291`: no new findings; reviewed by the builder, Opus 5.6 (Claude) |
+| `/check-ui plans/features/low-seabeds 20261226-feature http://localhost:8124` | PASS | 2026-12-26 | Reviewed `c1fa67f`, fixes verified at `82ac291` (831/831, browser suite 63/63); fixed: M1, M2, M3, S1, S4, S5, S6; right as it is: S2; listed: S3, N1 (`plans/fixes/findings/20261226-low-seabeds/`); blocked: real phone, a short look by Vijay |
 
 ## 8. Decision Log
 - 2026-12-24 · Ideation · A feature, not a fix · Vijay: *"seabeds should be a feature enhancement. it is a not a bug perse."*
