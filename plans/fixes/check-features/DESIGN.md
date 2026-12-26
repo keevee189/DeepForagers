@@ -167,6 +167,10 @@ In `$AGENT_HOME/scratch/claude/20261225-check-features/`. **Real reviews** of `c
 | Trial S6: a finished tool was listed without its code in the agents repo | new | agents@fb3307b | new test; `bug-consultation` on the real project |
 | Trial S7: a second review on the same day would overwrite the first report | new | agents@fb3307b | only on the user's word at the stop; never without a stop |
 | Trial S8: `PASS AFTER FIXES` in the `2b` row counted as ready | new | agents@fb3307b | new test |
+| Trial S9: a build could be compared with the branch above it, if a lower commit names the upper feature (caused by the fix for M1) | new | agents@14973e9 | new test |
+| Trial S10: a `PASS` was refused when only a check on a real phone was left | new | agents@14973e9 | new test: allowed if the review row names it |
+| Trial S11: after a crash, an older report could count as the new one | new | agents@14973e9 | new test; `--after <reviewed commit>` |
+| Trial N5, N6, N7: a timer for the 60 minutes; the line about missing fixes names the right branch; three small misreadings | new | agents@14973e9 | tests for N6 and N7 |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
