@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | Draft: *"sure. we have to be careful in making sure the reviewer is pretty capable and the features are small"* |
+| Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"sure. we have to be careful in making sure the reviewer is pretty capable and the features are small"*) |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(check-features): implemented`): |
 | Archived | Pending | | |
@@ -124,7 +124,7 @@ On a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-check-features/`
 - 2026-12-25 · small features share a reviewer · *"if the features are small, thus reducing the compute time and model token consumed"* · rejected: a new reviewer for every feature, which saves nothing
 - 2026-12-25 · strong reviewer, small features · *"we have to be careful in making sure the reviewer is pretty capable and the features are small"*
 - 2026-12-25 · live before the three waiting builds, then used to review them · *"lets do a full review of that first and bring it into mainline and then do a review of these three"* · replaces: a fourth branch on top of them
-- 2026-12-25 · Claude's proposals, to confirm: 350 lines and 8 files; at most 3 in a group, on the same commit; 10 + 25 minutes; episodes and tools always alone; the two limits of case 6
+- 2026-12-25 · Claude's proposals, confirmed with *"Spec approved"*: 350 lines and 8 files; at most 3 in a group, on the same commit; 10 + 25 minutes; episodes and tools always alone; the two limits of case 6
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
