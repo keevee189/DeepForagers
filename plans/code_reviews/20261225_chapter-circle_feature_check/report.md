@@ -140,6 +140,21 @@
   - `ts/app/keyboard.ts:298` takes Space for Play/Pause also from a focused button; X-Ray does the same, so it is the app's habit and Enter works. The old dots had their own handler for Space, which this change removed.
   - **Fix:** leave it, or let the two arrows keep Space. **Escaped:** `check-code`.
 
+### Found at sign-off (round 1, `c61031f`)
+- **M6 — On ordinary phones the replay sign jumps up and down (Must-Fix, caused by the fix of M3)**
+  - **Where:** `ts/render/hudLayout.ts:174-192` (`replayPillTopY`) with `ts/render/episodesShared.ts:993-995` (`drawReplayPill`): the sign's height now depends on its width, and the width changes with the running number in it.
+  - **What is wrong:** when the sign is just wide enough to reach the 8 px margin beside the circle or Kame, a different digit decides whether it is lifted by 48 px or not.
+  - **Failure scenario:** mantis shrimp on a `390×844` phone: 27 jumps of 48 px in about 9 s, the first after 0.4 s ("0.09 ms" high, "0.10 ms" low). At `393×852`: 5 jumps. Electric ray at `375×667`: 5 jumps. With and without X-Ray. None at 360, 412 and 430 px, none in cuttlefish.
+  - **Repro:** `390×844`, panel off, `?episode=mantis_shrimp_strike&chapter=3`, wait for the slow part. Expected: the sign stays where it is (the same promise as M1 of the `text-labels` report). Actual: it jumps.
+  - **Picture:** `shots/M6-phone.jpg` (the same replay, moments apart)
+  - **Fix:** decide the height once per sign, from a width that does not change: measure the label with its digits replaced by the widest one, or its longest text. `replayBadgeY` takes the same rectangle, so it follows.
+  - **Escaped:** `tests/replay-pill-top.test.ts` tries only three fixed widths.
+- **S6 — Two wordings of the same sign, and the standard still asks for the old one (Should-Fix, caused by the fix of M3)**
+  - **Where:** `ts/render/episodes/pelagicHunters/sailfishInvisibleSword.ts:1217` and `ts/render/episodes/cetaceanPack/dolphinMudRing.ts:815` still draw "SLOW-MO REPLAY"; the other stories now say "REPLAY". Old wording also in `rules/standards/high-speed-replay-spec.md:46,58,68`, `plans/episodes/DESIGN_TEMPLATE.md:168` and `plans/features/text-labels/DESIGN.md:242`.
+  - **What is wrong:** Vijay's words were "remove SLOW -MO". The next episode, built by the standard, would bring the long sign back.
+  - **Fix:** the short wording in both stories, the standard, the template and that spec line. No picture: it is a wording.
+  - **Escaped:** `check-code`; no test compares the wordings.
+
 ## Drift hunt
 - **Unrequested behavior:** none. The circle disappears during a voice question while the panel is hidden; that is how "never two circles" was solved, and Kame's bubble takes the place.
 - **Shared code:** `ts/ui/controllers/hudLayout.ts` serves every story; the managed labels made room for the circle in every picture. One text that does not go through the label manager runs behind it: brinicle, chapter 1, `568×320`, "Clear Blood • 0% Hemoglobin", which follows a fish. That is the kind of text in S1 of the `text-labels` report, so it is not counted again here. The new default changes the first look of every experience on desktop, as decided.
@@ -167,19 +182,26 @@
 ## Answers
 | Finding | Builder: answer | Builder: commit or reason | Vijay | Reviewer: sign-off |
 | :--- | :--- | :--- | :--- | :--- |
-| M1 | fixed | `38d6db8` — shortened 2× caption notice to `"No CC at 2x Speed"` (`ts/ui/controllers/hud.ts`, `REQUIREMENTS.md`, `tests/ui/topBarContract.ts`); fits on 1 line at `320×568` | *"or No CC at 2x Speed"* / *"even smaller"* | |
-| M2 | fixed | `38d6db8` — added `storyPanel: true` in `tests/ui/smoke.ui.ts:1098`; flying-title browser test passes | *"pls go ahead"* | |
-| M3 | fixed | `38d6db8` — removed `"SLOW-MO"` from replay signs and added obstacle-aware lift in `replayPillTopY`/`replayBadgeY` (`ts/render/hudLayout.ts`, `ts/render/episodesShared.ts`, `tests/replay-pill-top.test.ts`); verified clear at `390×844` & `320×568` | *"remove SLOW -MO is waht i meant"* / *"we can also lift it up by 15px"* | |
-| M4 | not fixed | Below minimum supported phone size (`375×667` / `667×375`); clears circle by 30 px at `667×375` (`tests/manta-phone-panels.test.ts` + live screenshot); listed as `→ never` in `plans/fixes/findings/20261226-chapter-circle/findings.md` | *"lets not worry about such small phones. the min dimension we should focus on is iphone SE (667x375)."* | |
-| M5 | fixed | `38d6db8` — added arrow-click, paused-step, ring-tap, focus-retention, single-circle, tap-height & phone-panel checks in `tests/ui/keyboardFocusContract.ts` | *"pls go ahead"* | |
-| S1 | not fixed | Right as built per Vijay; spec §3.1 updated (`ring stays 38 px`) | *"the ring will be smaller than kame... it looks ok and we can settle for tihs small divergence"* | |
-| S2 | fixed | `38d6db8` — extended floating `#chapter-circle` tap zones to `44 × 56 px` upright / `39 × 56 px` sideways while keeping `38 px` ring; asserted in `tests/ui/keyboardFocusContract.ts` | *"yes. a bit more forgiving zone around the arrows would be nice for the trembling hands."* | |
-| S3 | fixed | `38d6db8` — removed leftover `40×40` `.story-icon` override in `styles/06-field-guide-responsive.css` (icon now `20 px`); asserted in `tests/ui/keyboardFocusContract.ts` | *"pls go ahead"* | |
-| S4 | fixed | `38d6db8` — removed `min-height: 84px` when panel is on (`styles/04-story-dock-modals.css`); phone arrows symmetric `13 px / 13 px` (`<= 2 px` diff asserted in `tests/ui/keyboardFocusContract.ts`) | *"pls go ahead"* | |
-| S5 | fixed | `38d6db8` — two-stroke dark-navy-backed SVG chevrons (`index.html`, `styles/04-story-dock-modals.css`) + subtle `26 px` dark-navy translucent discs (`A2`) behind floating arrows; verified on Dolphin Mud Ring sand | *"A. can we have a gray transparnet circle around the arrows... A2 looks better on lighter background, right?"* / *"go"* | |
-| N1 | fixed | `38d6db8` — scoped panel-off `.chapter-circle` out of landscape media query, aligned sideways ring/toast/Kame centers (`314/314/314`), and hid `.chapter-toast` during voice Q&A | *"go"* (fix N1) | |
-| N2 | fixed | `38d6db8` — updated `AGENTS.md:20`, moved/updated `storyCardPhase` comment in `ts/ui/controllers/hud.ts`, removed unused `stepLines` in `tests/liveCaptions.test.ts` | *"pls go ahead"* | |
-| N3 | not fixed | Right as built (matches X-Ray and top-bar buttons; `Enter` activates focused arrows) | *"go"* (leave N3 as is) | |
+| M1 | fixed | `38d6db8` — shortened 2× caption notice to `"No CC at 2x Speed"` (`ts/ui/controllers/hud.ts`, `REQUIREMENTS.md`, `tests/ui/topBarContract.ts`); fits on 1 line at `320×568` | *"or No CC at 2x Speed"* / *"even smaller"* | ok: one line at 320, 360, 375 and 390 px, 21 px clear of the edge; "Top bar" test passes |
+| M2 | fixed | `38d6db8` — added `storyPanel: true` in `tests/ui/smoke.ui.ts:1098`; flying-title browser test passes | *"pls go ahead"* | ok: the test passes |
+| M3 | fixed | `38d6db8` — removed `"SLOW-MO"` from replay signs and added obstacle-aware lift in `replayPillTopY`/`replayBadgeY` (`ts/render/hudLayout.ts`, `ts/render/episodesShared.ts`, `tests/replay-pill-top.test.ts`); verified clear at `390×844` & `320×568` | *"remove SLOW -MO is waht i meant"* / *"we can also lift it up by 15px"* | ok for the overlap: no sign touches circle or Kame at 320, 375, 390 and 667 px in eight stories (measured), swordfish at 320 px (picture); but the lift makes the sign jump, see M6; wording, see S6 |
+| M4 | not fixed | Below minimum supported phone size (`375×667` / `667×375`); clears circle by 30 px at `667×375` (`tests/manta-phone-panels.test.ts` + live screenshot); listed as `→ never` in `plans/fixes/findings/20261226-chapter-circle/findings.md` | *"lets not worry about such small phones. the min dimension we should focus on is iphone SE (667x375)."* | listed (F1, never), accepted by Vijay; clear of the arrow at 667×375 in four pictures of chapter 3 |
+| M5 | fixed | `38d6db8` — added arrow-click, paused-step, ring-tap, focus-retention, single-circle, tap-height & phone-panel checks in `tests/ui/keyboardFocusContract.ts` | *"pls go ahead"* | ok: the cases are there, press the real buttons, and pass |
+| S1 | not fixed | Right as built per Vijay; spec §3.1 updated (`ring stays 38 px`) | *"the ring will be smaller than kame... it looks ok and we can settle for tihs small divergence"* | dropped, accepted by Vijay; spec §3.1 says so now |
+| S2 | fixed | `38d6db8` — extended floating `#chapter-circle` tap zones to `44 × 56 px` upright / `39 × 56 px` sideways while keeping `38 px` ring; asserted in `tests/ui/keyboardFocusContract.ts` | *"yes. a bit more forgiving zone around the arrows would be nice for the trembling hands."* | ok: 44 px free above and below the ring upright, 39 px sideways; measured at seven sizes |
+| S3 | fixed | `38d6db8` — removed leftover `40×40` `.story-icon` override in `styles/06-field-guide-responsive.css` (icon now `20 px`); asserted in `tests/ui/keyboardFocusContract.ts` | *"pls go ahead"* | ok: 20 px box |
+| S4 | fixed | `38d6db8` — removed `min-height: 84px` when panel is on (`styles/04-story-dock-modals.css`); phone arrows symmetric `13 px / 13 px` (`<= 2 px` diff asserted in `tests/ui/keyboardFocusContract.ts`) | *"pls go ahead"* | ok: 13 / 13 px on phones and tablet, 17 / 17 px on desktop |
+| S5 | fixed | `38d6db8` — two-stroke dark-navy-backed SVG chevrons (`index.html`, `styles/04-story-dock-modals.css`) + subtle `26 px` dark-navy translucent discs (`A2`) behind floating arrows; verified on Dolphin Mud Ring sand | *"A. can we have a gray transparnet circle around the arrows... A2 looks better on lighter background, right?"* / *"go"* | ok: seen on the pale sand at 390×844 and 667×375 |
+| N1 | fixed | `38d6db8` — scoped panel-off `.chapter-circle` out of landscape media query, aligned sideways ring/toast/Kame centers (`314/314/314`), and hid `.chapter-toast` during voice Q&A | *"go"* (fix N1) | ok: ring, name and Kame at the same height at seven sizes; the name hides during a voice question |
+| N2 | fixed | `38d6db8` — updated `AGENTS.md:20`, moved/updated `storyCardPhase` comment in `ts/ui/controllers/hud.ts`, removed unused `stepLines` in `tests/liveCaptions.test.ts` | *"pls go ahead"* | ok |
+| N3 | not fixed | Right as built (matches X-Ray and top-bar buttons; `Enter` activates focused arrows) | *"go"* (leave N3 as is) | dropped, Vijay leaves it |
+| M6 | | | | |
+| S6 | | | | |
+
+Round 1: checked at c61031f, open: M6, S6
+
+Round 1, tests on `c61031f`: typecheck, build and 795/795 unit tests pass. Browser suite 61/62: "Depth view: fit, hover, keyboard, …" is red, three times out of three, with "Tap on open water closes the card". It is red in the same way at `e524ff1`, before these fixes, so they did not cause it. The test taps 40 px below the card, and that point lies on the page's footer (`atlas-map-footer`), not on the depth map. It passed on 2026-12-25; why it changed is unknown. It would stop the merge gate.
+Also seen, older than these fixes: at 667×375 Sailfish's sign "SLOW-MO REPLAY" is drawn at the same place as the title of its "TOP VIEW" box (chapter 3).
 
 ## Review row for `DESIGN.md` (the builder adds it)
 | `/check-feature plans/features/chapter-circle http://localhost:32979` | PASS AFTER FIXES | 2026-12-25 | Reviewed `445349d` on `20261225-text-labels`; Must-Fix: 5; report: `plans/code_reviews/20261225_chapter-circle_feature_check/report.md`; deferred: none; blocked: T11 (real phone) |
