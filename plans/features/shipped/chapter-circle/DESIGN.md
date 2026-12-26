@@ -8,7 +8,7 @@ One circle with two large arrows replaces the four small chapter dots, and the S
 | Feature Spec | Implementation Ready | 2026-12-25 | Vijay: *"approve it. looks good"* |
 | 2a — Build & Polish | Done | 2026-12-25 | Built on `20261225-text-labels` alongside `text-labels` for combined review |
 | 2b — Checkpoint & Review | PASS | 2026-12-25 | Commit (`feat(chapter-circle): implemented`): `86ba152`; fixes at `1d71e8d`; built by Gemini Neon (Medium) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-26 | Signed off by Claude (Opus 5.6) at `6b0e4b8`; archived per Vijay |
 
 - **Track:** `Track A — UI`
 - **Governing standards:** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) §1.1 (it asks for a 4-step stepper, so it changes too), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2
@@ -94,7 +94,7 @@ Phone `390×844`, `360×640`, `320×568`; sideways `844×390`, `568×320`; table
 | Local checkpoint commit (`feat(chapter-circle): implemented`) | Done | 2026-12-25 | `86ba152` on `20261225-text-labels` |
 | `/check-code 20261225 plans/features/chapter-circle` | PASS | 2026-12-25 | Reviewed `86ba152`, fixes verified at `1d71e8d`; fixed: M1, M2, S1, S2; listed: none |
 | `/check-ui plans/features/chapter-circle 20261225 http://localhost:8129/` | PASS | 2026-12-25 | Reviewed `e797c84` (built from `e797c84`), Antigravity's server `:8129`; Must-Fix: 0; fixed: none; listed: none; blocked: T9 (Atlas rig-throttled rAF; Whale 100%, max 16.8 ms) |
-| `/check-feature plans/features/chapter-circle http://localhost:32979` | PASS AFTER FIXES | 2026-12-25 | Reviewed `445349d` on `20261225-text-labels`; Must-Fix: 5; report: `plans/code_reviews/20261225_chapter-circle_feature_check/report.md`; deferred: none; blocked: T11 (real phone); awaiting sign-off |
+| `/check-feature plans/features/chapter-circle http://localhost:32979` | PASS | 2026-12-26 | signed off at `6b0e4b8`; report: `plans/code_reviews/20261225_chapter-circle_feature_check/report.md`; listed: M4; dropped by Vijay: S1, N3, S6 |
 
 ## Decision Log
 - 2026-12-24 · Idea 1 · Circle with arrows above and below · rejected: `1 — 2 — 3 — 4` in a row, arrows left and right · Vijay: *"i definitey want it … they were tiny and sometimes just the finger length"*

@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(xray-labels-tight-landscape): approved` |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(xray-labels-tight-landscape): implemented`): |
-| Archived | Pending | | |
+| Fix Spec | Implemented | 2026-12-26 | Solved by `text-labels` (signed off at `6b0e4b8`) |
+| 2a — Build & Polish | Done | 2026-12-26 | Solved by `text-labels` |
+| 2b — Checkpoint & Review | PASS | 2026-12-26 | `/check-code 20261225 plans/features/shipped/text-labels` PASS; solved by `text-labels` (0 jumps at `667×375`, `844×390`, `874×402`) |
+| Archived | Implemented | 2026-12-26 | Archived with `text-labels` per Vijay |
 
 - **Track:** Track B — Visual / Simulation / Retrofit
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2 rules 1 and 3, [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) §4
@@ -55,8 +55,8 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
-| Local checkpoint commit (`fix(xray-labels-tight-landscape): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/xray-labels-tight-landscape` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/xray-labels-tight-landscape <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-26 | 802/802 tests passed (solved by `text-labels`) |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-26 | `npm run test:ui` 62/62 passed (solved by `text-labels`, signed off at `6b0e4b8`) |
+| Local checkpoint commit (`fix(xray-labels-tight-landscape): implemented`) | N/A | 2026-12-26 | Solved by `text-labels` (`6b0e4b8`) |
+| `/check-code 20261225 plans/fixes/xray-labels-tight-landscape` | PASS | 2026-12-26 | Solved by `text-labels` (`6b0e4b8`), signed off by Claude Opus 5.6 |
+| `/check-ui plans/fixes/xray-labels-tight-landscape 20261225 http://localhost:8129/` | PASS | 2026-12-26 | Solved by `text-labels` (`6b0e4b8`), 0 jumps at `667×375`, `844×390`, `874×402` |

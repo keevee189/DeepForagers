@@ -7,7 +7,7 @@
 | **Build order check** | PASS | 2026-12-25 | Both `phone-fixes` and `mobile-panels` archived |
 | 2a — Build & Polish | Done | 2026-12-25 | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | PASS | 2026-12-25 | Commit (`feat(text-labels): implemented`): `eebafa1`; fixes at `7511f9f`, `9fde57b`; built by Gemini Neon (Medium) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-26 | Signed off by Claude (Opus 5.6) at `6b0e4b8`; archived per Vijay |
 
 > **Build order: 1 `phone-fixes` → 2 `mobile-panels` → 3 `text-labels` (this is 3).** Before the first code change, run this on the build branch:
 > ```bash
@@ -305,8 +305,8 @@ Order of work; each step is a commit of its own. `mobile-panels` must be merged 
 Track A: N/A — no routes, settings or panels change.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Standards:** both changed standards followed in every story; labels keep clear of the live HUD; no jump at chapter seams; ambient motion goes on.
-- [ ] **Factual claims:** no new facts. Dropped facts that nothing else tells are listed for Vijay.
+- [x] **Standards:** both changed standards followed in every story; labels keep clear of the live HUD; no jump at chapter seams; ambient motion goes on.
+- [x] **Factual claims:** no new facts. Dropped facts that nothing else tells are listed for Vijay.
 
 ## Decision Log
 | Date | Decision | Why / rejected |
@@ -376,4 +376,4 @@ Track A: N/A — no routes, settings or panels change.
 | Local checkpoint commit (`feat(text-labels): implemented`) | PASS | 2026-12-25 | `eebafa1` (clean tree before review; built by Gemini Neon (Medium)) |
 | `/check-code 20261225 plans/features/text-labels` | PASS | 2026-12-25 | Reviewed `eebafa1`, fixes verified at `7511f9f` and `9fde57b`; fixed: M1 (replay standard synced to bottom-center `100 px`), S1 (omit blocked local label instead of drawing under obstacle + test), S2 (splash slot comment), S3 (lazy warning string), mode-sign exclusion (`9fde57b`); listed: N1 (`realSpeedBadgeY` unused `_y` param) |
 | `/check-ui plans/features/text-labels 20261225 http://localhost:8129/` | PASS | 2026-12-25 | Reviewed `533c507` (server: Antigravity :8129), fixes verified at `9fde57b`; fixed: M1 (bottom-center mode sign excluded from scene labels, verified on Mantis Shrimp Ch 3 Beat A/C at `1280×800`), S1 (splash warning wording); listed: N1 (`?diver=sperm_whale` alias); blocked: T8 (rig-throttled rAF: Atlas 53.0%, Whale 89.1%) |
-| `/check-feature plans/features/text-labels http://localhost:37085` | FAIL | 2026-12-25 | Reviewed `ace2220` on `20261225-text-labels`; Must-Fix: 5; report: `plans/code_reviews/20261225_text-labels_feature_check/report.md`; awaiting sign-off |
+| `/check-feature plans/features/text-labels http://localhost:37085` | PASS | 2026-12-26 | Reviewed `ace2220`, signed off at `6b0e4b8`; report: `plans/code_reviews/20261225_text-labels_feature_check/report.md`; listed: S1, S3, M9 (accepted by Vijay), N3 |
