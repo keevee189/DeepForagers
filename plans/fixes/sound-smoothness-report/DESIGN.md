@@ -1,0 +1,114 @@
+# Fix Spec: Sound and smoothness as a report in `/check-daily` (`sound-smoothness-report`)
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(sound-smoothness-report): approved` |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(sound-smoothness-report): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Process / Tooling`
+- **Source:** Vijay, 2026-12-26: *"we should do smoothness test , in our nightly jobs. lets move that as a separate category of test. we can do that as part of our check-daily and spend a few mins at night to makie sure that we are smooth and even sound is ok on the episodes that had some changes."*
+
+## 1. Problem & Root Cause
+`check-ui` measured sound and smoothness for every feature, about 6½ minutes for `low-seabeds`, where only the sand had moved. [`lighter-check-ui`](../lighter-check-ui/DESIGN.md) takes that out unless the change touches sound, timing or drawing. Then nothing would look at it between two weekly checks. Each agent also wrote its own measuring script every time.
+
+## 2. Proposed Fix & Files Touched
+
+### 2.1 What runs
+A script, `tools/measure.mjs`, without a model. `/check-daily` starts it, by hand or at night.
+
+1. **Which stories:** those that changed since the last measurement, or since `main` if there is none, by `daily.mjs touched` (from `lighter-check-ui`). Features and bug fixes both count. If shared drawing code changed, also two of the stories tagged as busy in `plans/weekly_checks/CONFIG.md`. No story changed: it says so and ends.
+2. **When:** after all tests and before the first reviewer, because it needs a quiet computer.
+3. **Smoothness:** every chapter for 8 seconds, on `1280×800`, with the graphics chip, one after another. First the Atlas and one other story: if both are bad, the computer is too slow just now, and the report says *not measured*.
+4. **Sound:** each story once from beginning to end in real time, up to five side by side: level, silences, narration clips, and whether it is quiet after the end.
+5. **Compared with before:** only what looks wrong is measured a second time, and then on the version before too. So the report can say *new* or *was there before*.
+
+**Time:** about 7 minutes for five stories: 4 for smoothness, 3 for sound. Something suspicious adds about a minute per story. More than eight stories: the eight that changed most, and the report names the others.
+
+### 2.2 The report
+It **only reports.** It holds back no feature, files nothing and fixes nothing.
+
+| Group | Smoothness | Sound |
+| :--- | :--- | :--- |
+| **Bad** | less than 90 % of the time smooth, or it stands still for more than 0.1 s | none at all; narration cut off or two at once; it goes on after the end |
+| **Noticeable** | 90 to 95 %, or 5 points worse than before | a silence of more than 8 s that the story does not intend, or 1 s longer than before |
+| **Small** | 95 to 99 %, and worse than before | a sudden jump in loudness; it clips |
+| Fine | the rest, one line for all | |
+
+```text
+Sound and smoothness, 27 December · 5 stories · 7 min
+Bad         Mantis Shrimp, chapter 3: stands still for 0.3 s at the punch · new
+Noticeable  Whale Fall: 11 s of silence at 0:42 · was there before
+Fine        Electric Ray, Hydrothermal Vents, Brinicle
+```
+(Made-up example.)
+
+- **Where:** `.reports/night/<day>-sound-smoothness.md`, with the numbers beside it. The night report gets the headline: *"Sound and smoothness: 1 bad, 1 noticeable"*.
+- **Vijay decides the next day:** `/prepare-daily` shows the list, worst first, and asks once: fix today (a card, for the next bug run), later (a findings row) or never.
+- **`/wrap-daily`** treats a story without any sound as *broken*, as today. Nothing else from this report holds up `main`.
+- **What a script cannot judge,** such as whether a sound fits, or a real phone, stays with Vijay.
+
+### 2.3 One script for all
+`check-ui`, when a change touches sound or smoothness or Vijay asks for it, and `/check-app-health` use the same script instead of writing one of their own. It is based on the two scripts of 2026-12-26 (`scratch/claude/20261226-night-sound-smooth/`).
+
+### 2.4 Files
+**agents repo**
+- `tools/measure.mjs` with tests (new); `tools/night.mjs`: `report --measured "<line>"`
+- `tools/times.mjs`: a row *sound and smoothness* for `/check-daily`
+- `skills/check-daily/SKILL.md`: the new step. It also runs if no feature waits but a bug run went in
+- `skills/prepare-daily/SKILL.md`: the list and the question
+- `skills/check-ui/references/sound-and-smoothness.md` (comes with `lighter-check-ui`), `skills/check-app-health/SKILL.md`: use the script
+- `skills/check-ui/SKILL.md`: the line *"left to `/check-daily`"* is true from now on
+
+**DeepForagers**
+- `rules/skills/check-daily.md`: how to open a story and a chapter, how long a story is, the limits above, so that the script itself knows nothing about this app
+- `AGENTS.md`, *Local Servers*: the script may use temporary ports for the version now and the version before, and stops both
+
+**Depends on** `lighter-check-ui` being live (`touched`, the reference file).
+**Out of scope:** pictures; phones; repairing anything; the nightly timer, which stays off.
+
+## 3. Track Checklists
+Tracks A and B: `N/A — process only`.
+
+### Track C — Process / Tooling
+- [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-sound-smoothness-report`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
+- [ ] **Who runs it:** Claude and Antigravity, on both system users, through `/check-daily`, `check-ui` and `/check-app-health`.
+- [ ] **What it can change:** it writes its report in `.reports/night/`, makes and removes one worktree of the version before, and starts and stops two servers of its own, by their process ids. Never `:8123`.
+- [ ] **Trial:** §4.
+- [ ] **Undo:** `git revert` the commits in the agents repo, then in DeepForagers.
+
+## 4. Trial
+In throwaway worktrees, on this computer.
+
+| # | Case | Expected |
+| :-- | :--- | :--- |
+| 1 | `low-seabeds` against the version before | the six stories whose files it changed; nothing *Bad* that is new, because the build measured 16.5 ms per picture before and after |
+| 2 | A planted pause of 0.3 s once a second in one story | that story is *Bad, new*; the others are not |
+| 3 | Narration switched off in one story, and background too in another | the first is reported by its missing clips, the second as *no sound at all* |
+| 4 | The same planted fault in both versions | *was there before* |
+| 5 | Without the graphics chip | *not measured*, no false alarm |
+| 6 | Time for five stories | at most 8 minutes |
+| 7 | Case 1 three times | the same groups each time |
+| 8 | A *Bad* result, then `night clear` | the features still go in |
+
+Unit tests: the groups and their limits, new or before, which stories, the text of the report.
+
+## Also fixed
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## 5. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
+| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Local checkpoint commit (`fix(sound-smoothness-report): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/fixes/sound-smoothness-report` | | | |
+| `/check-ui` | | | `N/A — nothing shipped changed` |
+
+## 6. Decision Log
+- 2026-12-26 · Ideation · A task of its own in `/check-daily`, for the stories that changed · rejected: in every `check-ui` · Vijay: *"If not we delegate sound and smoothness to a separate sub task in check-daily. Or if Vijay asks for it explicitly"*
+- 2026-12-26 · Ideation · It only reports · Vijay: *"let it produce a report and the user the next day can prioritize it based on how bad it is."*
+- 2026-12-26 · Ideation · To be written now · Vijay: *"You can start the spec work whenever. I have approved the other two."*
