@@ -5,8 +5,8 @@
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-25 | Vijay: *"spec approved."* |
 | **Build order check** | PASS | 2026-12-25 | Both `phone-fixes` and `mobile-panels` archived |
-| 2a — Build & Polish | In progress | 2026-12-25 | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(text-labels): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-25 | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | Commit (`feat(text-labels): implemented`): `eebafa1`; fixes at `7511f9f`, `9fde57b`; built by Gemini Neon (Medium) |
 | Archived | Pending | | |
 
 > **Build order: 1 `phone-fixes` → 2 `mobile-panels` → 3 `text-labels` (this is 3).** Before the first code change, run this on the build branch:
