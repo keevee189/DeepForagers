@@ -229,7 +229,7 @@ Claude, Opus 5.6, 2026-12-26. Checked at `9956567`. The three later commits up t
   - **Where:** `ts/render/sceneLabels.ts`. Probably because a label's kind of place is now fixed on entry and not compared with its neighbours afterwards.
   - **What is wrong:** the first check's recordings have no label on another label; now there are several.
   - **Failure scenario:** the turtle's "Windpipe folds flat" is half hidden for half a minute.
-  - **Repro:** `1280×800`, X-Ray on. Leatherback dive, 10-43 s: "Heart Slows" on "Windpipe folds flat". Blue whale, 52.3-54.8 s: "Ram, Not Suction: Pleats Balloon!" on "Car-Sized Heart" and "Jawbone". Swordfish, 50 s: "Warm Eyes, Cold Body" on "Rete Mirabile". Coral, 58.8 s. `844×390`, blue whale, 42.5 s and 56.9-61.4 s. `390×844`, beaked whale, 85.7 s. Expected (spec §2): labels never overlap.
+  - **Repro:** `1280×800`, X-Ray on. Leatherback dive, 10-43 s: "Heart Slows" on "Windpipe folds flat". Blue whale, 52.3-54.8 s: "Ram, Not Suction: Pleats Balloon!" on "Car-Sized Heart" and "Jawbone". Swordfish, 50 s: "Warm Eyes, Cold Body" on "Rete Mirabile". Coral, 58.8 s. `844×390`, blue whale, 42.5 s and 56.9-61.4 s. `390×844`, beaked whale, 85.7 s. Expected (`rules/standards/canvas-callouts-spec.md:50`): labels never overlap.
   - **Pictures:** `shots/M6-leatherback-desktop.jpg`, `shots/M6-whale-desktop.jpg`
   - **Fix:** when a label near its target would touch another, fade it out and let it enter again in a free place. A test: two labels whose targets move towards each other never overlap.
   - **Escaped:** the tests, which have no two moving labels.
