@@ -1305,6 +1305,8 @@ export function drawMantisShrimpStrikeEpisode(
     surfaceY: surfaceBaseY,
   });
 
+  for (const body of floorHeroExclusion({ x: mx - L * 0.45, y: my - L * 0.14, w: L * 0.85, h: L * 0.26 }, w, h)) rctx.addSceneExclusion?.(body);
+
   // Layer 5: Upright Museum-Diagram Organ Pills (Tier 4 card passed as a rect exclusion)
   if (xa > 0.08) {
     const sadWorld = toScreen((merusJointX + elbowX) * 0.5, (merusJointY + elbowY) * 0.5);
@@ -1339,10 +1341,7 @@ export function drawMantisShrimpStrikeEpisode(
         text: 'Pleopod Gills',
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, {
-      exclusions: [sideCardRect(ep, w, h), ...floorHeroExclusion({ x: mx - L * 0.45, y: my - L * 0.14, w: L * 0.85, h: L * 0.26 }, w, h)],
-      onHero: true,
-    });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [sideCardRect(ep, w, h)], onHero: true });
   }
 
   // Subtle cinematic edge vignette during 500x Slow-Mo Instant Replay

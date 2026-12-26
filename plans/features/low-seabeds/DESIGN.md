@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-24 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Built, waits for *"2a approved"* | 2026-12-26 | Vijay: *"Run build low-seabeds"* · built by Opus 5.6 (Claude) |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(low-seabeds): implemented`): |
 | Archived | Pending | | |
 
@@ -46,6 +46,10 @@ Share of the screen below the floor line, chapter 3:
 - The Mantis Shrimp's burrow rock is a straight block that reaches down to the bottom of the screen.
 
 ## 2. The change
+![Top: the build before. Bottom: this build, on a phone](shots/built-phone.webp)
+![Top: the build before. Bottom: this build, on desktop](shots/built-desktop.webp)
+*Built, chapter 3 with X-Ray, `390×844` and `1280×800` · 2026-12-26*
+
 **The floor line:** one shared rule for all five, with the same numbers as the Dolphin's, so the bottom strip stays free for the Story Panel:
 
 | Screen | Strip below the floor line | Share |
@@ -106,10 +110,11 @@ N/A — no controls, links or saved settings change.
 ## 7. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | 823/823 | 2026-12-26 | builder's run, 21 new tests in `tests/low-seabeds.test.ts` |
 | Browser suite (`npm run test:ui`) | | | |
-| `/check-code 20261223 plans/features/low-seabeds` | | | |
-| `/check-ui plans/features/low-seabeds 20261223 http://localhost:8124` | | | |
+| Smoothness, 1280×800, chapter 3, X-Ray on | same as before | 2026-12-26 | 16.5 ms per frame before and after, all five stories |
+| `/check-code 20261226-feature plans/features/low-seabeds` | | | |
+| `/check-ui plans/features/low-seabeds 20261226-feature http://localhost:8124` | | | |
 
 ## 8. Decision Log
 - 2026-12-24 · Ideation · A feature, not a fix · Vijay: *"seabeds should be a feature enhancement. it is a not a bug perse."*
@@ -118,3 +123,12 @@ N/A — no controls, links or saved settings change.
 - 2026-12-24 · Ideation · Q2: the whale skeleton and the vents get bigger too; on upright phones the vents only get higher · rejected: low floor only, which leaves empty black water above · Vijay, after seeing the trial pictures: *"Yes, bigger"*
 - 2026-12-24 · Ideation · Q3: the Coral bug (F5) stays out · rejected: fixing it here · Vijay: *"Yes, leave it out"*
 - 2026-12-24 · Sign-off · Spec approved · Vijay: *"Spec approved"*
+- 2026-12-26 · Build · Started · Vijay: *"Run build low-seabeds"*
+- 2026-12-26 · Build · On upright phones the whale and the vents stand in the middle of the screen · before, their middle was at 260 px, right of the middle; so the vents can be about 1.17 times wider on `390` instead of slightly narrower, and all three are still in view
+- 2026-12-26 · Build · The whale grows on the way down, and the camera stops at the low floor while the whale sinks onto it · so nothing jumps at the landing, and chapter 2 begins without a move of the camera
+- 2026-12-26 · Build · In the Vents the floor stands still after chapter 1 · before, the camera swayed a little with the diver
+- 2026-12-26 · Build · The yeti crabs hold on to the vents and creep on them · before, they drifted off through the water
+- 2026-12-26 · Build · Replay signs of the Ray and the Shrimp go above the animal where the low floor leaves no room below it (phones, and everywhere when the Story Panel is open); on phones labels keep off the animal's body
+- 2026-12-26 · Build · A label wider than its place moves in from the edge of the screen instead of being cut off · this is in the shared `ts/render/sceneLabels.ts`, so it also helps labels in other stories
+- 2026-12-26 · Build · Nothing to do for the whale's "TIME-LAPSE" sign · `text-labels` has removed it
+- 2026-12-26 · Build · More files than in section 3: new `ts/sim/sceneCamera.ts` (camera and pixels per meter, moved out of `ts/simEngine.ts`), the size of the whale, vents and Brinicle in `ts/episodes/*.ts`, `ts/render/sideCards.ts`, `ts/render/sceneLabels.ts`, `ts/render/depth25d.ts`, `ts/sim/refitEpisode.ts`

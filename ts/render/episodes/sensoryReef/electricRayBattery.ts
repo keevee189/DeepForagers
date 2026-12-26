@@ -974,6 +974,8 @@ export function drawElectricRayBatteryEpisode(
     xrayAlpha: xa,
   });
 
+  for (const body of floorHeroExclusion({ x: rx - L * 0.6, y: ry - L * 0.12, w: L * 0.96, h: L * 0.2 }, w, h)) rctx.addSceneExclusion?.(body);
+
   // Layer 5: Upright Museum-Diagram Organ Pills (Tier 4 card passed as a rect exclusion)
   if (xa > 0.08) {
     const cosP = Math.cos(ep.pitchRad);
@@ -992,10 +994,7 @@ export function drawElectricRayBatteryEpisode(
         text: 'Brain • Fatty Insulated',
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, {
-      exclusions: [sideCardRect(ep, w, h), ...floorHeroExclusion({ x: rx - L * 0.6, y: ry - L * 0.12, w: L * 0.96, h: L * 0.2 }, w, h)],
-      onHero: true,
-    });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [sideCardRect(ep, w, h)], onHero: true });
   }
 
   // Subtle radial vignette during 25x Slow-Mo Instant Replay

@@ -286,7 +286,7 @@ export function hudAboveFloorHero(hud: HudLayout | null, floorY: number, topY: n
   return { ...hud, obstacles: [...hud.obstacles, { x: 0, y: topY, w, h: h - topY }] };
 }
 
-/** On phones, the body of an animal on a low floor as a box that X-Ray labels keep clear of; wider screens have room. */
+/** On phones, the body of an animal on a low floor as a box that labels keep clear of; wider screens have room. */
 export function floorHeroExclusion(body: HudRect, w: number, h: number): HudRect[] {
   return isUprightPhone(w, h) || isLandscapePhone(w, h) ? [body] : [];
 }
