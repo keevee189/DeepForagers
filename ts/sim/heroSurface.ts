@@ -187,8 +187,8 @@ export function updateBreathing(
         emitSpout(s, pxPerMeter, w, events, rng);
         const spoutLabel =
           s.breathCount === maxSpouts
-            ? '100% Oxygen! Ready! 💨'
-            : spec.story.spoutMidLabel ?? 'WHOOSH! 45° Spout! 💨';
+            ? 'Ready!'
+            : spec.story.spoutMidLabel ?? 'WHOOSH!';
         if (!s.popups.some((p) => p.text === spoutLabel)) {
           addPopup(s, w.x + 85, -14, spoutLabel, '#5bf5c8');
         }

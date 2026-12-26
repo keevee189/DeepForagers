@@ -1021,6 +1021,7 @@ export function drawSwordfishBulletTimeEpisode(
     const billMid = { x: (0.205 + tip.x) * 0.5, y: (-0.004 + tip.y) * 0.5 };
     const pills: XrayOrganPillInput[] = [
       {
+        id: 'warm_eye',
         organ: P(0.118, -0.045),
         slot: { x: fx - L * 0.08, y: fy - L * 0.28 },
         text: ep.bulletAmt > 0.3 ? 'Warm Eye & Brain • 10× Faster' : 'Warm Eye & Brain',

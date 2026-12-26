@@ -1102,6 +1102,7 @@ export function drawIguanaColdDiveEpisode(
         color: vaso < 0.35 ? '#5ce1ff' : '#fb7185',
       },
       {
+        id: 'lungs',
         organ: P(0.01, -0.018 * tyScale),
         slot: fanLeft
           ? { x: Math.max(210, ix - L * 0.55), y: Math.max(84, iy - L * 0.38) }

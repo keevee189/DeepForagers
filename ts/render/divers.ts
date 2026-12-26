@@ -187,7 +187,7 @@ export function projectDiverPoint(
 function renderLabelPills(
   ctx: CanvasRenderingContext2D,
   rctx: DiverRenderContext,
-  labels: ReadonlyArray<{ organ: { x: number; y: number }; slot: { x: number; y: number }; text: string; color: string }>,
+  labels: ReadonlyArray<{ id?: string; organ: { x: number; y: number }; slot: { x: number; y: number }; text: string; color: string }>,
   inspectZoom = 1,
   anchorX?: number,
   anchorY?: number,
@@ -204,6 +204,7 @@ function renderLabelPills(
   ctx.font = metrics.font;
   ctx.textAlign = 'center';
   const measured = labels.map((lbl) => ({
+    id: lbl.id,
     organ: lbl.organ,
     slot: {
       x: anchorX !== undefined ? anchorX + (lbl.slot.x - anchorX) * spreadX : lbl.slot.x,
@@ -223,7 +224,7 @@ function renderLabelPills(
     for (const lbl of measured) {
       rctx.enqueueSceneLabel(
         {
-          id: `xray:${rctx.speciesKey ?? 'diver'}:${lbl.text.split(/[•·(:]/)[0]!.trim().toLowerCase()}`,
+          id: lbl.id ? `xray:${rctx.speciesKey ?? 'diver'}:${lbl.id}` : `xray:${rctx.speciesKey ?? 'diver'}:${lbl.text.split(/[•·(:]/)[0]!.trim().toLowerCase()}`,
           text: lbl.text,
           color: lbl.color,
           kind: 'xray',
@@ -1105,6 +1106,7 @@ function drawSealOrganLabels(
   const myo = computeMyoglobinState(seal.oxygen, 'seal');
   const labels = [
     {
+      id: 'blood_flow',
       organ: projectDiverPoint(seal, sx, sy, 44, -11, spine),
       slot: { x: sx + 108, y: sy - 58 },
       text: coreOnly ? 'Blood: Core Only' : 'Blood: Full Flow',
@@ -2056,6 +2058,7 @@ function drawNarwhalOrganLabels(
 
   const pills = [
     {
+      id: 'tusk',
       organ: tuskPt,
       slot: { x: x + 128, y: y - 54 },
       text: (whale.tuskPulse ?? 0) > 0.72 ? 'Tusk-Tap Stun! ⚡' : 'Tusk • 10M Nerves',

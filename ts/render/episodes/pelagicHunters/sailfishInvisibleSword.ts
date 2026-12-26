@@ -814,6 +814,23 @@ function drawSailfishEnvLabel(
     const hit = bx < r.x + r.w + 8 && bx + bw > r.x - 8 && by < r.y + r.h + 8 && by + bh > r.y - 8;
     if (hit) bx = Math.max(14, r.x - 8 - bw);
   }
+  if (rctx.enqueueSceneLabel) {
+    rctx.enqueueSceneLabel(
+      {
+        id: `scene:sailfish:${text.split(/[•·(:]/)[0]!.trim().toLowerCase()}`,
+        text,
+        color,
+        kind: 'scene',
+        anchor: { x: anchorX, y: anchorY },
+        bw,
+        bh,
+      },
+      1.0,
+      exclusions
+    );
+    ctx.restore();
+    return { x: bx, y: by, w: bw, h: bh };
+  }
   const cx = bx + bw / 2;
   const cy = by + bh / 2;
   drawDottedCalloutLeader(ctx, cx, cy, anchorX, anchorY, `${color}99`, color);

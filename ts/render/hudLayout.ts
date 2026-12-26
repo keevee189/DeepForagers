@@ -233,6 +233,7 @@ export function hudLayoutsEqual(a: HudLayout | null, b: HudLayout | null): boole
 }
 
 export interface XrayOrganPillInput {
+  readonly id?: string;
   readonly organ: { readonly x: number; readonly y: number };
   readonly slot: { readonly x: number; readonly y: number };
   readonly text: string;

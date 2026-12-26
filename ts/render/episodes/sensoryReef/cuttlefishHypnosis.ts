@@ -339,18 +339,21 @@ export function cuttlefishXrayPillInputs(
         text: `Cuttlebone • ${ep.cuttleboneGasPct}% Gas`,
       },
       {
+        id: 'brain_nerves',
         organ: o1,
         slot: place(w - 68, rightY, sideX, o1.y - 70),
         color: '#fde047',
         text: ep.cloudAmp > 0.1 ? 'Skin Nerves 2.5 Hz' : 'Brain & Nerves',
       },
       {
+        id: 'tentacles',
         organ: o3,
         slot: place(w - 70, lowerY, sideX, o3.y - 4),
         color: '#38bdf8',
         text: ep.tentacleExt > 0.2 ? 'Tentacles 25 ms' : 'Coiled Tentacles',
       },
       {
+        id: 'ink_sac',
         organ: o4,
         slot: isLandscapePhone(w, h) // sideways the replay signs hang low, so this label stays beside the Cuttlebone one
           ? place(54, lowerY, Math.max(54, o4.x - 72), o0.y - 46)
@@ -365,18 +368,21 @@ export function cuttlefishXrayPillInputs(
   const slot = (lx: number, ly: number): { x: number; y: number } => toScreen(lx, ly);
   return [
     {
+      id: 'brain_nerves',
       organ: toScreen(0.12, -0.05),
       slot: slot(0.26, -0.34),
       color: '#fde047',
       text: ep.cloudAmp > 0.1 ? 'Brain -> Skin Nerves • 2.5 Hz' : 'Donut Brain & Nerve Grid',
     },
     {
+      id: 'tentacles',
       organ: toScreen(0.25, 0.065),
       slot: slot(0.32, 0.32),
       color: '#38bdf8',
       text: ep.tentacleExt > 0.2 ? 'Ballistic Tentacles • 25 ms' : 'Coiled Cheek-Pouch Tentacles',
     },
     {
+      id: 'ink_sac',
       organ: toScreen(-0.18, 0.115),
       slot: slot(-0.02, 0.38),
       color: '#a78bfa',

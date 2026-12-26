@@ -914,6 +914,7 @@ export function drawGannetPlungeEpisode(
 
     const pills: XrayOrganPillInput[] = [
       {
+        id: 'airbags',
         organ: airbagPos,
         slot: { x: airbagPos.x + 114, y: airbagPos.y - 34 },
         text: airText,

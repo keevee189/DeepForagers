@@ -1315,6 +1315,7 @@ export function drawMantisShrimpStrikeEpisode(
         text: '16-Ch Eyes • 3 Pseudopupils',
       },
       {
+        id: 'meral_saddle',
         organ: sadWorld,
         slot: { x: sadWorld.x - 10, y: sadWorld.y - 98 },
         color: '#fde047',

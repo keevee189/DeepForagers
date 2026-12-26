@@ -196,6 +196,7 @@ export class OceanRenderer {
   private _lastSpotlightRect: HudRect | null = null;
   private _placedXrayPillRects: HudRect[] = [];
   private readonly _sceneLabels = new SceneLabelManager();
+  private readonly _splashLockedSlots = new WeakMap<PopupCallout, 0 | 1>();
   private _pendingSceneLabels: Array<{ req: SceneLabelRequest; alpha: number }> = [];
   private _pendingSceneExclusions: HudRect[] = [];
   private _activeSpeciesKey: string | null = null;
@@ -660,9 +661,10 @@ export class OceanRenderer {
     this._lastSpotlightRect = null;
     this._activeSpeciesKey = state.episode ? state.episode.kind : state.diver;
     this._activeSceneTimeSec = state.time;
+    const diverChapter = state.phase === 'IDLE' || state.phase === 'BREACHING' || state.phase === 'BREATHING' ? 0 : state.phase === 'FLUKING' || state.phase === 'DESCENDING' ? 1 : state.phase === 'FORAGING' || state.phase === 'SLEEPING' || state.phase === 'HUNTING' || state.phase === 'REPOSITIONING' ? 2 : 3;
     this._activeSceneCtxKey = state.episode
       ? `ep:${state.episode.kind}:ch${state.episode.chapter}|${width}x${height}|xray:${state.xrayMode ? 1 : 0}`
-      : `diver:${state.diver}|${width}x${height}|xray:${state.xrayMode ? 1 : 0}`;
+      : `diver:${state.diver}:ch${diverChapter}:tr${state.breathCount}|${width}x${height}|xray:${state.xrayMode ? 1 : 0}`;
 
     // Smooth X-Ray crossfade (~0.32 s transition)
     const nowMs = typeof performance !== 'undefined' ? performance.now() : time * 1000;
@@ -1348,7 +1350,7 @@ export class OceanRenderer {
     width: number,
     height: number
   ): void {
-    drawLeatherbackHudCallouts(this._layerDeps, ctx, state, width, height);
+    drawLeatherbackHudCallouts(this._layerDeps, ctx, state, width, height, (rect) => this._placedXrayPillRects.push(rect));
   }
 
   /** Tier 4 right-edge Thermal Engine telemetry card for Pacific Bluefin Tuna (matches `bluefinEngineCardRects`). */
@@ -1771,7 +1773,8 @@ export class OceanRenderer {
       ...this._placedXrayPillRects,
     ];
     visible.forEach((pop, idx) => {
-      const slot: 0 | 1 = pop.slot ?? (idx === 0 ? 0 : 1);
+      const locked = this._splashLockedSlots?.get(pop);
+      const slot: 0 | 1 = locked ?? pop.slot ?? (idx === 0 ? 0 : 1);
       const rect = drawFrameSplash(
         ctx,
         pop.text,
@@ -1785,6 +1788,7 @@ export class OceanRenderer {
         this.prefersReducedMotion,
         slot
       );
+      if (rect && locked === undefined && this._splashLockedSlots) this._splashLockedSlots.set(pop, rect.y < this.height * 0.5 ? 0 : 1);
       if (rect) {
         obstacles.push(rect);
       } else if (!pop.warnedBlocked) {

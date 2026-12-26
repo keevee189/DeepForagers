@@ -6,7 +6,7 @@
  */
 
 import type { HeroState, SimulationState } from '../types.js';
-import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, usableHudLayout } from './hudLayout.js';
+import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, usableHudLayout, type HudRect } from './hudLayout.js';
 import { bluefinEngineCardRects, bluefinHeartStatus } from './divers.js';
 import { drawDorsalCaustics, drawVolumetricSonarCone } from './depth25d.js';
 import { computeSubmergedWhaleY } from './sceneMath.js';
@@ -45,7 +45,8 @@ export function drawLeatherbackHudCallouts(
   ctx: CanvasRenderingContext2D,
   state: SimulationState,
   width: number,
-  height: number
+  height: number,
+  onPillRect?: (rect: HudRect) => void
 ): void {
   const hud = usableHudLayout(deps.hudLayout, width, height);
   const topInset = hud?.topInset ?? HUD_FALLBACK_TOP_INSET;
@@ -78,6 +79,7 @@ export function drawLeatherbackHudCallouts(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, clampedX, clampedY + 0.5);
+    onPillRect?.({ x: clampedX - bw * 0.5, y: clampedY - bh * 0.5, w: bw, h: bh });
     ctx.restore();
   };
 

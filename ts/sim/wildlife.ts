@@ -332,8 +332,6 @@ export function updateWildlife(
             'Red sniper-beam Dragonfish! 🔴',
             '#fb7185'
           );
-        } else {
-          addPopup(s, c.x, c.depth - 10, 'Red sniper-beam Dragonfish! 🔴', '#fb7185');
         }
       } else if (k === 'sea_spider') {
         addPopup(s, c.x, c.depth - 10, 'Sea spider!', '#fecdd3');

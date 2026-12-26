@@ -272,4 +272,59 @@ describe('SceneLabelManager (text-labels)', () => {
       );
     }
   });
+
+  it('keeps placement mode locked when an anchor crosses 200px mid-life and holds exiting label position (M1)', () => {
+    const mgr = new SceneLabelManager();
+    const first = mgr.update(0, 'ctx_m1', focal, [req('a', 'Heart', 'xray', { x: 600, y: 400 })], 1280, 800, { hud });
+    assert.equal(first.length, 1);
+    const startX = first[0]!.lx;
+    const startY = first[0]!.ly;
+
+    // Move anchor > 200 px away from slot — active label keeps its fixed slot instead of jumping to local mode.
+    const moved = mgr.update(1.0, 'ctx_m1', focal, [req('a', 'Heart', 'xray', { x: 300, y: 400 })], 1280, 800, { hud });
+    assert.equal(moved.length, 1);
+    assert.equal(moved[0]!.lx, startX, 'slot-mode label must not jump horizontally when anchor crosses 200 px');
+    assert.equal(moved[0]!.ly, startY, 'slot-mode label must not jump vertically when anchor crosses 200 px');
+
+    // Fill all 4 slots then evict 'a' with a spotlight at t = 4.0 — 'a' fades at its last drawn coordinates.
+    mgr.update(1.1, 'ctx_m1', focal, [
+      req('a', 'Heart', 'xray', { x: 600, y: 400 }),
+      req('b', 'Gills', 'xray', { x: 700, y: 400 }),
+      req('c', 'Liver', 'xray', { x: 600, y: 450 }),
+      req('d', 'Rete', 'xray', { x: 700, y: 450 }),
+    ], 1280, 800, { hud });
+    const swap = mgr.update(4.5, 'ctx_m1', focal, [
+      req('a', 'Heart', 'xray', { x: 600, y: 400 }),
+      req('b', 'Gills', 'xray', { x: 700, y: 400 }),
+      req('c', 'Liver', 'xray', { x: 600, y: 450 }),
+      req('d', 'Rete', 'xray', { x: 700, y: 450 }),
+      req('sp', 'Badge', 'spotlight', { x: 600, y: 400 }, { ttlSec: 4.0 }),
+    ], 1280, 800, { hud });
+    const exiting = swap.find((p) => p.fadingOut);
+    assert.ok(exiting, 'expected an exiting label during cross-fade');
+    assert.equal(exiting!.lx, startX, 'fading label must remain at its last X');
+    assert.equal(exiting!.ly, startY, 'fading label must remain at its last Y');
+  });
+
+  it('resets switched text when time rewinds on replay (M2) and enforces once-per-chapter switch for stable id (M3)', () => {
+    const mgr = new SceneLabelManager();
+    const t0 = mgr.update(0, 'diver:seal:ch1:tr0', focal, [req('xray:seal:blood_flow', 'Blood: Full Flow', 'xray', { x: 640, y: 400 })], 1280, 800, { hud });
+    assert.equal(t0[0]!.text, 'Blood: Full Flow');
+
+    // Before 3 s, switch is held.
+    const t1 = mgr.update(1.0, 'diver:seal:ch1:tr0', focal, [req('xray:seal:blood_flow', 'Blood: Core Only', 'xray', { x: 640, y: 400 })], 1280, 800, { hud });
+    assert.equal(t1.find((p) => !p.fadingOut)!.text, 'Blood: Full Flow');
+
+    // At >= 3 s, single switch happens.
+    const t3 = mgr.update(3.2, 'diver:seal:ch1:tr0', focal, [req('xray:seal:blood_flow', 'Blood: Core Only', 'xray', { x: 640, y: 400 })], 1280, 800, { hud });
+    assert.equal(t3.find((p) => !p.fadingOut)!.text, 'Blood: Core Only');
+
+    // Second switch back in the same chapter is blocked (no flip-flop).
+    const t7 = mgr.update(7.0, 'diver:seal:ch1:tr0', focal, [req('xray:seal:blood_flow', 'Blood: Full Flow', 'xray', { x: 640, y: 400 })], 1280, 800, { hud });
+    assert.equal(t7.find((p) => !p.fadingOut)!.text, 'Blood: Core Only');
+
+    // Time rewind (replay R) resets the manager so the true text shows immediately.
+    const rewound = mgr.update(0.1, 'diver:seal:ch1:tr0', focal, [req('xray:seal:blood_flow', 'Blood: Full Flow', 'xray', { x: 640, y: 400 })], 1280, 800, { hud });
+    assert.equal(rewound[0]!.text, 'Blood: Full Flow');
+  });
 });

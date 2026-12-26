@@ -193,6 +193,14 @@ interface ActiveOccupant {
   shownAtSec: number;
   enterStartSec: number;
   switchedText: boolean;
+  /** Fixed placement mode chosen once on entry so labels never hop between slot and local mid-life. */
+  placeMode: 'slot' | 'local';
+  /** Offset from `anchor` when `placeMode === 'local'`. */
+  localDx: number;
+  localDy: number;
+  /** Last drawn screen center, reused verbatim during exit fade so leaving labels never jump. */
+  lastLx: number;
+  lastLy: number;
 }
 
 interface ExitingOccupant {
@@ -205,6 +213,8 @@ interface ExitingOccupant {
   bw: number;
   bh: number;
   exitStartSec: number;
+  lastLx: number;
+  lastLy: number;
 }
 
 function slotSign(slotId: SceneLabelSlotId): readonly [number, number] {
@@ -323,6 +333,7 @@ export function computeFixedSlots(
 
 export class SceneLabelManager {
   private _ctxKey = '';
+  private _lastNowSec = -Infinity;
   private _active = new Map<string, ActiveOccupant>();
   private _exiting: ExitingOccupant[] = [];
   private _lastSlots = new Map<SceneLabelSlotId, SlotPos>();
@@ -330,6 +341,7 @@ export class SceneLabelManager {
   /** Resets all active and fading labels (story switch, chapter jump, replay, resize, X-Ray toggle). */
   reset(ctxKey = ''): void {
     this._ctxKey = ctxKey;
+    this._lastNowSec = -Infinity;
     this._active.clear();
     this._exiting = [];
     this._lastSlots.clear();
@@ -366,9 +378,10 @@ export class SceneLabelManager {
     viewportHeight: number,
     opts: SceneLabelLayoutOpts = {}
   ): PlacedSceneLabel[] {
-    if (ctxKey !== this._ctxKey) {
+    if (ctxKey !== this._ctxKey || nowSec < this._lastNowSec - 0.05) {
       this.reset(ctxKey);
     }
+    this._lastNowSec = nowSec;
 
     const metrics = xrayPillMetrics(viewportWidth, viewportHeight);
     const defaultBh = metrics.height;
@@ -413,6 +426,8 @@ export class SceneLabelManager {
             bw: occ.bw,
             bh: occ.bh,
             exitStartSec: nowSec,
+            lastLx: occ.lastLx,
+            lastLy: occ.lastLy,
           });
         }
         continue;
@@ -438,6 +453,8 @@ export class SceneLabelManager {
             bw: occ.bw,
             bh: occ.bh,
             exitStartSec: nowSec,
+            lastLx: occ.lastLx,
+            lastLy: occ.lastLy,
           });
           occ.text = req.text;
           occ.bw = req.bw;
@@ -467,6 +484,65 @@ export class SceneLabelManager {
       return bestId;
     };
 
+    // Shared HUD geometry for choosing initial placement mode once on entry and clamping local labels.
+    const hud = usableHudLayout(opts.hud, viewportWidth, viewportHeight);
+    const pad = opts.pad ?? HUD_PILL_PAD;
+    const topInset = hud ? hud.topInset : HUD_FALLBACK_TOP_INSET;
+    const bottomInset = hud ? hud.bottomInset : hudFallbackBottomInset(viewportWidth, viewportHeight);
+    const minY = topInset + pad + defaultBh / 2;
+    const maxY = viewportHeight - bottomInset - pad - defaultBh / 2;
+    const obstacles: HudRect[] = [...(hud ? hud.obstacles : []), ...(opts.exclusions ?? [])];
+
+    const pickLocalOffset = (
+      anchor: { readonly x: number; readonly y: number },
+      bw: number,
+      bh: number,
+      takenBoxes: ReadonlyArray<HudRect>
+    ): { lx: number; ly: number; dx: number; dy: number } | null => {
+      const sx = anchor.x > viewportWidth * 0.5 ? -1 : 1;
+      const sy = anchor.y > viewportHeight * 0.5 ? -1 : 1;
+      const minX = (opts.leftMargin ?? 10) + bw / 2;
+      const maxX = Math.max(minX, viewportWidth - (opts.rightMargin ?? 10) - bw / 2);
+      const candidates = [
+        { lx: Math.max(minX, Math.min(maxX, anchor.x + sx * 85)), ly: Math.max(minY, Math.min(maxY, anchor.y + sy * 52)) },
+        { lx: Math.max(minX, Math.min(maxX, anchor.x + sx * 85)), ly: Math.max(minY, Math.min(maxY, anchor.y - sy * 52)) },
+        { lx: Math.max(minX, Math.min(maxX, anchor.x - sx * 85)), ly: Math.max(minY, Math.min(maxY, anchor.y + sy * 52)) },
+        { lx: Math.max(minX, Math.min(maxX, anchor.x - sx * 85)), ly: Math.max(minY, Math.min(maxY, anchor.y - sy * 52)) },
+      ];
+      for (const c of candidates) {
+        const hitsObs = obstacles.some((o) => pillHitsRect(c.lx, c.ly, bw, bh, o, pad));
+        const hitsSibling = takenBoxes.some((r) => pillHitsRect(c.lx, c.ly, bw, bh, r, 4));
+        if (!hitsObs && !hitsSibling) {
+          return { lx: c.lx, ly: c.ly, dx: c.lx - anchor.x, dy: c.ly - anchor.y };
+        }
+      }
+      return null;
+    };
+
+    const chooseEntryPlacement = (
+      slotId: SceneLabelSlotId,
+      anchor: { readonly x: number; readonly y: number },
+      bw: number,
+      bh: number
+    ): { placeMode: 'slot' | 'local'; localDx: number; localDy: number; lastLx: number; lastLy: number } | null => {
+      const base = openSlots.get(slotId);
+      if (!base) return null;
+      const taken: HudRect[] = [];
+      for (const occ of this._active.values()) {
+        taken.push({ x: occ.lastLx - occ.bw / 2, y: occ.lastLy - occ.bh / 2, w: occ.bw, h: occ.bh });
+      }
+      const dist = Math.hypot(base.lx - anchor.x, base.ly - anchor.y);
+      if (dist <= 200 && !taken.some((r) => pillHitsRect(base.lx, base.ly, bw, bh, r, 4))) {
+        return { placeMode: 'slot', localDx: 0, localDy: 0, lastLx: base.lx, lastLy: base.ly };
+      }
+      const local = pickLocalOffset(anchor, bw, bh, taken);
+      if (local) {
+        return { placeMode: 'local', localDx: local.dx, localDy: local.dy, lastLx: local.lx, lastLy: local.ly };
+      }
+      // Never draw under HUD/obstacles when every local candidate is blocked (`canvas-callouts-spec.md` §2 rule 4).
+      return null;
+    };
+
     // 4. Admit incoming requests not yet active (on-screen only). Higher-priority requests first.
     const incoming = requests
       .filter((r) => !this._active.has(r.id) && isOnScreen(r.anchor))
@@ -480,6 +556,9 @@ export class SceneLabelManager {
       if (this._active.size < maxCap) {
         const slotId = nearestFreeSlot(req.anchor);
         if (!slotId) continue;
+        const bh = req.bh ?? defaultBh;
+        const placed = chooseEntryPlacement(slotId, req.anchor, req.bw, bh);
+        if (!placed) continue;
         usedSlots.add(slotId);
         this._active.set(req.id, {
           id: req.id,
@@ -489,12 +568,13 @@ export class SceneLabelManager {
           color: req.color,
           anchor: { x: req.anchor.x, y: req.anchor.y },
           bw: req.bw,
-          bh: req.bh ?? defaultBh,
+          bh,
           priority: req.priority ?? labelEvictionPriority(null, req.kind, req.id),
           ttlSec: req.ttlSec ?? null,
           shownAtSec: nowSec,
           enterStartSec: nowSec,
           switchedText: false,
+          ...placed,
         });
         continue;
       }
@@ -519,7 +599,7 @@ export class SceneLabelManager {
       }
       if (!victim) continue;
 
-      // Cross-fade swap: outgoing fades out over 0.5 s while incoming takes its exact slot and fades in.
+      // Cross-fade swap: outgoing fades out where it stood over 0.5 s while incoming takes its exact slot and fades in.
       const freedSlot = victim.slotId;
       this._active.delete(victim.id);
       this._exiting.push({
@@ -532,7 +612,12 @@ export class SceneLabelManager {
         bw: victim.bw,
         bh: victim.bh,
         exitStartSec: nowSec,
+        lastLx: victim.lastLx,
+        lastLy: victim.lastLy,
       });
+      const bh = req.bh ?? defaultBh;
+      const placed = chooseEntryPlacement(freedSlot, req.anchor, req.bw, bh);
+      if (!placed) continue;
       this._active.set(req.id, {
         id: req.id,
         slotId: freedSlot,
@@ -541,65 +626,39 @@ export class SceneLabelManager {
         color: req.color,
         anchor: { x: req.anchor.x, y: req.anchor.y },
         bw: req.bw,
-        bh: req.bh ?? defaultBh,
+        bh,
         priority: reqPriority,
         ttlSec: req.ttlSec ?? null,
         shownAtSec: nowSec,
         enterStartSec: nowSec,
         switchedText: false,
+        ...placed,
       });
     }
 
     // 5. Build placed output list (active + currently fading-out).
-    // For ANY distant target (> 200 px from its assigned slot), place the pill locally beside its target
-    // instead of stretching a long leader line across the viewport.
-    const hud = usableHudLayout(opts.hud, viewportWidth, viewportHeight);
-    const pad = opts.pad ?? HUD_PILL_PAD;
-    const topInset = hud ? hud.topInset : HUD_FALLBACK_TOP_INSET;
-    const bottomInset = hud ? hud.bottomInset : hudFallbackBottomInset(viewportWidth, viewportHeight);
-    const minY = topInset + pad + defaultBh / 2;
-    const maxY = viewportHeight - bottomInset - pad - defaultBh / 2;
-    const obstacles: HudRect[] = [...(hud ? hud.obstacles : []), ...(opts.exclusions ?? [])];
-    const placedBoxes: HudRect[] = [];
-
-    const resolveLabelPos = (
-      base: SlotPos,
-      anchor: { readonly x: number; readonly y: number },
-      bw: number,
-      bh: number
-    ): { lx: number; ly: number } | null => {
-      if (!isOnScreen(anchor)) return null;
-      const dist = Math.hypot(base.lx - anchor.x, base.ly - anchor.y);
-      if (dist <= 200 && !placedBoxes.some((r) => pillHitsRect(base.lx, base.ly, bw, bh, r, 4))) {
-        return { lx: base.lx, ly: base.ly };
-      }
-      const sx = anchor.x > viewportWidth * 0.5 ? -1 : 1;
-      const sy = anchor.y > viewportHeight * 0.5 ? -1 : 1;
-      const minX = (opts.leftMargin ?? 10) + bw / 2;
-      const maxX = Math.max(minX, viewportWidth - (opts.rightMargin ?? 10) - bw / 2);
-      const candidates = [
-        { lx: Math.max(minX, Math.min(maxX, anchor.x + sx * 85)), ly: Math.max(minY, Math.min(maxY, anchor.y + sy * 52)) },
-        { lx: Math.max(minX, Math.min(maxX, anchor.x + sx * 85)), ly: Math.max(minY, Math.min(maxY, anchor.y - sy * 52)) },
-        { lx: Math.max(minX, Math.min(maxX, anchor.x - sx * 85)), ly: Math.max(minY, Math.min(maxY, anchor.y + sy * 52)) },
-        { lx: Math.max(minX, Math.min(maxX, anchor.x - sx * 85)), ly: Math.max(minY, Math.min(maxY, anchor.y - sy * 52)) },
-      ];
-      for (const c of candidates) {
-        const hitsObs = obstacles.some((o) => pillHitsRect(c.lx, c.ly, bw, bh, o, pad));
-        const hitsSibling = placedBoxes.some((r) => pillHitsRect(c.lx, c.ly, bw, bh, r, 4));
-        if (!hitsObs && !hitsSibling) return c;
-      }
-      // Never draw under HUD/obstacles when every local candidate is blocked (`canvas-callouts-spec.md` §2 rule 4).
-      return null;
-    };
-
+    // Active labels keep the exact placement mode chosen on entry (no mid-life jumps across 200 px);
+    // fading-out labels always remain at `(ex.lastLx, ex.lastLy)` where they stood when exiting.
     const out: PlacedSceneLabel[] = [];
     for (const occ of this._active.values()) {
       if (!isOnScreen(occ.anchor)) continue;
       const pos = openSlots.get(occ.slotId);
       if (!pos) continue;
-      const p = resolveLabelPos(pos, occ.anchor, occ.bw, occ.bh);
-      if (!p) continue;
-      placedBoxes.push({ x: p.lx - occ.bw / 2, y: p.ly - occ.bh / 2, w: occ.bw, h: occ.bh });
+      let lx: number;
+      let ly: number;
+      if (occ.placeMode === 'local') {
+        const minX = (opts.leftMargin ?? 10) + occ.bw / 2;
+        const maxX = Math.max(minX, viewportWidth - (opts.rightMargin ?? 10) - occ.bw / 2);
+        lx = Math.max(minX, Math.min(maxX, occ.anchor.x + occ.localDx));
+        ly = Math.max(minY, Math.min(maxY, occ.anchor.y + occ.localDy));
+        // If a panel later blocks a local label, omit instead of drawing under the panel or jumping.
+        if (obstacles.some((o) => pillHitsRect(lx, ly, occ.bw, occ.bh, o, pad))) continue;
+      } else {
+        lx = pos.lx;
+        ly = pos.ly;
+      }
+      occ.lastLx = lx;
+      occ.lastLy = ly;
       const fadeIn = Math.max(0, Math.min(1, (nowSec - occ.enterStartSec) / LABEL_SWAP_FADE_SEC));
       // Fixed-TTL labels also fade out smoothly in the final 0.5 s of their lifetime.
       const fadeOut = occ.ttlSec !== null
@@ -612,8 +671,8 @@ export class SceneLabelManager {
         text: occ.text,
         color: occ.color,
         anchor: occ.anchor,
-        lx: p.lx,
-        ly: p.ly,
+        lx,
+        ly,
         bw: occ.bw,
         bh: occ.bh,
         alpha: Math.min(fadeIn, fadeOut),
@@ -623,10 +682,6 @@ export class SceneLabelManager {
     }
     for (const ex of this._exiting) {
       if (!isOnScreen(ex.anchor)) continue;
-      const pos = openSlots.get(ex.slotId);
-      if (!pos) continue;
-      const p = resolveLabelPos(pos, ex.anchor, ex.bw, ex.bh);
-      if (!p) continue;
       const t = Math.max(0, Math.min(1, (nowSec - ex.exitStartSec) / LABEL_SWAP_FADE_SEC));
       out.push({
         id: ex.id,
@@ -635,8 +690,8 @@ export class SceneLabelManager {
         text: ex.text,
         color: ex.color,
         anchor: ex.anchor,
-        lx: p.lx,
-        ly: p.ly,
+        lx: ex.lastLx,
+        ly: ex.lastLy,
         bw: ex.bw,
         bh: ex.bh,
         alpha: 1 - t,

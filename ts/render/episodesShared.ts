@@ -247,7 +247,7 @@ export function drawXrayOrganPills(
     for (const p of measured) {
       rctx.enqueueSceneLabel(
         {
-          id: `xray:${rctx.speciesKey ?? 'ep'}:${p.text.split(/[•·(:]/)[0]!.trim().toLowerCase()}`,
+          id: p.id ? `xray:${rctx.speciesKey ?? 'ep'}:${p.id}` : `xray:${rctx.speciesKey ?? 'ep'}:${p.text.split(/[•·(:]/)[0]!.trim().toLowerCase()}`,
           text: p.text,
           color: p.color,
           kind: 'xray',
@@ -841,6 +841,18 @@ function isReplaySignText(text: string): boolean {
 }
 
 
+const BANNER_MAX_SEC = 3.0;
+const _bannerState = new Map<string, { startedAt: number; lastSeenAt: number }>();
+let _bannerCtxKey = '';
+let _bannerLastTime = -Infinity;
+
+/** Resets the 3 s kinetic banner lifetime tracker (for tests / chapter switches). */
+export function resetBannerSplashState(): void {
+  _bannerState.clear();
+  _bannerCtxKey = '';
+  _bannerLastTime = -Infinity;
+}
+
 export function drawCuttlefishKineticBadge(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
@@ -852,7 +864,23 @@ export function drawCuttlefishKineticBadge(
   h: number
 ): void {
   if (!isReplaySignText(text)) {
-    drawFrameSplash(ctx, text, w * 0.5, 100, 1.0, w, h, rctx.hudLayout, [], rctx.reducedMotion ?? false);
+    const nowSec = rctx.sceneTimeSec ?? 0;
+    const ctxKey = rctx.sceneCtxKey ?? '';
+    if (ctxKey !== _bannerCtxKey || nowSec < _bannerLastTime - 0.05) {
+      _bannerState.clear();
+      _bannerCtxKey = ctxKey;
+    }
+    _bannerLastTime = nowSec;
+    const prev = _bannerState.get(text);
+    const entry = prev && nowSec - prev.lastSeenAt <= 0.6
+      ? prev
+      : { startedAt: nowSec, lastSeenAt: nowSec };
+    entry.lastSeenAt = nowSec;
+    _bannerState.set(text, entry);
+    const elapsed = nowSec - entry.startedAt;
+    if (elapsed >= BANNER_MAX_SEC) return;
+    const life = Math.max(0.01, 1 - elapsed / BANNER_MAX_SEC);
+    drawFrameSplash(ctx, text, w * 0.5, 100, life, w, h, rctx.hudLayout, [], rctx.reducedMotion ?? false);
     return;
   }
   drawReplayPill(ctx, rctx, text, w * 0.5, w, h, {

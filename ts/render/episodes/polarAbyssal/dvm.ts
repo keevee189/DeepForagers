@@ -485,32 +485,50 @@ export function drawDvmEpisode(
     }
     ctx.stroke();
 
-    // Crisp floating callout parked safely above the acoustic reflection (and clear of the fixed card) with dotted leader
-    const echoLabel = '📡 PHANTOM SEAFLOOR ECHO • 100% LIVING SWIM BLADDERS';
-    ctx.font = '700 10.5px Plus Jakarta Sans, sans-serif';
-    const lw = ctx.measureText(echoLabel).width + 18;
-    const { lx, ly } = dvmEchoCalloutPos(echoCenterX, isolumeY, halfBandPx, lw, viewportWidth, viewportHeight, cardAlpha > 0.02);
+    // Crisp floating callout routed through the 4-slot scene label manager so it never collides with the badge.
+    const echoLabel = 'Phantom Seafloor Echo';
     const echoTargetY = isolumeY - halfBandPx + 6;
-    ctx.globalAlpha = Math.min(1, echoA * 1.4);
-    drawDottedCalloutLeader(
-      ctx,
-      lx,
-      ly > echoTargetY ? ly - 12 : ly + 12,
-      echoCenterX,
-      echoTargetY,
-      'rgba(56, 232, 255, 0.74)',
-      '#38e8ff'
-    );
-    ctx.fillStyle = 'rgba(7, 16, 36, 0.88)';
-    ctx.strokeStyle = 'rgba(56, 232, 255, 0.82)';
-    ctx.lineWidth = 1.2;
-    rctx.roundRect(ctx, lx - lw * 0.5, ly - 12, lw, 24, 10);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#bae6fd';
-    ctx.textAlign = 'center';
-    ctx.fillText(echoLabel, lx, ly + 4);
-    ctx.restore();
+    if (rctx.enqueueSceneLabel) {
+      ctx.font = '700 10.5px Nunito, sans-serif';
+      const lw = ctx.measureText(echoLabel).width + 18;
+      rctx.enqueueSceneLabel(
+        {
+          id: 'scene:dvm:phantom_echo',
+          text: echoLabel,
+          color: '#38e8ff',
+          kind: 'scene',
+          anchor: { x: echoCenterX, y: echoTargetY },
+          bw: lw,
+          bh: 22,
+        },
+        Math.min(1, echoA * 1.4)
+      );
+      ctx.restore();
+    } else {
+      ctx.font = '700 10.5px Plus Jakarta Sans, sans-serif';
+      const lw = ctx.measureText(echoLabel).width + 18;
+      const { lx, ly } = dvmEchoCalloutPos(echoCenterX, isolumeY, halfBandPx, lw, viewportWidth, viewportHeight, cardAlpha > 0.02);
+      ctx.globalAlpha = Math.min(1, echoA * 1.4);
+      drawDottedCalloutLeader(
+        ctx,
+        lx,
+        ly > echoTargetY ? ly - 12 : ly + 12,
+        echoCenterX,
+        echoTargetY,
+        'rgba(56, 232, 255, 0.74)',
+        '#38e8ff'
+      );
+      ctx.fillStyle = 'rgba(7, 16, 36, 0.88)';
+      ctx.strokeStyle = 'rgba(56, 232, 255, 0.82)';
+      ctx.lineWidth = 1.2;
+      rctx.roundRect(ctx, lx - lw * 0.5, ly - 12, lw, 24, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#bae6fd';
+      ctx.textAlign = 'center';
+      ctx.fillText(echoLabel, lx, ly + 4);
+      ctx.restore();
+    }
   }
 
   // Hover halo when pointer hovers the Deep Scattering Layer

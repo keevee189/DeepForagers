@@ -49,7 +49,7 @@ hud.temp: -#°C
 hud.zone: Polar Surface • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 popup: SPLASH! 🌊
-popup: WHOOSH! #° Spout! 💨
+popup: WHOOSH!
 spotlight.badge: Muscle Myoglobin O₂ Bank
 spotlight.text: Packed up to #× denser than land mammals, dark crimson myoglobin inside the dorsal propulsion muscles fuels steady deep-sea swimming.
 spotlight.title: Super-Dense Muscle Myoglobin Releases Oxygen!
@@ -221,8 +221,8 @@ hud.sonar: Silent Rest
 hud.temp: -#°C
 hud.zone: Polar Surface • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: #% Oxygen! Ready! 💨
-popup: WHOOSH! #° Spout! 💨
+popup: Ready!
+popup: WHOOSH!
 story.phase: CALM SURFACE LOGGING • #M
 story.phase: SINKING INTO VERTICAL DRIFT SLEEP
 story.text: Instead of diving nose-first, his heavy hind body sinks quietly beneath the waves while warm, buoyant spermaceti oil in his huge head floats him nose-up into silent vertical rest!
@@ -1006,8 +1006,8 @@ hud.mobileZone: Surface
 hud.sonar: Ice Lead Scan
 hud.temp: -#°C
 hud.zone: Arctic Ice Lead • # m • Polar Sunlight
-popup: #% Oxygen! Ready! 💨
-popup: Crisp Arctic Breath! 💨
+popup: Arctic breath!
+popup: Ready!
 story.phase: ARCTIC PACK-ICE DIVE • DIVING!
 story.phase: ARCTIC PACK-ICE LEAD • #M
 story.text: Beneath the emerald Aurora Borealis of Baffin Bay, our dorsal-finless Narwhal breathes through a narrow winter ice lead—his #-meter sensory tusk sampling the frigid water before a steep deep dive!
@@ -1206,8 +1206,8 @@ hud.sonar: Ice Lead Scan
 hud.temp: -#°C
 hud.zone: Arctic Ice Lead • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-popup: #% Oxygen! Ready! 💨
-popup: Crisp Arctic Breath! 💨
+popup: Arctic breath!
+popup: Ready!
 popup: Zzz...
 spotlight.badge: Bradycardia • # bpm
 spotlight.text: Extreme diving bradycardia drops heart rate from ~# bpm down to # bpm—stretching oxygen reserves across marathon abyssal dives.

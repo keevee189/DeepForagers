@@ -391,7 +391,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         title: 'Filling Up with Super-Oxygen!',
         text: 'He rests at the surface ("logging") and blows a tall 45° forward spout from his left-front blowhole! Instead of keeping air in his lungs, he packs oxygen into his dark-red muscles (myoglobin) for a 60-minute dive!',
       },
-      spoutMidLabel: 'WHOOSH! 45° Spout! 💨',
+      spoutMidLabel: 'WHOOSH!',
       diveStart: {
         icon: '🐋',
         phase: 'FLUKING UP • DIVING!',
@@ -1141,7 +1141,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         title: 'Meet the Arctic Narwhal beneath the Northern Lights!',
         text: 'Beneath the emerald Aurora Borealis of Baffin Bay, our dorsal-finless Narwhal breathes through a narrow winter ice lead—his 3-meter sensory tusk sampling the frigid water before a steep deep dive!',
       },
-      spoutMidLabel: 'Crisp Arctic Breath! 💨',
+      spoutMidLabel: 'Arctic breath!',
       diveStart: {
         icon: '🦄',
         phase: 'ARCTIC PACK-ICE DIVE • DIVING!',
