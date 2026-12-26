@@ -147,13 +147,13 @@
 ## Answers
 | Finding | Builder: answer | Builder: commit or reason | Vijay | Reviewer: sign-off |
 | :--- | :--- | :--- | :--- | :--- |
-| M1 | | | | |
-| M2 | | | | |
-| M3 | | | | |
-| S1 | | | | |
-| N1 | | | | |
-| N2 | | | | |
-| N3 | | | | |
+| M1 | fixed | `agents@02aba1b`: `night` now finds the builder with the function of `/check-features` (`buildersOf`). Built by both: neither may check it, and the line says that the user decides. Tested |  | |
+| M2 | fixed | `agents@02aba1b`: the same function falls back to the attribution lines of the commits, and knows `opencode`, which either agent may check. Tested |  | |
+| M3 | fixed | `agents@02aba1b`: new `night start`, step 0 of `/check-night --night`: after 7:00 it writes the report (*nothing done*) and the night ends there, before any worktree is touched. 7:00 sharp still begins, as in the bug run. Tested at 7:00, 7:01, 7:30 and 14:00, with every feature checked already |  | |
+| S1 | fixed | `agents@02aba1b`: both: `/build` removes the older branch, and `waitingFeatures` no longer names one that a newer one contains. Tested |  | |
+| N1 | fixed | `agents@02aba1b`: skipped features are listed apart, as *left out with --skip*. Tested |  | |
+| N2 | fixed | `agents@02aba1b`: `report` refuses a line without words, and `line` shows just the link for a malformed file. Tested |  | |
+| N3 | fixed | `agents@02aba1b`: test added: the message, a clean worktree, and the day branch is in |  | |
 
 ---
 

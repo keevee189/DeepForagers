@@ -140,6 +140,14 @@ On a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-night-feature-ch
 | Trial S5: an edit to the spec of an unbuilt feature blocked every night (came in with S2) | New | `agents@74cf847` | Test; reviewer's steps again |
 | Trial N7, first half: a build merged without archiving, spec untouched | New | `agents@74cf847` | Test; reviewer's steps again |
 | Trial N8: which folder the server starts from | New | `agents@74cf847` | Read by the reviewer |
+| `/check-feature` M1: a feature built by both agents could be checked by one of them | New | `agents@02aba1b` | Test; fails without the fix |
+| `/check-feature` M2: the builder was not read from the commits | New | `agents@02aba1b` | Test; fails without the fix |
+| `/check-feature` M3: a timer that was missed began after 7:00 | New | `agents@02aba1b` | Test; fails without the fix |
+| `/check-feature` S1: an older collecting branch stayed after `/build`, and was named twice | New | `agents@02aba1b` | Test; fails without the fix. The line in `build`: read again |
+| `/check-feature` N1: skipped features among those for the other agent | New | `agents@02aba1b` | Test; fails without the fix |
+| `/check-feature` N2: an empty line in the report, and a malformed report | New | `agents@02aba1b` | Test; fails without the fix |
+| `/check-feature` N3: no test for a conflict after one merge | New | `agents@02aba1b` | New test |
+| `/check-feature` Found on the way: `night clear` took a folder that cannot be read for a clean one, as in `bug-run-one-check` S3 | New | `agents@02aba1b` | Test |
 
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -149,3 +157,4 @@ On a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-night-feature-ch
 | Local checkpoint commit | Done | 2026-12-25 | `10c2d7c`, `agents@ec8dbc4` |
 | `/check-code 20261225 plans/fixes/night-feature-check` | PASS | 2026-12-25 | Both repos, by the builder. fixed: S1. The change to `/check-features`, `agents@89c941d..997395c`: read by the builder, no findings. **No real reviewer has been started by the new text yet** |
 | `/check-ui` | `N/A — nothing shipped changed` | 2026-12-25 | |
+| `/check-feature plans/fixes/night-feature-check` | PASS AFTER FIXES | 2026-12-26 | By Antigravity: reviewed `8936a67`, `agents@997395c`; Must-Fix: 3 (M1–M3); fixed: M1–M3, S1, N1–N3 (`agents@02aba1b`); report: `plans/code_reviews/20261226_night-feature-check_feature_check/report.md`; deferred: none; trial cases 1 to 9 played again on it by the builder, as before (`$AGENT_HOME/scratch/claude/20261226-answers/`); awaiting sign-off |
