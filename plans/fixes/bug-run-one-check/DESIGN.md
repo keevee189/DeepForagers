@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"Spec approved"* (draft: *"yeah we will focus on just 5 per night"*) |
 | 2a — Build & Polish | Done | 2026-12-25 | *"i think you can build them all"* |
-| 2b — Checkpoint & Review | PASS | 2026-12-25 | *"Verify all three"* · built by Opus 5.6 · Commit (`fix(bug-run-one-check): implemented`): `92689ca`, `agents@20981b8`; after the review `agents@f94deed` |
+| 2b — Checkpoint & Review | PASS | 2026-12-25 | *"Verify all three"* · built by Opus 5.6 · Commit (`fix(bug-run-one-check): implemented`): `92689ca`, `agents@20981b8`; after the review `agents@f94deed`; with `/check-features` and `--branch` from `main` taken in: `agents@5e58639`, all tool tests 328/328, home 778/778 |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
