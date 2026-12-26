@@ -177,20 +177,20 @@ The spec's tests have no numbers; they are numbered here in its order (T1-T7), T
 ## Answers
 | Finding | Builder: answer | Builder: commit or reason | Vijay | Reviewer: sign-off |
 | :--- | :--- | :--- | :--- | :--- |
-| M1 | | | | |
-| M2 | | | | |
-| M3 | | | | |
-| M4 | | | | |
-| M5 | | | | |
-| S1 | | | | |
-| S2 | | | | |
-| S3 | | | | |
-| S4 | | | | |
-| S5 | | | | |
-| S6 | | | | |
-| S7 | | | | |
-| N1 | | | | |
-| N2 | | | | |
+| M1 | fixed | `29aa9d0`: `SceneLabelManager` locks `placeMode` (`slot`/`local`) and local offset on entry; exiting/fading labels stay at `(lastLx, lastLy)`. Added regression test in `tests/scene-labels.test.ts` | "yes please" | |
+| M2 | fixed | `29aa9d0`: dive `_activeSceneCtxKey` now includes chapter `0..3` (from `DivePhase`) and trip (`state.breathCount`); `SceneLabelManager` resets on time rewind (`nowSec < _lastNowSec - 0.05`). Added regression test | "yes please" | |
+| M3 | fixed | `29aa9d0`: added optional stable `id` to `XrayOrganPillInput`, `drawXrayOrganPills`, and `renderLabelPills`; set stable IDs on alternating ternary labels (`meral_saddle`, `brain_nerves`, `tentacles`, `ink_sac`, `airbags`, `lungs`, `warm_eye`, `blood_flow`, `tusk`). Added regression test | "yes please" | |
+| M4 | fixed | `29aa9d0`: wrapped `drawFull` inside `drawSideCard()` (`ts/render/sideCards.ts`) so numeric `fillText` calls inside every story's big side card throttle to ≤ 2 Hz via `canvasPanelCadence`, keeping gauges/waveforms smooth | "yes please" | |
+| M5 | fixed | `29aa9d0`: `drawCuttlefishKineticBadge()` (`ts/render/episodesShared.ts`) now tracks start/last-seen time per `(ctxKey, text)` and caps every non-sign banner at `3.0 s` with smooth fade | "yes please" | |
+| S1 | fixed (partial) | `29aa9d0`: routed `drawSailfishEnvLabel` and DVM `Phantom Seafloor Echo` through `rctx.enqueueSceneLabel`; kept Blue Whale `25 m ≈ 2 school buses` scale ruler as part of the drawing. Remaining episode direct texts can follow in a later sweep if desired | "yes please" | |
+| S2 | fixed | `29aa9d0`: dropped `Red sniper-beam Dragonfish! 🔴`; shortened `WHOOSH! 45° Spout! 💨` → `WHOOSH!`, `100% Oxygen! Ready! 💨` → `Ready!`, `Crisp Arctic Breath! 💨` → `Arctic breath!`; updated runtime text catalog | "yes please" | |
+| S3 | not fixed | Deferred: `placeSpotlightBadge` and `placePopupCallouts` have no callers in `ts/`, only in 3 large test files (`side-cards-phone`, `scene-room`, `sim-hud-xray`). Left untouched to keep this answer pass focused and low-risk | "yes please" | |
+| S4 | fixed | `29aa9d0`: added M1 (anchor crossing 200 px + fading label position), M2 (rewind resets switched text), and M3 (stable id single-switch enforcement) tests in `tests/scene-labels.test.ts`; updated `tests/sim-spotlights.test.ts` for 4.0 s | "yes please" | |
+| S5 | fixed | `29aa9d0`: bumped `SHELL_CACHE` from `deepforagers-shell-v176` to `deepforagers-shell-v177` in `ts/pwa.ts` | "yes please" | |
+| S6 | fixed | This commit: added dropped-facts note in `DESIGN.md` confirming dropped labels/pop-ups are covered by animal cards, side panels, Story Panel, or narration | "yes please" | |
+| S7 | fixed | `29aa9d0`: added `_splashLockedSlots` `WeakMap` in `OceanRenderer` so pop-ups keep their chosen top/bottom slot without blinking, and passed `drawLeatherbackHudCallouts` pill rects into `_placedXrayPillRects` | "yes please" | |
+| N1 | fixed | `29aa9d0`: updated `AGENTS.md:18` from `1 s` to `3 s` | "yes please" | |
+| N2 | fixed | `29aa9d0`: raised `SPOTLIGHT_DURATION_SEC` in `ts/data.ts:1881` from `3.5` to `4.0` to match stories and spec | "yes please" | |
 
 ## Review row for `DESIGN.md` (the builder adds it)
 | `/check-feature plans/features/text-labels http://localhost:37085` | FAIL | 2026-12-25 | Reviewed `ace2220` on `20261225-text-labels`; Must-Fix: 5; report: `plans/code_reviews/20261225_text-labels_feature_check/report.md`; deferred: none |

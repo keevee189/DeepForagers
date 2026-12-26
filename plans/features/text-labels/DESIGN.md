@@ -39,7 +39,7 @@ Too many labels around the animal, they jump, and their text changes while you r
 ## 2. Settled rules (Vijay)
 1. The text of a label on the scene does not change, except for a rare switch between fixed texts at a story moment (Q3).
 2. At most 4 labels around the animal, X-Ray labels included. They are ranked.
-3. The 4 labels have fixed places. A new one takes the freed place, so the others do not move.
+3. The 4 labels have fixed places. A new one takes the freed place, so the others do not move. A label near its target (decision of 2026-12-25) chooses its place once, when it enters, and keeps it until it leaves.
 4. A label may stay as long as no new one needs its place.
 5. When a new label comes and four are showing, an old one goes as soon as it is at least 3 seconds old. If several are, the least important goes (order in §4).
 6. The old one can come back later when a place is free again and it still makes sense.
@@ -48,7 +48,7 @@ Too many labels around the animal, they jump, and their text changes while you r
 
 **Example (shark):** Gills, Heart, Electro-Pores and Oily Liver show. "Oahu Seamount" appears, Oily Liver steps out, and returns when "Oahu Seamount" goes.
 
-**Pop-ups (Vijay, 2026-12-25)** are one or two words, no more, in a bigger font, for about 1 second. The word only has to register. The 3-second rule is for labels, not for pop-ups. They do not count towards the 4. Only one shows at a time, and one is skipped when there is no spot clear of the labels.
+**Pop-ups (Vijay, 2026-12-25)** are one or two words, no more, in a bigger font, for 3 seconds; at most two at a time, a third waits up to 2.5 s. The word only has to register. The 3-second rule is for labels, not for pop-ups. They do not count towards the 4, and one is skipped when there is no spot clear of the labels.
 
 **Labels whose text changes (Vijay, 2026-12-25)** are removed completely; no plain-text label stays behind. Each one is decided case by case:
 - **A. Duplicate:** a panel already shows it. Drop it.
@@ -360,9 +360,12 @@ Track A: N/A — no routes, settings or panels change.
 | 2026-12-25 | Live polish: unified all Mode / Playback Signs (8 replay episodes, 2 time-lapse episodes, and Swordfish cold/warm-eye view) through `drawReplayPill()` at bottom-center `100 px` above bottom (lifting `8 px` above any open Story Panel), raised bottom splash slot from `100 px` to `130 px`, dropped stray prose commentary (Swordfish dawn/dusk, DVM snoozing), and routed stray action cues (`SWISH!`, `LOCKED!`, `ACHOO!`, Humboldt Ch 3 cues, Brine Pool shock cues) through unified Chewy `drawFrameSplash()` | Vijay: *"bottom center about 100 pixels above the bottom. lets raise the bottom splash to 130 pixels from the bottom."* |
 | 2026-12-25 | Live polish: completed §4 pop-up & banner shortening/dropping sweep across `ts/divers.ts`, `ts/sim/**`, `ts/ui/episodeChapterStory.ts`, `ts/app.ts`, and remaining episode banners (`mantisShrimpStrike`, `electricRayBattery`, `cuttlefishHypnosis`, `gannetPlungeDive`, `sailfishInvisibleSword`, `brinePool`). Overrides: #16 kept as `Caught <name> (1/3)!` and #18 shortened to `Krill swarm` | Vijay: *"Krill swarm (too tiny) -> krill swarm. Too tiny does not explain what it is."* and *"16. keep the original"* |
 
+**S6 — Dropped facts check (2026-12-26):** Every dropped changing label (Groups A & C) and dropped pop-up/banner fact is already told by the matching animal card, side panel, Story Panel, or narration; no dropped fact was found to be completely untold. Scale rulers (such as Blue Whale's `"25 m ≈ 2 school buses"`) are kept as part of the drawing.
+
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| M1–M5, S1 (partial), S2, S4–S7, N1, N2 | from `/check-feature` | `29aa9d0` | `npm run typecheck && npm run build && npm test` (797/797 passed) |
 
 ## 8. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -373,3 +376,4 @@ Track A: N/A — no routes, settings or panels change.
 | Local checkpoint commit (`feat(text-labels): implemented`) | PASS | 2026-12-25 | `eebafa1` (clean tree before review; built by Gemini Neon (Medium)) |
 | `/check-code 20261225 plans/features/text-labels` | PASS | 2026-12-25 | Reviewed `eebafa1`, fixes verified at `7511f9f` and `9fde57b`; fixed: M1 (replay standard synced to bottom-center `100 px`), S1 (omit blocked local label instead of drawing under obstacle + test), S2 (splash slot comment), S3 (lazy warning string), mode-sign exclusion (`9fde57b`); listed: N1 (`realSpeedBadgeY` unused `_y` param) |
 | `/check-ui plans/features/text-labels 20261225 http://localhost:8129/` | PASS | 2026-12-25 | Reviewed `533c507` (server: Antigravity :8129), fixes verified at `9fde57b`; fixed: M1 (bottom-center mode sign excluded from scene labels, verified on Mantis Shrimp Ch 3 Beat A/C at `1280×800`), S1 (splash warning wording); listed: N1 (`?diver=sperm_whale` alias); blocked: T8 (rig-throttled rAF: Atlas 53.0%, Whale 89.1%) |
+| `/check-feature plans/features/text-labels http://localhost:37085` | FAIL | 2026-12-25 | Reviewed `ace2220` on `20261225-text-labels`; Must-Fix: 5; report: `plans/code_reviews/20261225_text-labels_feature_check/report.md`; awaiting sign-off |
