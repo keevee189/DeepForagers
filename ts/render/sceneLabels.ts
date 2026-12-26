@@ -294,10 +294,23 @@ export function computeFixedSlots(
         ].filter((c) => inBandX(c.x, sampleBw) && inBandY(c.y));
         const free = candidates.filter((c) => !hitsAny(c.x, c.y, sampleBw, sampleBh));
         if (free.length === 0) break;
+        const isWideBand = hit.w >= viewportWidth * 0.4;
+        const scoreCandidate = (c: { x: number; y: number }): number => {
+          const dist = Math.abs(c.x - lx) + Math.abs(c.y - ly);
+          // For wide horizontal bands (e.g. the waterline band), stay on the same side as the focal animal
+          // instead of snapping a label across the surface into the sky (or vice versa).
+          if (isWideBand) {
+            const bandMidY = hit.y + hit.h * 0.5;
+            const focalBelow = focal.y >= bandMidY;
+            const candBelow = c.y >= bandMidY;
+            if (focalBelow !== candBelow) return dist + 1000;
+          }
+          return dist;
+        };
         let best = free[0]!;
-        let bestDist = Math.abs(best.x - lx) + Math.abs(best.y - ly);
+        let bestDist = scoreCandidate(best);
         for (const c of free) {
-          const d = Math.abs(c.x - lx) + Math.abs(c.y - ly);
+          const d = scoreCandidate(c);
           if (d < bestDist) {
             bestDist = d;
             best = c;
@@ -378,8 +391,21 @@ export class SceneLabelManager {
     viewportHeight: number,
     opts: SceneLabelLayoutOpts = {}
   ): PlacedSceneLabel[] {
-    if (ctxKey !== this._ctxKey || nowSec < this._lastNowSec - 0.05) {
+    const rewound = nowSec < this._lastNowSec - 0.05;
+    if (rewound) {
       this.reset(ctxKey);
+    } else if (ctxKey !== this._ctxKey) {
+      const stripChapter = (k: string): string => k.replace(/:ch\d+/, '');
+      if (this._ctxKey.startsWith('diver:') && ctxKey.startsWith('diver:') && stripChapter(ctxKey) === stripChapter(this._ctxKey)) {
+        // Dive phase/chapter change keeps unchanged labels smoothly in place, while allowing a new
+        // chapter's single fixed-text switch (avoids flashing all 4 labels on surfacing).
+        this._ctxKey = ctxKey;
+        for (const occ of this._active.values()) {
+          occ.switchedText = false;
+        }
+      } else {
+        this.reset(ctxKey);
+      }
     }
     this._lastNowSec = nowSec;
 
