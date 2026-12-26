@@ -1,5 +1,5 @@
 # Micro-Spec: Expedition Complete modal fits landscape phones and covers full viewport (`complete-modal-landscape-fit`)
-- **Status:** Exploring
+- **Status:** Approved
 - **Suitability:** needs bigger model — touches 4 files (HTML, TS, CSS, test) and needs a live visual check in landscape phone viewports
 - **Track:** B (Visual)
 - **Source:** Vijay's landscape phone check, 2026-12-25
@@ -59,3 +59,4 @@ Create `tests/complete-modal.test.ts` asserting:
 
 ## Decision log
 - 2026-12-25 · Drafted from Vijay's landscape phone bug check: drop redundant `EXPEDITION COMPLETE` eyebrow and `— Episode Complete!` title suffix, cover the entire viewport (`top: 0; z-index: 50;`, dismiss via `×`/backdrop/`Esc`), and compact `.complete-card` in landscape with `max-height: 100%; overflow-y: auto` safety net · Vijay: *"we can remove episode complete from the title"*, *"we can trake that too. it is obvious that the episode is over :)"*, *"i also think we an hide the entire panel including the top hud. Usrers can X out of it."*, *"i mean the entire viewport. sorry."*
+- 2026-12-25 · Spec approved · Full-viewport backdrop avoids inconsistent partial-HUD clickability; both text removals kept permanently · Vijay: *"sure. write it out. and also we should take out those texts for good. they are both useless and obvious info that only add to the clutter. so keep those text deletes :)"*
