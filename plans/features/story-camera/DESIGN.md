@@ -91,7 +91,7 @@ Approved on 2026-12-25 and unchanged: land at most 20 % of a sideways screen, ab
 
 ### 2.7 Two more bugs of the same kind
 - **Whale Fall, ch. 1, sideways phone:** while the whale sinks, only its back shows at the bottom edge for about 6 s (`computeTargetCameraDepth`, `ts/sim/sceneCamera.ts`). The whale stays completely in view.
-- **Turning the phone during the 2× X-Ray zoom:** the animal is lost, because the zoom stays on a point of the screen. The focus list knows where the lead is now, so the zoom moves there. An inspected animal that is not in the focus list is found as tried in the card. Holds for every story with a zoom, on phones, tablets and a resized window. **Open:** Q5.
+- **Turning the phone during the 2× X-Ray zoom:** the animal is lost, because the zoom stays on a point of the screen. The focus list knows where the lead is now, so the zoom stays on and moves there; if the animal cannot be shown well, it zooms out. An inspected animal that is not in the focus list is found as tried in the card. Holds for every story with a zoom, on phones, tablets and a resized window.
 
 ### 2.8 Bugs that this feature closes
 Nobody fixes these on their own. When the feature is built, each is checked in the app and closed with it, or taken off again if it is still there.
@@ -163,7 +163,7 @@ At `360×640` and `390×844`, through each whole story:
 - [ ] **Factual claims & telemetry:** no new claims or numbers.
 
 ## 4. Open Questions
-- **Q5.** Turning the phone while zoomed in: keep the zoom and follow the animal (proposed), or zoom out?
+None.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -192,3 +192,4 @@ At `360×640` and `390×844`, through each whole story:
 - 2026-12-27 · Pinch and free exploring get a second spec (Q1; changes the decision of 2026-12-13) · both together, or only stopping the page zoom now · Vijay: *"Yes, second spec"*
 - 2026-12-27 · The Thresher gets bigger upright, about 250 px (Q4) · keeping its size, with shark and fish always together · Vijay: *"Yes, bigger"*
 - 2026-12-27 · Open bugs about an animal or action that can't be seen are attached to this feature (§2.8) · fixing them one by one · Vijay: *"so that we can close all of those in one go when the feature is built"*
+- 2026-12-27 · Turning the phone while zoomed in keeps the zoom on the animal (Q5) · zooming out · Vijay: *"Keep the zoom"*

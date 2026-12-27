@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-24 | Vijay: *"lets take this offline , i think this should be treated as a big "fix" that needs to be addressed."* The question in section 2 is open |
+| Fix Spec | Exploring | 2026-12-24 | Vijay: *"lets take this offline , i think this should be treated as a big "fix" that needs to be addressed."* The question in section 2 was answered on 2026-12-27; built with `story-camera` |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(zoom-loses-animal-when-turning): implemented`): |
 | Archived | Pending | | |
@@ -23,7 +23,7 @@
 - Not tried: the other stories with a zoom (`EPISODE_INSPECT_HEROES`, `ts/data.ts`), the Hero Divers, resizing a desktop window, a real phone.
 
 ## 2. Proposed Fix & Files Touched
-**Open question for Vijay:** what should happen after the turn?
+**Answered on 2026-12-27:** 1, *"Keep the zoom"*. Built with `story-camera`, §2.7. The question was: what should happen after the turn?
 1. **Keep the zoom** (suggested): find the animal again and zoom in on its new place. If it cannot be shown well, zoom out.
 2. **Zoom back out:** turning ends the zoom. Simpler, but the close-up is lost.
 
