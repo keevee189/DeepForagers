@@ -6,9 +6,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the check-daily-any-agent spec approved?"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(check-daily-any-agent): implemented`): |
-| Archived | Pending | | |
+| 2a — Build & Polish | Complete | 2026-12-27 | Built by Antigravity (Gemini Helium); `agents@c508e99`, `6db68af` |
+| 2b — Checkpoint & Review | PASS | 2026-12-27 | built by Antigravity (Gemini Helium); `6db68af`, `agents@c508e99` |
+| Archived | Implemented | 2026-12-27 | Merged into `agents` `main` (`1351f7d`) and `DeepForagers` `20261227`; open nice-to-have notes N1–N4 from Claude `/check-code` remain non-blocking. |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27: *"everything in a daily-feature will not come from the same agent. some will be Claude and some will be AG. So we should permit both AG and Claude to run check-daily. but we can use common sense to determine who might be better to do that based on who contributed more to the daily-branch and choose the other one for the rewiew"*
@@ -106,12 +106,14 @@ Case 8 comes after it is live, and does not hold up `2b PASS`.
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| S1 — `skills/check-daily/SKILL.md` step 3b missing `You are the reviewer the user wants, whatever your model.` | new | `agents@64de1f8` | Confirmed absent in step 3b; added verbatim to match step 4. |
+| S2 — `tools/night.test.mjs` `checker (trial case 7)` lacked decisive assertions for (a) dual-built counted for both, (b) binary NUL file exclusion, (c) unchecked-only filtering (fixes & features) | new | `agents@64de1f8` | Strengthened dual-built test and added 3 new tests; each failed on mutation of its rule ((a) `4 of 4` vs `10 of 10`; (b) `NaN`; (c1/c2) `10 of 14` vs `4 of 4`). Full `agents` suite: `519/519` passed. |
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Tests of the agents repo, and `npm run typecheck && npm run build && npm test` | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(check-daily-any-agent): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/check-daily-any-agent` | | | |
-| `/check-ui` | N/A — nothing shipped changed | | |
+| Tests of the agents repo, and `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | DeepForagers: `844/844` passed (`0` fail). `agents`: `516/516` passed (`night.test.mjs` `40/40`; `check-features.test.mjs` `19/19` and `daily.test.mjs` `38/38` re-run outside sandbox passed `0` fail). |
+| Trial (§4) | PASS | 2026-12-27 | Repeated independently by reviewer (`night.mjs` at `agents@c508e99`) on fresh throwaway `--shared` clones: cases 1–6 matched expected verbatim (clones removed); case 7 passed in `night.test.mjs` (6/6; file 40/40). Case 8 deferred to first real evening with Vijay. |
+| Local checkpoint commit (`fix(check-daily-any-agent): implemented`) | PASS | 2026-12-27 | `DeepForagers@6db68af`, `agents@c508e99` (clean worktrees before review) |
+| `/check-code 20261227 plans/fixes/check-daily-any-agent` | PASS | 2026-12-27 | Claude (Opus 5.6), `--review-only`. Reviewed d6f3db5, agents@c508e99; fixes verified at f1d4ef0, agents@64de1f8; standards read: 0 of 7, not all 7 (process/tooling only); Must-Fix: 0; fixed: S1, S2; open: N1, N2, N3, N4 |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-27 | Process/tooling only |

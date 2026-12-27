@@ -2,7 +2,7 @@
 
 **This file switches the collecting branch on** (Vijay, 2026-12-26: *"Yes, switch it on"*). Finished features, episodes, bug runs and single fixes that can wait go into `<YYYYMMDD>-feature`, and only `/check-daily` (`$AGENT_HOME/agents/skills/check-daily/SKILL.md`) brings them into the day branch. Urgent fixes for bugs in the day branch go into the day branch (and from there into `<YYYYMMDD>-feature`); specs, tools and micro batches go into the day branch as before. Without this file everything goes there.
 
-- **The usual evening:** `/check-daily` by hand, about 4 pm, in the agent that did **not** build the features; then `/wrap-daily`. The nightly timer is off.
+- **The usual evening:** `/check-daily` by hand, about 4 pm, in either agent (better in the one that `night checker` names); then `/wrap-daily`. The nightly timer is off.
 - **At coffee time:** `/check-daily --tests`, only when Vijay types it or says that he is getting coffee and the tests can run. It runs *All tests* below on the day's `<YYYYMMDD>-feature`, about 3 minutes, and changes nothing. The reviews of the features leave the whole browser suite out, so this is where a broken test shows up before the evening.
 - **All tests:** `npm run typecheck && npm run build && npm test`, then the whole browser suite, `npm run test:ui:built`, about 2 minutes, never in parts picked by name. In the evening always, also if it has passed at coffee time.
 - **One browser test alone,** after it has failed: the line `browser_own` in [`verify-build.md`](verify-build.md), with its name.
