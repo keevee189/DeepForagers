@@ -37,7 +37,7 @@ All 24 stories, all chapters, at 5 and 15 s, X-Ray on, compared with `1280×800`
 | **B. Cut off or off-centre** | `mantis_shrimp_strike`, `manta_ricochet`, `larvacean_mucus_palace` | Ch. 1: tail, wing or house cut off at the left |
 | | `swordfish_bullet_time`, `sailfish_invisible_sword` | Tail at the left edge; in ch. 4 the sword or the other hunters at the right edge |
 | | `cuttlefish_hypnosis` | Ch. 4: the dolphin is cut off |
-| | `thresher_whip` | Very small, with the tail at the edge |
+| | `thresher_whip` | Very small: 154 px long, on desktop 486 px |
 | | `brinicle` | The icicle stands right of the middle |
 | **C. Fine** | the other 11 | Nothing important is missing |
 
@@ -61,7 +61,7 @@ All 24 stories, all chapters, at 5 and 15 s, X-Ray on, compared with `1280×800`
 - It moves gently and never jumps, also not at chapter changes. Small swimming movements do not move it. A chosen chapter opens with the right view.
 - **Up and down too, where needed:** the focus stays between the readouts and the Story Panel. So far only the Gannet needs it.
 - With reduced motion it stands still within a chapter, unless the actor of a key moment would be out of view. There are no pans to the second actor; a small arrow at the edge points to it.
-- **Sizes stay as they are.** The camera moves; it does not zoom.
+- **Sizes stay as they are,** except the Thresher's (§2.4). The camera moves; it does not zoom.
 - Desktop and tablets do not change. Sideways phones change only in the Orca story.
 
 ### 2.3 Lead and second actor
@@ -78,6 +78,7 @@ Vijay, 2026-12-27: the lead has the focus, and now and then the camera looks ove
 ### 2.4 Two kinds of stories
 - **All of group A**, and Swordfish and Brinicle, already draw with `cameraX`: here the camera is enough.
 - **The rest of group B** places its animals by a share of the screen and ignores `cameraX`. There the layout is corrected story by story, from the same focus list.
+- **Thresher:** nothing is cut off, it is small so that shark, tail and fish always fit together (`computeThresherLens`). Upright it becomes about 250 px long. The shark leads, the fish are the second actor. **Condition:** at the strike in ch. 3 and in its replay, the shark, the raised tail and the nearest fish are all in view; if 250 px is too big for that, it gets smaller.
 - The split comes from reading the code. The build confirms it for each story before it relies on it: drawing, spotlights, taps and labels must all move together.
 
 ### 2.5 Labels keep off the focus
@@ -119,6 +120,7 @@ Each step can ship without the next.
 At `360×640` and `390×844`, through each whole story:
 - at every key moment, the animal that acts is completely in view, or fills the view if it is bigger
 - between them the lead is in view, except during a pan, and on entrances and exits that are written down
+- Thresher: the condition of §2.4 holds through the strike and its replay
 - a pan to the second actor is over before the next key moment, and there are at most two in a chapter
 - the camera never moves faster than its limit, across chapters too
 - no label is cut off, and none covers the focus
@@ -142,7 +144,7 @@ At `360×640` and `390×844`, through each whole story:
 - [ ] **Factual claims & telemetry:** no new claims or numbers.
 
 ## 4. Open Questions
-- **Q4.** Thresher: is moving it enough, or should it also be bigger?
+None.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -169,3 +171,4 @@ At `360×640` and `390×844`, through each whole story:
 - 2026-12-27 · The 13 stories of groups A and B are the ones to do (Q2) · only group A · Vijay: *"Yes, these 13"*
 - 2026-12-27 · Leads and second actors of group A as in §2.1 (Q3); in the Brine Pool the lead changes with the chapter · the eel leads throughout · Vijay: *"Yes, these leads"*
 - 2026-12-27 · Pinch and free exploring get a second spec (Q1; changes the decision of 2026-12-13) · both together, or only stopping the page zoom now · Vijay: *"Yes, second spec"*
+- 2026-12-27 · The Thresher gets bigger upright, about 250 px (Q4) · keeping its size, with shark and fish always together · Vijay: *"Yes, bigger"*
