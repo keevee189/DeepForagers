@@ -6,7 +6,7 @@
 
 export const SHELL_CACHE = 'deepforagers-shell-v185';
 export const AUDIO_CACHE = 'deepforagers-audio-v2';
-export const STAMP_CACHE = 'deepforagers-stamps-v1';
+export const STAMP_CACHE = 'deepforagers-stamps-v2';
 
 export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/',
