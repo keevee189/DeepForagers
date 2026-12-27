@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"lets add that as a low priority improvement"*, *"12,13,14,15,1 all get a low priority treatment and when 1 is fixed they all should resolve themselves"* (`bug-run --qualify`) |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Completed | 2026-12-27 | Fixed F1, F6, F7, F9; F5 left out and listed (mouse hover on phone-sized window, outside tap-scroll scope) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(atlas-card-moves-into-view): implemented`): |
 | Archived | Pending | | |
 
@@ -27,8 +27,11 @@ Low priority: *"this is harmless"*, the user can scroll. Five small things about
 | F7 | `Depth`, turning the phone | The open card's button can be below the screen afterwards; depends on the scroll position |
 | F9 | `Depth`, `1024×768` | The card stops at the very edge, without the 8 px gap phones have (measured: 0.5 px over it) |
 
-- Cause of F1, confirmed: `Depth` moves the page after a tap (`_scrollCardIntoView`, `ts/ui/depthColumn.ts:613`). The map does that only for the keyboard (`ts/ui/controllers/expeditionAtlas.ts:1126`), not for a tap.
-- Causes of F5, F7 and F9: not looked into. Find them first.
+- Cause of F1, confirmed: `Depth` moves the page after a tap (`_scrollCardIntoView`, `ts/ui/depthColumn.ts:613`). The map does that only for the keyboard (`ts/ui/controllers/expeditionAtlas.ts:1126`), not for a tap, and `scroll-margin: 8px` was scoped only to `.atlas-depth-wrap:not(.has-fixed-card) .atlas-preview-card`.
+- Cause of F5, found: on a phone-sized window with a mouse (`412×915`, `390×844`), hovering over the sperm whale opens the card via `pointermove` → `_select(entry)` (`ts/ui/depthColumn.ts:311`), which does not scroll the page (scrolling on mouse hover would move the icon out from under the pointer and trigger `mouseleave` close). Fixing it would need viewport-clamped card placement rather than tap-scroll, so per §2 it is left out and listed.
+- Cause of F7, found: `DepthColumnController.syncLayout` (`ts/ui/depthColumn.ts:154`) and `ExpeditionAtlasController.syncLayout` (`ts/ui/controllers/expeditionAtlas.ts:756`) re-positioned the open card on resize/rotation without calling `_scrollCardIntoView()`.
+- Cause of F9, found: `styles/10-depth-column.css:269` applied `scroll-margin: 8px` only under `.atlas-depth-wrap:not(.has-fixed-card)`. At `1024×768`, `fixedCard` is true, so the card had `scroll-margin: 0` and stopped at `-0.5 px` at the top edge.
+- **Found:** F5 (`Depth`, phone-sized window with a mouse: hovering sperm whale cuts button by 11.5 px at `412×915` and ~70 px at `390×844`); was there before → listed
 
 ## 2. Proposed Fix & Files Touched
 **Decided** (2026-12-25, --qualify): after a tap, the page moves until the whole card shows; the other four are solved with it. Vijay: *"lets add that as a low priority improvement"*, *"12,13,14,15,1 all get a low priority treatment and when 1 is fixed they all should resolve themselves"*. The approval covers only this.
@@ -65,8 +68,8 @@ N/A — app code
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | 844/844 unit tests + `atlas-cluster-tap-and-card` UI smoke contract (including new `assertCardScrollsIntoView`) |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-27 | Antigravity on `:35943` (`shots.mjs` on `390×844`, `844×390`, `1280×800` + Playwright Must-run checks on `861×384`, `667×375`, `412×915`, `1024×768`) |
 | Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
 | Local checkpoint commit (`fix(<id>): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/<id>` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |

@@ -50,6 +50,8 @@ export interface ExpeditionAtlasCallbacks {
  */
 export class ExpeditionAtlasController {
   private static readonly KEYBOARD_PREVIEW_DWELL_MS = 1000;
+  private static readonly POST_SCROLL_TAP_GUARD_MS = 1200;
+  private static readonly POST_SCROLL_TAP_RADIUS_PX = 28;
   private static readonly CAROUSEL_DWELL_SEC = 3.8;
   private static readonly CAROUSEL_TRANSITION_MS = 380;
 
@@ -71,6 +73,7 @@ export class ExpeditionAtlasController {
   private returnClusterFocusId: AtlasClusterId | null = null;
   private previewTargetId: string | null = null;
   private previewPinnedByTap = false;
+  private lastTapScroll: { x: number; y: number; t: number; marker: HTMLElement; top: number } | null = null;
   private hoverCloseTimer: number | null = null;
   private keyboardPreviewTimer: number | null = null;
   private suppressNextFocusPreview = false;
@@ -184,8 +187,9 @@ export class ExpeditionAtlasController {
     });
 
     // Clicking open ocean inside the map zooms back out (when zoomed in) or dismisses a tapped preview card
-    this.dom.atlasCanvas.addEventListener('click', () => {
+    this.dom.atlasCanvas.addEventListener('click', (ev: MouseEvent) => {
       if (this.previewPinnedByTap) {
+        if (this._isStaleTapAfterScroll(ev)) return;
         this.hidePreview();
         return;
       }
@@ -763,6 +767,9 @@ export class ExpeditionAtlasController {
     this._syncFocusedMarkerClass();
 
     this._repositionOpenPreview();
+    if (sizeChanged && this.previewPinnedByTap && !this.dom.atlasPreviewCard.classList.contains('hidden')) {
+      this._scrollCardIntoView();
+    }
     this.needsRepaint = this.animT < 1;
   }
 
@@ -909,8 +916,11 @@ export class ExpeditionAtlasController {
         // The first tap previews. Only on `click`: a card opened on `pointerdown` would get this tap's click on its button
         const isTap = ev.detail !== 0 && this.lastPointerType === 'touch';
         if (isTap && !(this.previewTargetId === entry.id && this.previewPinnedByTap)) {
+          if (this.previewPinnedByTap && this._isStaleTapAfterScroll(ev)) return;
+          this.lastTapScroll = { x: ev.clientX, y: ev.clientY, t: performance.now(), marker: btn, top: btn.getBoundingClientRect().top };
           this._showPinPreview(entry);
           this.previewPinnedByTap = true;
+          this._scrollCardIntoView();
           return;
         }
         this._launchEntry(entry);
@@ -1138,8 +1148,28 @@ export class ExpeditionAtlasController {
     }
     this.previewTargetId = null;
     this.previewPinnedByTap = false;
+    this.lastTapScroll = null;
     this.dom.atlasPreviewCard.classList.add('hidden');
     this.depth.clearSelection();
+  }
+
+  /** A tapped pin near the edge of the screen: the page moves just far enough to show the whole card. */
+  private _scrollCardIntoView(): void {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.dom.atlasPreviewCard.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+  }
+
+  /** True when a second touch tap lands on the same spot right after scrolling moved the tapped pin away. */
+  private _isStaleTapAfterScroll(ev: MouseEvent): boolean {
+    const tap = this.lastTapScroll;
+    if (!tap || this.lastPointerType !== 'touch') return false;
+    const stale =
+      performance.now() - tap.t <= ExpeditionAtlasController.POST_SCROLL_TAP_GUARD_MS &&
+      Math.hypot(ev.clientX - tap.x, ev.clientY - tap.y) <= ExpeditionAtlasController.POST_SCROLL_TAP_RADIUS_PX &&
+      tap.marker.isConnected &&
+      Math.abs(tap.marker.getBoundingClientRect().top - tap.top) > 2;
+    this.lastTapScroll = null;
+    return stale;
   }
 
   /** The map can zoom behind the Depth view, which keeps its own card open. */
