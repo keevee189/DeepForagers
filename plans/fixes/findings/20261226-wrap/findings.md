@@ -12,7 +12,7 @@
 
 ![F1: the turtle has an air coat](F1-desktop.webp) *1280×800 · 2 s into the turtle's dive*
 
-- **F2:** `wrap` /wrap-daily test 15, was there before
+- **F2:** `wrap` /wrap-daily test 15, was there before → brine-boxes-cut-off-phone
 
 ![F2: both boxes are cut off](F2-landscape.webp) *844×390 · 4 s into chapter 2*
 
