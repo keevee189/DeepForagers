@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(qualify-by-size): approved` |
+| Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the qualify-by-size spec approved?"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*, after `one-branch-by-day` Phase 1 is live |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(qualify-by-size): implemented`): |
 | Archived | Pending | | |
