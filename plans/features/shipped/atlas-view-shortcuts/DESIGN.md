@@ -80,8 +80,8 @@ N/A — app feature, not process/tooling.
 *(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code` S1: with the mouse on a map pin, `D` opened Depth but its starting animal's card vanished after 180 ms | new | `c60b19a` | New step in the browser test (`tests/ui/viewShortcutsContract.ts`): fails without the fix, passes with it |
-| `/check-ui` S1: on a sideways phone the new row pushed the last line of the landing page's `?` list out of view | new | `e4863bf` | New step in the same browser test (24 px hidden without the fix, 0 with it); pictures at 844×390, 740×360, 667×375 and of the list in a dive |
+| S1 (`/check-code`): with the mouse on a map pin, `D` opened Depth but its starting animal's card vanished after 180 ms | new | `c60b19a` | New step in the browser test (`tests/ui/viewShortcutsContract.ts`): fails without the fix, passes with it |
+| S1 (`/check-ui`): on a sideways phone the new row pushed the last line of the landing page's `?` list out of view | new | `e4863bf` | New step in the same browser test (24 px hidden without the fix, 0 with it); pictures at 844×390, 740×360, 667×375 and of the list in a dive |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
