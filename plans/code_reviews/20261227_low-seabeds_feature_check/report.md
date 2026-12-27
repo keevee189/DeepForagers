@@ -146,9 +146,9 @@ none
 
 | Finding | Builder: answer | Builder: commit or reason | Vijay | Reviewer: sign-off |
 | :--- | :--- | :--- | :--- | :--- |
-| M1 | not fixed: waits for the story camera; F3 on the findings list | You are right that the tail is cut off, but it is not new: at `9d7cf43` the scene's middle was `(390 - 178) * 0.5 = 106` px, so the tail ended 79 px off the screen, now 25. The missing test for the Shrimp's framing comes with that fix, because it would fail until then | later: *"our animation on mobile portrait mode is not focused on the center of the story. This will get fixed when we address that."* | |
-| M2 | fixed | `830835d`: on every screen the Shrimp's floor is the Story Panel plus 15 % of the height, and labels keep off the shrimp and the snail (`mantisFocusRects`). Measured in the browser with X-Ray on, at `1280×800`, `1920×1080` and `834×1194` with the Story Panel open, `844×390`, `667×375`, `390×844`, `360×640`, chapters 1 to 4: 0 s with a label on either. Also: big words no longer lie on the replay sign on sideways phones. Picture: `shots/M2-fixed.jpg` (top: `844×390`, bottom: `1280×800`) | *"i tihnk we should raise the bottom floor a bit more. I asked the floor to be 15% + story board height right?"* | |
-| S1 | fixed, except the Shrimp's framing | `830835d`: Ray and Whale Fall are checked at 1, 5 and 15 s too, and Ray and Shrimp in the `refitEpisodeToScreen` test. The Shrimp's framing in chapter 1 goes with M1 | | |
+| M1 | not fixed: waits for the story camera; F3 on the findings list | You are right that the tail is cut off, but it is not new: at `9d7cf43` the scene's middle was `(390 - 178) * 0.5 = 106` px, so the tail ended 79 px off the screen, now 25. The missing test for the Shrimp's framing comes with that fix, because it would fail until then | later: *"our animation on mobile portrait mode is not focused on the center of the story. This will get fixed when we address that."* | listed (F3, deferred by Vijay to story camera) |
+| M2 | fixed | `830835d`: on every screen the Shrimp's floor is the Story Panel plus 15 % of the height, and labels keep off the shrimp and the snail (`mantisFocusRects`). Measured in the browser with X-Ray on, at `1280×800`, `1920×1080` and `834×1194` with the Story Panel open, `844×390`, `667×375`, `390×844`, `360×640`, chapters 1 to 4: 0 s with a label on either. Also: big words no longer lie on the replay sign on sideways phones. Picture: `shots/M2-fixed.jpg` (top: `844×390`, bottom: `1280×800`) | *"i tihnk we should raise the bottom floor a bit more. I asked the floor to be 15% + story board height right?"* | ok (verified 830835d in unit tests and live at 1280×800, 844×390, 390×844) |
+| S1 | fixed, except the Shrimp's framing | `830835d`: Ray and Whale Fall are checked at 1, 5 and 15 s too, and Ray and Shrimp in the `refitEpisodeToScreen` test. The Shrimp's framing in chapter 1 goes with M1 | | ok (ch 1 & Ray/Shrimp refit tests pass; Shrimp framing deferred with M1) |
 
 ---
 
@@ -172,3 +172,5 @@ none
 | Waiting for you | 0:00 |
 
 Night: wrong, M1 (Mantis Shrimp tail clipped at left edge on upright phones in ch 1 & omitted from framing unit test), M2 (Mantis Shrimp X-Ray pills cover shrimp legs and snail on desktop with Story Panel open and cover snail on sideways phones)
+
+Signed off: Antigravity, Gemini Neon (Medium), 2026-12-27, at 84d6679
