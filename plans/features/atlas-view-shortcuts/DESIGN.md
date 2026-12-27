@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-26 | *"spec approved."* — committed as `spec(atlas-view-shortcuts): approved` |
-| 2a — Build & Polish | In progress (built, waiting for his approval) | 2026-12-26 | Asked *"Start building atlas-view-shortcuts as soon as the comparison is finished?"*, he answered: *"Yes, start it then"* (the start only) |
+| 2a — Build & Polish | Approved | 2026-12-26 | *"2a approved"*. Start: asked *"Start building atlas-view-shortcuts as soon as the comparison is finished?"*, he answered: *"Yes, start it then"* (the start only) |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(atlas-view-shortcuts): implemented`): |
 | Archived | Pending | | |
 
