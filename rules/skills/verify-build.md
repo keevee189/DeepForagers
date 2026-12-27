@@ -6,8 +6,10 @@ DeepForagers-only additions on top of global `/verify-build` (`$AGENT_HOME/agent
 `local-tests.mjs` reads the lines with a name in backticks at their start, so keep their form.
 - **Local tests,** in `/build` and once for each round of fixes: `node $AGENT_HOME/agents/tools/local-tests.mjs --base <base-branch>`, and typecheck and build before it.
 - **The full run,** once at the end, when every review and fix is done: `npm run typecheck && npm run build && npm test`.
-- **The whole browser suite with it,** `npm run test:ui:built` (about 2 minutes, three tests at once), if the script says that shared code was changed, or if it is a bug fix that changed shipped files. **Always whole,** never in parts picked by name: on 2026-12-24, 35 of 62 tests were left out that way and nobody noticed. The `ℹ tests` line must not be lower than on the day branch.
-- **Only one or a few stories were changed:** the script prints the command for their browser tests. Run it once, at the end of `/build`, and once more with the full run if the reviews changed code.
+- **A feature or an episode: only its own browser tests with it,** those written or changed for it. The script finds them and prints the command. The whole suite runs in `/check-daily`, at coffee time and in the evening ([`check-daily.md`](check-daily.md)). The review record says what was left out, never just *passed*: *"1 of 64 browser tests; the whole suite runs in /check-daily"*.
+- **A bug fix that changed shipped files, or a tool that changed them or `tests/ui/`: the whole browser suite with it,** `npm run test:ui:built` (about 2 minutes, three tests at once), because neither goes through `/check-daily`. Also for a feature, if the script cannot tell which tests belong to the change.
+- **Never pick browser tests by hand:** on 2026-12-24, 35 of 62 tests were left out that way and nobody noticed. After the whole suite, the `ℹ tests` line must not be lower than on the day branch.
+- **Only one or a few stories were changed:** the script also prints the command for their browser tests. Run it once, at the end of `/build`, and once more with the full run if the reviews changed code.
 
 ### What the script needs
 - `unit_tests`: `tests/*.test.ts`, built to `dist-test/tests/*.test.js`
@@ -17,6 +19,8 @@ DeepForagers-only additions on top of global `/verify-build` (`$AGENT_HOME/agent
 - `shared_files`: `tests/ui/**` (besides every app file that belongs to no story in `plans/weekly_checks/CONFIG.md`, such as menus, navigation and styles)
 - `browser_stories`: `npm run --silent build:tests && node --test --test-name-pattern "(diver|episode):(<stories>) " dist-test/tests/ui/smoke.ui.js`
 - `browser_suite`: `npm run test:ui:built`
+- `browser_tests`: `tests/ui/*.ui.ts`, built to `dist-test/tests/ui/*.ui.js`
+- `browser_own`: `npm run --silent build:tests && node --test --test-concurrency=2 --test-name-pattern <names> <files>`
 
 ## Two-Beat UI Smoke-Test Habit — Beat 2 (during/after `/check-ui`)
 1. Add regression cases to `tests/ui/smoke.ui.ts` alongside fixes for any mechanical Must-Fix bugs.
