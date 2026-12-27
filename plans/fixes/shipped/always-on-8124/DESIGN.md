@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-26 | *"all three specs approved by the way. i saw them."* |
+| Fix Spec | Implemented | 2026-12-26 | *"all three specs approved by the way. i saw them."* |
 | 2a — Build & Polish | Done | 2026-12-26 | *"you can implement them all one after the other. I approve all of them for implementation too"*; at 22:32, asked "Start building always-on-8124 tonight?": *"Yes, tonight"* |
 | 2b — Checkpoint & Review | PASS | 2026-12-26 | Commits: `673547f`, `agents@0a8b46c`; fixes up to `agents@3099c29`. Built by Opus 5.6. Trial case 10 is open: it needs Vijay and a real merge |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-26 | Vijay, asked *"Archive always-on-8124 and merge it into the agents repo's main, live for all agents?"*: *"Yes, make it live"*; agents `main` at `3099c29` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-26: *"everytime you push something out to the <daily>-feature. i can just to go 8124 and check it out"*, *"you can control that. everytime you merge something to branch, restart it"*, *"yes..you control 8124. do whatever serves you better"*, *"make it an agentic behavior so AG can do the same for 8129"*
@@ -78,7 +78,7 @@ Tracks A and B: `N/A — process only`.
 - [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-always-on-8124`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
 - [x] **Who runs it:** Claude and Antigravity, through the skills above. A server that was started by the other system user cannot be stopped: the script says so, and the next run by the right user does it.
 - [x] **What it can change:** its own folders in `$AGENT_HOME/scratch/live/`, and only the server of its own agent, and only one that it started itself. Never a branch, never `8123`.
-- [ ] **Trial:** §4.
+- [x] **Trial:** §4, cases 1 to 9. Case 10 is still open: Vijay opens `8124` after a real merge.
 - [x] **Undo:** stop the server with `live.mjs down`, then `git revert` the commits in the agents repo and in DeepForagers.
 
 ## 4. Trial
