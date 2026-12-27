@@ -5,7 +5,7 @@ On an upright phone, every story shows what it is about: the camera keeps the im
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Feature Spec | Exploring | 2026-12-27 | Vijay: *"yes just the spec from it and create a proper feature file. we do not have one yet"* |
+| Feature Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(story-camera): implemented`): |
 | Archived | Pending | | |
