@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Done | 2026-12-27 | Trigger: *"Start implementation"*. Built in Antigravity (Gemini Helium) |
 | 2b — Checkpoint & Review | PASS | 2026-12-27 | Commit (`fix(bug-sizes): implemented`): `95fa2ee`, `agents@a4e4b3b`; review fixes `agents@434c2d0`, `agents@62a938d`, `agents@a8f4038`. Adversarial re-check PASS (Claude Opus 5.6) |
-| Archived | Pending | | |
+| Archived | Archived | 2026-12-27 | Vijay: *"Verified, archive it"* (and *"yes please"* for `agents` `main`); moved to `plans/fixes/shipped/bug-sizes/`; `agents` merged at `a8f4038` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27: *"will you also be able to estimate the complexity of a bug (more like TTL for a fix)"*, *"i am fine with t-shirt size : S, M, L, XL"*, *"we will also get some numbers on median numbers for TTL for each t-shirt size"*
