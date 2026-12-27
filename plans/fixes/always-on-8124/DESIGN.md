@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-26 | *"all three specs approved by the way. i saw them."* |
 | 2a — Build & Polish | Done | 2026-12-26 | *"you can implement them all one after the other. I approve all of them for implementation too"*; at 22:32, asked "Start building always-on-8124 tonight?": *"Yes, tonight"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(always-on-8124): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-26 | Commits: `673547f`, `agents@0a8b46c`; fixes up to `agents@3099c29`. Built by Opus 5.6. Trial case 10 is open: it needs Vijay and a real merge |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -57,7 +57,7 @@ After everything that moves `<YYYYMMDD>-feature`, once the tests there have pass
 ### 2.5 Files
 **agents repo**
 - `tools/live.mjs` with tests (new). It shares the code for making, starting and stopping with `tools/old-build.mjs` (from `lighter-check-ui`)
-- `tools/worktree.mjs`: its link to the shared `node_modules` and `.env` can be used by `live.mjs`. `tools/check-features.mjs`: a comment
+- `tools/worktree.mjs`: its link to the shared `node_modules` and `.env` can be used by `live.mjs`. `tools/check-features.mjs`: a comment. `tools/project-summary.mjs`: the always-on servers are not listed as worktrees
 - `skills/build/SKILL.md`: where the user can try out a build
 - `skills/ship-build/SKILL.md`: 2.3, and *Tool Repos*, step 1
 - `skills/wrap-daily/SKILL.md`, `skills/prepare-daily/SKILL.md`, `skills/check-daily/SKILL.md`, `skills/check-ui/SKILL.md`: one line each
@@ -75,11 +75,11 @@ After everything that moves `<YYYYMMDD>-feature`, once the tests there have pass
 Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-always-on-8124`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
-- [ ] **Who runs it:** Claude and Antigravity, through the skills above. A server that was started by the other system user cannot be stopped: the script says so, and the next run by the right user does it.
-- [ ] **What it can change:** its own folders in `$AGENT_HOME/scratch/live/`, and only the server of its own agent, and only one that it started itself. Never a branch, never `8123`.
+- [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-always-on-8124`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
+- [x] **Who runs it:** Claude and Antigravity, through the skills above. A server that was started by the other system user cannot be stopped: the script says so, and the next run by the right user does it.
+- [x] **What it can change:** its own folders in `$AGENT_HOME/scratch/live/`, and only the server of its own agent, and only one that it started itself. Never a branch, never `8123`.
 - [ ] **Trial:** §4.
-- [ ] **Undo:** stop the server with `live.mjs down`, then `git revert` the commits in the agents repo and in DeepForagers.
+- [x] **Undo:** stop the server with `live.mjs down`, then `git revert` the commits in the agents repo and in DeepForagers.
 
 ## 4. Trial
 On another free port and with a throwaway collecting branch, except for cases 8 and 10.
@@ -98,7 +98,7 @@ On another free port and with a throwaway collecting branch, except for cases 8 
 | 10 | On `8124`: Vijay opens it after a real merge | he sees the feature |
 
 ### 4.1 Results of the builder
-`agents@0a8b46c`. Cases 1 to 7 and 9 with one script in a throwaway clone, two free random ports, another program asking the port every 20 ms.
+`agents@0a8b46c`, cases 1 to 7 and 9 again at `agents@3099c29` with the same results (longest gap 0.24 s, with all tests running beside it). They run with one script in a throwaway clone, two free random ports, another program asking the port every 20 ms.
 
 | # | Actual | |
 | :-- | :--- | :--- |
@@ -116,15 +116,20 @@ On another free port and with a throwaway collecting branch, except for cases 8 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| M1: an old server that hangs was lost if the new version did not build, and blocked the port | New | `agents@3d94dd7` | Test, fails without the fix; reviewer paused a real server |
+| S1, N7: a damaged state file blocked every command | New | `agents@3d94dd7`, `agents@3099c29` | Test, fails without the fix |
+| S2: a server whose folder was deleted was not recognised, also in `old-build.mjs` | Old in `old-build.mjs` | `agents@3d94dd7`, test in `agents@16f281c` | Test, fails without the fix |
+| S3: a clean-up that was cut short left its folder for good | New | `agents@3099c29` (second try) | Test, fails without the fix; reviewer killed `up` 6 times in the changeover |
+| N2, N3, N5, N6, N8: another agent's name, the morning's worktree list, the user's own server in the busy check, two messages | New | `agents@3d94dd7`, `agents@3099c29` | Read by the reviewer; N6 and N8 also seen |
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
-| Trial (§4) | Builder: matched, cases 1 to 9; **case 10 is open** | 2026-12-26 | `agents@0a8b46c`, table in *4.1* |
-| Local checkpoint commit (`fix(always-on-8124): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/always-on-8124` | | | |
-| `/check-ui` | | | `N/A — nothing shipped changed` |
+| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | PASS | 2026-12-26 | Full run: 802 of 802 at `673547f`; agents repo 482 of 482 at `agents@3099c29` |
+| Trial (§4) | PASS, cases 1 to 9; **case 10 is open** | 2026-12-26 | Repeated by the reviewer: cases 1 to 7 and 9 at `agents@3099c29`, case 8 at `agents@16f281c` with a shell, not a whole session; DeepForagers `673547f`. Builder: matched, table in *4.1* |
+| Local checkpoint commit (`fix(always-on-8124): implemented`) | Done | 2026-12-26 | `673547f`, `agents@0a8b46c` |
+| `/check-code 20261226 plans/fixes/always-on-8124` | PASS | 2026-12-26 | By a new sub-agent (Opus 5.6). Reviewed 673547f, agents@0a8b46c; fixes verified at agents@16f281c and agents@3099c29; standards read: 0 of 7, none touched; Must-Fix: 0 open; fixed: M1, S1, S2, S3, N2, N3, N5, N6, N7, N8; dropped: N1 ("your own port" is defined once, in `AGENTS.md`), N4 (random ports begin at 32768, so 8126 cannot collide); listed: none |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-26 | |
 
 ## 6. Decision Log
 - 2026-12-26 · Ideation · `8124` always runs `<YYYYMMDD>-feature`; every other run gets a random port · Vijay: *"we will keep an active version even on 8124 running there."*
@@ -134,3 +139,4 @@ On another free port and with a throwaway collecting branch, except for cases 8 
 - 2026-12-26 · Build · Started · Vijay: *"you can implement them all one after the other. I approve all of them for implementation too"* and *"Yes, tonight"*
 - 2026-12-26 · Build · Addition: building and starting are two commands, `live_build` and `live_serve` in `rules/skills/check-daily.md`, because `npm start` builds again while `8124` is away · decided by Claude
 - 2026-12-26 · Build · Addition: two `up` of the same agent at the same time wait for each other, so that the newest version always wins · decided by Claude
+- 2026-12-26 · Review · The trial's case 8 was done with a closed terminal tab and an ended shell, not a closed Claude session, and the server on `8124` was stopped again, because the new rules are not live yet · decided by Claude
