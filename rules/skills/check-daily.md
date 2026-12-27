@@ -5,4 +5,10 @@
 - **The usual evening:** `/check-daily` by hand, about 4 pm, in the agent that did **not** build the features; then `/wrap-daily`. The nightly timer is off.
 - **All tests:** `npm run typecheck && npm run build && npm test`, then the whole browser suite, `npm run test:ui:built`, about 2 minutes, never in parts picked by name.
 - **Ports and browsers of the reviewers:** the exceptions in `AGENTS.md`, *Local Servers* and *Browser Testing Rules*.
-- **To try out everything finished today:** `cd .claude/worktrees/<YYYYMMDD>-feature && npm start`, on Vijay's own port (`.gemini/worktrees/…` if Antigravity made it).
+- **To try out everything finished today:** `http://localhost:8124` (Claude's) or `http://localhost:8129` (Antigravity's). The last report of a merge names the one that is up to date.
+
+## The always-on servers
+`$AGENT_HOME/agents/tools/live.mjs` reads these lines, so keep their form. Without them there are no such servers.
+- `live_ports`: `claude 8124`, `antigravity 8129`
+- `live_build`: `npm run build`
+- `live_serve`: `node --env-file-if-exists=.env dist-server/server.js` (it must not build: the port is away until it answers)
