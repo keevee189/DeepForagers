@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(feature-link): approved` |
+| Fix Spec | Implementation Ready | 2026-12-26 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(feature-link): implemented`): |
 | Archived | Pending | | |
@@ -83,3 +83,4 @@ With a throwaway worktree of DeepForagers.
 
 ## 6. Decision Log
 - 2026-12-26 · Ideation · The agent starts the feature and prints its link after the build; the link stays the same until archiving · rejected: a command for Vijay to start it himself, as today · Vijay: *"yes pleae"*, asked whether to write this spec
+- 2026-12-26 · Sign-off · Spec approved · Vijay: *"Spec approved"*
