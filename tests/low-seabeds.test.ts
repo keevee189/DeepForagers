@@ -5,6 +5,7 @@ import { BASE_PX_PER_METER, createEpisodeTripState, createSimRuntime, refitEpiso
 import {
   computeElectricRayActorScreenCoords,
   computeMantisActorScreenCoords,
+  mantisFocusRects,
   ventScale,
   whaleFallRestScale,
   whaleFallScale,
@@ -53,8 +54,8 @@ describe('low seabeds: the floor line', () => {
       assert.ok(strip >= (h <= 500 ? 38 : 104), `${strip} px is too little for the Story Panel`);
       for (const id of STORIES) {
         const onSeabed = id === 'mantis_shrimp_strike' || id === 'electric_ray_battery';
-        const want = h - (onSeabed ? seabedAnimalStripPx(w, h, id === 'mantis_shrimp_strike' ? 22 : 0) : strip);
-        if (h >= 800) assert.ok((h - want) / h <= (onSeabed && isUprightPhone(w, h) ? 0.28 : 0.22), `${id}: strip ${((h - want) / h * 100).toFixed(1)} %`);
+        const want = h - (onSeabed ? seabedAnimalStripPx(w, h, id === 'mantis_shrimp_strike') : strip);
+        if (h >= 800) assert.ok((h - want) / h <= (id === 'mantis_shrimp_strike' ? 0.34 : onSeabed && isUprightPhone(w, h) ? 0.28 : 0.22), `${id}: strip ${((h - want) / h * 100).toFixed(1)} %`);
         CHAPTER_SECONDS.flat().forEach((sec) => {
           const s = at(id, w, h, sec);
           if (id === 'whalefall' && s.episode!.chapter === 0) return; // at the surface and sinking
@@ -69,9 +70,13 @@ describe('low seabeds: the floor line', () => {
     assert.deepEqual([lowFloorStripPx(390, 844), lowFloorStripPx(360, 640), lowFloorStripPx(844, 390), lowFloorStripPx(1280, 800)], [106, 104, 47, 150]);
   });
 
-  it('Ray and Shrimp stand 15 % of the height above the Story Panel on upright phones, and nowhere else', () => {
+  it('the Shrimp stands 15 % of the height above the Story Panel on every screen, the Ray only on upright phones', () => {
     assert.deepEqual([seabedAnimalStripPx(390, 844), seabedAnimalStripPx(360, 640)], [231, 200]);
-    for (const [w, h] of [[844, 390], [834, 1194], [1280, 800]] as const) assert.equal(seabedAnimalStripPx(w, h, 22), lowFloorStripPx(w, h, 22));
+    for (const [w, h] of SIZES) {
+      if (!isUprightPhone(w, h)) assert.equal(seabedAnimalStripPx(w, h), lowFloorStripPx(w, h));
+      else assert.equal(seabedAnimalStripPx(w, h, true), seabedAnimalStripPx(w, h));
+    }
+    assert.deepEqual([[844, 390], [667, 375], [834, 1194], [1280, 800]].map(([w, h]) => seabedAnimalStripPx(w!, h!, true)), [83, 80, 329, 270]);
   });
 
   it('does not jump while a story plays, also from chapter to chapter', () => {
@@ -114,7 +119,7 @@ describe('low seabeds: the whale comes down', () => {
 describe('low seabeds: everything in view', () => {
   it('upright phones show the whole ray, whale and all three vents', () => {
     for (const [w, h] of [[360, 640], [390, 844], [430, 932]] as const) {
-      for (const sec of [30, 55, 90]) {
+      for (const sec of [1, 5, 15, 30, 55, 90]) {
         const ray = at('electric_ray_battery', w, h, sec).episode!;
         assert.ok(ray.kind === 'electric_ray_battery');
         const c = computeElectricRayActorScreenCoords(ray, w, h);
@@ -270,6 +275,13 @@ describe('low seabeds: turning and resizing', () => {
         assert.ok(Math.abs(floorLine(s, w, h) - (h - lowFloorStripPx(w, h))) <= 1, `${id} ${w}x${h}: ${floorLine(s, w, h)}`);
       }
     }
+    for (const id of ['electric_ray_battery', 'mantis_shrimp_strike'] as const) {
+      const s = at(id, 390, 844, 55);
+      for (const [w, h] of [[844, 390], [1280, 800], [390, 844]] as const) {
+        refitEpisodeToScreen(s, createSimRuntime(0), w, h);
+        assert.equal(floorLine(s, w, h), h - seabedAnimalStripPx(w, h, id === 'mantis_shrimp_strike'), `${id} ${w}x${h}`);
+      }
+    }
   });
 });
 
@@ -289,6 +301,41 @@ describe('low seabeds: signs on phones', () => {
     const panelOpen = { ...wide, bottomInset: 160 };
     assert.ok(replayPillTopY(hudAboveFloorHero(panelOpen, 650, 400, 1280, 800), 1280, 800) + 28 <= 400, 'above the animal when the Story Panel is open');
     assert.equal(floorHeroExclusion({ x: 0, y: 0, w: 1, h: 1 }, 1280, 800).length, 0);
+  });
+
+  it('X-Ray labels keep off the shrimp and the snail in every chapter, on every screen', () => {
+    const organs = [['16-ch eyes', 0.28, -0.11, 178], ['meral_saddle', 0.3, 0.05, 132], ['bouligand', 0.42, 0.1, 140], ['pleopod', -0.2, 0.08, 98]] as const;
+    for (const [w, h] of [...SIZES, [667, 375]] as const) {
+      const sideways = h <= 500;
+      const wide = !sideways && w > 640;
+      for (const bottomInset of sideways ? [24] : wide ? [24, 150] : [24, 104]) {
+        const view = { viewportW: w, viewportH: h, topInset: sideways ? 52 : 104, bottomInset, obstacles: [] } as unknown as HudLayout;
+        for (const sec of [1, 5, 15, 30, 45, 49, 55, 65, 75, 90]) {
+          const ep = at('mantis_shrimp_strike', w, h, sec).episode!;
+          assert.ok(ep.kind === 'mantis_shrimp_strike');
+          const c = computeMantisActorScreenCoords(ep, w, h);
+          const focus = mantisFocusRects(c);
+          assert.equal(focus.length, 2);
+          const placed = new SceneLabelManager().update(
+            1, 'shrimp', { x: c.shrimpX, y: c.shrimpY },
+            organs.map(([id, dx, dy, bw]) => ({ id: `xray:${id}`, text: id, color: '#fff', kind: 'xray' as const, anchor: { x: c.shrimpX + dx * c.L, y: c.shrimpY + dy * c.L }, bw })),
+            w, h, { hud: view, exclusions: focus }
+          );
+          assert.ok(placed.length >= 2, `${w}x${h} at ${sec} s: only ${placed.length} labels`);
+          for (const l of placed) {
+            for (const o of focus) {
+              const over = l.lx + l.bw / 2 > o.x && l.lx - l.bw / 2 < o.x + o.w && l.ly + l.bh / 2 > o.y && l.ly - l.bh / 2 < o.y + o.h;
+              assert.ok(!over, `${w}x${h} at ${sec} s: ${l.id} on the ${o === focus[0] ? 'shrimp' : 'snail'}`);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('the shrimp\'s story hands both rectangles to the labels, not only on phones', () => {
+    const source = readFileSync('ts/render/episodes/sensoryReef/mantisShrimpStrike.ts', 'utf8');
+    assert.match(source, /for \(const actor of mantisFocusRects\(layout\)\) rctx\.addSceneExclusion\?\.\(actor\);/);
   });
 
   it('a label wider than its slot moves in from the edge instead of being cut off', () => {
@@ -353,5 +400,9 @@ describe('low seabeds: signs on phones', () => {
       assert.ok(r && r.y >= card.y + card.h && r.y < 260, `word at ${r?.y}`);
     }
     assert.ok(splash('hammerhead_breath_hold', 0)!.y > 600, 'other stories keep their place');
+    // Sideways phones: right below the replay sign, not on the animals.
+    const sign = { x: 309, y: 132, w: 226, h: 28 };
+    const word = drawFrameSplash(ctx, 'HIT TWO!', 0, 0, 1, 844, 390, { viewportW: 844, viewportH: 390, topInset: 52, bottomInset: 24, obstacles: [] } as unknown as HudLayout, [sign], false, 0, true);
+    assert.ok(word && word.y >= sign.y + sign.h && word.y + word.h < 220, `word at ${word?.y}`);
   });
 });

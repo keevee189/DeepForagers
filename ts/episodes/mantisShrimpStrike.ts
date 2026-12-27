@@ -1,4 +1,4 @@
-import { isUprightPhone, seabedAnimalStripPx } from '../render/hudLayout.js';
+import { isUprightPhone, seabedAnimalStripPx, type HudRect } from '../render/hudLayout.js';
 import { gnClamp, gnLerp, gnSmoothstep } from './shared.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { MantisCh3Beat, MantisShrimpStrikeState } from '../types.js';
@@ -560,9 +560,6 @@ export function stepMantisShrimpEpisode(
   };
 }
 
-/** Legs and snail reach this far below the floor line on wide screens. */
-const MANTIS_BELOW_FLOOR_PX = 22;
-
 export interface MantisActorScreenCoords {
   L: number;
   floorY: number;
@@ -593,7 +590,7 @@ export function computeMantisActorScreenCoords(
   const safeW = Math.max(320, w);
   const safeH = Math.max(320, h);
   const L = Math.min(safeW, safeH) * 0.44;
-  const floorY = safeH - seabedAnimalStripPx(safeW, safeH, MANTIS_BELOW_FLOOR_PX);
+  const floorY = safeH - seabedAnimalStripPx(safeW, safeH, true);
   // Upright phones have the side card at the top: shrimp, club and snail share the middle there.
   const arenaCenterX = isUprightPhone(safeW, safeH) ? safeW * 0.5 - L * 0.2 : Math.min(safeW * 0.44, (safeW - 178) * 0.5);
   const shrimpX = arenaCenterX + (ep.mx - 0.44) * L * 1.85;
@@ -624,4 +621,15 @@ export function computeMantisActorScreenCoords(
     zoomPivotX,
     zoomPivotY,
   };
+}
+
+/** What this story is about, on screen as drawn: the shrimp, from its body to the clubs, and the snail. Labels keep off both. */
+export function mantisFocusRects(c: MantisActorScreenCoords): HudRect[] {
+  const box = (x: number, y: number, left: number, right: number, half: number): HudRect => ({
+    x: c.zoomPivotX + (x - left * c.L - c.zoomPivotX) * c.zoom,
+    y: c.zoomPivotY + (y - half * c.L - c.zoomPivotY) * c.zoom,
+    w: (left + right) * c.L * c.zoom,
+    h: 2 * half * c.L * c.zoom,
+  });
+  return [box(c.shrimpX, c.shrimpY, 0.45, 0.5, 0.13), box(c.snailX, c.snailY, 0.14, 0.14, 0.14)];
 }

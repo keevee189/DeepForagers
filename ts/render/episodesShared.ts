@@ -702,7 +702,7 @@ export function drawFrameSplash(
   const topSpot = { cx: rawX, cy: Math.max(topInset + 36 + fontPx * 0.6 + tiltRise, 150) };
   const botSpot = { cx: rawX, cy: Math.min(maxY, h - 130) };
   const candidates = preferredSlot === 1 ? [botSpot, topSpot] : [topSpot, botSpot];
-  if (lowFloor && isUprightPhone(w, h)) {
+  if (lowFloor && (isUprightPhone(w, h) || isLandscapePhone(w, h))) {
     // The bottom spot is where the animals of a low seabed are: go just below whatever fills the top spot instead.
     const halfH = boxH * 0.5 + tiltRise + pad;
     let cy = topSpot.cy;

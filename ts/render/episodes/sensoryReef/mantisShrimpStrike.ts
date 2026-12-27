@@ -1,4 +1,4 @@
-import { drawSideCard, hudAboveFloorHero, floorHeroExclusion, hudBelowSideCard, sideCardRect } from "../../sideCards.js";
+import { drawSideCard, hudAboveFloorHero, hudBelowSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -13,6 +13,7 @@ import {
 } from "../../episodesShared.js";
 import {
   computeMantisActorScreenCoords,
+  mantisFocusRects,
   getEpisodeStoryTime,
 } from "../../../episodes.js";
 import {
@@ -1305,7 +1306,7 @@ export function drawMantisShrimpStrikeEpisode(
     surfaceY: surfaceBaseY,
   });
 
-  for (const body of floorHeroExclusion({ x: mx - L * 0.45, y: my - L * 0.14, w: L * 0.85, h: L * 0.26 }, w, h)) rctx.addSceneExclusion?.(body);
+  for (const actor of mantisFocusRects(layout)) rctx.addSceneExclusion?.(actor);
 
   // Layer 5: Upright Museum-Diagram Organ Pills (Tier 4 card passed as a rect exclusion)
   if (xa > 0.08) {
@@ -1390,6 +1391,7 @@ export function drawMantisShrimpStrikeEpisode(
 
   // Tier 3 Transient Kinetic Story-Beat Badges (respects measured top HUD inset on mobile so banner never clips)
   const mantisSafeTopY = realSpeedBadgeY(signHud);
+  const signsInWay = [sideCardRect(ep, w, h), ...(replayPillRect ? [replayPillRect] : [])];
   if (ep.chapter === 2 && ep.ch3Beat === 'real_speed' && storyT >= 49.05 && storyT < 51.65) {
     drawCuttlefishKineticBadge(
       ctx,
@@ -1413,7 +1415,7 @@ export function drawMantisShrimpStrikeEpisode(
       '#fde047',
       w,
       h,
-      [sideCardRect(ep, w, h)]
+      signsInWay
     );
   } else if (ep.replayActive && ep.hit1Wave > 0.05 && ep.hit1Wave < 0.75) {
     drawCuttlefishKineticBadge(
@@ -1425,7 +1427,7 @@ export function drawMantisShrimpStrikeEpisode(
       '#38e8ff',
       w,
       h,
-      [sideCardRect(ep, w, h)]
+      signsInWay
     );
   } else if (ep.latchLocked > 0.75 && storyT >= 42 && storyT < 48) {
     drawCuttlefishKineticBadge(
