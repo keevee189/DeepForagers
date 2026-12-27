@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Complete | 2026-12-27 | Implemented in `bug-run` (`20261227-bugs-2-app-above-phone-bar`) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(app-above-phone-bar): implemented`): |
 | Archived | Pending | | |
 
@@ -53,14 +53,14 @@ Tried in a throwaway copy on 2026-12-25, on nine screens, with a simulated bar.
 
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** N/A, no setting or link changes.
-- [ ] **Idempotency & Re-Entry:** a new bar height never restarts a story or changes its chapter.
-- [ ] **History & Focus Hygiene:** N/A, nothing opens or closes.
-- [ ] **Panel-Swap Consistency:** panel, chat and Kame keep their distances to the app's lower edge.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** N/A, no setting or link changes.
+- [x] **Idempotency & Re-Entry:** a new bar height never restarts a story or changes its chapter.
+- [x] **History & Focus Hygiene:** N/A, nothing opens or closes.
+- [x] **Panel-Swap Consistency:** panel, chat and Kame keep their distances to the app's lower edge.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable invariants:** label clearance is measured from the app's lower edge. `canvas-callouts-spec.md` §2 and `episode-platform-and-ux-spec.md` get one line: "the screen" means `#app`, which ends above the phone's bar. Update `AGENTS.md` and `DESIGN_TEMPLATE.md` only if `tests/standards-sync.test.ts` asks for it. `REQUIREMENTS.md`: one line.
-- [ ] **Factual claims & telemetry:** N/A, no science text changes.
+- [x] **Applicable invariants:** label clearance is measured from the app's lower edge. `canvas-callouts-spec.md` §2 and `episode-platform-and-ux-spec.md` get one line: "the screen" means `#app`, which ends above the phone's bar. Update `AGENTS.md` and `DESIGN_TEMPLATE.md` only if `tests/standards-sync.test.ts` asks for it. `REQUIREMENTS.md`: one line.
+- [x] **Factual claims & telemetry:** N/A, no science text changes.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -69,10 +69,10 @@ Tried in a throwaway copy on 2026-12-25, on nine screens, with a simulated bar.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check, with a simulated bar | | | |
-| Real phone, by Vijay | | | |
-| Local checkpoint commit (`fix(app-above-phone-bar): implemented`) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | 852/852 unit tests pass (`tests/app-height.test.ts` failed before fix, green after) |
+| Live browser check, with a simulated bar | PASS | 2026-12-27 | `phoneViewContract` + `shots.mjs` (`390×844`, `844×390`, `1280×800`) + 36 px simulated bar light/dark screenshots verified |
+| Real phone, by Vijay | Pending | | `/?episode=gannet_plunge_dive&test=true`, Story Panel on |
+| Local checkpoint commit (`fix(app-above-phone-bar): implemented`) | Complete | 2026-12-27 | Branch `20261227-bugs-2-app-above-phone-bar` |
 | `/check-code 20261225 plans/fixes/app-above-phone-bar` | | | |
 | `/check-ui plans/fixes/app-above-phone-bar 20261225 <url>` | | | |
 
