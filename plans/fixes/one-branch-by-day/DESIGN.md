@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the one-branch-by-day spec approved, with my four choices?"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*, for each phase |
+| 2a — Build & Polish | Complete (Phase 1) | 2026-12-27 | Trigger: `/build one-branch-by-day` (agents WIP `fe4ad20`) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(one-branch-by-day): implemented`): |
 | Archived | Pending | | |
 
@@ -187,7 +187,7 @@ Cases 1 to 10 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-on
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched (cases 1–4, 7–10) | 2026-12-27 | `AGENT_HOME=/data/agent-home node $AGENT_HOME/scratch/antigravity/20261227-one-branch-by-day/trial.mjs` at `agents@fe4ad20`. Expected: Cases 1, 2, 3, 4, 7, 8, 9, 10a, 10b PASS. Actual: all passed (`ALL TRIAL CASES PASSED`). Cases 5–6 are skill/conversation behavior; Case 11 is real first run with Vijay. Leave `PASS` to `/verify-build` |
 | Local checkpoint commit (`fix(one-branch-by-day): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/one-branch-by-day` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | |
