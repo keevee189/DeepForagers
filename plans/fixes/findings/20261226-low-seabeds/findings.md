@@ -7,7 +7,7 @@
 | F3 | The shrimp's tail is cut off at the left | Mantis Shrimp, chapter 1, upright phones | Up to about 25 px of the tail are off the screen for the first 7 s | `390×844` · `/?episode=mantis_shrimp_strike&chapter=1` · 2 s | the scene's middle is too far left for the start (`computeMantisActorScreenCoords`, `arenaCenterX`) |
 | F4 | A line in the side card runs over its box | Mantis Shrimp, chapter 3, desktop and sideways phone | "REWINDING 2.7 MS STRIKE…" touches the edges of the small box in "STRIKE & STRAIN" | `844×390` · `/?episode=mantis_shrimp_strike&chapter=3` · 7 s | not looked into |
 
-- **F1:** `low-seabeds` /check-ui S3, was there before → later: with the story camera, *"we need to redo the camera on the action. lets fix this at that time"*
+- **F1:** `low-seabeds` /check-ui S3, was there before → later: part of `story-camera`, *"we need to redo the camera on the action. lets fix this at that time"*
 
 ![F1: only the whale's back is left in the picture](F1-landscape.webp) *844×390 · chapter 1, while it sinks*
 
@@ -15,7 +15,7 @@
 
 ![F2: the two labels on the same place](F2-desktop.webp) *1280×800 · 4 s into chapter 4*
 
-- **F3:** `low-seabeds` /check-feature M1, was there before (about 79 px then) → later: with the story camera, *"our animation on mobile portrait mode is not focused on the center of the story. This will get fixed when we address that."*
+- **F3:** `low-seabeds` /check-feature M1, was there before (about 79 px then) → later: part of `story-camera`, *"our animation on mobile portrait mode is not focused on the center of the story. This will get fixed when we address that."*
 
 ![F3: the tail at the left edge](F3-phone.jpg) *390×844 · 5 s into chapter 1*
 
