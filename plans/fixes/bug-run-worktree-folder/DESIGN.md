@@ -1,0 +1,63 @@
+# Fix Spec: Antigravity's bug runs get their worktree in Claude's folder (`bug-run-worktree-folder`)
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the bug-run-worktree-folder spec approved?"* |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-worktree-folder): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Process / Tooling`
+- **Source:** Vijay, 2026-12-27, about the run `20261227-bugs-2`: *"the worktree for AG is using .claude. I think there is a config error. it should be .gemini in the repo"*
+- **Player impact:** not a bug
+- **Priority:** small, but first on 2026-12-28, before any other run (Vijay, 2026-12-27: *"we can take care of this small bug before we run anything tomorrow"*)
+
+## 1. Problem & Root Cause
+A bug run that Antigravity starts works in `.claude/worktrees/<run>`. Its other builds are in `.gemini/worktrees/`. The run itself works: it saves its path and cleans up the right folder, and git ignores both.
+
+**Cause:** `addWorktree` in `$AGENT_HOME/agents/tools/worktree.mjs` takes Claude's folder if the caller names none. `$AGENT_HOME/agents/tools/bug-run.mjs` names none in two places:
+- `startRun`, which knows its agent (`--ready`);
+- `specFolder`, which is not told who asks (`do worktree`, for the cards).
+
+## 2. Proposed Fix & Files Touched
+- **`startRun`** passes the folder of its agent.
+- **`do worktree`** needs `--agent <claude|antigravity>` and passes its folder. Without it: an error that names the option. Every skill text that calls `do worktree` gives it.
+- **`addWorktree`** has no default folder any more, so that a new caller cannot make the same mistake.
+- A run that is open keeps the path it has saved. Nothing is moved.
+- **Files, all in the `agents` repo:** `tools/bug-run.mjs`, `tools/worktree.mjs`, `tools/bug-run.test.mjs`, and the files in `skills/bug-run/references/` that call `do worktree`. Merging there needs a separate OK that names it, **and no bug run may be open**.
+
+## 3. Track Checklists
+Tracks A and B: `N/A — tool only`.
+
+### Track C — Process / Tooling
+- [x] **Where it lives:** `agents` repo, into its `main`; this card here.
+- [x] **Who runs it:** Claude and Antigravity, with `bug-run --prepare`, `--ready` and whatever else calls `do worktree`.
+- [x] **What it can change:** only in which of the two ignored folders a new worktree is made.
+- [x] **Trial:** §4.
+- [x] **Undo:** revert the commit in the `agents` repo.
+
+## 4. Trial
+In a throwaway clone, with the script from the build's worktree:
+
+| # | Case | Expected |
+| :-- | :--- | :--- |
+| 1 | `do start --agent antigravity` with one ready bug | The run's worktree is in `.gemini/worktrees/`. Fails today |
+| 2 | The same with `claude` | In `.claude/worktrees/`, as today |
+| 3 | `do worktree --agent antigravity`, then without `--agent` | In `.gemini/worktrees/`; then an error that names `--agent` |
+| 4 | A run started with the old script, then `do line` and `do resume` with the new one | It goes on in its old folder |
+
+Cases 1 to 3 are tests in `bug-run.test.mjs` too.
+
+## Also fixed
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## 5. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| Tests of the `agents` repo | | | |
+| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Local checkpoint commit (`fix(bug-run-worktree-folder): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/fixes/bug-run-worktree-folder` | | | |
+| `/check-ui` | N/A — nothing shipped changed | | |

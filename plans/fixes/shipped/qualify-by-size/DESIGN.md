@@ -6,9 +6,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the qualify-by-size spec approved?"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*, after `one-branch-by-day` Phase 1 is live |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(qualify-by-size): implemented`): |
-| Archived | Pending | | |
+| 2a — Build & Polish | Done | 2026-12-27 | Built in agents worktree (`d2caf7d`), Trials 1–8 matched; ready for `/check-code` |
+| 2b — Checkpoint & Review | PASS | 2026-12-27 | Commit (`fix(qualify-by-size): implemented`): `agents@d2caf7d`, fixes `agents@011a9b6`; built by Gemini Helium (Medium). Independent `/check-code` PASS by Claude Opus 5.6; Trial PASS |
+| Archived | Implemented | 2026-12-27 | Merged into `agents` `main` (`011a9b6`) and archived to `plans/fixes/shipped/qualify-by-size/` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27: *"can you also qualify the bugs in the qualify list based on t-shirt size"*, *"so we need a bug-run --qualify small, medium feature"*, *"we should be able to do bug-run --qualify S,L,XL - based on the t-shirt size"*
@@ -136,8 +136,8 @@ Cases 1 to 7 with the script alone, on a throwaway clone of DeepForagers at `990
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Tests of the agents repo, and `npm run typecheck && npm run build && npm test` | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(qualify-by-size): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/qualify-by-size` | | | |
+| Tests of the agents repo, and `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | `agents@011a9b6`: `bug-run.test.mjs` 110/110 pass. Earlier at `agents@d2caf7d` / `2786dc4` (Claude Opus 5.6): other agents-repo tests 402/402, DeepForagers typecheck/build/unit tests 844/844 |
+| Trial (§4) | PASS | 2026-12-27 | Repeated by the reviewer (Claude Opus 5.6) at `agents@d2caf7d`. Cases 1–7 on a throwaway clone at `990b2c9` (no `20261227-feature`): all matched; 26 findings (9 app: 1, 14, 15, 16, 18, 19, 21, 22, 25; 17 tools/tests), 5 ready. Case 8 on the real list at `592097f`, up to the table, with fresh browser checks: 9 of 9 with size, *Now* and how to see it, X-Ray included; 8 still there, 16 no longer seen; coral half of 15 not checked; nothing written in the repo |
+| Local checkpoint commit (`fix(qualify-by-size): implemented`) | Done | 2026-12-27 | `agents@d2caf7d`, review fixes at `agents@011a9b6` (4 files in §2.6 only) |
+| `/check-code 20261227 plans/fixes/qualify-by-size` | PASS | 2026-12-27 | Independent review by Claude Opus 5.6, `--review-only`. Reviewed `2786dc4`, `agents@d2caf7d`, fixes verified at `067e907`, `agents@011a9b6`; standards read: 0 of 7 (tool only, none touched); fixed: M1, S1, N1, N2; open: N3 (nice-to-have: no test for *looked at `<commit>`* in the table's heading). Trial cases 1–7 give the same output at `011a9b6` |
 | `/check-ui` | N/A — nothing shipped changed | | |
