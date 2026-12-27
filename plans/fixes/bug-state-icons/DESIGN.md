@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | In progress (built and tried out) | 2026-12-27 | Vijay: *"/build for bug-state-icons"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-state-icons): implemented`): |
 | Archived | Pending | | |
 
@@ -76,10 +76,10 @@ In the sweep list, the state of a bug is a plain word at the end of a long line 
 ### Track A — N/A, no app code
 ### Track B — N/A, no app code
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** the spec in DeepForagers (`20261227-bug-state-icons-spec`, into the day branch). The code in `$AGENT_HOME/agents`, on a branch of its own from `main`; merged there only on Vijay's separate OK that names the repo.
-- [ ] **Who runs it:** Claude and Antigravity, on both system users, through `bug-run`. Nothing new to start. It counts for both as soon as it is in `main` there.
-- [ ] **What it can change:** only what is printed, and one more note in the state file of a new run. It deletes nothing. Not to be merged while a bug run is going on.
-- [ ] **Trial,** from the worktree of the tools repo, on DeepForagers, with list files in scratch, so that the real lists keep their numbers:
+- [x] **Where it lives:** the spec in DeepForagers (`20261227-bug-state-icons-spec`, into the day branch). The code in `$AGENT_HOME/agents`, on a branch of its own from `main`; merged there only on Vijay's separate OK that names the repo.
+- [x] **Who runs it:** Claude and Antigravity, on both system users, through `bug-run`. Nothing new to start. It counts for both as soon as it is in `main` there.
+- [x] **What it can change:** only what is printed, and one more note in the state file of a new run. It deletes nothing. Not to be merged while a bug run is going on.
+- [x] **Trial,** from the worktree of the tools repo, on DeepForagers, with list files in scratch, so that the real lists keep their numbers:
   1. `node tools/bug-run.mjs --list <scratch>/list.json`: the table of states has an icon in every row.
   2. The sweep of 2026-12-27 again: `node tools/bug-list.mjs --judged <scratch>/judged.json --cards <scratch>/cards.json --list <scratch>/list.json`, with a fresh `cards.json`. Expected, if no card has changed by then: 8 × `🟢 Ready` and 1 × `⚪ New`, at the front of the lines. The order and the numbers are the same as with the script in `main`.
   3. `--prepare 9` and `--abandon 1 --message "trial"` with that list: icons as in 2.2. Both only print; `git status` is clean afterwards.
@@ -97,13 +97,16 @@ In the sweep list, the state of a bug is a plain word at the end of a long line 
 | 2026-12-27 | A colored dot, not a green word | The chat shows Markdown, which has no text colors |
 | 2026-12-27 | Every state gets an icon, not only Ready | 8 of 9 bugs were Ready: green alone would not have shown the one that needs him |
 | 2026-12-27 | 🚢 for Shipped, 🗑️ for Dropped | Vijay: *"ship we can have ship icon. dropped, we can have a garbage bin icon :)"* |
+| 2026-12-27 | Build: in the report of a run that was thrown away, a fixed bug shows the icon it had when the run began, not 🔵 | The spec did not name this case. Its card goes back to that state, and nothing waits for a merge any more |
+| 2026-12-27 | Build: the table *How it went* in a run's report has the icons too, and `--abandon` calls a bug Waiting where it said Ready | Both list bugs, and the same bug must not have two states in two lists |
+| 2026-12-27 | Build: a card that is part of a bigger spec has no icon among the skipped bugs | It has none of the eleven states; the line names the spec that decides about it |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Tests of the tools repo | | | |
+| Tests of the tools repo | Builder: 484 of 484 pass | 2026-12-27 | `bug-list` 54, `bug-run` 100, the other 13 files 330; at `f906d45` |
 | Live browser check | N/A — no app code | | |
-| Trial | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial | Builder: matched | 2026-12-27 | At `f906d45`, from the worktree of the tools repo, with the lists in scratch. **1.** Help: an icon in every row (⚪ New 1, 🟢 Ready 8). **2.** Sweep: expected 8 × `🟢 Ready` and 1 × `⚪ New` at the front, and got that; order, numbers and saved list are the same as with the script in `main`. **3.** `--prepare 9`: `⚪ to prepare`; `--abandon 1 --message trial`: `🟢 Ready`; `git status` clean. **4.** The reports of `20261223-bugs-1`, `20261223-bugs-2` and `20261225-bugs-1`, drawn into scratch: 🚢 for all six fixed cards. To be repeated by the reviewer |
 | Local checkpoint commit (`fix(bug-state-icons): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/bug-state-icons` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | |
