@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-26 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Done | 2026-12-26 | Vijay: *"Start implementation"*, to *"Start building coffee-tests once always-on-8124 is live?"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(coffee-tests): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-26 | Commits: `bf0f357`, `agents@5770b47`; fixes up to `bba6c37`, `agents@0cf7a89`. Built by Opus 5.6 |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -104,15 +104,20 @@ Throwaway copies: `git clone --shared` in Claude's scratch folder, with the new 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| `/check-code` M1: a feature that changes stories and shared code was not told the browser tests of its stories | New | `agents@0cf7a89` | Test, fails without the fix; the real `low-seabeds` now gets its six stories |
+| S1: an import that points to another file, `export … from`, `import()`, and a file that is misread left out a test without saying so | New | `agents@0cf7a89` | Tests, fail without the fix; the reviewer changed each of the 32 real tests once, and each was named |
+| S2: a tool that changes the app or `tests/ui/` was told that the suite runs in `/check-daily` | New | `bba6c37`, `agents@0cf7a89` | Read by the reviewer |
+| S3: `quiet` took a dev server's helper for a build, and missed `vite build`, `playwright test`, `pnpm` and `yarn` | New | `agents@0cf7a89` | Test, fails without the fix |
+| N2, N3: a sentence in `check-ui`; what the script does not see is written in it | New | `agents@0cf7a89` | Read by the reviewer |
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
-| Trial (§4) | Builder: matched, cases 1 to 8 | 2026-12-26 | Table in *4.1*; repeated by the reviewer |
-| Local checkpoint commit (`fix(coffee-tests): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/coffee-tests` | | | |
-| `/check-ui` | | | `N/A — nothing shipped changed` |
+| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | PASS | 2026-12-26 | Full run: 802 of 802 at `bba6c37`; agents repo 496 of 496 at `agents@0cf7a89`. No browser suite: nothing in the app or `tests/ui/` was changed; it ran in trial case 5 |
+| Trial (§4) | PASS, cases 1 to 8 | 2026-12-26 | Repeated by the reviewer in throwaway copies. At `agents@0cf7a89`: cases 1 to 4, the picks of 7, and 8 (gives up with `--wait 1`; the 5 minutes only by the builder). At `agents@5770b47`: case 5 in a copy at `c67a822` (836 unit, 64 browser tests, 2:42), case 6 with another planted fault, the browser test of 7. Builder: matched, table in *4.1* |
+| Local checkpoint commit (`fix(coffee-tests): implemented`) | Done | 2026-12-26 | `bf0f357`, `agents@5770b47` |
+| `/check-code 20261226 plans/fixes/coffee-tests` | PASS | 2026-12-26 | By a new sub-agent (Opus 5.6). Reviewed bf0f357, agents@5770b47; fixes verified at bba6c37, agents@0cf7a89; standards read: 0 of 7, none touched; Must-Fix: 0 open; fixed: M1, S1, S2, S3, N2, N3; dropped: N1 (two waiting coffee runs would start together, but there is only one); N4 is a step after going live: `worktree.mjs collect`; listed: N5 (F1) |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-26 | |
 
 ## 6. Decision Log
 - 2026-12-26 · Ideation · A feature's review runs only its own browser tests; the whole suite runs in `/check-daily` · rejected: the suite in both places, over 2 minutes per feature for the same answer · Vijay: *"lets drop it."*, *"check-daily is the right place for it"*
