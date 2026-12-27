@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(lighter-check-code): approved` |
+| Fix Spec | Implementation Ready | 2026-12-26 | *"all three specs approved by the way. i saw them."* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(lighter-check-code): implemented`): |
 | Archived | Pending | | |
@@ -130,3 +130,4 @@ One of the three in case 7 is missed: the trial has failed, and we look at why b
 - 2026-12-26 · Ideation · Fix what we caused, report what was there before; by best judgment, without a search for proof · Vijay: *"Use your best capabilities to determine causality."*, *"I meant we may be wrong about a few. All good. Our process will take care of it."*
 - 2026-12-26 · Ideation · The four changes to `check-code` (2.4) · Vijay: *"Ok. Even it is a 1min improvement, it is good. We run it so many times."*
 - 2026-12-26 · Ideation · To be written now · Vijay: *"You can start the spec work whenever. I have approved the other two."*
+- 2026-12-26 · Sign-off · Spec approved, with the two others of the day (`sound-smoothness-report`, `lighter-check-code`, `always-on-8124`) · Vijay: *"all three specs approved by the way. i saw them."*
