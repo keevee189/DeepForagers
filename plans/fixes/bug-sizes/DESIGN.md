@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*. In Antigravity until Friday, 2027-01-01 (Vijay: *"i am moving build and verify-build to AG"*) |
-| 2b — Checkpoint & Review | In progress | 2026-12-27 | Commit (`fix(bug-sizes): implemented`): `95fa2ee`, `agents@a4e4b3b` |
+| 2b — Checkpoint & Review | PASS | 2026-12-27 | Commit (`fix(bug-sizes): implemented`): `95fa2ee`, `agents@a4e4b3b`; review fixes `agents@434c2d0`. built by Antigravity (Gemini Helium), reviewed by Gemini Neon (Medium) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -143,9 +143,9 @@ Made by the script alone, so it takes seconds. With today's bugs and the script'
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Tests of the tools repo | PASS | 2026-12-27 | `node --test bug-list.test.mjs bug-run.test.mjs`: 165/165 pass (`agents` WIP `6616a0f`) |
+| Tests of the tools repo | PASS | 2026-12-27 | `node --test bug-list.test.mjs bug-run.test.mjs`: 167/167 pass (`agents@434c2d0`); DeepForagers `npm run typecheck && npm run build && npm test`: 838/838 pass |
 | Live browser check | N/A — no app code | | |
-| Trial | Builder: matched | 2026-12-27 | `agents` WIP `6616a0f`. Trial 1 (`bug-list.mjs --summary`): 8 open big bugs (Ready 7, New 1; S: 3, M: 3, L: 2 — matches 2.5 except `end-card-top-cut-off-landscape` has no `DESIGN.md` on disk). Trial 2 (14 old fixes in `shipped/`): 14/14 exact matches (`S` 3, median 12, 11–16; `M` 9, median 25, 13–84; `L` 2, median 48.5, 46–51). Trial 3 (`--ready --sort easy`): 7 ready bugs, S (High before Medium) → M → L ending with `app-above-phone-bar`, `wave-scene-orcas`. Trial 4: `git status` clean, Claude & Antigravity saved lists untouched. |
-| Local checkpoint commit (`fix(bug-sizes): implemented`) | Done | 2026-12-27 | `95fa2ee` (DeepForagers), `agents@a4e4b3b` (`$AGENT_HOME/agents`) |
-| `/check-code <base-branch> plans/fixes/bug-sizes` | | | |
+| Trial | PASS | 2026-12-27 | Reviewer repeat at `agents@a4e4b3b` (scratch `review-trial/`): Trial 1 (`--summary`): 8 open big bugs (Ready 4, New 1, In progress 3 in `20261227-bugs-1`; S: 3, M: 3, L: 2; `SIZES.md` not yet on `20261227`). Trial 2: 14/14 exact matches (`S` 3 med 12 [11–16], `M` 9 med 25 [13–84], `L` 2 med 48.5 [46–51]). Trial 3 (`--ready --sort easy`): 4 ready bugs renumbered 1–4, `S` (High→Med) → `L` ending `app-above-phone-bar`, `wave-scene-orcas`. Trial 4: git clean across all 3 checkouts, Claude & Antigravity saved-list SHA-256 unchanged. |
+| Local checkpoint commit (`fix(bug-sizes): implemented`) | Done | 2026-12-27 | `95fa2ee` (DeepForagers), `agents@a4e4b3b` (`$AGENT_HOME/agents`), fixes `agents@434c2d0` |
+| `/check-code 20261227 plans/fixes/bug-sizes` | PASS | 2026-12-27 | Reviewed `27378b6`, `agents@a4e4b3b` (reviewer: Gemini Neon (Medium)); fixes verified by unit tests at `agents@434c2d0`; standards read: 0 of 7 (tooling only); Must-Fix: 0; fixed: S1 (old-way stuck mix in `renderSummary`), S2 (agent-judged XL/size carried from `savedList` to `bug-run`), S3 (`renderSummary` `NOT_BUG` check honors card override), S4 (unit tests for `Your size` round-trip, multi-card `stopSize`, 10-fix reminder, renumbered `--prepare`), N1 (even-count median rounding), N2 (dead `'xl'` in `WORK.prepare`); listed: none |
 | `/check-ui` | N/A — nothing shipped changed | | |
