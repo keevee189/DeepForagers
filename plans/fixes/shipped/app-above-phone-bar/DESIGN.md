@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-25 | Vijay: *"Spec approved"* |
+| Fix Spec | Implemented | 2026-12-25 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Complete | 2026-12-27 | Implemented in `bug-run` (`20261227-bugs-2-app-above-phone-bar`) |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(app-above-phone-bar): implemented`): |
-| Archived | Pending | | |
+| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-27 | Commit `72d6116` |
+| Archived | Archived | 2026-12-27 | `plans/fixes/shipped/app-above-phone-bar/` (`20261227-bugs-2`) |
 
 - **Track:** `Both`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2, [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
@@ -72,9 +72,9 @@ Tried in a throwaway copy on 2026-12-25, on nine screens, with a simulated bar.
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | 852/852 unit tests pass (`tests/app-height.test.ts` failed before fix, green after) |
 | Live browser check, with a simulated bar | PASS | 2026-12-27 | `phoneViewContract` + `shots.mjs` (`390×844`, `844×390`, `1280×800`) + 36 px simulated bar light/dark screenshots verified |
 | Real phone, by Vijay | Pending | | `/?episode=gannet_plunge_dive&test=true`, Story Panel on |
-| Local checkpoint commit (`fix(app-above-phone-bar): implemented`) | Complete | 2026-12-27 | Branch `20261227-bugs-2-app-above-phone-bar` |
-| `/check-code 20261225 plans/fixes/app-above-phone-bar` | | | |
-| `/check-ui plans/fixes/app-above-phone-bar 20261225 <url>` | | | |
+| Local checkpoint commit (`fix(app-above-phone-bar): implemented`) | Complete | 2026-12-27 | `72d6116` |
+| `/check-code 20261225 plans/fixes/app-above-phone-bar` | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
+| `/check-ui plans/fixes/app-above-phone-bar 20261225 <url>` | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
 
 ## Decision Log
 - 2026-12-25 · The whole app ends above Android's bar · rejected: moving only the story panel up (the ocean would stay under the bar, and the next new control could be missed again) · Vijay: *"i specifically asked for the bottom to be found and the rendering to only go that far"*

@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-25 | *"Yes, both"* (`bug-run --qualify`) |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(waiting-line-lost-captions-off): implemented`): |
-| Archived | Pending | | |
+| Fix Spec | Implemented | 2026-12-25 | *"Yes, both"* (`bug-run --qualify`) |
+| 2a — Build & Polish | Complete | 2026-12-27 | Implemented in `bug-run` (`20261227-bugs-2`) |
+| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-27 | Commit `8c4080e` |
+| Archived | Archived | 2026-12-27 | `plans/fixes/shipped/waiting-line-lost-captions-off/` (`20261227-bugs-2`) |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `20261224-quick-fixes-20261224` F8
@@ -54,6 +54,6 @@ N/A — app code
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | 851/851 passing (new `tests/liveCaptions.test.ts` test failed before fix, passes after) |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-27 | Worktree server `:36775` (`shots.mjs`): Brinicle at `1280×800`, `390×844`, `844×390` (2, 5, 8, 28 s), toggling Voiceover ON and Live Captions OFF/ON + `Esc`; 0 app errors |
 | Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(<id>): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/<id>` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/<id> <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(<id>): implemented`) | Complete | 2026-12-27 | `8c4080e` |
+| `/check-code <base-branch> plans/fixes/<id>` | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
+| `/check-ui plans/fixes/<id> <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |

@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-27 | *"looks good on iphone pro in landscape mode"*, *"the card is too big for iphone SE"*, *"Yes, write them"* (`bug-run --qualify`) |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(brine-boxes-cut-off-phone): implemented`): |
-| Archived | Pending | | |
+| Fix Spec | Implemented | 2026-12-27 | *"looks good on iphone pro in landscape mode"*, *"the card is too big for iphone SE"*, *"Yes, write them"* (`bug-run --qualify`) |
+| 2a — Build & Polish | Complete | 2026-12-27 | Implemented in `bug-run` (`20261227-bugs-2`) |
+| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-27 | Commit `4e0f63e` |
+| Archived | Archived | 2026-12-27 | `plans/fixes/shipped/brine-boxes-cut-off-phone/` (`20261227-bugs-2`) |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
@@ -62,9 +62,9 @@ N/A — app code
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | 848/848 passing (`tests/side-cards-phone.test.ts` updated) |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-27 | `shots.mjs` verified phones (`390×844`, `375×667`, `844×390`, `667×375`, `568×320`), `932×430`, `1280×800` |
 | Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(brine-boxes-cut-off-phone): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/brine-boxes-cut-off-phone` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/brine-boxes-cut-off-phone <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(brine-boxes-cut-off-phone): implemented`) | Complete | 2026-12-27 | `4e0f63e` |
+| `/check-code <base-branch> plans/fixes/brine-boxes-cut-off-phone` | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
+| `/check-ui plans/fixes/brine-boxes-cut-off-phone <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |

@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-27 | *"Yes, both"*, *"Yes, write them"* (`bug-run --qualify`) |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(migration-water-over-card): implemented`): |
-| Archived | Pending | | |
+| Fix Spec | Implemented | 2026-12-27 | *"Yes, both"*, *"Yes, write them"* (`bug-run --qualify`) |
+| 2a — Build & Polish | Complete | 2026-12-27 | Implemented in `bug-run` (`20261227-bugs-2`) |
+| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-27 | Commit `4d4587e` |
+| Archived | Archived | 2026-12-27 | `plans/fixes/shipped/migration-water-over-card/` (`20261227-bugs-2`) |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
@@ -62,6 +62,6 @@ N/A — app code
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | 849/849 passing (new drawing-order test in `tests/sim-hud-xray.test.ts` failed before fix, passes after) |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-27 | Worktree server `:44725` (`shots.mjs`): DVM at `390×844`, `412×915`, `844×390`, `1280×800` (65, 90, 115 s) and Brinicle at `390×844` (10, 30 s); 0 app errors |
 | Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(migration-water-over-card): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/migration-water-over-card` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/migration-water-over-card <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(migration-water-over-card): implemented`) | Complete | 2026-12-27 | `4d4587e` |
+| `/check-code <base-branch> plans/fixes/migration-water-over-card` | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
+| `/check-ui plans/fixes/migration-water-over-card <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |

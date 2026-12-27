@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-27 | *"Yes, both"*, *"Yes, write them"* (`bug-run --qualify`) |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(air-coat-on-other-divers): implemented`): |
-| Archived | Pending | | |
+| Fix Spec | Implemented | 2026-12-27 | *"Yes, both"*, *"Yes, write them"* (`bug-run --qualify`) |
+| 2a — Build & Polish | Complete | 2026-12-27 | Implemented in `bug-run` (`20261227-bugs-2`) |
+| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-27 | Commit `a85db54` |
+| Archived | Archived | 2026-12-27 | `plans/fixes/shipped/air-coat-on-other-divers/` (`20261227-bugs-2`) |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `20261226-wrap` F1
@@ -58,9 +58,9 @@ N/A — app code
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | 846/846 passing (`tests/vitals-air-coat.test.ts` added) |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-27 | `shots.mjs` verified leatherback/penguin on desktop, phone, landscape |
 | Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(air-coat-on-other-divers): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/air-coat-on-other-divers` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/air-coat-on-other-divers <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(air-coat-on-other-divers): implemented`) | Complete | 2026-12-27 | `a85db54` |
+| `/check-code <base-branch> plans/fixes/air-coat-on-other-divers` | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
+| `/check-ui plans/fixes/air-coat-on-other-divers <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
