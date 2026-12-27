@@ -11,7 +11,7 @@
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27, about the run `20261227-bugs-2`: *"the worktree for AG is using .claude. I think there is a config error. it should be .gemini in the repo"*
 - **Player impact:** not a bug
-- **Priority:** low
+- **Priority:** small, but first on 2026-12-28, before any other run (Vijay, 2026-12-27: *"we can take care of this small bug before we run anything tomorrow"*)
 
 ## 1. Problem & Root Cause
 A bug run that Antigravity starts works in `.claude/worktrees/<run>`. Its other builds are in `.gemini/worktrees/`. The run itself works: it saves its path and cleans up the right folder, and git ignores both.
