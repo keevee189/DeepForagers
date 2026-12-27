@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import type { BrowserContext, Page } from 'playwright';
+
+interface ContractSession {
+  context: BrowserContext;
+  page: Page;
+  assertClean: (contextLabel: string) => void;
+}
+
+/**
+ * Contract test for `atlas-view-shortcuts`: `A`, `D` and `I` switch the landing view, a real switch closes the small
+ * popups and keeps the focus visible, the key of the open view does nothing, and blocking windows stay untouched.
+ */
+export async function assertViewShortcutsContract(
+  createSession: () => Promise<ContractSession>,
+  baseUrl: string
+): Promise<void> {
+  const session = await createSession();
+  const { page, context } = session;
+  const state = () =>
+    page.evaluate(() => {
+      const visible = (id: string): boolean => !document.getElementById(id)!.classList.contains('hidden');
+      return {
+        view: document.querySelector<HTMLElement>('.atlas-toggle-btn[aria-pressed="true"]')!.dataset.view,
+        panels: ['atlas-map-wrap', 'atlas-depth-wrap', 'atlas-list-view'].filter(visible),
+        card: visible('atlas-preview-card'),
+        menu: visible('landing-explorer-popover'),
+        shortcuts: document.getElementById('shortcuts-popover')!.matches(':popover-open'),
+        focus: document.activeElement!.id,
+        focusHidden: document.activeElement!.closest('.hidden') !== null,
+      };
+    });
+  const pressAndCheck = async (key: string, expected: Partial<Awaited<ReturnType<typeof state>>>, label: string): Promise<void> => {
+    await page.keyboard.press(key);
+    const now = await state();
+    assert.deepEqual(now, { ...now, ...expected }, `${key}: ${label}`);
+    assert.equal(now.focusHidden, false, `${key}: focus is not in a hidden panel (${label})`);
+  };
+
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${baseUrl}/?test=true`, { waitUntil: 'domcontentloaded' });
+    await page.locator('.atlas-pin').first().waitFor({ state: 'visible' });
+    const historyLength = await page.evaluate(() => history.length);
+
+    await pressAndCheck('d', { view: 'depth', panels: ['atlas-depth-wrap'] }, 'from the map');
+    await pressAndCheck('i', { view: 'list', panels: ['atlas-list-view'] }, 'from Depth');
+    await pressAndCheck('a', { view: 'atlas', panels: ['atlas-map-wrap'] }, 'from the Index');
+
+    // A pin with its card: `A` keeps both, `I` closes the card and moves the focus off the hidden map.
+    await page.keyboard.press('ArrowRight');
+    await page.locator('#atlas-preview-card:not(.hidden)').waitFor({ state: 'visible' });
+    const before = await state();
+    await pressAndCheck('a', before, 'the open view stays as it is');
+    await pressAndCheck('i', { view: 'list', card: false, focus: 'btn-view-list' }, 'with a card open');
+    await pressAndCheck('d', { view: 'depth' }, 'back to Depth');
+
+    await page.locator('#btn-landing-explorer').click();
+    await pressAndCheck('d', { view: 'depth', menu: true }, 'the open view keeps the menu');
+    await pressAndCheck('i', { view: 'list', menu: false }, 'a switch closes the menu');
+
+    await page.keyboard.press('?');
+    await pressAndCheck('i', { view: 'list', shortcuts: true }, 'the open view keeps Shortcuts');
+    await pressAndCheck('a', { view: 'atlas', shortcuts: false }, 'a switch closes Shortcuts');
+
+    // Typing goes into the search, and the search survives a switch.
+    await page.locator('#atlas-search-input').click();
+    await page.keyboard.type('diadi');
+    assert.equal((await state()).view, 'atlas', 'typing does not switch');
+    await page.locator('#btn-view-depth').click();
+    await pressAndCheck('i', { view: 'list' }, 'with a search');
+    assert.equal(await page.locator('#atlas-search-input').inputValue(), 'diadi');
+    await pressAndCheck('a', { view: 'atlas' }, 'back');
+
+    for (const [key, modal] of [['p', '#passport-modal'], ['q', '#quick-tour-modal']] as const) {
+      await page.keyboard.press(key);
+      await page.locator(`${modal}:not(.hidden)`).waitFor({ state: 'visible' });
+      await page.keyboard.press('d');
+      assert.equal((await state()).view, 'atlas', `${modal} protects the view`);
+      await page.keyboard.press('Escape');
+      await page.locator(modal).waitFor({ state: 'hidden' });
+      await page.waitForTimeout(450); // the app ignores a second Esc for 380 ms
+    }
+    assert.equal(await page.evaluate(() => history.length), historyLength, 'no history entries');
+    session.assertClean('[interaction] view-shortcuts');
+  } finally {
+    await context.close();
+  }
+}

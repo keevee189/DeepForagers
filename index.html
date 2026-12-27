@@ -397,6 +397,7 @@
         <div class="shortcut-row"><kbd>/</kbd><span>Search species, alias, or habitat</span></div>
         <div class="shortcut-row"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd><span>Move between map or Depth icons</span></div>
         <div class="shortcut-row"><kbd>Enter</kbd><span>Zoom cluster or launch expedition (or 1 search match)</span></div>
+        <div class="shortcut-row"><kbd>A</kbd><kbd>D</kbd><kbd>I</kbd><span>Switch to Atlas, Depth, or Index view</span></div>
         <div class="shortcut-row"><kbd>V</kbd><span>Start Episode Highlights</span></div>
         <div class="shortcut-row"><kbd>Q</kbd><span>Open Quick Tour</span></div>
         <div class="shortcut-row"><kbd>Esc</kbd><span>Close preview → Zoom out → Clear search</span></div>
@@ -812,15 +813,15 @@
                   <button type="button" class="atlas-screensaver-btn" id="btn-screensaver" title="Start Episode Highlights (V)" aria-label="Episode Highlights">✦ Highlights</button>
                   <div class="atlas-view-toggle" role="group" aria-label="Episodes view mode">
                     <span class="atlas-view-thumb" aria-hidden="true"></span>
-                    <button type="button" class="atlas-toggle-btn active" id="btn-view-atlas" data-view="atlas" aria-pressed="true">
+                    <button type="button" class="atlas-toggle-btn active" id="btn-view-atlas" title="Atlas view (A)" data-view="atlas" aria-pressed="true">
                       <span aria-hidden="true">🗺️</span>
                       <span>Atlas</span>
                     </button>
-                    <button type="button" class="atlas-toggle-btn" id="btn-view-depth" data-view="depth" aria-pressed="false">
+                    <button type="button" class="atlas-toggle-btn" id="btn-view-depth" title="Depth view (D)" data-view="depth" aria-pressed="false">
                       <span aria-hidden="true">🌊</span>
                       <span>Depth</span>
                     </button>
-                    <button type="button" class="atlas-toggle-btn" id="btn-view-list" data-view="list" aria-pressed="false">
+                    <button type="button" class="atlas-toggle-btn" id="btn-view-list" title="Index view (I)" data-view="list" aria-pressed="false">
                       <span aria-hidden="true">☰</span>
                       <span>Index</span>
                     </button>

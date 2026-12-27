@@ -3,6 +3,7 @@ import { isLandscapePhone } from '../render/hudLayout.js';
 import { getDiverPhaseStepIndex } from '../simEngine.js';
 import type { SimulationState } from '../types.js';
 import type {
+  AtlasViewMode,
   DomRefs,
   ExpeditionAtlasController,
   OverlaysController,
@@ -51,6 +52,31 @@ export interface KeyboardHost {
   seekExperienceStep(stepIndex: 0 | 1 | 2 | 3): void;
   cycleEpisode(delta: 1 | -1): void;
   cycleDiver(delta: 1 | -1): void;
+}
+
+/** Landing page: `A`, `D` and `I` open the Atlas, Depth and Index views. */
+const VIEW_KEYS: ReadonlyMap<string, AtlasViewMode> = new Map([
+  ['a', 'atlas'],
+  ['d', 'depth'],
+  ['i', 'list'],
+]);
+
+/** Switches the landing view like its toolbar button, and closes the small popups. The view already open stays untouched. */
+function switchLandingView(host: KeyboardHost, e: KeyboardEvent, mode: AtlasViewMode): void {
+  // An open Passport lets most keys through, so it is asked here.
+  if (e.repeat || host.passportWiring.passportModal.isOpen() || host.atlas.getViewMode() === mode) return;
+  e.preventDefault();
+  const hadFocus = document.activeElement !== document.body;
+  if (host.isShortcutsOpen()) host.setShortcutsOpen(false);
+  host.passportWiring.setLandingMenuOpen(false);
+  host.atlas.switchView(mode);
+
+  // Focus must not stay in a panel or popup that is now hidden (moving the preview card drops it to the body).
+  const active = document.activeElement;
+  if (hadFocus && (!active || active === document.body || active.closest('.hidden'))) {
+    const button = { atlas: host.dom.btnViewAtlas, depth: host.dom.btnViewDepth, list: host.dom.btnViewList }[mode];
+    button.focus({ preventScroll: true });
+  }
 }
 
 /** Handles global `keydown` shortcuts across Quick Tour, Ocean Reel, Expedition Atlas, and live expeditions. */
@@ -142,9 +168,12 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
     ) {
       const target = e.target as HTMLElement | null;
       const inInput = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+      const viewMode = VIEW_KEYS.get(e.key.toLowerCase());
       if (e.key === '?' && !inInput) {
         e.preventDefault();
         host.setShortcutsOpen(!host.isShortcutsOpen());
+      } else if (viewMode && !inInput) {
+        switchLandingView(host, e, viewMode);
       } else if (!host.isShortcutsOpen()) {
         if (e.key === 'Enter' && target === host.dom.atlasSearchInput) {
           if (host.atlas.handleSearchEnter()) {

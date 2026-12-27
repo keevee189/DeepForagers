@@ -147,9 +147,9 @@ export class ExpeditionAtlasController {
   }
 
   private _bindEvents(): void {
-    this.dom.btnViewAtlas.addEventListener('click', () => this._switchView('atlas'));
-    this.dom.btnViewDepth.addEventListener('click', () => this._switchView('depth'));
-    this.dom.btnViewList.addEventListener('click', () => this._switchView('list'));
+    this.dom.btnViewAtlas.addEventListener('click', () => this.switchView('atlas'));
+    this.dom.btnViewDepth.addEventListener('click', () => this.switchView('depth'));
+    this.dom.btnViewList.addEventListener('click', () => this.switchView('list'));
     this.dom.btnAtlasBack.addEventListener('click', () => this.stepOutCluster());
     this.dom.atlasSearchInput.addEventListener('input', () => {
       this.setSearchQuery(this.dom.atlasSearchInput.value);
@@ -402,8 +402,8 @@ export class ExpeditionAtlasController {
     }
   }
 
-  /** Toggle click: the new view slides in from the side the highlight moves toward. */
-  private _switchView(mode: AtlasViewMode): void {
+  /** Toggle click or `A` / `D` / `I`: the new view slides in from the side the highlight moves toward. */
+  public switchView(mode: AtlasViewMode): void {
     const order: readonly AtlasViewMode[] = ['atlas', 'depth', 'list'];
     const direction = Math.sign(order.indexOf(mode) - order.indexOf(this.viewMode));
     this.setViewMode(mode);

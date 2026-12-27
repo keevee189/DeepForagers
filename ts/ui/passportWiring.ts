@@ -32,6 +32,7 @@ export interface PassportWiringHandle {
   quizModal: QuizModalController;
   isExplorerMenuOpen: () => boolean;
   setExplorerMenuOpen: (open: boolean, restoreFocus?: boolean) => void;
+  setLandingMenuOpen: (open: boolean, restoreFocus?: boolean) => void;
   openPassport: (triggerEl?: HTMLElement | null) => void;
   openEpisodeQuiz: (id: ExperienceId, triggerEl?: HTMLElement | null) => void;
   syncCompletionActions: (id: ExperienceId) => void;
@@ -309,6 +310,7 @@ export function initPassportAndQuizWiring(host: PassportWiringHost): PassportWir
     quizModal,
     isExplorerMenuOpen: () => explorerMenuOpen,
     setExplorerMenuOpen,
+    setLandingMenuOpen,
     openPassport,
     openEpisodeQuiz,
     syncCompletionActions: (id: ExperienceId) => {

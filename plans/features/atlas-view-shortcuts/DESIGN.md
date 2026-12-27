@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-26 | *"spec approved."* — committed as `spec(atlas-view-shortcuts): approved` |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | In progress (built, waiting for his approval) | 2026-12-26 | Asked *"Start building atlas-view-shortcuts as soon as the comparison is finished?"*, he answered: *"Yes, start it then"* (the start only) |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(atlas-view-shortcuts): implemented`): |
 | Archived | Pending | | |
 
@@ -19,13 +19,15 @@
 | 2026-12-26 | Sparring | Pressing `A`/`D`/`I` for the already-active view is a strict no-op (keeps open preview card, zoom state, and popups in place). | Matching button click's `hidePreview()` on Atlas re-click. | Prevents accidental dismissal of an open card on redundant keypress. |
 | 2026-12-26 | Sparring | On a real view transition (`target !== current`), dismiss lightweight landing popups (species/episode preview card, Landing Explorer menu, `?` Shortcuts popover) and switch views with the existing 280 ms directional slide (respecting reduced motion). Full-screen/blocking modals (Quick Tour, Episode Highlights/Reel, Ocean Passport, Quiz, Field Guide, Settings) remain protected and continue to require `Esc`. | Letting `A`/`D`/`I` interrupt Quiz or Quick Tour. | Avoids kicking the user out mid-quiz or mid-tour while letting pin preview cards dismiss cleanly when jumping to Depth/Index/Atlas. |
 | 2026-12-26 | Sparring | Track as `plans/features/atlas-view-shortcuts/` (Track A feature). | Micro fix card. | Extends landing-page keyboard navigation functionality. |
+| 2026-12-26 | 2a | `_switchView` itself is now the public `switchView`, which the buttons and the keys both call. | A public wrapper around a private method. | One name for one path; same behavior. |
+| 2026-12-26 | 2a | The key handler asks the Passport itself whether it is open. | Relying on `passportWiring.handleGlobalKey`, as §2 first said. | That handler stops all keys only for a Quiz; an open Passport lets letters through, so the view would have changed behind it. |
 
 ## 1. Problem & Root Cause
 The landing page toolbar offers three view modes (`Atlas`, `Depth`, `Index` via `#btn-view-atlas`, `#btn-view-depth`, `#btn-view-list` in `index.html:815-826`), and already supports single-key shortcuts for other landing actions (`V` Highlights, `P` Passport, `Q` Quick Tour, `/` Search, `?` Shortcuts) in `ts/app/keyboard.ts:135-185`. There are currently no keyboard shortcuts to switch between the three main views.
 
 ## 2. Proposed Fix & Files Touched
 - **`ts/app/keyboard.ts` (`handleGlobalKeyDown`):**
-  - In the landing-page (`!host.dom.welcomeOverlay.classList.contains('hidden')`) branch, handle case-insensitive `a` (`'atlas'`), `d` (`'depth'`), and `i` (`'list'`) when `!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat`, not inside an `INPUT`/`TEXTAREA`/`SELECT` (`!inInput`), and no blocking modal is open (`Quick Tour`, `screensaverActive`, `Passport`/`Quiz` via `passportWiring.handleGlobalKey`, `Field Guide`, `Gemini`, `Settings`).
+  - In the landing-page (`!host.dom.welcomeOverlay.classList.contains('hidden')`) branch, handle case-insensitive `a` (`'atlas'`), `d` (`'depth'`), and `i` (`'list'`) when `!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat`, not inside an `INPUT`/`TEXTAREA`/`SELECT` (`!inInput`), and no blocking modal is open (`Quick Tour`, `screensaverActive`, `Quiz` via `passportWiring.handleGlobalKey`, `Passport` via `passportWiring.passportModal.isOpen()`, `Field Guide`, `Gemini`, `Settings`).
   - Check `if (host.atlas.getViewMode() === targetView) return;` **first** — strict no-op (do not dismiss any open preview card, Landing Explorer menu, or `?` Shortcuts popover).
   - Otherwise (`targetView !== currentView`):
     - Call `e.preventDefault()`.
@@ -34,7 +36,7 @@ The landing page toolbar offers three view modes (`Atlas`, `Depth`, `Index` via 
     - Move focus out of any newly hidden panel or popup (e.g., if `document.activeElement` was inside a hidden panel/popup, blur it or move focus to the newly active `#btn-view-*` toggle button).
   - Note: active search query stays preserved across views, matching button clicks.
 - **`ts/ui/controllers/expeditionAtlas.ts` (`ExpeditionAtlasController`):**
-  - Expose `public switchView(mode: AtlasViewMode): void` wrapping the existing private `_switchView(mode)` so keyboard and button clicks share one animated path (preserving the 280 ms directional slide and `isReducedMotion()` guard).
+  - Make the private `_switchView(mode)` public as `switchView(mode: AtlasViewMode): void`, so keyboard and button clicks share one animated path (preserving the 280 ms directional slide and `isReducedMotion()` guard).
 - **`ts/ui/passportWiring.ts` (`PassportWiringHandle`):**
   - Expose `setLandingMenuOpen: (open: boolean, restoreFocus?: boolean) => void` on `PassportWiringHandle` so `keyboard.ts` can close `#landing-explorer-popover` on a real view transition.
 - **`index.html`:**
@@ -54,7 +56,7 @@ The landing page toolbar offers three view modes (`Atlas`, `Depth`, `Index` via 
 ## What this change can break
 *(`/check-ui` looks only here. Drafted with the spec, brought up to date at the end of the build.)*
 - **Stories:** none (landing-page-only keyboard shortcuts; live dive/episode keyboard branch untouched).
-- **Elsewhere:** Landing page views (Atlas map, Depth column, Index list), `#atlas-preview-card`, `#landing-explorer-popover`, `#shortcuts-popover` (`?`), `#atlas-search-input`, and landing-page modals (Quick Tour, Ocean Reel, Passport, Quiz).
+- **Elsewhere:** Landing page views (Atlas map, Depth column, Index list), `#atlas-preview-card`, `#landing-explorer-popover`, `#shortcuts-popover` (`?`), `#atlas-search-input`, and landing-page modals (Quick Tour, Ocean Reel, Passport, Quiz, Field Guide, Settings); the tooltips of the three view buttons and the new row in the landing page's `?` list.
 - **Sound and smoothness:** no — no audio, narration, timing, episode content, or continuous canvas drawing changes.
 
 ## 3. Track Checklists
@@ -63,7 +65,7 @@ The landing page toolbar offers three view modes (`Atlas`, `Depth`, `Index` via 
 - [x] **Omitted vs. Explicit Inputs (Tri-State):** N/A for URL flags — these shortcuts trigger view transitions directly on the landing page without adding or resetting optional route flags or `localStorage` preferences.
 - [x] **Idempotency & Re-Entry:** Pressing `A` on Atlas, `D` on Depth, or `I` on Index returns immediately as a strict no-op, preserving open preview cards, zoom state, and any open popups.
 - [x] **History & Focus Hygiene:** No browser history entries are pushed. On a real view switch, lightweight popups close and focus is moved out of newly hidden panels/popups so focus never gets trapped in a hidden element.
-- [x] **Panel-Swap Consistency:** Reuses the existing `_switchView(mode)` path so the 280 ms directional slide, reduced-motion behavior, and toolbar active-pill thumb stay identical to clicking `#btn-view-atlas` / `#btn-view-depth` / `#btn-view-list`.
+- [x] **Panel-Swap Consistency:** Reuses the existing `switchView(mode)` path (before: `_switchView`) so the 280 ms directional slide, reduced-motion behavior, and toolbar active-pill thumb stay identical to clicking `#btn-view-atlas` / `#btn-view-depth` / `#btn-view-list`.
 
 ### Track B — Visual, Simulation & Standards Retrofit
 N/A — landing keyboard/UI state only; no visual rendering, simulation, narration, or audio changes.
