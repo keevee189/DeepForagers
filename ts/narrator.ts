@@ -389,7 +389,12 @@ export class DocumentaryNarrator {
   public setLiveCaptionsEnabled(flag: boolean): void {
     this.liveCaptionsEnabled = flag;
     if (!flag && this.enabled && this.isSilentCaptionActive) {
+      const deferred = this.deferredMajorCue;
       this.stop();
+      if (deferred) {
+        this.deferredMajorCue = deferred;
+        this._flushDeferredMajorCue();
+      }
     } else if (!flag && !this.enabled) {
       this.resumeCue = null;
       this.deferredMajorCue = null;
