@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | In progress (built and tried out) | 2026-12-27 | Vijay: *"/build for bug-state-icons"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-state-icons): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-27 | Vijay: *"/build for bug-state-icons"*, then *"Run verify-build"* |
+| 2b — Checkpoint & Review | PASS | 2026-12-27 | `e6c313b`, `agents@1d08b08`; review fix `agents@ff2d7ba`. Built and reviewed by Claude Opus 5.6 |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -90,6 +90,7 @@ In the sweep list, the state of a bug is a plain word at the end of a long line 
 *(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| `/check-code` S1: four behaviours had no test (*Waiting* in `--abandon`, bugs over the limit, several icons before one bug, one reason with different states) | New | `agents@ff2d7ba` | Three tests added. Of eight deliberate mistakes, four went unnoticed before; now all eight are caught |
 
 ## Decision Log
 | Date | Decision | Why |
@@ -104,9 +105,10 @@ In the sweep list, the state of a bug is a plain word at the end of a long line 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Tests of the tools repo | Builder: 484 of 484 pass | 2026-12-27 | `bug-list` 54, `bug-run` 100, the other 13 files 330; at `f906d45` |
+| Tests of the tools repo | PASS | 2026-12-27 | 487 of 487 (all 15 files), at `agents@ff2d7ba` |
+| Full run, DeepForagers | PASS | 2026-12-27 | Typecheck, build, `npm test`: 838 of 838, at `e6c313b`. Browser tests: none, nothing that players see was changed |
 | Live browser check | N/A — no app code | | |
-| Trial | Builder: matched | 2026-12-27 | At `f906d45`, from the worktree of the tools repo, with the lists in scratch. **1.** Help: an icon in every row (⚪ New 1, 🟢 Ready 8). **2.** Sweep: expected 8 × `🟢 Ready` and 1 × `⚪ New` at the front, and got that; order, numbers and saved list are the same as with the script in `main`. **3.** `--prepare 9`: `⚪ to prepare`; `--abandon 1 --message trial`: `🟢 Ready`; `git status` clean. **4.** The reports of `20261223-bugs-1`, `20261223-bugs-2` and `20261225-bugs-1`, drawn into scratch: 🚢 for all six fixed cards. To be repeated by the reviewer |
-| Local checkpoint commit (`fix(bug-state-icons): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/bug-state-icons` | | | |
+| Trial | PASS | 2026-12-27 | Repeated in the review at `agents@1d08b08` (only a test file changed after it), by the same session that built it: same result, and the whole sweep output differs from `main` only in the states. Real lists, runs and branches unchanged. First done by the builder, from the worktree of the tools repo, with the lists in scratch. **1.** Help: an icon in every row (⚪ New 1, 🟢 Ready 8). **2.** Sweep: expected 8 × `🟢 Ready` and 1 × `⚪ New` at the front, and got that; order, numbers and saved list are the same as with the script in `main`. **3.** `--prepare 9`: `⚪ to prepare`; `--abandon 1 --message trial`: `🟢 Ready`; `git status` clean. **4.** The reports of `20261223-bugs-1`, `20261223-bugs-2` and `20261225-bugs-1`, drawn into scratch: 🚢 for all six fixed cards. |
+| Local checkpoint commit (`fix(bug-state-icons): implemented`) | Done | 2026-12-27 | `e6c313b`, `agents@1d08b08`; clean git tree before review |
+| `/check-code 20261227` | PASS | 2026-12-27 | Reviewed `e6c313b`, `agents@1d08b08`, fixes verified at `agents@ff2d7ba`; standards read: 0 of 7, no app code; Must-Fix: 0; fixed: S1; listed: none |
 | `/check-ui` | N/A — nothing shipped changed | | |
