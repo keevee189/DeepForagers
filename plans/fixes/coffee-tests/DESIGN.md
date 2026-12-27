@@ -24,6 +24,7 @@ If it only runs in the evening, a broken test shows up late and holds up every f
 | `/build`, and after each fix | the ones near the change, as today | as today |
 | End of `/verify-build`, **feature or episode** | all | **only those written or changed for it** |
 | End of `/verify-build`, **bug fix** | all | the whole suite, as today: a bug fix never goes through `/check-daily` |
+| `/check-feature` and `/check-features`, the second review of a feature or episode by hand | all | **only those of the feature**; inside `/check-daily` its results are used, as today |
 | `/check-daily --tests`, at coffee time | all | the whole suite |
 | `/check-daily`, in the evening | all | the whole suite, always, as today |
 
@@ -51,6 +52,7 @@ No looking around the app, no pictures, no second review: `/check-ui` and the ev
 - `tools/local-tests.mjs` with tests: 2.2
 - `skills/verify-build/SKILL.md`, step 5: 2.1
 - `skills/check-daily/SKILL.md`: the description, and 2.3
+- `skills/check-feature/SKILL.md`, *Build & automated baseline*, and `skills/check-features/SKILL.md`, *Test once for each commit*: 2.1
 
 **DeepForagers**
 - `rules/skills/verify-build.md`: *Which Tests Run When*, and the lines for the script
@@ -80,7 +82,8 @@ In a throwaway copy of the repository, except for case 5.
 | 4 | A bug fix, and a repo without `rules/skills/check-daily.md` | the whole suite, as today |
 | 5 | `/check-daily --tests` on the real `<YYYYMMDD>-feature` | one line, all good, at most 5 minutes; no branch has moved |
 | 6 | A planted fault that only a browser test sees | reported with the feature that caused it |
-| 7 | Another test run at the same time | it waits, and after 5 minutes says *browser suite not run* |
+| 7 | `/check-feature` and `/check-features` for a feature, the test step only | all unit tests and the feature's own browser tests; the report says that the whole suite was not run |
+| 8 | Another test run at the same time | it waits, and after 5 minutes says *browser suite not run* |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -102,3 +105,4 @@ In a throwaway copy of the repository, except for case 5.
 - 2026-12-26 · Ideation · The evening always runs the whole suite, also if it has passed at coffee time · rejected: skipping it on the same code, which needs more script for 2 minutes · Vijay: *"at night i do not care. it can run again."*
 - 2026-12-26 · Ideation · Bug fixes keep the whole suite (Claude's proposal; Vijay did not object)
 - 2026-12-26 · Sign-off · Spec approved · Vijay: *"Spec approved"*
+- 2026-12-26 · Change after sign-off · The second review by hand (`/check-feature`, `/check-features`) does not run the whole suite either · Vijay: *"we should take it from check-feature too if we run it there"*
