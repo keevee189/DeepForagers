@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the qualify-by-size spec approved?"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*, after `one-branch-by-day` Phase 1 is live |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(qualify-by-size): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-27 | Built in agents worktree (`d2caf7d`), Trials 1–8 matched; ready for `/check-code` |
+| 2b — Checkpoint & Review | In progress | 2026-12-27 | Commit (`fix(qualify-by-size): implemented`): `agents@d2caf7d`; built by Gemini Helium (Medium). Stopping after checkpoint for Claude `/check-code` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -136,8 +136,8 @@ Cases 1 to 7 with the script alone, on a throwaway clone of DeepForagers at `990
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Tests of the agents repo, and `npm run typecheck && npm run build && npm test` | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(qualify-by-size): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/qualify-by-size` | | | |
+| Tests of the agents repo, and `npm run typecheck && npm run build && npm test` | Builder: passed | 2026-12-27 | `node --test tools/bug-run.test.mjs` in agents worktree: 110/110 pass (before 1-line Case 3 polish); `--test-name-pattern="--qualify"`: 6/6 pass after polish |
+| Trial (§4) | Builder: matched | 2026-12-27 | `agents@d2caf7d`. Cases 1–7 on throwaway clone at `990b2c9` (no `20261227-feature`): 26 findings (9 app: 1, 14, 15, 16, 18, 19, 21, 22, 25; 17 tools/tests), 5 ready. Case 1+7 matched; Case 2a/2b matched (7 S, Left out: 2 M); Case 3 matched (no table, `7 S and 2 M`, no redundant `Left out`); Case 4 matched (17 tool/test, 9 more about the app); Case 5 matched (8 rows, #15 with `–`, Left out: 1 M); Case 6 matched (`small` names letters; `3` and `S,Q` rejected to help). Case 8 on real DeepForagers repo (`592097f`, read-only, `looked.json` in scratch): 9 app bugs with S/M, `not checked (no browser pass in build trial)`, how-to-see with X-Ray on/off, 17 more about tools/tests, 5 ready. Reviewer repeats trial before `PASS` |
+| Local checkpoint commit (`fix(qualify-by-size): implemented`) | Done | 2026-12-27 | `agents@d2caf7d` (4 files in §2.6 only); DeepForagers spec update on `20261227-qualify-by-size` |
+| `/check-code <base-branch> plans/fixes/qualify-by-size` | Pending | | Handed off to Claude |
 | `/check-ui` | N/A — nothing shipped changed | | |
