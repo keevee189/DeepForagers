@@ -110,7 +110,7 @@ In throwaway worktrees.
 
 One of the three in case 7 is missed: the trial has failed, and we look at why before anything goes live.
 
-**After all three specs are live** (this one, `lighter-check-ui`, `sound-smoothness-report`): the whole `/verify-build` stage once more on `low-seabeds` from `eb6a531`, on a branch that is never merged, against the 44:58 and the 7 new bugs of 2026-12-26. Vijay: *"Yes. The entire verify build stage."*
+**After all three specs are live** (this one, `lighter-check-ui`, `sound-smoothness-report`): the whole `/verify-build` stage once more on `low-seabeds` from `eb6a531`, on a branch that is never merged, against the 44:58 and the 6 new bugs of 2026-12-26 (three by `check-code`, three by `check-ui`; the vents' double label, counted as new that day, had been there before). Vijay: *"Yes. The entire verify build stage."*
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
