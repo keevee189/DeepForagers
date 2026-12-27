@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-26 | Asked *"Do you approve the `lighter-check-ui` spec?"*, Vijay: *"Yes"* |
-| 2a — Build & Polish | In progress (trial failed) | 2026-12-26 | Vijay: *"Build please"* · built by Opus 5.6 (Claude) |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(lighter-check-ui): implemented`): |
+| 2a — Build & Polish | Done, trial matched | 2026-12-26 | Vijay: *"Build please"* · built by Opus 5.6 (Claude) |
+| 2b — Checkpoint & Review | PASS | 2026-12-26 | Commit (`fix(lighter-check-ui): implemented`): `701b0d9`, agents@`b0c99a7`; review fixes agents@`9f5ee6d`; built by Opus 5.6 (Claude) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -123,7 +123,7 @@ The same as in `check-ui`: the 3 + 1 screens, looking only where the change can 
 - `skills/check-ui/references/consultation.md`: only new bugs; the re-check
 - `skills/check-code/references/fix-and-list.md`, `skills/check-code/SKILL.md`: 2.1, with the exception for the weekly check; the verdict
 - `skills/verify-build/SKILL.md`: 2.1; the script before the reviews
-- `skills/check-ui/references/microphone.md`, `merge-mode.md`: moved out of `SKILL.md`, unchanged, to keep it short
+- `skills/check-ui/references/microphone.md`, `merge-mode.md`: moved out of `SKILL.md`, unchanged but for the 3 + 1 screens, to keep it short
 - `skills/check-feature/SKILL.md`: 2.6
 - `skills/check-features/SKILL.md`, `skills/check-daily/SKILL.md`: the reviewers' prompt and what counts as *wrong*, 2.6
 - `skills/check-app-health/SKILL.md`: the 3 + 1 screens, and the new place of the sound and smoothness text
@@ -190,15 +190,19 @@ Unit tests: `touched` (a story file, shared code, sound, a missing story, a spec
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| `/check-code` S1: `check-ui` called `old-build.mjs pair` without `node` | new | agents@`9f5ee6d` | the file is not executable; command run as written now |
+| `/check-code` S2: a strip ended too early if the app tidies its address after loading | new | agents@`9f5ee6d` | new test, failed before the fix; 20 strips taken again |
+| `/check-code` S3: the sample tap check expected words that stand on the screen anyway | new | agents@`9f5ee6d` | read |
+| `/check-code` S4: `microphone.md` was shortened, not only moved | new | agents@`9f5ee6d` | compared with `main` |
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | 802/802; 441/441 | 2026-12-26 | builder's run, on `2cbed67`, agents@`201aca9` |
-| Trial (§4) | Builder: matched in the third trial (rows 1, 2, 3, 4, 7; 8 and 9 in the second); rows 5 and 6 missed, which do not decide. First and second trial failed | 2026-12-26 | agents@`201aca9`, then `b20401f` and `d95bded`, then `17dc595`, on `c1fa67f` in separate copies; tables below |
-| Local checkpoint commit (`fix(lighter-check-ui): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/lighter-check-ui` | | | |
-| `/check-ui` | | | `N/A — nothing shipped changed` |
+| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | 802/802; 453/453 | 2026-12-26 | on `701b0d9` and agents@`9f5ee6d`; browser suite not run, no app file changed |
+| Trial (§4) | PASS | 2026-12-26 | Walk by a new sub-agent that had not built it, on agents@`17dc595` (now `b0c99a7`): rows 1, 2, 3, 4, 7 met; 8 and 9 met in the second trial by another one. Rows 5 and 6 missed, which do not decide. After the review fixes repeated on agents@`9f5ee6d` without a new blind walk: `touched`, all 20 strips, the old build; the three bugs show, as new. First and second trial failed; tables below |
+| Local checkpoint commit (`fix(lighter-check-ui): implemented`) | done | 2026-12-26 | `701b0d9`, agents@`b0c99a7`; clean tree |
+| `/check-code 20261226 plans/fixes/lighter-check-ui` | PASS | 2026-12-26 | Reviewed `701b0d9`, agents@`b0c99a7`, fixes verified at agents@`9f5ee6d`; Must-Fix: 0; fixed: S1, S2, S3, S4; listed: N1; reviewed by the builder |
+| `/check-ui` | N/A | 2026-12-26 | `N/A — nothing shipped changed`; the trial counts instead |
 
 ### First trial, 2026-12-26: failed
 **Corrected afterwards:** M2 was there before the change (seen side by side at `9d7cf43` and `c1fa67f`, chapter 2, 3 s, three screens). So there were three new bugs, all three were found, and **row 2 was met.** The trial failed on rows 4, 5 and 6. One thing about M2 is new all the same: on `360×640` the two labels now lie on top of each other, before they stood apart. That is *clearly worse* by 2.1, so in the repeat only calling the double label itself new is a mistake.
