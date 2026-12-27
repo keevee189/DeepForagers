@@ -8,6 +8,14 @@ import { repoRoot } from './helpers/repo.js';
 const REPO_ROOT = repoRoot();
 
 const MAX_PICTURE_BYTES = 50 * 1024;
+// bug-run --merge writes this wording on the collecting branch, and /check-daily turns it into PASS (night mark-fixes-pass) before the day branch.
+const WAITS_FOR_CHECK_DAILY = 'waits for /check-daily';
+
+function isAcceptedArchiveVerdict(area: string, result: string): boolean {
+  if (!result || /AFTER FIXES|FAIL/i.test(result)) return false;
+  if (/^PASS\b/i.test(result)) return true;
+  return area === 'fixes/shipped' && result === WAITS_FOR_CHECK_DAILY;
+}
 // Walk evidence archived before bug pictures existed (2026-12-11); kept as it was.
 const PRE_RULE_SHOTS = new Set(['ask-out-loud-ui-polish']);
 
@@ -259,12 +267,26 @@ describe('Process & technical standards stay in sync', () => {
         }
         assert.ok(codeRow, `plans/${key}/DESIGN.md has no /check-code review row`);
         const result = codeRow.split('|')[2]?.replace(/\*/g, '').trim() ?? '';
-        assert.match(result, /^PASS\b/i, `plans/${key}/DESIGN.md /check-code row does not record a verdict (${result})`);
-        assert.doesNotMatch(result, /AFTER FIXES|FAIL/i, `plans/${key}/DESIGN.md /check-code row is not a final PASS (${result})`);
+        assert.ok(isAcceptedArchiveVerdict(area, result), `plans/${key}/DESIGN.md /check-code row does not record a valid verdict (${result})`);
         checked++;
       }
     }
     assert.ok(checked >= 2, `expected at least 2 reviewed archives, found ${checked}`);
+  });
+
+  it('accepts "waits for /check-daily" only for archived fixes', () => {
+    assert.equal(isAcceptedArchiveVerdict('fixes/shipped', 'waits for /check-daily'), true);
+    assert.equal(isAcceptedArchiveVerdict('features/shipped', 'waits for /check-daily'), false);
+    assert.equal(isAcceptedArchiveVerdict('episodes/shipped', 'waits for /check-daily'), false);
+    assert.equal(isAcceptedArchiveVerdict('fixes/shipped', 'waits for review'), false);
+    assert.equal(isAcceptedArchiveVerdict('features/shipped', 'waits for review'), false);
+    assert.equal(isAcceptedArchiveVerdict('episodes/shipped', 'waits for review'), false);
+    assert.equal(isAcceptedArchiveVerdict('fixes/shipped', 'PASS'), true);
+    assert.equal(isAcceptedArchiveVerdict('features/shipped', 'PASS'), true);
+    assert.equal(isAcceptedArchiveVerdict('episodes/shipped', 'PASS'), true);
+    assert.equal(isAcceptedArchiveVerdict('fixes/shipped', 'PASS AFTER FIXES'), false);
+    assert.equal(isAcceptedArchiveVerdict('fixes/shipped', 'FAIL'), false);
+    assert.equal(isAcceptedArchiveVerdict('fixes/shipped', ''), false);
   });
 
   it('accepts a micro review row under its old and its new name', () => {
