@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the qualify-by-size spec approved?"* |
 | 2a — Build & Polish | Done | 2026-12-27 | Built in agents worktree (`d2caf7d`), Trials 1–8 matched; ready for `/check-code` |
 | 2b — Checkpoint & Review | PASS | 2026-12-27 | Commit (`fix(qualify-by-size): implemented`): `agents@d2caf7d`, fixes `agents@011a9b6`; built by Gemini Helium (Medium). Independent `/check-code` PASS by Claude Opus 5.6; Trial PASS |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-27 | Merged into `agents` `main` (`011a9b6`) and archived to `plans/fixes/shipped/qualify-by-size/` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27: *"can you also qualify the bugs in the qualify list based on t-shirt size"*, *"so we need a bug-run --qualify small, medium feature"*, *"we should be able to do bug-run --qualify S,L,XL - based on the t-shirt size"*
