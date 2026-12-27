@@ -57,7 +57,8 @@ Share of the screen below the floor line, chapter 3:
 | Upright phone | 12.5 % of the height, at least 104 px | 12.5 % at `390×844` |
 | Upright phone, **Electric Ray and Mantis Shrimp** | Story Panel (104 px) plus 15 % of the height, so that the panel never covers the animal | 27 % at `390×844`, 31 % at `360×640` |
 | Sideways phone | 12 % | 12 % |
-| Tablet and desktop | 150 px; **about 172 px for the Mantis Shrimp**, whose legs and snail reach below the line and lay behind the Story Panel in the trial | 13 to 22 % |
+| Sideways phone, tablet and desktop, **Mantis Shrimp** (since 2026-12-27) | Story Panel (a slim bar of 24 px on sideways phones, else 150 px) plus 15 % of the height, so that labels have room below the animals | 21 % at `844×390`, 34 % at `1280×800`, 29 % at `1920×1080` |
+| Tablet and desktop | 150 px | 13 to 19 % |
 
 **Story by story:**
 1. **Electric Ray:** low floor; on upright phones the scene moves to the middle, so that the whole ray is in view, and the ray is about 14 % bigger on every screen. The sand reaches the right edge.
@@ -118,6 +119,8 @@ N/A — no controls, links or saved settings change.
 | check-ui S5: spotlight circles beside their target in the Ray and the Shrimp | old | `785a90b` | new test, fails without the fix; seen on desktop and phones |
 | check-ui S6: faded "Brine" row; this should also settle F4 of the `20261226-wrap` list (a penguin over the same card) | old | `785a90b` | seen at 360×640 and 390×844; the penguin itself did not pass by |
 | the circles of S5 in Cuttlefish, Manta and Hammerhead; the Manta's first circle now sits on the plankton cloud | old | `7122a89` | new test, fails without the fix; seen on desktop |
+| check-feature M2: X-Ray labels on the shrimp and the snail, on desktop and sideways phones, almost the whole time | new | `830835d` | new test, fails without the fix; measured in the browser on 7 screen sizes in all 4 chapters: 0 s, before up to 25 s of 25 |
+| "HIT ONE!" and "HIT TWO!" did not know the replay sign; on sideways phones, big words over low seabeds now go right below it | new | `830835d` | new test; seen on `844×390`, `667×375` and `568×320` |
 
 ## 7. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -127,6 +130,7 @@ N/A — no controls, links or saved settings change.
 | Smoothness, 1280×800, chapter 3, X-Ray on | same as before | 2026-12-26 | 16.5 ms per frame before and after, all five stories |
 | `/check-code 20261226-feature plans/features/low-seabeds` | PASS | 2026-12-26 | Reviewed `eb6a531`, re-check on `6811347` (825/825, browser suite 63/63); Must-Fix: 1; fixed: M1, S1, S2; S3 (wording of two standards) and S4 (hard edge of the sand on the Ray) settled in the consultation, fixed in `785a90b`; re-check of the later fixes on `82ac291`: no new findings; reviewed by the builder, Opus 5.6 (Claude) |
 | `/check-ui plans/features/low-seabeds 20261226-feature http://localhost:8124` | PASS | 2026-12-26 | Reviewed `c1fa67f`, fixes verified at `82ac291` (831/831, browser suite 63/63); fixed: M1, M2, M3, S1, S4, S5, S6; right as it is: S2; listed: S3, N1 (`plans/fixes/findings/20261226-low-seabeds/`); blocked: real phone, a short look by Vijay |
+| `/check-feature plans/features/shipped/low-seabeds http://127.0.0.1:34305/` | PASS AFTER FIXES | 2026-12-27 | By Antigravity, in the first `/check-daily`. Reviewed `acbfec6` on `20261226-feature`; Must-Fix: 2; report: `plans/code_reviews/20261227_low-seabeds_feature_check/report.md`; answered: M2 and S1 fixed in `830835d`, M1 waits for the story camera; awaiting sign-off |
 
 ## 8. Decision Log
 - 2026-12-24 · Ideation · A feature, not a fix · Vijay: *"seabeds should be a feature enhancement. it is a not a bug perse."*
@@ -145,3 +149,5 @@ N/A — no controls, links or saved settings change.
 - 2026-12-26 · Build · Nothing to do for the whale's "TIME-LAPSE" sign · `text-labels` has removed it
 - 2026-12-26 · Build · More files than in section 3: new `ts/sim/sceneCamera.ts` (camera and pixels per meter, moved out of `ts/simEngine.ts`), the size of the whale, vents and Brinicle in `ts/episodes/*.ts`, `ts/render/sideCards.ts`, `ts/render/sceneLabels.ts`, `ts/render/depth25d.ts`, `ts/sim/refitEpisode.ts`
 - 2026-12-26 · Review · On upright phones the seabed of the Ray and the Shrimp is higher: Story Panel plus 15 % of the height, 27 % of a normal phone · the open Story Panel covered the Shrimp's clubs and the snail · rejected: 45 px higher, only while the panel is open, all five stories · Vijay, after seeing the pictures: *"we should have the sand occupy the story panel + 15% of the screen"*, *"Yes, those two"*
+- 2026-12-27 · Second review · The Shrimp's floor is the Story Panel plus 15 % of the height on every screen, not only on upright phones, and labels keep off the shrimp and the snail · before, labels covered them almost all the time on desktop and sideways phones; 15 % alone was not enough on desktop · rejected: the old floor of 31 %, which left a label on the shrimp · Vijay: *"i tihnk we should raise the bottom floor a bit more. I asked the floor to be 15% + story board height right?"*, and *"sure"* to *"Shall I build the small Mantis Shrimp fix now, and put everything else into the one spec?"*
+- 2026-12-27 · Second review · The Shrimp's tail, cut off at the left on upright phones for the first seconds, waits for the story camera · it was cut off more before (about 79 px, now 25) · Vijay: *"our animation on mobile portrait mode is not focused on the center of the story. This will get fixed when we address that."*
