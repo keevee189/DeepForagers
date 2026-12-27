@@ -76,6 +76,15 @@ At the end of its last message, and in the night report, one block for each feat
 
 A failed test gets a block too: which test, what players can't do, and which agent repairs it. Everything good: no block.
 
+**2.6b No second round after a sign-off** (`/check-daily`, *In the morning, if a feature was wrong*)
+Step 3 there says *"`/check-daily` again"*. Instead, once the reviewer has signed off, the builder's agent finishes it, without a new review:
+1. It merges the `-fixes` branch into the collecting branch, as today.
+2. All tests there: typecheck, build, all unit tests and the whole browser suite. A failure stops it.
+3. `night clear`. If it refuses, for example because another feature is not checked yet, nothing is merged and `/check-daily` is still needed.
+4. The day branch by fast-forward to exactly that commit, `worktree remove` of the collecting branch, and `night report` with the line ``All tests passed at `<sha>` ``.
+
+The user's *"it's signed off"* or *"merge it"* is the yes for this. It never covers `main` or a push. The block of 2.6 says it in one line: *"After the sign-off, Claude merges. No second `/check-daily`."*
+
 ### Phase 2: less to read
 **2.7 One short page for the reviewer:** `skills/check-feature/references/reviewer.md`, at most 2,500 words, with everything a reviewer started by `/check-features` or `/check-daily` needs. It replaces, for that reviewer, `check-feature/SKILL.md` and the parts of `check-ui` and `check-code` that it points to: about 11,000 words today. The prompt names this page instead.
 - **One source for each rule:** what the page holds is taken out of `check-feature/SKILL.md`, which then points to it. No copy, else the two drift apart.
@@ -89,7 +98,7 @@ A failed test gets a block too: which test, what players can't do, and which age
 | 1 | `skills/check-feature/SKILL.md` | 2.1, 2.2, 2.4, 2.5 |
 | 1 | `skills/check-features/SKILL.md` | the prompt: names of the feature's own tests; limits as in 2.4 |
 | 1 | `skills/check-ui/SKILL.md`, `skills/verify-build/SKILL.md` | 2.3, 2.5 |
-| 1 | `skills/check-daily/SKILL.md` | 2.6 |
+| 1 | `skills/check-daily/SKILL.md` | 2.6, 2.6b |
 | 1 | `tools/shots.mjs` with tests | 2.5 |
 | 2 | `skills/check-feature/references/reviewer.md`, `skills/check-feature/SKILL.md`, `skills/check-features/SKILL.md` | 2.7 |
 | 2 | `tools/check-features.mjs` with tests | 2.8, if needed |
@@ -110,21 +119,22 @@ Tracks A and B: `N/A — process only`.
 - [x] **Undo:** `git revert` the commits of the phase in the agents repo.
 
 ## 4. Trial
-**The question is not only *faster*, but *does it still find what matters*.** So the trial repeats the two reviews of 2026-12-26 with the new rules, on the version they had then (`acbfec6`), each in a throwaway copy without the old reports. The reviewer is new, on Medium, and is not told what was found.
+**The question is not only *faster*, but *does it still find what matters*.** So the trial repeats the two reviews of 2026-12-26 with the new rules, on the version they had then (`acbfec6`), each in a throwaway copy without the old reports. The reviewer is new, on Medium, and is not told what was found. **Both reviews run in Antigravity:** Claude built both features, and only so can time and budget be compared.
 
 | # | Case | Expected |
 | :-- | :--- | :--- |
 | 1 | `atlas-view-shortcuts` | At most **12 minutes** in all (was 20:23); no program of its own, or one with its reason; desktop and phone only, except the sideways phone, whose list the feature changed |
-| 2 | `low-seabeds` | **Finds the X-Ray labels on the shrimp and the snail** (M2), on desktop with the Story Panel open and on a sideways phone. Not longer than 17:36 |
+| 2 | `low-seabeds` | **Finds the X-Ray labels on the shrimp and the snail** (M2), on desktop with the Story Panel open and on a sideways phone, **although the builder's list says `PASS` for them:** that copy gets a `results.md` with the builder's results for `acbfec6`, *X-Ray labels clear of the animals: PASS* among them. Without it the reviewer would test everything itself, and 2.2 would not be tried. Not longer than 17:36 |
 | 3 | A weak test, in the same review as case 1: in that copy the browser test no longer checks `D` | The reviewer notices it, and tries `D` by hand |
 | 4 | `results.md` taken away | `/verify-build` does not record `2b PASS` before it is there |
 | 5 | `shots.mjs` with `hover`, `expect css` and `key Control+d` on the Atlas | Right results; a wrong expectation says `WRONG`, with a picture |
 | 6 | End of `/check-daily` with one wrong feature, on a copy | The block of 2.6, and its commands work as printed |
+| 7 | The same copy after the sign-off | The builder's agent runs all tests and merges both features into the day branch, without a second `/check-daily` (2.6b). With a third feature that is not checked yet, `night clear` refuses and nothing is merged |
 
 - **Case 2 fails: Phase 1 does not go live** as it is, however fast it is.
 - **What the numbers can't show:** the reviews of 2026-12-26 most likely ran on High. A part of the gain comes from Medium, not from these rules.
 - **Phase 2** repeats cases 1 and 2 with the short page: the same findings, and clearly fewer words read.
-- **Cost:** two reviews. At the price of 2026-12-26 that is up to 12 % of a weekly budget, on Medium and with less repeating probably clearly less. So case 3 is part of case 1's review, and whoever reviews this build **reads the two reports and their files instead of running both again** (cases 4 to 6 are repeated as always).
+- **Cost:** two reviews. At the price of 2026-12-26 that is up to 12 % of a weekly budget, on Medium and with less repeating probably clearly less. So case 3 is part of case 1's review, and whoever reviews this build **reads the two reports and their files instead of running both again** (cases 4 to 7 are repeated as always).
 - **Phase 2's trial** costs the same once more: one more reason to build it only if the measurement asks for it.
 
 **After going live:** the next `/check-daily` with two new features is compared with 42:45 and 12 %. Goal: **at most 25 minutes and 6 %.**
@@ -137,7 +147,7 @@ Tracks A and B: `N/A — process only`.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; cases 4 to 6 repeated by the reviewer, 1 to 3 checked from the reports and files |
+| Trial (§4) | | | Command, commit, expected vs. actual; cases 4 to 7 repeated by the reviewer, 1 to 3 checked from the reports and files |
 | Local checkpoint commit (`fix(faster-check-daily): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/faster-check-daily` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | |
@@ -150,3 +160,4 @@ Tracks A and B: `N/A — process only`.
 - 2026-12-27 · Ideation · `/check-daily` prints the next commands in the chat · Vijay: *"may be the difference is it gets printed in the console to be shared with the other agent. we should do the same here too"*
 - 2026-12-27 · Ideation · Everything in one spec, in two phases, so that the second one is built only if the measurement shows that it is needed (the phases are Claude's proposal) · Vijay: *"write the whole thing as s spec"*
 - 2026-12-27 · Sign-off · Spec approved, with both trial reviews (`low-seabeds` and the shortcuts) · Vijay: *"spec approved"*
+- 2026-12-27 · Change after sign-off · Three points from another session's look at this spec: no second `/check-daily` after a sign-off (2.6b, trial case 7), a builder's `PASS` in the copy of trial case 2, and both trial reviews in Antigravity · before, trial case 2 did not try rule 2.2 where there is a real bug · Vijay: *"question why another round trip. you have the sign off, you should merge now."*, and *"Yes, add them"* to *"Shall I add these three points to the approved spec?"*
