@@ -143,9 +143,9 @@ Made by the script alone, so it takes seconds. With today's bugs and the script'
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Tests of the tools repo | | | |
+| Tests of the tools repo | PASS | 2026-12-27 | `node --test bug-list.test.mjs bug-run.test.mjs`: 165/165 pass (`agents` WIP `6616a0f`) |
 | Live browser check | N/A — no app code | | |
-| Trial | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial | Builder: matched | 2026-12-27 | `agents` WIP `6616a0f`. Trial 1 (`bug-list.mjs --summary`): 8 open big bugs (Ready 7, New 1; S: 3, M: 3, L: 2 — matches 2.5 except `end-card-top-cut-off-landscape` has no `DESIGN.md` on disk). Trial 2 (14 old fixes in `shipped/`): 14/14 exact matches (`S` 3, median 12, 11–16; `M` 9, median 25, 13–84; `L` 2, median 48.5, 46–51). Trial 3 (`--ready --sort easy`): 7 ready bugs, S (High before Medium) → M → L ending with `app-above-phone-bar`, `wave-scene-orcas`. Trial 4: `git status` clean, Claude & Antigravity saved lists untouched. |
 | Local checkpoint commit (`fix(bug-sizes): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/bug-sizes` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | |

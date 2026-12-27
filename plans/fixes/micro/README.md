@@ -29,6 +29,7 @@ Local-ok cards are built overnight (about 8–10 pm to 8 am) and reviewed in Vij
 - **Track:** A (UI / Routing / State) | B (Visual / Simulation) | Test-only
 - **Source:** where the finding came from (report path + item, e.g. `Should-Fix S1`)
 - **Player impact:** blocked | looks wrong | no visible effect · on opening | using a feature | unusual steps · stays | clears itself · everyone | some players
+- **Size:** S | M | L | XL · <few-word reason>
 
 ![<what is wrong, in words>](shots/<id>-<screen>.webp)
 *<screen size> · <link or steps> · <when it shows> · `<commit>` · <date>*
