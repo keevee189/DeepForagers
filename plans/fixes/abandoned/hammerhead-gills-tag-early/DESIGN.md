@@ -3,13 +3,13 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-25 | *"Yes, drop and write"* (`bug-run --qualify`) |
+| Fix Spec | Abandoned | 2026-12-27 | Vijay: *"Yes, abandon it"*, agreed: Not a bug: tag and label change about 0.7 s apart while the gills close. The new text labels have since made the banner wait for the closed gills, like the label; read in the code, not checked in the app |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(hammerhead-gills-tag-early): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
-- **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
+- **Governing standards:** [`canvas-callouts-spec.md`](../../../../rules/standards/canvas-callouts-spec.md)
 - **Source:** `20261224-quick-fixes-20261224` F3
 - **Player impact:** blocked · on opening · clears itself · everyone
 - **Prepared:** 2026-12-25, claude, at b1fd979
