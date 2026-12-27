@@ -8,7 +8,7 @@
 | F4 | A passing animal swims over the small panel | Brinicle, sideways phone | A penguin covers part of the "Brine" row for a moment | `844×390` · `/?episode=brinicle&chapter=2&xray=1` · 3 s | the panel is drawn before the animals; not checked |
 | F5 | Unreliable browser test: *Top bar* | `tests/ui/topBarContract.ts`, "Esc closes only the card" | Fails when the computer is fast; the app is right | run the test alone three times | looks while the start screen still fades out (280 ms) |
 
-- **F1:** `wrap` /wrap-daily test 13, caused by this change (`mobile-panels`, `299fbf0`)
+- **F1:** `wrap` /wrap-daily test 13, caused by this change (`mobile-panels`, `299fbf0`) → air-coat-on-other-divers
 
 ![F1: the turtle has an air coat](F1-desktop.webp) *1280×800 · 2 s into the turtle's dive*
 
