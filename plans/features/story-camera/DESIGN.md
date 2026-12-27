@@ -6,7 +6,7 @@ On an upright phone, every story shows what it is about: the camera keeps the im
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*, for phase 1 only (§2.10) |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(story-camera): implemented`): |
 | Archived | Pending | | |
 
@@ -54,7 +54,7 @@ All 24 stories, all chapters, at 5 and 15 s, X-Ray on, compared with `1280×800`
 | `bubble_net` | The whale that dives, blows the net and lunges leads. The krill in the net is the second actor, the other whales are background |
 | `brine_pool` | Ch. 1 and 4: the shore with its mussels leads · Ch. 2: the carcass · Ch. 3: the eel. Second actor: the shore in ch. 2 and 3, the eel in ch. 1 and 4 |
 | `gannet_plunge_dive` | The bird leads in every chapter, the fish swarm is the second actor. In ch. 1 the pan goes down to the fish and back up |
-| Group B | The hero, then its prey or partner; written down for each story in step 3, before it is built |
+| Group B | The hero, then its prey or partner; written down for each story before its phase is built |
 
 ### 2.2 The camera, on upright phones
 - It centres on the focus. If not everything fits, the lead is completely in view, or as much of it as the screen can hold. §2.3 names the exceptions.
@@ -98,24 +98,28 @@ Nobody fixes these on their own. When the feature is built, each is checked in t
 
 | Bug | Where it is noted | Solved in |
 | :--- | :--- | :--- |
-| Orca: too little water, orcas on land, camera stands still | card [`wave-scene-orcas`](../../fixes/wave-scene-orcas/DESIGN.md) | §2.6, step 1 |
-| Turning the phone while zoomed in loses the animal | card [`zoom-loses-animal-when-turning`](../../fixes/zoom-loses-animal-when-turning/DESIGN.md) | §2.7, step 3 |
-| The sinking whale almost leaves the screen | findings `20261226-low-seabeds`, F1 | §2.7, step 2 |
-| The Mantis Shrimp's tail is cut off | findings `20261226-low-seabeds`, F3 | §2.4, step 3 |
-| Wide labels are cut off on upright phones | findings `20261226-text-labels`, F3 (M9) | §2.5, step 4 |
+| Orca: too little water, orcas on land, camera stands still | card [`wave-scene-orcas`](../../fixes/wave-scene-orcas/DESIGN.md) | §2.6, phase 2 |
+| Turning the phone while zoomed in loses the animal | card [`zoom-loses-animal-when-turning`](../../fixes/zoom-loses-animal-when-turning/DESIGN.md) | §2.7, phase 3 |
+| The sinking whale almost leaves the screen | findings `20261226-low-seabeds`, F1 | §2.7, phase 2 |
+| The Mantis Shrimp's tail is cut off | findings `20261226-low-seabeds`, F3 | §2.4, phase 3 |
+| Wide labels are cut off on upright phones | findings `20261226-text-labels`, F3 (M9) | §2.5, with each story; all by phase 3 |
 
 ### 2.9 Not here
 - **Pinch, zoom and free exploring:** a second spec, after this one. Until then a pinch zooms the whole page, as today. The ideas are in the draft (`e8679b8`, §2.3, 2.4, 2.6 and 2.7), and stay valid.
 - **A desktop-sized scene on phones** and **moving all labels to a layer of their own** (draft §2.1 and 2.5): only needed for zooming.
 - Hero Divers: they have a camera already.
 
-### 2.10 Order of the build
-1. **Orca and Blue Whale**, with the focus list and the camera. **Then stop:** Vijay looks at both on his phone.
-2. The other three of group A, and Whale Fall sideways.
-3. Group B, and turning the phone while zoomed in.
-4. Labels, all stories.
+### 2.10 Order of the build: three phases
+| Phase | Stories | What it shows |
+| :--- | :--- | :--- |
+| **1. One story** | Blue Whale | The camera itself: is it calm, does it stay on the whale, is the slow pan to the krill pleasant? |
+| **2. About half** | Orca first, with a short look by Vijay; then Bubble Net, Brine Pool, Gannet, Swordfish, Brinicle, and Whale Fall sideways | The same camera in every story that draws with `cameraX` already |
+| **3. All** | Mantis Shrimp, Manta, Larvacean, Sailfish, Cuttlefish, Thresher; the zoom when turning the phone; the labels of the other 11 stories | The stories whose layout is reworked one by one |
 
-Each step can ship without the next.
+- **Stop after phase 1.** Vijay looks at it on his phone, and this spec is refined from what he sees: the speed of the pans, how calm the camera is, what counts as "in view". **Phase 2 starts only on his word.** The same stop comes after phase 2.
+- **Blue Whale first,** because it needs only the camera. Orca also gets more water, a new escape timing and the drag, so a problem there would be harder to place. What Blue Whale cannot show is the camera going to a second actor at its key moment; Orca does that at the start of phase 2.
+- **Labels go along with each story** (§2.5). Whatever is shared by all stories is switched on per story until phase 3.
+- Each phase is built, checked and merged on its own. The spec is archived, and the five bugs are closed, after phase 3.
 
 ### 2.11 Files
 | File | Change |
@@ -147,8 +151,8 @@ At `360×640` and `390×844`, through each whole story:
 - at `1280×800` the camera stays at 0
 
 ## What this change can break
-- **Stories:** steps 1 to 3: `orca_wave_wash`, `blue_whale_gulp`, `bubble_net`, `brine_pool`, `gannet_plunge_dive`, `mantis_shrimp_strike`, `manta_ricochet`, `larvacean_mucus_palace`, `swordfish_bullet_time`, `sailfish_invisible_sword`, `cuttlefish_hypnosis`, `thresher_whip`, `brinicle`, and `whalefall` sideways. Turning while zoomed in: every story with a zoom
-- **Elsewhere:** labels in all stories (step 4), taps, spotlights, 2× X-Ray zoom, turning the phone, Ocean Reel
+- **Stories:** phase 1: only `blue_whale_gulp`. By the end of phase 3: `orca_wave_wash`, `bubble_net`, `brine_pool`, `gannet_plunge_dive`, `mantis_shrimp_strike`, `manta_ricochet`, `larvacean_mucus_palace`, `swordfish_bullet_time`, `sailfish_invisible_sword`, `cuttlefish_hypnosis`, `thresher_whip`, `brinicle`, and `whalefall` sideways. Turning while zoomed in: every story with a zoom
+- **Elsewhere:** labels in all stories (by phase 3), taps, spotlights, 2× X-Ray zoom, turning the phone, Ocean Reel
 - **Sound and smoothness:** narration and sound no. Timing only in the Orca story (the seal's escape). The camera is new constant movement, so smoothness is checked
 
 ## 3. Track Checklists
@@ -174,7 +178,8 @@ None.
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check (`1280×800` & `390×844`; turning, drag, `Esc`, Back) | | | |
-| Step 1 on Vijay's phone | | | |
+| Phase 1 on Vijay's phone, then his word for phase 2 | | | |
+| Phase 2 on Vijay's phone (Orca first), then his word for phase 3 | | | |
 | Local checkpoint commit (`feat(story-camera): implemented`) | | | |
 | `/check-code <base-branch> plans/features/story-camera` | | | |
 | `/check-ui plans/features/story-camera <base-branch> <url>` | | | |
@@ -193,3 +198,5 @@ None.
 - 2026-12-27 · The Thresher gets bigger upright, about 250 px (Q4) · keeping its size, with shark and fish always together · Vijay: *"Yes, bigger"*
 - 2026-12-27 · Open bugs about an animal or action that can't be seen are attached to this feature (§2.8) · fixing them one by one · Vijay: *"so that we can close all of those in one go when the feature is built"*
 - 2026-12-27 · Turning the phone while zoomed in keeps the zoom on the animal (Q5) · zooming out · Vijay: *"Keep the zoom"*
+- 2026-12-27 · Three phases: one story, about half, all; Blue Whale first (changes the pilot of 2026-12-13) · four steps beginning with Orca and Blue Whale · Vijay: *"do it in say 3 phases. phase 1 : just one. Phase 2: 50%, phase 3: all 100%"*, *"ye"*
+- 2026-12-27 · A stop after phase 1 to refine this spec · building on without a look · Vijay: *"what is important is step 1 should be only one episode so we can validate it and refine the requirements if needed"*
