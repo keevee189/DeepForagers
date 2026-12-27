@@ -7,7 +7,7 @@ DeepForagers-only additions on top of global `/verify-build` (`$AGENT_HOME/agent
 - **Local tests,** in `/build` and once for each round of fixes: `node $AGENT_HOME/agents/tools/local-tests.mjs --base <base-branch>`, and typecheck and build before it.
 - **The full run,** once at the end, when every review and fix is done: `npm run typecheck && npm run build && npm test`.
 - **The whole browser suite with it,** `npm run test:ui:built` (about 2 minutes, three tests at once), if the script says that shared code was changed, or if it is a bug fix that changed shipped files. **Always whole,** never in parts picked by name: on 2026-12-24, 35 of 62 tests were left out that way and nobody noticed. The `ℹ tests` line must not be lower than on the day branch.
-- **Only one or a few stories were changed:** the script prints the command for their browser tests. Run it once, at the end of `/build`.
+- **Only one or a few stories were changed:** the script prints the command for their browser tests. Run it once, at the end of `/build`, and once more with the full run if the reviews changed code.
 
 ### What the script needs
 - `unit_tests`: `tests/*.test.ts`, built to `dist-test/tests/*.test.js`
