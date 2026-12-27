@@ -92,6 +92,15 @@ export async function assertViewShortcutsContract(
       await page.waitForTimeout(450); // the app ignores a second Esc for 380 ms
     }
     assert.equal(await page.evaluate(() => history.length), historyLength, 'no history entries');
+
+    // A sideways phone is low: the whole Shortcuts list still fits without scrolling.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.keyboard.press('?');
+    const list = await page.evaluate(() => {
+      const el = document.getElementById('shortcuts-popover')!;
+      return { open: el.matches(':popover-open'), hiddenPx: el.scrollHeight - el.clientHeight };
+    });
+    assert.deepEqual(list, { open: true, hiddenPx: 0 }, 'Shortcuts list on a sideways phone');
     session.assertClean('[interaction] view-shortcuts');
   } finally {
     await context.close();
