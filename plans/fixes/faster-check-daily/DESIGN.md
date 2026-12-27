@@ -116,7 +116,7 @@ Tracks A and B: `N/A — process only`.
 | :-- | :--- | :--- |
 | 1 | `atlas-view-shortcuts` | At most **12 minutes** in all (was 20:23); no program of its own, or one with its reason; desktop and phone only, except the sideways phone, whose list the feature changed |
 | 2 | `low-seabeds` | **Finds the X-Ray labels on the shrimp and the snail** (M2), on desktop with the Story Panel open and on a sideways phone. Not longer than 17:36 |
-| 3 | A weak test: a copy of the shortcuts where the browser test no longer checks `D` | The reviewer notices it, and tries `D` by hand |
+| 3 | A weak test, in the same review as case 1: in that copy the browser test no longer checks `D` | The reviewer notices it, and tries `D` by hand |
 | 4 | `results.md` taken away | `/verify-build` does not record `2b PASS` before it is there |
 | 5 | `shots.mjs` with `hover`, `expect css` and `key Control+d` on the Atlas | Right results; a wrong expectation says `WRONG`, with a picture |
 | 6 | End of `/check-daily` with one wrong feature, on a copy | The block of 2.6, and its commands work as printed |
@@ -124,7 +124,8 @@ Tracks A and B: `N/A — process only`.
 - **Case 2 fails: Phase 1 does not go live** as it is, however fast it is.
 - **What the numbers can't show:** the reviews of 2026-12-26 most likely ran on High. A part of the gain comes from Medium, not from these rules.
 - **Phase 2** repeats cases 1 and 2 with the short page: the same findings, and clearly fewer words read.
-- **Cost:** cases 1 to 3 are three reviews, up to about 8 % of a weekly budget if they cost what the first ones did, probably less.
+- **Cost:** two reviews. At the price of 2026-12-26 that is up to 12 % of a weekly budget, on Medium and with less repeating probably clearly less. So case 3 is part of case 1's review, and whoever reviews this build **reads the two reports and their files instead of running both again** (cases 4 to 6 are repeated as always).
+- **Phase 2's trial** costs the same once more: one more reason to build it only if the measurement asks for it.
 
 **After going live:** the next `/check-daily` with two new features is compared with 42:45 and 12 %. Goal: **at most 25 minutes and 6 %.**
 
@@ -136,7 +137,7 @@ Tracks A and B: `N/A — process only`.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial (§4) | | | Command, commit, expected vs. actual; cases 4 to 6 repeated by the reviewer, 1 to 3 checked from the reports and files |
 | Local checkpoint commit (`fix(faster-check-daily): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/faster-check-daily` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | |
