@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-27 | *"Spec approved"* → `Implementation Ready` + commit `spec(bug-run-worktree-folder): approved` |
+| Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the bug-run-worktree-folder spec approved?"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-worktree-folder): implemented`): |
 | Archived | Pending | | |
