@@ -12,7 +12,7 @@ Pre-existing findings recorded during bug run `20261225-bugs-1` (2026-12-25).
 
 ![F1: Isolume label clipped at bottom edge on landscape phone](S1-landscape.jpg) *844×390 · 30 s into Vertical Migration*
 
-- **F2:** caused by `phone-fixes` §7; found by Claude after the run, missed by its reviews
+- **F2:** caused by `phone-fixes` §7; found by Claude after the run, missed by its reviews → migration-water-over-card
 
 ![F2: The water line crosses the card](F2-phone.jpg) *390×844 · 65 s into Vertical Migration*
 

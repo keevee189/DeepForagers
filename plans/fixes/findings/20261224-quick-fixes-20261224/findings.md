@@ -14,7 +14,7 @@
 
 - **F1:** `quick-fixes-20261224` /check-ui S1, was there before → later: part of the text badge spec, planned for 2026-12-26: "we can tag this fix to that"
 - **F2:** `quick-fixes-20261224` /check-ui S2, was there before → dropped: fixed, bf1741a (seen by the re-check)
-- **F3:** `quick-fixes-20261224` /check-ui N1, was there before → hammerhead-gills-tag-early
+- **F3:** `quick-fixes-20261224` /check-ui N1, was there before → dropped: "Not a bug: tag and label change about 0.7 s apart while the gills close" (hammerhead-gills-tag-early)
 - **F4:** `quick-fixes-20261224` /check-ui N2, was there before → dropped: "Yes, drop and write" (looks solved, the labels are far from Kame now)
 - **F5:** `quick-fixes-20261224` /check-code N1, caused by this change; no picture, found in the code → later: part of the text badge spec, planned for 2026-12-26: "Yes, drop and write"
 - **F6:** `quick-fixes-20261224` /check-code N2, caused by this change; no picture, not visible → unused-kame-story-text-mode
