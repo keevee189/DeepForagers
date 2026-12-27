@@ -34,7 +34,7 @@ export function showCompleteModal(host: CompleteModalHost): void {
     const ep = s.episode;
     const meta = EPISODE_CATALOG[ep.kind];
     host.dom.completeHero.innerHTML = `<span class="complete-episode-emoji">${meta.emoji}</span> ${iconHtml('sparkles', 'complete-badge-icon')}`;
-    host.dom.completeTitle.textContent = `${meta.title} — Episode Complete!`;
+    host.dom.completeTitle.textContent = meta.title;
     host.dom.completeSummary.textContent =
       ep.kind === 'orca_wave_wash' && ep.outcome === 'capture'
         ? 'The coordinated Type B1 pod synced their bow wakes, fractured the ice floe across repeated passes, and closed a bubble pincer to share their Weddell seal catch.'
