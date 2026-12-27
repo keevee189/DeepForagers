@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-26 | Asked *"Do you approve the `lighter-check-ui` spec?"*, Vijay: *"Yes"* |
+| Fix Spec | Implemented | 2026-12-26 | Asked *"Do you approve the `lighter-check-ui` spec?"*, Vijay: *"Yes"* |
 | 2a — Build & Polish | Done, trial matched | 2026-12-26 | Vijay: *"Build please"* · built by Opus 5.6 (Claude) |
 | 2b — Checkpoint & Review | PASS | 2026-12-26 | Commit (`fix(lighter-check-ui): implemented`): `701b0d9`, agents@`b0c99a7`; review fixes agents@`9f5ee6d`; built by Opus 5.6 (Claude) |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-26 | Vijay, asked *"Shall `lighter-check-ui` be archived and merged into the agents repo's `main`, live for all agents?"*: *"how about YESSSS!"*; agents `main` at `9f5ee6d` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-26: *"You are fixing bugs that are not related to the changes from this feature spec. that is why we are spending a lot of time in the verify-build"*, *"currently it is the entire app. we will have to substantially shrink it to only under the changes"*
@@ -156,11 +156,11 @@ The version under test runs on a free port of its own in every `/check-ui` run, 
 Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-lighter-check-ui`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
-- [ ] **Who runs it:** Claude and Antigravity, on both system users, through `/verify-build`, `/check-ui`, `/check-code`, `/check-feature`, `/check-features` and `/check-daily`.
-- [ ] **What it can change:** nothing new. `touched` only reads; `--sheets` writes into the new folder that `shots.mjs` makes anyway.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** `git revert` the commits in the agents repo, then in DeepForagers.
+- [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-lighter-check-ui`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
+- [x] **Who runs it:** Claude and Antigravity, on both system users, through `/verify-build`, `/check-ui`, `/check-code`, `/check-feature`, `/check-features` and `/check-daily`.
+- [x] **What it can change:** nothing new. `touched` only reads; `--sheets` writes into the new folder that `shots.mjs` makes anyway.
+- [x] **Trial:** §4.
+- [x] **Undo:** `git revert` the commits in the agents repo, then in DeepForagers.
 
 ## 4. Trial
 **The test bed:** `low-seabeds` as it was before its `check-ui`, commit `c1fa67f`, in a throwaway worktree. We know what that review found.
@@ -190,10 +190,10 @@ Unit tests: `touched` (a story file, shared code, sound, a missing story, a spec
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code` S1: `check-ui` called `old-build.mjs pair` without `node` | new | agents@`9f5ee6d` | the file is not executable; command run as written now |
-| `/check-code` S2: a strip ended too early if the app tidies its address after loading | new | agents@`9f5ee6d` | new test, failed before the fix; 20 strips taken again |
-| `/check-code` S3: the sample tap check expected words that stand on the screen anyway | new | agents@`9f5ee6d` | read |
-| `/check-code` S4: `microphone.md` was shortened, not only moved | new | agents@`9f5ee6d` | compared with `main` |
+| S1 (`/check-code`): `check-ui` called `old-build.mjs pair` without `node` | new | agents@`9f5ee6d` | the file is not executable; command run as written now |
+| S2 (`/check-code`): a strip ended too early if the app tidies its address after loading | new | agents@`9f5ee6d` | new test, failed before the fix; 20 strips taken again |
+| S3 (`/check-code`): the sample tap check expected words that stand on the screen anyway | new | agents@`9f5ee6d` | read |
+| S4 (`/check-code`): `microphone.md` was shortened, not only moved | new | agents@`9f5ee6d` | compared with `main` |
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -201,7 +201,7 @@ Unit tests: `touched` (a story file, shared code, sound, a missing story, a spec
 | `npm run typecheck && npm run build && npm test`; the tests of the agents repo | 802/802; 453/453 | 2026-12-26 | on `701b0d9` and agents@`9f5ee6d`; browser suite not run, no app file changed |
 | Trial (§4) | PASS | 2026-12-26 | Walk by a new sub-agent that had not built it, on agents@`17dc595` (now `b0c99a7`): rows 1, 2, 3, 4, 7 met; 8 and 9 met in the second trial by another one. Rows 5 and 6 missed, which do not decide. After the review fixes repeated on agents@`9f5ee6d` without a new blind walk: `touched`, all 20 strips, the old build; the three bugs show, as new. First and second trial failed; tables below |
 | Local checkpoint commit (`fix(lighter-check-ui): implemented`) | done | 2026-12-26 | `701b0d9`, agents@`b0c99a7`; clean tree |
-| `/check-code 20261226 plans/fixes/lighter-check-ui` | PASS | 2026-12-26 | Reviewed `701b0d9`, agents@`b0c99a7`, fixes verified at agents@`9f5ee6d`; Must-Fix: 0; fixed: S1, S2, S3, S4; listed: N1; reviewed by the builder |
+| `/check-code 20261226 plans/fixes/lighter-check-ui` | PASS | 2026-12-26 | Reviewed `701b0d9`, agents@`b0c99a7`, fixes verified at agents@`9f5ee6d`; Must-Fix: 0; fixed: S1, S2, S3, S4; listed: N1 (`plans/fixes/findings/20261226-lighter-check-ui/`); reviewed by the builder |
 | `/check-ui` | N/A | 2026-12-26 | `N/A — nothing shipped changed`; the trial counts instead |
 
 ### First trial, 2026-12-26: failed

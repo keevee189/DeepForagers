@@ -12,7 +12,7 @@
 - **Source:** Vijay, 2026-12-26: *"we should do smoothness test , in our nightly jobs. lets move that as a separate category of test. we can do that as part of our check-daily and spend a few mins at night to makie sure that we are smooth and even sound is ok on the episodes that had some changes."*
 
 ## 1. Problem & Root Cause
-`check-ui` measured sound and smoothness for every feature, about 6½ minutes for `low-seabeds`, where only the sand had moved. [`lighter-check-ui`](../lighter-check-ui/DESIGN.md) takes that out unless the change touches sound, timing or drawing. Then nothing would look at it between two weekly checks. Each agent also wrote its own measuring script every time.
+`check-ui` measured sound and smoothness for every feature, about 6½ minutes for `low-seabeds`, where only the sand had moved. [`lighter-check-ui`](../shipped/lighter-check-ui/DESIGN.md) takes that out unless the change touches sound, timing or drawing. Then nothing would look at it between two weekly checks. Each agent also wrote its own measuring script every time.
 
 ## 2. Proposed Fix & Files Touched
 
