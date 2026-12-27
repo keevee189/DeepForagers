@@ -50,10 +50,10 @@ All 24 stories, all chapters, at 5 and 15 s, X-Ray on, compared with `1280×800`
 | Story | Focus (proposal), the lead first |
 | :--- | :--- |
 | `orca_wave_wash` | The orcas lead in every chapter (ch. 1: the spying one), the seal on its ice is the second actor. The camera is on the seal when it is washed off and when it escapes to the coast |
-| `blue_whale_gulp` | Ch. 1: the whale's head, then the krill · Ch. 2 and 3: head and throat, then the whole whale · Ch. 4: heart, then the whole whale |
-| `bubble_net` | Ch. 1: the diving whale · Ch. 2: the net · Ch. 3 and 4: the lunging whale |
-| `brine_pool` | Ch. 1 and 4: the left shore with its mussels · Ch. 2 and 3: the eel or carcass at the surface |
-| `gannet_plunge_dive` | Ch. 1 and 2: the bird, then the fish · Ch. 3 and 4: the bird |
+| `blue_whale_gulp` | The whale leads, the krill swarm is the second actor. If the whole whale does not fit: its head and throat in ch. 1 to 3, its heart in ch. 4 |
+| `bubble_net` | The whale that dives, blows the net and lunges leads. The krill in the net is the second actor, the other whales are background |
+| `brine_pool` | Ch. 1 and 4: the shore with its mussels leads · Ch. 2: the carcass · Ch. 3: the eel. Second actor: the shore in ch. 2 and 3, the eel in ch. 1 and 4 |
+| `gannet_plunge_dive` | The bird leads in every chapter, the fish swarm is the second actor. In ch. 1 the pan goes down to the fish and back up |
 | Group B | The hero, then its prey or partner; written down for each story in step 2 |
 
 ### 2.2 The camera, on upright phones
@@ -143,7 +143,6 @@ At `360×640` and `390×844`, through each whole story:
 
 ## 4. Open Questions
 - **Q1.** Pinch and free exploring as a second spec? The draft wanted both together (Vijay, 2026-12-13: kids pinch first). Proposed: yes, a second one, because zooming needs all labels drawn separately, and framing does not.
-- **Q2.** Is the table in §1 right? Which stories are missing, and which look fine to Vijay?
 - **Q3.** Is the focus in §2.1 right for the other four stories of group A? Orca is settled.
 - **Q4.** Thresher: is moving it enough, or should it also be bigger?
 
@@ -169,3 +168,4 @@ At `360×640` and `390×844`, through each whole story:
 - 2026-12-27 · A new file from today's day branch; the draft's branch stays as an archive · going on in the old branch, 1,106 commits behind · Vijay: *"yes just the spec from it and create a proper feature file"*
 - 2026-12-27 · The lead has the focus; slow pans to the second actor, only before the action starts · quick glances on a clock (tiring, and could miss the key moment) · Vijay: *"like a 3 second pan when the action has not started yet"*
 - 2026-12-27 · At a key moment the camera is on the animal that acts, the second actor too · always the lead · Vijay: *"we should make sure the camera is on the actor when a significant action is done by it"*
+- 2026-12-27 · The 13 stories of groups A and B are the ones to do (Q2) · only group A · Vijay: *"Yes, these 13"*
