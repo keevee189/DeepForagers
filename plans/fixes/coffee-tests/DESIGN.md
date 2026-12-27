@@ -23,7 +23,7 @@ If it only runs in the evening, a broken test shows up late and holds up every f
 | :--- | :--- | :--- |
 | `/build`, and after each fix | the ones near the change, as today | as today |
 | End of `/verify-build`, **feature or episode** | all | **only those written or changed for it** |
-| End of `/verify-build`, **bug fix** | all | the whole suite, as today: a bug fix never goes through `/check-daily` |
+| End of `/verify-build`, **bug fix**, or a tool that changed the app or `tests/ui/` | all | the whole suite, as today: neither goes through `/check-daily` |
 | `/check-feature` and `/check-features`, the second review of a feature or episode by hand | all | **only those of the feature**; inside `/check-daily` its results are used, as today |
 | `/check-daily --tests`, at coffee time | all | the whole suite |
 | `/check-daily`, in the evening | all | the whole suite, always, as today |
@@ -52,6 +52,7 @@ No looking around the app, no pictures, no second review: `/check-ui` and the ev
 - `tools/local-tests.mjs` with tests: 2.2, and `local-tests.mjs quiet`, which waits for a quiet computer (2.3, point 3)
 - `skills/verify-build/SKILL.md`, step 5: 2.1
 - `skills/check-daily/SKILL.md`: the description, and 2.3
+- `skills/check-ui/SKILL.md`: one sentence that said that the browser suite opens every story
 - `skills/check-feature/SKILL.md`, *Build & automated baseline*, and `skills/check-features/SKILL.md`, *Test once for each commit*: 2.1
 
 **DeepForagers**
@@ -124,3 +125,5 @@ Throwaway copies: `git clone --shared` in Claude's scratch folder, with the new 
 - 2026-12-26 · Start · Vijay: *"Start implementation"*, to *"Start building coffee-tests once always-on-8124 is live?"*; it is live since 23:01
 - 2026-12-26 · Build · The wait for a quiet computer is a command, `local-tests.mjs quiet`, not a text in the skill, because an agent would have to guess what a build or a test run looks like (Claude's decision)
 - 2026-12-26 · Build · `rules/skills/build.md` is changed too: it said that the whole suite comes at the end of `/verify-build` whenever shared code was changed (Claude's decision)
+- 2026-12-26 · Review · A feature that changes stories **and** shared code gets the browser tests of these stories too, at the end of `/build`. Before, the whole suite covered them, so the script did not name them (Claude's decision, from the review: M1)
+- 2026-12-26 · Review · A tool that changes the app or `tests/ui/` runs the whole suite, like a bug fix, because it does not go through `/check-daily` either (Claude's decision, from the review: S2)
