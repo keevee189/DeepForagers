@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the qualify-by-size spec approved?"* |
 | 2a — Build & Polish | Done | 2026-12-27 | Built in agents worktree (`d2caf7d`), Trials 1–8 matched; ready for `/check-code` |
-| 2b — Checkpoint & Review | In progress (builder `/check-code` PASS; awaiting independent Claude `/check-code` & trial repeat) | 2026-12-27 | Commit (`fix(qualify-by-size): implemented`): `agents@d2caf7d`; built by Gemini Helium (Medium). |
+| 2b — Checkpoint & Review | PASS | 2026-12-27 | Commit (`fix(qualify-by-size): implemented`): `agents@d2caf7d`, fixes `agents@011a9b6`; built by Gemini Helium (Medium). Independent `/check-code` PASS by Claude Opus 5.6; Trial PASS |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -139,5 +139,5 @@ Cases 1 to 7 with the script alone, on a throwaway clone of DeepForagers at `990
 | Tests of the agents repo, and `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | `agents@011a9b6`: `bug-run.test.mjs` 110/110 pass. Earlier at `agents@d2caf7d` / `2786dc4` (Claude Opus 5.6): other agents-repo tests 402/402, DeepForagers typecheck/build/unit tests 844/844 |
 | Trial (§4) | PASS | 2026-12-27 | Repeated by the reviewer (Claude Opus 5.6) at `agents@d2caf7d`. Cases 1–7 on a throwaway clone at `990b2c9` (no `20261227-feature`): all matched; 26 findings (9 app: 1, 14, 15, 16, 18, 19, 21, 22, 25; 17 tools/tests), 5 ready. Case 8 on the real list at `592097f`, up to the table, with fresh browser checks: 9 of 9 with size, *Now* and how to see it, X-Ray included; 8 still there, 16 no longer seen; coral half of 15 not checked; nothing written in the repo |
 | Local checkpoint commit (`fix(qualify-by-size): implemented`) | Done | 2026-12-27 | `agents@d2caf7d`, review fixes at `agents@011a9b6` (4 files in §2.6 only) |
-| `/check-code 20261227 plans/fixes/qualify-by-size` | PASS AFTER FIXES | 2026-12-27 | Independent review by Claude Opus 5.6, `--review-only`. Reviewed `2786dc4`, `agents@d2caf7d`; standards read: 0 of 7 (tool only, none touched); Must-Fix: 1; fixed at `agents@011a9b6`: M1 (CLI test, first-list group tests, 5-ready line, no `Left out:` on empty filter), S1 (exclude XL from ready count + test), N1 (reject non-object `looked.json` entry), N2 (`xray=0` note in `qualify.md`). Awaiting Claude re-check |
+| `/check-code 20261227 plans/fixes/qualify-by-size` | PASS | 2026-12-27 | Independent review by Claude Opus 5.6, `--review-only`. Reviewed `2786dc4`, `agents@d2caf7d`, fixes verified at `067e907`, `agents@011a9b6`; standards read: 0 of 7 (tool only, none touched); fixed: M1, S1, N1, N2; open: N3 (nice-to-have: no test for *looked at `<commit>`* in the table's heading). Trial cases 1–7 give the same output at `011a9b6` |
 | `/check-ui` | N/A — nothing shipped changed | | |
