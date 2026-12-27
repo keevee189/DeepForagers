@@ -26,15 +26,24 @@ Before designing, implementing, or modifying any **Hero Diver**, **Rare Ocean Ep
 > **Living Directory Rule:** Any new `rules/standards/*.md` — or breaking API change to an existing standard — is automatically binding and must update `AGENTS.md`, `plans/episodes/DESIGN_TEMPLATE.md`, and any active template-era `plans/episodes/*/DESIGN.md` in the same change (enforced by `tests/standards-sync.test.ts`).
 
 ## Local Servers
-Each agent runs its own port so parallel sessions never disturb each other:
-- Claude: `8124` · Antigravity: `8129` · opencode: `8125`
-- Vijay: `8123` (manual checks — agents **never** start, stop, or test against `:8123`). Review rows record whose server was used; `tests/review-rows.test.ts` enforces this for active specs (`per Vijay` is the only exception). To try out a build before the merge, Vijay starts it himself from the build's worktree (`cd <worktree> && npm start`), or asks an agent for a server on its own port.
+| Port | What | Who starts and stops it |
+| :--- | :--- | :--- |
+| `8123` | Vijay's own, for his manual checks | only Vijay. Agents **never** start, stop or test against it |
+| `8124` | the newest `<YYYYMMDD>-feature`, always: every finished feature | Claude, only with `live.mjs` |
+| `8129` | the same | Antigravity, only with `live.mjs` |
+| `8125` | opencode | opencode |
+| a free random port | every other run of Claude or Antigravity: builds, reviews, bug runs, `/wrap-daily` | the run that started it, by its process id |
 
-> **Overrides global §1/§3 stop command:** Agents never run `npm run stop` in DeepForagers because it kills every `dist-server` on the machine (including Vijay's `:8123` and sibling agents). Use only your own port and stop only your own server with `fuser -k <port>/tcp`.
+- **The always-on servers:** `node $AGENT_HOME/agents/tools/live.mjs up --agent <claude|antigravity>`, after everything that moves `<YYYYMMDD>-feature` (the skills say when). Each agent looks after its own port and never touches another's. After a merge by the other agent, yours is behind until your next run. The ports and commands for the script are in [`rules/skills/check-daily.md`](rules/skills/check-daily.md): another agent joins with one more entry there and in this table.
+- **"Your own port"** in any skill means a free random port: `node $AGENT_HOME/agents/tools/check-features.mjs desk` names one. Never one of the fixed ports above, also while nothing runs there. Start the server from the folder under test, `PORT=<port> node --env-file-if-exists=.env dist-server/server.js`, and stop it at the end.
+- **Review rows** record whose server was used; `tests/review-rows.test.ts` enforces this for active specs (`per Vijay` is the only exception).
+- **To try out a build before the merge,** Vijay starts it himself from the build's worktree (`cd <worktree> && npm start`), or asks an agent for a server on a free port.
 
-**Exception, reviewers started by `/check-features` or `/check-daily`:** each gets a temporary port from the computer for as long as its review takes, so that it disturbs neither a build nor another reviewer. Never `8123`. It starts its server from its own worktree and stops only that one.
+> **Overrides global §1/§3 stop command:** Agents never run `npm run stop` in DeepForagers because it kills every `dist-server` on the machine (Vijay's `:8123` and the always-on servers too). Stop only a server that you started, by its process id, never by its port. (opencode: only what runs on `8125`.)
 
-**Exception, every `/check-ui` run:** it starts the version it is testing on a free random port, never on `8123`, and at the end stops only that server. To compare with the version before the change, it uses its own agent's server (`8124` for Claude, `8129` for Antigravity), but only if exactly the right version runs there, and never stops or changes it. Otherwise it starts the old version itself on another random port.
+**Reviewers started by `/check-features` or `/check-daily`:** each gets a port of its own for as long as its review takes, so that it disturbs neither a build nor another reviewer, and starts its server from its own worktree.
+
+**Every `/check-ui` run** starts the version it is testing on a free random port. To compare with the version before the change, it uses its own agent's always-on server, but only if exactly the right version runs there, and never stops or changes it for that. Otherwise it starts the old version itself on another random port.
 
 ## Browser Testing Rules (All `/check-ui` Runs)
 Applies whenever `/check-ui` runs (via `/verify-build`, `/wrap-daily`'s browser tests, `/check-micro-fixes`, `/check-app-health`, `/check-feature`, or standalone):

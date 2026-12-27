@@ -1,0 +1,108 @@
+# Fix Spec: The whole browser suite runs at coffee time and in the evening, no longer in every feature review (`coffee-tests`)
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Implementation Ready | 2026-12-26 | Vijay: *"Spec approved"* |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(coffee-tests): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Process / Tooling`
+- **Source:** Vijay, 2026-12-26: *"lets run the tests that were generated for the feature in development only."*, *"check-daily is the right place for it"*, *"hey i am going to get some coffee, may be run some tests to make sure that the app integrity is in check."*
+
+## 1. Problem & Root Cause
+The whole browser suite (64 tests of the real app) takes 2:17 minutes. For a feature that changes shared code it runs at the end of `/verify-build`, and again in `/check-daily` with all finished features together. In the review of `atlas-view-shortcuts` it was the biggest single piece of the 9:02 minutes.
+
+If it only runs in the evening, a broken test shows up late and holds up every feature of the day. So there is a second run in the middle of the day, when Vijay is away from the computer anyway.
+
+## 2. Proposed Fix & Files Touched
+
+### 2.1 When what runs
+| When | Unit tests | Browser tests |
+| :--- | :--- | :--- |
+| `/build`, and after each fix | the ones near the change, as today | as today |
+| End of `/verify-build`, **feature or episode** | all | **only those written or changed for it** |
+| End of `/verify-build`, **bug fix** | all | the whole suite, as today: a bug fix never goes through `/check-daily` |
+| `/check-feature` and `/check-features`, the second review of a feature or episode by hand | all | **only those of the feature**; inside `/check-daily` its results are used, as today |
+| `/check-daily --tests`, at coffee time | all | the whole suite |
+| `/check-daily`, in the evening | all | the whole suite, always, as today |
+
+- The rule for features holds only in a repo with `rules/skills/check-daily.md`. Without that file nothing would run the suite later, so there it stays at the end of `/verify-build`.
+- `/bug-run` and `/wrap-daily` stay as they are. `/wrap-daily` already skips what has passed on the same code.
+
+### 2.2 Which browser tests belong to a feature
+`local-tests.mjs` finds them and prints the command. A test belongs to the feature if its own line in `tests/ui/` is new or changed, or if it calls a check from a file in `tests/ui/` that is new or changed.
+- **None:** it says so, and that the whole suite follows in `/check-daily`.
+- **It cannot tell which tests a change belongs to** (a helper that all of them use): it names the whole suite.
+- Leaving something out is always said: *"1 of 64 browser tests; the whole suite runs in /check-daily"*. The review record says the same, never just *passed*.
+
+### 2.3 `/check-daily --tests`: the coffee run
+Vijay types it, or says that he is getting coffee and that the tests can run.
+1. **On the day's `<YYYYMMDD>-feature`, as it is.** It merges nothing, changes no branch and repairs nothing. No finished feature there: it says so and stops.
+2. **Typecheck, build, all unit tests, then the whole browser suite.** About 3 minutes.
+3. **The computer must be quiet** for the browser suite. If something else is at work (a build, another test run), it waits up to 5 minutes. Still busy: it reports the unit tests, and *browser suite not run*. Never a guess.
+4. **A browser test that fails** runs alone three more times, as in `/check-daily`. All three pass: *unreliable*, named in the report, not a failure.
+5. **The report, in the chat, one line if all is good:** *"All good: 836 unit tests, 64 browser tests, 3 minutes."* Else for each failure: what a player can't do, which feature probably caused it, and the fix it proposes. Vijay decides.
+
+No looking around the app, no pictures, no second review: `/check-ui` and the evening do that.
+
+### 2.4 Files
+**agents repo**
+- `tools/local-tests.mjs` with tests: 2.2
+- `skills/verify-build/SKILL.md`, step 5: 2.1
+- `skills/check-daily/SKILL.md`: the description, and 2.3
+- `skills/check-feature/SKILL.md`, *Build & automated baseline*, and `skills/check-features/SKILL.md`, *Test once for each commit*: 2.1
+
+**DeepForagers**
+- `rules/skills/verify-build.md`: *Which Tests Run When*, and the lines for the script
+- `rules/skills/check-daily.md`: the coffee run
+
+**Build after** `always-on-8124`: both change `skills/check-daily/SKILL.md`.
+**Out of scope:** a faster suite (the experiment with the graphics chip), a timer for the coffee run, sorting the tests into vital and good to have.
+
+## 3. Track Checklists
+Tracks A and B: `N/A — process only`.
+
+### Track C — Process / Tooling
+- [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-coffee-tests`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
+- [ ] **Who runs it:** Claude and Antigravity. The coffee run only on Vijay's word, never by itself.
+- [ ] **What it can change:** the coffee run writes only the build output in the folder of `<YYYYMMDD>-feature`. Never a branch, never app code.
+- [ ] **Trial:** §4.
+- [ ] **Undo:** `git revert` the commits in the agents repo and in DeepForagers. `/verify-build` then runs the whole suite again.
+
+## 4. Trial
+In a throwaway copy of the repository, except for case 5.
+
+| # | Case | Expected |
+| :-- | :--- | :--- |
+| 1 | `local-tests.mjs` for `atlas-view-shortcuts` (`e4863bf` against `411ddad`) | names exactly its own browser test, 1 of 64, and the suite in `/check-daily` |
+| 2 | The same change without its browser test | *none*, and the suite in `/check-daily` |
+| 3 | A change in a helper that every browser test uses | the whole suite |
+| 4 | A bug fix, and a repo without `rules/skills/check-daily.md` | the whole suite, as today |
+| 5 | `/check-daily --tests` on the real `<YYYYMMDD>-feature` | one line, all good, at most 5 minutes; no branch has moved |
+| 6 | A planted fault that only a browser test sees | reported with the feature that caused it |
+| 7 | `/check-feature` and `/check-features` for a feature, the test step only | all unit tests and the feature's own browser tests; the report says that the whole suite was not run |
+| 8 | Another test run at the same time | it waits, and after 5 minutes says *browser suite not run* |
+
+## Also fixed
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## 5. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
+| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Local checkpoint commit (`fix(coffee-tests): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/fixes/coffee-tests` | | | |
+| `/check-ui` | | | `N/A — nothing shipped changed` |
+
+## 6. Decision Log
+- 2026-12-26 · Ideation · A feature's review runs only its own browser tests; the whole suite runs in `/check-daily` · rejected: the suite in both places, over 2 minutes per feature for the same answer · Vijay: *"lets drop it."*, *"check-daily is the right place for it"*
+- 2026-12-26 · Ideation · A second run in the middle of the day, when Vijay starts it, so that a broken test shows up before the evening · Vijay: *"It can run twice a day. Once mid way, when i trigger it and once when run check-daily"*
+- 2026-12-26 · Ideation · It is a part of `/check-daily`, not a skill of its own, and only runs tests · rejected: using the rest of the ten minutes to look around the app, which costs compute and is done elsewhere · Vijay: *"i like it. check-daily --tests is good."*
+- 2026-12-26 · Ideation · The evening always runs the whole suite, also if it has passed at coffee time · rejected: skipping it on the same code, which needs more script for 2 minutes · Vijay: *"at night i do not care. it can run again."*
+- 2026-12-26 · Ideation · Bug fixes keep the whole suite (Claude's proposal; Vijay did not object)
+- 2026-12-26 · Sign-off · Spec approved · Vijay: *"Spec approved"*
+- 2026-12-26 · Change after sign-off · The second review by hand (`/check-feature`, `/check-features`) does not run the whole suite either · Vijay: *"we should take it from check-feature too if we run it there"*

@@ -103,9 +103,9 @@ npm start
 npm run build && node --env-file-if-exists=.env dist-server/server.js &
 ```
 
-> **Using another port?** Run `PORT=8124 npm start` (or set `PORT=8124` in `.env`).
+> **Using another port?** Run `PORT=9000 npm start` (or set `PORT=9000` in `.env`).
 >
-> **Agents:** run `PORT=<your port> node --env-file-if-exists=.env dist-server/server.js` on your own port (Claude `8124`, Antigravity `8129`, opencode `8125`; see `AGENTS.md` → Local Servers). `8123` is Vijay's. Review rows say whose server was used, and `tests/review-rows.test.ts` fails an active spec's filled review row that cites `:8123` without `per Vijay`.
+> **Agents:** run `PORT=<your port> node --env-file-if-exists=.env dist-server/server.js` on a free random port (opencode: `8125`; see `AGENTS.md` → Local Servers). `8123` is Vijay's. Review rows say whose server was used, and `tests/review-rows.test.ts` fails an active spec's filled review row that cites `:8123` without `per Vijay`.
 
 ---
 
@@ -133,7 +133,8 @@ Once the server is running, open your web browser and go to:
 
 - **Default URL:** `http://localhost:8123/`
 - **Health Endpoint:** `http://localhost:8123/api/health` (see [plans/API.md](plans/API.md) for full endpoint documentation)
-- *(If you chose another port, e.g., `8124`, open `http://localhost:8124/`.)*
+- *(If you chose another port, e.g., `9000`, open `http://localhost:9000/`.)*
+- **Every finished feature, before it is in the daily branch:** `http://localhost:8124/` (kept up to date by Claude) or `http://localhost:8129/` (by Antigravity). They run all the time. `npm run stop` stops them too; the next run of an agent starts them again.
 
 Pick an expedition on the landing page's **World Ocean Atlas** (or switch to **Depth**, an ocean cross-section that places every expedition by how deep it goes, or **Index**, the full list): click a marker or habitat cluster to open its preview card, then click **Launch Dive →** for a **Foraging Hero** or **Watch Story →** for a **Deep-Sea Story**!
 
