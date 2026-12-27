@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(coffee-tests): approved` |
+| Fix Spec | Implementation Ready | 2026-12-26 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(coffee-tests): implemented`): |
 | Archived | Pending | | |
@@ -101,3 +101,4 @@ In a throwaway copy of the repository, except for case 5.
 - 2026-12-26 · Ideation · It is a part of `/check-daily`, not a skill of its own, and only runs tests · rejected: using the rest of the ten minutes to look around the app, which costs compute and is done elsewhere · Vijay: *"i like it. check-daily --tests is good."*
 - 2026-12-26 · Ideation · The evening always runs the whole suite, also if it has passed at coffee time · rejected: skipping it on the same code, which needs more script for 2 minutes · Vijay: *"at night i do not care. it can run again."*
 - 2026-12-26 · Ideation · Bug fixes keep the whole suite (Claude's proposal; Vijay did not object)
+- 2026-12-26 · Sign-off · Spec approved · Vijay: *"Spec approved"*
