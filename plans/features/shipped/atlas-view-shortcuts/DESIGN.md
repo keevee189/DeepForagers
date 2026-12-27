@@ -1,14 +1,16 @@
 # Feature Spec: Landing View Shortcuts — Atlas (A), Depth (D), Index (I) (`atlas-view-shortcuts`)
 
-> **How to use:** `Status: Implementation Ready`. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(atlas-view-shortcuts): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until it is archived on *"Verified, archive it"* (move to `plans/features/shipped/atlas-view-shortcuts/`).
+> **Status:** Implemented (archived 2026-12-26).
+>
+> **How to use:** *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(atlas-view-shortcuts): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until it is archived on *"Verified, archive it"* (move to `plans/features/shipped/atlas-view-shortcuts/`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-26 | *"spec approved."* — committed as `spec(atlas-view-shortcuts): approved` |
+| Fix Spec | Implemented | 2026-12-26 | *"spec approved."* — committed as `spec(atlas-view-shortcuts): approved` |
 | 2a — Build & Polish | Approved | 2026-12-26 | *"2a approved"*. Start: asked *"Start building atlas-view-shortcuts as soon as the comparison is finished?"*, he answered: *"Yes, start it then"* (the start only) |
 | 2b — Checkpoint & Review | PASS | 2026-12-26 | Commit `63b1ebe`, final code `e4863bf`; built by Opus 5.6. Agreed in the consultation: S1 *"Make it wider"* |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-26 | *"Verified, archive it"*; merged into `20261226-feature`, waits for `/check-daily` |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** User request (`/ideate` 2026-12-26)
@@ -88,5 +90,5 @@ N/A — app feature, not process/tooling.
 | `npm run test:ui:built` (whole browser suite) | PASS | 2026-12-26 | At `e4863bf`: 64 of 64, one more than before this change |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-26 | Claude's server `:8124`, both sizes, no errors; Vijay tried it there too: *"looks good. a good accessibility feature"* |
 | Local checkpoint commit (`feat(atlas-view-shortcuts): implemented`) | Done | 2026-12-26 | `63b1ebe`, clean tree |
-| `/check-code 20261226-feature` | PASS | 2026-12-26 | Reviewed `63b1ebe`, fixes verified at `c60b19a`, and the fix for `/check-ui` S1 at `e4863bf`; standards read: 1 of 7, not x-ray, canvas-callouts, episode-pacing, high-speed-replay, dimensional-rendering, episode-soundscape; Must-Fix: 0; fixed: S1; listed: N1 (F1, was there before) |
+| `/check-code 20261226-feature` | PASS | 2026-12-26 | Reviewed `63b1ebe`, fixes verified at `c60b19a`, and the fix for `/check-ui` S1 at `e4863bf`; standards read: 1 of 7, not x-ray, canvas-callouts, episode-pacing, high-speed-replay, dimensional-rendering, episode-soundscape; Must-Fix: 0; fixed: S1; listed: N1 (F1 in `plans/fixes/findings/20261226-atlas-view-shortcuts/`, was there before) |
 | `/check-ui plans/features/atlas-view-shortcuts 20261226-feature http://localhost:44851` | PASS | 2026-12-26 | Reviewed `36de117` (built from it), fixes verified at `e4863bf`; Must-Fix: 0; fixed: S1; listed: none; own server on a random port; results: `.reports/shots/20261226-atlas-view-shortcuts-check-ui/` |
