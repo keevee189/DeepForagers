@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-26 | *"all three specs approved by the way. i saw them."* |
+| Fix Spec | Implemented | 2026-12-26 | *"all three specs approved by the way. i saw them."* |
 | 2a — Build & Polish | Implemented | 2026-12-26 | Vijay: *"you can implement them all one after the other. I approve all of them for implementation too"* · built by Opus 5.6 (Claude) |
 | 2b — Checkpoint & Review | PASS | 2026-12-26 | Commit (`fix(lighter-check-code): implemented`): `0fcc800`, agents@`b885e91`; review fixes `65dc823`, agents@`a2dfb66`; built by Opus 5.6 (Claude) |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-26 | Vijay, asked *"Shall `lighter-check-code` be archived and merged into the agents repo's `main`, live for all agents?"*: *"Yes"*; agents `main` at `a2dfb66` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-26: *"Check code. Any redundancies there."*, *"npm tests. Can we postpone the full run to check daily and only run the affected ones."*
