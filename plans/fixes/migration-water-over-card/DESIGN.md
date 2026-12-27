@@ -14,6 +14,7 @@
 - **Player impact:** blocked · on opening · stays · some players
 - **Size:** M · drawing order in the shared renderer
 - **Prepared:** 2026-12-27, claude, at fa9759e
+- **Found:** "Phantom Seafloor Echo" scene label overlaps the Time / Belly glow card on upright phones (`390×844` and `412×915`, 90 s); was there before
 
 ![The water line crosses out the text of the card](shots/migration-water-over-card-phone.jpg)
 *`390×844` · `/?episode=dvm&xray=1` · from 65 s · picture from the finding, seen again at `fa9759e`, 2026-12-27*
@@ -44,8 +45,8 @@ In the Great Vertical Migration on upright phones, the water line is drawn over 
 N/A — no routing or state change
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** Every touched standard's checklist items verified ($C^0$ seam continuity, narration headroom (`≥ 1.5 s` floor, `≥ 3.0 s` for new or widened episodes), `state.time` ambient motion, live-HUD pill clearance via `exclusions`, Tier A/B/C 3D shading + crowd sprite caching, `1 - 0.74 * xa` X-Ray fade).
-- [ ] **Factual claims & telemetry:** Any new/changed copy or numbers are backed by verified sources (matching the episode's Science Claims Table if present).
+- [x] **Applicable `rules/standards/*.md` invariants:** Drawing order only; card position, look, fading, and `dvmCardRect` exclusions are unchanged (`canvas-callouts-spec.md`).
+- [x] **Factual claims & telemetry:** Unchanged — same `Time` / `Belly glow` / phase copy and values.
 
 ### Track C — Process / Tooling (replaces A and B)
 N/A — app code
@@ -58,8 +59,8 @@ N/A — app code
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | 849/849 passing (new drawing-order test in `tests/sim-hud-xray.test.ts` failed before fix, passes after) |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-27 | Worktree server `:44725` (`shots.mjs`): DVM at `390×844`, `412×915`, `844×390`, `1280×800` (65, 90, 115 s) and Brinicle at `390×844` (10, 30 s); 0 app errors |
 | Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
 | Local checkpoint commit (`fix(migration-water-over-card): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/migration-water-over-card` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |

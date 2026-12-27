@@ -12,9 +12,8 @@ import {
   computeWakeTrailPoints,
   type RepulsorActor,
 } from "../../../episodePhysics.js";
-import { dvmBellyGlowLabel, dvmCardRect, dvmEchoCalloutPos, parseDvmTimeLabel } from "../../../episodes/dvm.js";
+import { dvmEchoCalloutPos } from "../../../episodes/dvm.js";
 import { sideCardAlpha } from "../../hudLayout.js";
-import { drawSmallCard } from "../../sideCards.js";
 import type {
   DvmState,
   HoveredTarget,
@@ -568,19 +567,7 @@ export function drawDvmEpisode(
   ctx.textAlign = 'center';
   ctx.fillText(badgeText, boxX + boxW * 0.5, badgeY + 4.5);
 
-  // 8. Fixed-size status card (same look as upright-phone small side cards; no corner mark, does not open)
-  if (cardAlpha > 0.02) {
-    const { name, clock } = parseDvmTimeLabel(ep.timeOfDayLabel);
-    const card = dvmCardRect(viewportWidth, viewportHeight);
-    ctx.save();
-    ctx.globalAlpha *= cardAlpha;
-    drawSmallCard(ctx, rctx, card, [
-      { label: 'Time', value: clock || name },
-      { label: 'Belly glow', value: dvmBellyGlowLabel(ep.counterIllumAlpha) },
-      { label: '', value: name },
-    ]);
-    ctx.restore();
-  }
+  // Status card is drawn in OceanRenderer after step 10 (_drawSurfaceWaves) so the waterline never crosses it.
 
   ctx.restore();
 }

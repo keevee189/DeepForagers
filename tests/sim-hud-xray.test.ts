@@ -10,6 +10,7 @@ import {
   barreleyeLensGeometry,
   cuttlefishTelemetryCardRect,
   electricRayTelemetryCardRect,
+  ensureEpisodeChunk,
   gannetTelemetryCardRect,
   iguanaThermometerRect,
   layoutXrayOrganPills,
@@ -58,6 +59,8 @@ import {
 import { drawMantaRicochetEpisode } from '../ts/render/episodes/sensoryReef/mantaRicochet.js';
 import { drawBarreleyeEpisode } from '../ts/render/episodes/sensoryReef/barreleyeThief.js';
 import { createBarreleyeState } from '../ts/episodes/barreleyeThief.js';
+import { OceanRenderer } from '../ts/renderer.js';
+import { SceneLabelManager } from '../ts/render/sceneLabels.js';
 import type { EpisodeRenderContext } from '../ts/render/episodesShared.js';
 
 describe('Radiographic X-Ray Organ Pill Layout (rules/standards/x-ray-spec.md)', () => {
@@ -1071,5 +1074,131 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
       `Depth marker label shifts left of DVM card: markerX=${markerX}, card.x=${phoneCard.x}`
     );
     assert.equal(depthMarkerLabelX(390, 156, 260, [phoneCard]), null, 'Too-wide depth marker label hides while crossing card');
+  });
+
+  it('draws the DVM status card after the water surface waves', async () => {
+    await new Promise<void>((resolve) => {
+      if (ensureEpisodeChunk('dvm', resolve)) resolve();
+    });
+    const order: string[] = [];
+    const grad = { addColorStop: () => {} };
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (own, key) => {
+        if (key === 'measureText') return (t: string) => ({ width: t.length * 7 });
+        if (key === 'createLinearGradient' || key === 'createRadialGradient') return () => grad;
+        if (key === 'fillText') {
+          return (t: string) => {
+            if (t === 'Belly glow') order.push('dvm_card');
+          };
+        }
+        return own[key as string] ?? (() => {});
+      },
+    }) as unknown as CanvasRenderingContext2D;
+
+    const width = 390;
+    const height = 844;
+    const state = createEpisodeTripState('dvm', 'whale', { viewportWidth: width });
+    state.xrayMode = true;
+    state.cameraDepth = 51;
+    state.pxPerMeter = 4.5;
+
+    const renderer = Object.create(OceanRenderer.prototype) as Record<string, unknown>;
+    const depthToY = (d: number, camD: number, pxPerM: number): number =>
+      (OceanRenderer.prototype as unknown as { depthToY: (a: number, b: number, c: number) => number }).depthToY.call(
+        renderer,
+        d,
+        camD,
+        pxPerM
+      );
+    const noop = () => {};
+    Object.assign(renderer, {
+      ctx,
+      width,
+      height,
+      dpr: 1,
+      xrayAlpha: 1,
+      lastRenderTime: 0,
+      activeInspectZoom: 1,
+      activeXrayPillOpacity: 1,
+      cinemaMode: false,
+      prefersReducedMotion: true,
+      touchOnly: false,
+      snowflakes: [],
+      marineSnow: [],
+      depthSnow: [],
+      bioCloud: [],
+      icebergs: [],
+      birds: [],
+      glowSpriteCache: new Map(),
+      localGradCache: new Map(),
+      parsedRgbCache: new Map(),
+      cachedOceanGrad: null,
+      cachedOceanGradKey: '',
+      cachedSkyGrad: null,
+      cachedSkyGradKey: '',
+      cachedVignetteGrad: null,
+      cachedVignetteGradKey: '',
+      cachedZoneLineGrad: null,
+      cachedZoneLineWidth: -1,
+      _placedXrayPillRects: [],
+      _pendingSceneLabels: [],
+      _pendingSceneExclusions: [],
+      _lastSpotlightRect: null,
+      _hudLayout: null,
+      _sceneLabels: new SceneLabelManager(),
+      _splashLockedSlots: new WeakMap(),
+      _activeSpeciesKey: null,
+      _activeSceneCtxKey: '',
+      _activeSceneTimeSec: 0,
+      _episodeInspect: null,
+      _episodeInspectBadge: null,
+      episodeRenderCtx: {
+        hudLayout: null,
+        recordXrayPillRect: noop,
+        enqueueSceneLabel: noop,
+        addSceneExclusion: noop,
+        speciesKey: 'dvm',
+        sceneTimeSec: 0,
+        sceneCtxKey: '',
+        heroInspect: null,
+        heroInspectBadge: null,
+        dpr: 1,
+        reducedMotion: true,
+        depthSnow: [],
+        depthToY,
+        drawGlowSprite: noop,
+        roundRect: noop,
+        getCachedGradient: () => grad,
+      },
+      _layerDeps: {
+        xrayAlpha: 1,
+        hudLayout: null,
+        prefersReducedMotion: true,
+        birds: [],
+        icebergs: [],
+        snowflakes: [],
+        marineSnow: [],
+        cachedSkyGrad: null,
+        cachedSkyGradKey: '',
+        cachedZoneLineGrad: null,
+        cachedZoneLineWidth: -1,
+        depthToY,
+        getCachedGradient: () => grad,
+        drawGlowSprite: noop,
+      },
+      _drawSurfaceWaves: (...args: unknown[]) => {
+        order.push('surface_waves');
+        (OceanRenderer.prototype as unknown as { _drawSurfaceWaves: (...a: unknown[]) => void })._drawSurfaceWaves.apply(
+          renderer,
+          args
+        );
+      },
+    });
+
+    (OceanRenderer.prototype as unknown as { _renderFrame: (s: typeof state) => void })._renderFrame.call(
+      renderer,
+      state
+    );
+    assert.deepEqual(order, ['surface_waves', 'dvm_card']);
   });
 });

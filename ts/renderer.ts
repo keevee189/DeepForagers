@@ -28,7 +28,8 @@ import type { HeroInspectTransform } from './data.js';
 export { depthToScreenY } from './data.js';
 import { DIVER_SPECS } from './divers.js';
 import { divePhonePanel, drawDivePhonePanel } from './render/divePanels.js';
-import { drawPhoneOnlySmallCard, shownCanvasExclusions } from './render/sideCards.js';
+import { drawPhoneOnlySmallCard, drawSmallCard, shownCanvasExclusions } from './render/sideCards.js';
+import { dvmBellyGlowLabel, dvmCardRect, parseDvmTimeLabel } from './episodes/dvm.js';
 import {
   bluefinEngineCardRects,
   drawBeakedWhale,
@@ -803,42 +804,11 @@ export class OceanRenderer {
 
     // 6.75 Rare Ocean Phenomenon Staging (Brinicle Ice Chimney, Black Smokers, or Abyssal Whale Fall)
     if (state.episode?.kind === 'brinicle') {
-      episodeDrawers.drawBrinicleEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
-        time
-      );
+      episodeDrawers.drawBrinicleEpisode?.(ctx, this.episodeRenderCtx, state.episode, state.hoveredTarget, cameraX, cameraDepth, pxPerMeter, time);
     } else if (state.episode?.kind === 'hydrothermal') {
-      episodeDrawers.drawHydrothermalEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
-        time,
-        width,
-        height
-      );
+      episodeDrawers.drawHydrothermalEpisode?.(ctx, this.episodeRenderCtx, state.episode, state.hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height);
     } else if (state.episode?.kind === 'whalefall') {
-      episodeDrawers.drawWhaleFallEpisode?.(
-        ctx,
-        this.episodeRenderCtx,
-        state.episode,
-        state.hoveredTarget,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
-        time,
-        width,
-        height
-      );
+      episodeDrawers.drawWhaleFallEpisode?.(ctx, this.episodeRenderCtx, state.episode, state.hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height);
     } else if (state.episode?.kind === 'dvm') {
       episodeDrawers.drawDvmEpisode?.(ctx, this.episodeRenderCtx, state.episode, state.hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height, this.xrayAlpha);
     } else if (state.episode?.kind === 'bubble_net') {
@@ -1168,6 +1138,23 @@ export class OceanRenderer {
     if ((diverSpec.hasFastIceCeiling || state.episode?.kind === 'brinicle') && surfaceY > -220 && surfaceY < height + 120) {
       const holeCenterX = state.diver === 'penguin' && state.episode === null ? width * 0.5 : diverX;
       this._drawFastIceCeiling(ctx, width, surfaceY, holeCenterX, time);
+    }
+
+    // 10.5 DVM status card, drawn on top of the water line (same place, look and fading)
+    if (state.episode?.kind === 'dvm') {
+      const cardAlpha = sideCardAlpha(this.xrayAlpha, width, height);
+      if (cardAlpha > 0.02) {
+        const { name, clock } = parseDvmTimeLabel(state.episode.timeOfDayLabel);
+        const card = dvmCardRect(width, height);
+        ctx.save();
+        ctx.globalAlpha *= cardAlpha;
+        drawSmallCard(ctx, this.episodeRenderCtx, card, [
+          { label: 'Time', value: clock || name },
+          { label: 'Belly glow', value: dvmBellyGlowLabel(state.episode.counterIllumAlpha) },
+          { label: '', value: name },
+        ]);
+        ctx.restore();
+      }
     }
 
     // 11. Particles (blowhole mist, bubbles, splashes, bioluminescent ink, sparkles)
