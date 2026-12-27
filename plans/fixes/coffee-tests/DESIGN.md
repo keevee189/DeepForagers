@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-26 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Done | 2026-12-26 | Vijay: *"Start implementation"*, to *"Start building coffee-tests once always-on-8124 is live?"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(coffee-tests): implemented`): |
 | Archived | Pending | | |
 
@@ -49,7 +49,7 @@ No looking around the app, no pictures, no second review: `/check-ui` and the ev
 
 ### 2.4 Files
 **agents repo**
-- `tools/local-tests.mjs` with tests: 2.2
+- `tools/local-tests.mjs` with tests: 2.2, and `local-tests.mjs quiet`, which waits for a quiet computer (2.3, point 3)
 - `skills/verify-build/SKILL.md`, step 5: 2.1
 - `skills/check-daily/SKILL.md`: the description, and 2.3
 - `skills/check-feature/SKILL.md`, *Build & automated baseline*, and `skills/check-features/SKILL.md`, *Test once for each commit*: 2.1
@@ -57,6 +57,7 @@ No looking around the app, no pictures, no second review: `/check-ui` and the ev
 **DeepForagers**
 - `rules/skills/verify-build.md`: *Which Tests Run When*, and the lines for the script
 - `rules/skills/check-daily.md`: the coffee run
+- `rules/skills/build.md`: one sentence that said when the whole suite runs
 
 **Build after** `always-on-8124`: both change `skills/check-daily/SKILL.md`.
 **Out of scope:** a faster suite (the experiment with the graphics chip), a timer for the coffee run, sorting the tests into vital and good to have.
@@ -65,11 +66,11 @@ No looking around the app, no pictures, no second review: `/check-ui` and the ev
 Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-coffee-tests`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
-- [ ] **Who runs it:** Claude and Antigravity. The coffee run only on Vijay's word, never by itself.
-- [ ] **What it can change:** the coffee run writes only the build output in the folder of `<YYYYMMDD>-feature`. Never a branch, never app code.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** `git revert` the commits in the agents repo and in DeepForagers. `/verify-build` then runs the whole suite again.
+- [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-coffee-tests`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
+- [x] **Who runs it:** Claude and Antigravity. The coffee run only on Vijay's word, never by itself.
+- [x] **What it can change:** the coffee run writes only the build output in the folder of `<YYYYMMDD>-feature`. Never a branch, never app code.
+- [x] **Trial:** §4.
+- [x] **Undo:** `git revert` the commits in the agents repo and in DeepForagers. `/verify-build` then runs the whole suite again.
 
 ## 4. Trial
 In a throwaway copy of the repository, except for case 5.
@@ -85,6 +86,20 @@ In a throwaway copy of the repository, except for case 5.
 | 7 | `/check-feature` and `/check-features` for a feature, the test step only | all unit tests and the feature's own browser tests; the report says that the whole suite was not run |
 | 8 | Another test run at the same time | it waits, and after 5 minutes says *browser suite not run* |
 
+### 4.1 Results (2026-12-26)
+Throwaway copies: `git clone --shared` in Claude's scratch folder, with the new rules files put on the old commits. Case 5 in the folder of the real `20261226-feature`, at `c67a822`.
+
+| # | Builder | What happened |
+| :-- | :--- | :--- |
+| 1 | matched | *"1 of 64; the whole suite runs in /check-daily"*, with the command for *A, D and I switch the landing view …*. That command ran 1 test, passed |
+| 2 | matched | *"none of 63; the whole suite runs in /check-daily"* (without its test the suite has 63) |
+| 3 | matched | A constant that all tests share was changed: the whole suite, with the reason. A changed check that three tests call: *3 of 63* |
+| 4 | matched | The line *"A bug fix: the whole suite"* is always there. Without `rules/skills/check-daily.md`: word for word what the old script says |
+| 5 | matched | All good: 836 unit tests, 64 browser tests, 2:42 minutes. No branch has moved in either repository, the folder is clean |
+| 6 | matched | One line taken out of `ts/ui/controllers/expeditionAtlas.ts`: all 836 unit tests pass, 1 of 64 browser tests fails, and again three times alone. *With `D`, the card of Depth's starting animal closes by itself*; caused by `atlas-view-shortcuts`, by the test's own file and the git log |
+| 7 | matched | `/check-feature`, from `411ddad`: 836 unit tests, 1 of 64 browser tests, passed. `/check-features` for both features of the day, from `9d7cf43`: the same one, `low-seabeds` has none of its own |
+| 8 | matched | A second run began during case 5's browser suite: it waited 139 seconds, until that was over. With a test run that does not end: after 5:01 minutes *NOT QUIET*, with its process and folder |
+
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
@@ -93,7 +108,7 @@ In a throwaway copy of the repository, except for case 5.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial (§4) | Builder: matched, cases 1 to 8 | 2026-12-26 | Table in *4.1*; repeated by the reviewer |
 | Local checkpoint commit (`fix(coffee-tests): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/coffee-tests` | | | |
 | `/check-ui` | | | `N/A — nothing shipped changed` |
@@ -106,3 +121,6 @@ In a throwaway copy of the repository, except for case 5.
 - 2026-12-26 · Ideation · Bug fixes keep the whole suite (Claude's proposal; Vijay did not object)
 - 2026-12-26 · Sign-off · Spec approved · Vijay: *"Spec approved"*
 - 2026-12-26 · Change after sign-off · The second review by hand (`/check-feature`, `/check-features`) does not run the whole suite either · Vijay: *"we should take it from check-feature too if we run it there"*
+- 2026-12-26 · Start · Vijay: *"Start implementation"*, to *"Start building coffee-tests once always-on-8124 is live?"*; it is live since 23:01
+- 2026-12-26 · Build · The wait for a quiet computer is a command, `local-tests.mjs quiet`, not a text in the skill, because an agent would have to guess what a build or a test run looks like (Claude's decision)
+- 2026-12-26 · Build · `rules/skills/build.md` is changed too: it said that the whole suite comes at the end of `/verify-build` whenever shared code was changed (Claude's decision)
