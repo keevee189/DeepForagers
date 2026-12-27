@@ -1194,6 +1194,7 @@
   --card-pad-y: 14px;
   padding: 0;
   gap: 0;
+  scroll-margin: 8px;
 }
 
 .atlas-map-wrap.is-tablet .atlas-preview-card {

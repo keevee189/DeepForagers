@@ -58,6 +58,8 @@ const HEADING_PAD_PX = 24;
 const ZONE_NAME_DROP_PX = 3;
 /** Same pause as the map before arrow keys open a preview card, so passing over icons does not flicker. */
 const KEYBOARD_PREVIEW_DWELL_MS = 1000;
+const POST_SCROLL_TAP_GUARD_MS = 1200;
+const POST_SCROLL_TAP_RADIUS_PX = 28;
 const MINOR_TICKS_PER_BAND = 5;
 
 /**
@@ -79,6 +81,7 @@ export class DepthColumnController<E extends DepthColumnEntry> {
   private selectedId: string | null = null;
   /** Entry selected by a finger tap: the next tap on it launches. */
   private tappedId: string | null = null;
+  private lastTapScroll: { x: number; y: number; t: number; marker: HTMLElement; top: number } | null = null;
   private openCluster: PlacedDepthCluster | null = null;
   private lastPointerType = '';
   /** Touch pointer currently sliding along the left depth scale. */
@@ -162,7 +165,10 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     const openEntry = this.entryMap.get(openId ?? '');
     if (openEntry) {
       this._select(openEntry);
-      if (wasTapped) this.tappedId = this.selectedId;
+      if (wasTapped) {
+        this.tappedId = this.selectedId;
+        if (this.selectedId) this._scrollCardIntoView();
+      }
       // The new size put it into a group
       if (!this.selectedId) this._highlight(openEntry.id);
     } else if (highlightedId) this._highlight(highlightedId);
@@ -248,6 +254,7 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     this.keyboardPreviewTimer = null;
     this.selectedId = null;
     this.tappedId = null;
+    this.lastTapScroll = null;
     this.highlightedId = null;
     if (!this.active) return;
     this.dom.atlasPreviewCard.classList.add('hidden');
@@ -345,6 +352,7 @@ export class DepthColumnController<E extends DepthColumnEntry> {
     wrap.addEventListener('click', (ev) => {
       const target = ev.target as HTMLElement;
       if (target.closest('.depth-marker, .atlas-preview-card, .atlas-depth-panel')) return;
+      if (this.tappedId !== null && this._isStaleTapAfterScroll(ev)) return;
       this.clearSelection();
       this.closeCluster(true);
       if (this.lastPointerType === 'touch') {
@@ -462,6 +470,8 @@ export class DepthColumnController<E extends DepthColumnEntry> {
       // `detail === 0` is a keyboard or assistive-tech click: launch, like a mouse click
       const isTap = ev.detail !== 0 && this.lastPointerType === 'touch';
       if (isTap && this.tappedId !== entry.id) {
+        if (this.tappedId !== null && this._isStaleTapAfterScroll(ev)) return;
+        this.lastTapScroll = { x: ev.clientX, y: ev.clientY, t: performance.now(), marker: btn, top: btn.getBoundingClientRect().top };
         this._select(entry);
         this.tappedId = entry.id;
         this._scrollCardIntoView();
@@ -647,6 +657,19 @@ export class DepthColumnController<E extends DepthColumnEntry> {
   private _scrollCardIntoView(): void {
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.dom.atlasPreviewCard.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+  }
+
+  /** True when a second touch tap lands on the same spot right after scrolling moved the tapped icon away. */
+  private _isStaleTapAfterScroll(ev: MouseEvent): boolean {
+    const tap = this.lastTapScroll;
+    if (!tap || this.lastPointerType !== 'touch') return false;
+    const stale =
+      performance.now() - tap.t <= POST_SCROLL_TAP_GUARD_MS &&
+      Math.hypot(ev.clientX - tap.x, ev.clientY - tap.y) <= POST_SCROLL_TAP_RADIUS_PX &&
+      tap.marker.isConnected &&
+      Math.abs(tap.marker.getBoundingClientRect().top - tap.top) > 2;
+    this.lastTapScroll = null;
+    return stale;
   }
 
   private _positionCard(anchor: HTMLElement): void {
