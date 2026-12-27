@@ -25,7 +25,7 @@ If it only runs in the evening, a broken test shows up late and holds up every f
 | End of `/verify-build`, **feature or episode** | all | **only those written or changed for it** |
 | End of `/verify-build`, **bug fix** | all | the whole suite, as today: a bug fix never goes through `/check-daily` |
 | `/check-daily --tests`, at coffee time | all | the whole suite |
-| `/check-daily`, in the evening | all | the whole suite, **unless it has passed on this very code already** |
+| `/check-daily`, in the evening | all | the whole suite, always, as today |
 
 - The rule for features holds only in a repo with `rules/skills/check-daily.md`. Without that file nothing would run the suite later, so there it stays at the end of `/verify-build`.
 - `/bug-run` and `/wrap-daily` stay as they are. `/wrap-daily` already skips what has passed on the same code.
@@ -39,25 +39,18 @@ If it only runs in the evening, a broken test shows up late and holds up every f
 ### 2.3 `/check-daily --tests`: the coffee run
 Vijay types it, or says that he is getting coffee and that the tests can run.
 1. **On the day's `<YYYYMMDD>-feature`, as it is.** It merges nothing, changes no branch and repairs nothing. No finished feature there: it says so and stops.
-2. **Has everything passed on this code already?** Then it says so and stops.
-3. **Typecheck, build, all unit tests, then the whole browser suite.** About 3 minutes.
-4. **The computer must be quiet** for the browser suite. If something else is at work (a build, another test run), it waits up to 5 minutes. Still busy: it reports the unit tests, and *browser suite not run*. Never a guess.
-5. **A browser test that fails** runs alone three more times, as in `/check-daily`. All three pass: *unreliable*, named in the report, not a failure.
-6. **The report, one line if all is good:** *"All good: 836 unit tests, 64 browser tests, 3 minutes."* Else for each failure: what a player can't do, which feature probably caused it, and the fix it proposes. Vijay decides.
-7. **It notes the result** in `.reports/tests/<YYYYMMDD>.md`. Only if everything passed, with the line ``All tests passed at `<sha>` ``.
+2. **Typecheck, build, all unit tests, then the whole browser suite.** About 3 minutes.
+3. **The computer must be quiet** for the browser suite. If something else is at work (a build, another test run), it waits up to 5 minutes. Still busy: it reports the unit tests, and *browser suite not run*. Never a guess.
+4. **A browser test that fails** runs alone three more times, as in `/check-daily`. All three pass: *unreliable*, named in the report, not a failure.
+5. **The report, in the chat, one line if all is good:** *"All good: 836 unit tests, 64 browser tests, 3 minutes."* Else for each failure: what a player can't do, which feature probably caused it, and the fix it proposes. Vijay decides.
 
 No looking around the app, no pictures, no second review: `/check-ui` and the evening do that.
 
-### 2.4 Never twice on the same code
-`daily.mjs tested` already knows on which commit all tests passed, and says *skip them* if only `plans/` has changed since. It now reads `.reports/tests/` too. `/check-daily` asks it before the browser suite. The unit tests always run: they take seconds, and some of them read `plans/`.
-
-### 2.5 Files
+### 2.4 Files
 **agents repo**
 - `tools/local-tests.mjs` with tests: 2.2
-- `tools/daily.mjs` with tests: 2.4
 - `skills/verify-build/SKILL.md`, step 5: 2.1
-- `skills/check-daily/SKILL.md`: the description, 2.3 and step 2.3
-- `AGENTS.md`: Guardrail 2, what `check-daily --tests` may write (only its report)
+- `skills/check-daily/SKILL.md`: the description, and 2.3
 
 **DeepForagers**
 - `rules/skills/verify-build.md`: *Which Tests Run When*, and the lines for the script
@@ -72,7 +65,7 @@ Tracks A and B: `N/A — process only`.
 ### Track C — Process / Tooling
 - [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-coffee-tests`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
 - [ ] **Who runs it:** Claude and Antigravity. The coffee run only on Vijay's word, never by itself.
-- [ ] **What it can change:** the coffee run writes `.reports/tests/` and the build output in the folder of `<YYYYMMDD>-feature`. Never a branch, never app code.
+- [ ] **What it can change:** the coffee run writes only the build output in the folder of `<YYYYMMDD>-feature`. Never a branch, never app code.
 - [ ] **Trial:** §4.
 - [ ] **Undo:** `git revert` the commits in the agents repo and in DeepForagers. `/verify-build` then runs the whole suite again.
 
@@ -86,10 +79,8 @@ In a throwaway copy of the repository, except for case 5.
 | 3 | A change in a helper that every browser test uses | the whole suite |
 | 4 | A bug fix, and a repo without `rules/skills/check-daily.md` | the whole suite, as today |
 | 5 | `/check-daily --tests` on the real `<YYYYMMDD>-feature` | one line, all good, at most 5 minutes; no branch has moved |
-| 6 | The same again right after | *already passed*, nothing runs |
-| 7 | A commit in `plans/` on top, then `daily.mjs tested` | still *skip them*; after a commit in `ts/` no longer |
-| 8 | A planted fault that only a browser test sees | reported with the feature that caused it; nothing noted as passed |
-| 9 | Another test run at the same time | it waits, and after 5 minutes says *browser suite not run* |
+| 6 | A planted fault that only a browser test sees | reported with the feature that caused it |
+| 7 | Another test run at the same time | it waits, and after 5 minutes says *browser suite not run* |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -108,4 +99,5 @@ In a throwaway copy of the repository, except for case 5.
 - 2026-12-26 · Ideation · A feature's review runs only its own browser tests; the whole suite runs in `/check-daily` · rejected: the suite in both places, over 2 minutes per feature for the same answer · Vijay: *"lets drop it."*, *"check-daily is the right place for it"*
 - 2026-12-26 · Ideation · A second run in the middle of the day, when Vijay starts it, so that a broken test shows up before the evening · Vijay: *"It can run twice a day. Once mid way, when i trigger it and once when run check-daily"*
 - 2026-12-26 · Ideation · It is a part of `/check-daily`, not a skill of its own, and only runs tests · rejected: using the rest of the ten minutes to look around the app, which costs compute and is done elsewhere · Vijay: *"i like it. check-daily --tests is good."*
+- 2026-12-26 · Ideation · The evening always runs the whole suite, also if it has passed at coffee time · rejected: skipping it on the same code, which needs more script for 2 minutes · Vijay: *"at night i do not care. it can run again."*
 - 2026-12-26 · Ideation · Bug fixes keep the whole suite (Claude's proposal; Vijay did not object)
