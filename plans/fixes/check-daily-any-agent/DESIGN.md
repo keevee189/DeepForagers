@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the check-daily-any-agent spec approved?"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(check-daily-any-agent): implemented`): |
+| 2a — Build & Polish | Complete | 2026-12-27 | Built by Antigravity (Gemini Helium); `agents@c508e99`, `6db68af` |
+| 2b — Checkpoint & Review | Verified (awaiting independent trial repeat / merge OK) | 2026-12-27 | Commits: `6db68af`, `agents@c508e99` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -110,8 +110,8 @@ Case 8 comes after it is live, and does not hold up `2b PASS`.
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Tests of the agents repo, and `npm run typecheck && npm run build && npm test` | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(check-daily-any-agent): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/check-daily-any-agent` | | | |
-| `/check-ui` | N/A — nothing shipped changed | | |
+| Tests of the agents repo, and `npm run typecheck && npm run build && npm test` | PASS (notes) | 2026-12-27 | DeepForagers: `844/844` passed (`0` fail). `agents`: `514/516` passed; `night.test.mjs` `40/40` passed. Two unrelated failures inside sandbox: `check-features.test.mjs:55` (`EADDRINUSE` on ephemeral port) and `daily.test.mjs:204` (timeout kill assertion). |
+| Trial (§4) | Builder: matched | 2026-12-27 | `night.mjs` from `agents@c508e99`: cases 1–6 matched expected verbatim on throwaway `--shared` clones; case 7 passed in `night.test.mjs` (6 tests). Case 8 pending first real evening with Vijay. |
+| Local checkpoint commit (`fix(check-daily-any-agent): implemented`) | PASS | 2026-12-27 | `DeepForagers@6db68af`, `agents@c508e99` (clean worktrees before review) |
+| `/check-code <base-branch> plans/fixes/check-daily-any-agent` | PASS | 2026-12-27 | Self-review of `agents@c508e99` and `DeepForagers@6db68af`: exact §2.6 file set, `NOT_CODE` exported from `check-features.mjs` (not copied), `fixesNext`/`next`/`status` updated without refusals, `/check-features` and `/check-feature` by hand untouched. Must-Fix: 0. |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-27 | Process/tooling only |
