@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the one-branch-by-day spec approved, with my four choices?"* |
 | 2a — Build & Polish | Complete (Phase 1) | 2026-12-27 | Trigger: `/build one-branch-by-day` (agents WIP `fe4ad20`) |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(one-branch-by-day): implemented`): |
+| 2b — Checkpoint & Review | PASS (Phase 1) | 2026-12-27 | Commit (`fix(one-branch-by-day): implemented`): `5f26d66`, `agents@bab6f60` (S1 fix `agents@336e1c1`); built by Antigravity (Gemini Helium (Medium)) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -186,8 +186,8 @@ Cases 1 to 10 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-on
 ## 6. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched (cases 1–4, 7–10) | 2026-12-27 | `AGENT_HOME=/data/agent-home node $AGENT_HOME/scratch/antigravity/20261227-one-branch-by-day/trial.mjs` at `agents@fe4ad20`. Expected: Cases 1, 2, 3, 4, 7, 8, 9, 10a, 10b PASS. Actual: all passed (`ALL TRIAL CASES PASSED`). Cases 5–6 are skill/conversation behavior; Case 11 is real first run with Vijay. Leave `PASS` to `/verify-build` |
-| Local checkpoint commit (`fix(one-branch-by-day): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/one-branch-by-day` | | | |
-| `/check-ui` | N/A — nothing shipped changed | | |
+| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | PASS | 2026-12-27 | DeepForagers `844/844` unit tests (`0` failed, commit `5f26d66`; no browser tests, nothing shipped changed). Agents repo: `bug-list`, `bug-run` & `night` `195/195` pass; `night.test.mjs` re-run after S1 fix (`agents@336e1c1`): `25/25` pass. Baseline note: `tools/daily.test.mjs:204` (`timed`) failed in sandbox before edits |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | PASS | 2026-12-27 | Repeated at `agents@336e1c1`: `AGENT_HOME=/data/agent-home node $AGENT_HOME/scratch/antigravity/20261227-one-branch-by-day/trial.mjs` → `ALL TRIAL CASES PASSED` (Cases 1, 2, 3, 4, 7, 8, 9, 10a, 10b). Cases 5–6 are skill/conversation behavior; Case 11 is real first run with Vijay |
+| Local checkpoint commit (`fix(one-branch-by-day): implemented`) | PASS | 2026-12-27 | `5f26d66`, `agents@bab6f60` (S1 fix `agents@336e1c1`) |
+| `/check-code 20261227 plans/fixes/one-branch-by-day` | PASS | 2026-12-27 | Reviewed `5f26d66`, `agents@bab6f60`; S1 fixed at `agents@336e1c1`; standards read: 0 of 7 (process/tooling only); Must-Fix: 0; fixed: S1 (word-boundary match in `findFixMerge`); listed: none |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-27 | Process / tooling spec only |
