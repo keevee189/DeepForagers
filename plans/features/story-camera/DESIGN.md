@@ -89,7 +89,7 @@ Vijay, 2026-12-27: the lead has the focus, and now and then the camera looks ove
 Approved on 2026-12-25 and unchanged: land at most 20 % of a sideways screen, about twice as much water between ice and coast, no part of an orca on land, a camera that follows the orcas (now with §2.3), and a **sideways drag** upright that eases back after letting go. Details, files and tests are in that card. When this spec is approved, the card is closed and points here.
 
 ### 2.7 Not here
-- **Pinch, zoom and free exploring:** proposed as a second spec, see Q1. The ideas are in the draft (`e8679b8`, §2.3, 2.4, 2.6 and 2.7), and stay valid.
+- **Pinch, zoom and free exploring:** a second spec, after this one. Until then a pinch zooms the whole page, as today. The ideas are in the draft (`e8679b8`, §2.3, 2.4, 2.6 and 2.7), and stay valid.
 - **A desktop-sized scene on phones** and **moving all labels to a layer of their own** (draft §2.1 and 2.5): only needed for zooming.
 - Hero Divers: they have a camera already.
 
@@ -142,7 +142,6 @@ At `360×640` and `390×844`, through each whole story:
 - [ ] **Factual claims & telemetry:** no new claims or numbers.
 
 ## 4. Open Questions
-- **Q1.** Pinch and free exploring as a second spec? The draft wanted both together (Vijay, 2026-12-13: kids pinch first). Proposed: yes, a second one, because zooming needs all labels drawn separately, and framing does not.
 - **Q4.** Thresher: is moving it enough, or should it also be bigger?
 
 ## Also fixed
@@ -169,3 +168,4 @@ At `360×640` and `390×844`, through each whole story:
 - 2026-12-27 · At a key moment the camera is on the animal that acts, the second actor too · always the lead · Vijay: *"we should make sure the camera is on the actor when a significant action is done by it"*
 - 2026-12-27 · The 13 stories of groups A and B are the ones to do (Q2) · only group A · Vijay: *"Yes, these 13"*
 - 2026-12-27 · Leads and second actors of group A as in §2.1 (Q3); in the Brine Pool the lead changes with the chapter · the eel leads throughout · Vijay: *"Yes, these leads"*
+- 2026-12-27 · Pinch and free exploring get a second spec (Q1; changes the decision of 2026-12-13) · both together, or only stopping the page zoom now · Vijay: *"Yes, second spec"*
