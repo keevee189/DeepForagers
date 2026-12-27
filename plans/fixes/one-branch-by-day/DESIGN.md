@@ -177,6 +177,7 @@ Cases 1 to 10 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-on
 | 2026-12-27 | One review, in `/check-daily`; `bug-run --merge` reviews nothing and is done by the agent that built the run (Vijay, *Source*). **Replaces** *the check by the other agent at `--merge`* in `bug-run-one-check` §2.2, where the collecting branch is on | A review for each run: it repeats the evening's tests and needs a handover |
 | 2026-12-27 | `--merge` cleans up after itself, from *"Looks like the bug branch was not deleted"* | |
 | 2026-12-27 | Third repair attempt allowed for M3 and M6 after Claude's re-check 2 (`FAIL` at `d9b89b1`, `agents@13a9cfa`) — Vijay: *"Allow it"* | Stop after 2 attempts without user approval |
+| 2026-12-27 | Repair S9 before merge after Claude's re-check 3 (`PASS` at `8652dad`, `agents@6307a47`); N4 deferred to findings list when archiving — Vijay: *"Fix S9 first"* | Merge with S9 open |
 
 **Claude's choices, confirmed by Vijay with the approval on 2026-12-27:**
 1. A wrong fix is taken out without asking, and the rest goes in (§2.5). Otherwise one bad fix would hold up a day's features.
@@ -198,3 +199,5 @@ Cases 1 to 10 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-on
 | Fixes for Claude review round 2 (`M1, M3, M6, S6, S7, N3`) | Complete — awaiting re-check | 2026-12-27 | `agents@13a9cfa`. `night.test.mjs`: `31/31` pass (real M1 episode+day-work, M2 separate-archive conflict, M3 append-after-retry, S7 both-agent tests); `trial.mjs`: `ALL TRIAL CASES PASSED` (Case 4 now tests conflict, Case 9 merges retry) |
 | `/check-code 20261227` (second review, re-check 2, Claude Opus 5.6) | FAIL | 2026-12-27 | Reviewed `d9b89b1`, `agents@13a9cfa`; open: M3, M6, M7, S8, S6 (third attempt allowed by Vijay: *"Allow it"*) |
 | Fixes for Claude review round 3 (`M3, M6, M7, S8, S6`) | Complete — awaiting re-check | 2026-12-27 | M1 test verified against old `night.mjs`: `336e1c1` FAIL (`episode MUST stay`), `170f0b6` FAIL (`episode MUST stay`), HEAD PASS. `night.test.mjs`: `33/33` pass; `trial.mjs`: `ALL TRIAL CASES PASSED` (real bug run of 3 + single fix + good feature in Case 7; both branch tips checked in Case 4) |
+| `/check-code 20261227` (second review, re-check 3, Claude Opus 5.6) | PASS | 2026-12-27 | Reviewed `8652dad`, `agents@6307a47`; Should-Fix: S9 (repair before merge, per Vijay: *"Fix S9 first"*); Nice-to-have: N4 (add to findings list when archiving) |
+| Fix for S9 (`night.mjs`, `findFixMerges`) | Complete — awaiting final OK to merge | 2026-12-27 | S9 test verified: `6307a47` FAIL (`Missing expected exception`), HEAD PASS. Agents repo suite: `524/526` pass (2 pre-existing sandbox failures: `check-features.test.mjs:55`, `daily.test.mjs:204`); `trial.mjs`: `ALL TRIAL CASES PASSED` |
