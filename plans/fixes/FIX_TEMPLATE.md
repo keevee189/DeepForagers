@@ -26,6 +26,12 @@ What is broken or out of spec, where (file:line / measured behavior), and why.
 ## 2. Proposed Fix & Files Touched
 Concise plan and exact files to modify.
 
+## What this change can break
+*(`/check-ui` looks only here. Drafted with the spec, brought up to date at the end of the build. Tools and new episodes delete this section.)*
+- **Stories:** <ids in backticks, or none>
+- **Elsewhere:** <menus, pages, labels in all stories (shared code), or no>
+- **Sound and smoothness:** <no, and why; or yes: sound, narration, timing, episode content, something new drawn all the time>
+
 ## Must-run tests
 *(Bugs only; features and tools delete this section. Approved with the spec. The first one fails before the fix.)*
 - `<test file>`: <what it asserts>

@@ -1,0 +1,86 @@
+# Feature Spec: Landing View Shortcuts — Atlas (A), Depth (D), Index (I) (`atlas-view-shortcuts`)
+
+> **How to use:** `Status: Implementation Ready`. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(atlas-view-shortcuts): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until it is archived on *"Verified, archive it"* (move to `plans/features/shipped/atlas-view-shortcuts/`).
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Implementation Ready | 2026-12-26 | *"spec approved."* — committed as `spec(atlas-view-shortcuts): approved` |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`feat(atlas-view-shortcuts): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Track A — UI / Routing / State`
+- **Source:** User request (`/ideate` 2026-12-26)
+
+### Decision Log
+| Date | Gate | Decision | Rejected Alternatives | Why |
+| :--- | :--- | :--- | :--- | :--- |
+| 2026-12-26 | Sparring | Pressing `A`/`D`/`I` for the already-active view is a strict no-op (keeps open preview card, zoom state, and popups in place). | Matching button click's `hidePreview()` on Atlas re-click. | Prevents accidental dismissal of an open card on redundant keypress. |
+| 2026-12-26 | Sparring | On a real view transition (`target !== current`), dismiss lightweight landing popups (species/episode preview card, Landing Explorer menu, `?` Shortcuts popover) and switch views with the existing 280 ms directional slide (respecting reduced motion). Full-screen/blocking modals (Quick Tour, Episode Highlights/Reel, Ocean Passport, Quiz, Field Guide, Settings) remain protected and continue to require `Esc`. | Letting `A`/`D`/`I` interrupt Quiz or Quick Tour. | Avoids kicking the user out mid-quiz or mid-tour while letting pin preview cards dismiss cleanly when jumping to Depth/Index/Atlas. |
+| 2026-12-26 | Sparring | Track as `plans/features/atlas-view-shortcuts/` (Track A feature). | Micro fix card. | Extends landing-page keyboard navigation functionality. |
+
+## 1. Problem & Root Cause
+The landing page toolbar offers three view modes (`Atlas`, `Depth`, `Index` via `#btn-view-atlas`, `#btn-view-depth`, `#btn-view-list` in `index.html:815-826`), and already supports single-key shortcuts for other landing actions (`V` Highlights, `P` Passport, `Q` Quick Tour, `/` Search, `?` Shortcuts) in `ts/app/keyboard.ts:135-185`. There are currently no keyboard shortcuts to switch between the three main views.
+
+## 2. Proposed Fix & Files Touched
+- **`ts/app/keyboard.ts` (`handleGlobalKeyDown`):**
+  - In the landing-page (`!host.dom.welcomeOverlay.classList.contains('hidden')`) branch, handle case-insensitive `a` (`'atlas'`), `d` (`'depth'`), and `i` (`'list'`) when `!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat`, not inside an `INPUT`/`TEXTAREA`/`SELECT` (`!inInput`), and no blocking modal is open (`Quick Tour`, `screensaverActive`, `Passport`/`Quiz` via `passportWiring.handleGlobalKey`, `Field Guide`, `Gemini`, `Settings`).
+  - Check `if (host.atlas.getViewMode() === targetView) return;` **first** — strict no-op (do not dismiss any open preview card, Landing Explorer menu, or `?` Shortcuts popover).
+  - Otherwise (`targetView !== currentView`):
+    - Call `e.preventDefault()`.
+    - Dismiss lightweight popups: close `?` Shortcuts popover (`host.setShortcutsOpen(false)` if open), close Landing Explorer menu (`host.passportWiring.setLandingMenuOpen(false)` if open), and let the view switch dismiss `#atlas-preview-card`.
+    - Switch via the existing animated switch path (`host.atlas.switchView(targetView)`).
+    - Move focus out of any newly hidden panel or popup (e.g., if `document.activeElement` was inside a hidden panel/popup, blur it or move focus to the newly active `#btn-view-*` toggle button).
+  - Note: active search query stays preserved across views, matching button clicks.
+- **`ts/ui/controllers/expeditionAtlas.ts` (`ExpeditionAtlasController`):**
+  - Expose `public switchView(mode: AtlasViewMode): void` wrapping the existing private `_switchView(mode)` so keyboard and button clicks share one animated path (preserving the 280 ms directional slide and `isReducedMotion()` guard).
+- **`ts/ui/passportWiring.ts` (`PassportWiringHandle`):**
+  - Expose `setLandingMenuOpen: (open: boolean, restoreFocus?: boolean) => void` on `PassportWiringHandle` so `keyboard.ts` can close `#landing-explorer-popover` on a real view transition.
+- **`index.html`:**
+  - Add `title` tooltips on `#btn-view-atlas` (`Atlas view (A)`), `#btn-view-depth` (`Depth view (D)`), and `#btn-view-list` (`Index view (I)`), matching `#btn-screensaver`'s `title="Start Episode Highlights (V)"`.
+  - Add a row in `#shortcuts-grid-atlas`:
+    `<div class="shortcut-row"><kbd>A</kbd><kbd>D</kbd><kbd>I</kbd><span>Switch to Atlas, Depth, or Index view</span></div>`
+- **`README.md`:**
+  - Add `A` / `D` / `I` to §5 Keyboard Shortcuts table.
+- **`tests/`:**
+  - Add unit tests covering `handleGlobalKeyDown` on the landing page for `A`/`D`/`I`:
+    - Switching between all three views (`atlas` ↔ `depth` ↔ `list`).
+    - Strict no-op when already on the active view (preview card, Landing Explorer menu, and `?` Shortcuts popover remain open).
+    - Dismissing preview card, Landing Explorer menu, and `?` Shortcuts popover on a real view switch.
+    - Ignoring keys inside `#atlas-search-input`, with `Ctrl`/`Meta`/`Alt` modifiers, on `e.repeat`, and while blocking modals (Quick Tour, Ocean Reel, Passport, Quiz, Field Guide, Settings) are open.
+    - Confirming `A`/`D`/`I` do nothing during a live expedition.
+
+## What this change can break
+*(`/check-ui` looks only here. Drafted with the spec, brought up to date at the end of the build.)*
+- **Stories:** none (landing-page-only keyboard shortcuts; live dive/episode keyboard branch untouched).
+- **Elsewhere:** Landing page views (Atlas map, Depth column, Index list), `#atlas-preview-card`, `#landing-explorer-popover`, `#shortcuts-popover` (`?`), `#atlas-search-input`, and landing-page modals (Quick Tour, Ocean Reel, Passport, Quiz).
+- **Sound and smoothness:** no — no audio, narration, timing, episode content, or continuous canvas drawing changes.
+
+## 3. Track Checklists
+
+### Track A — UI, Routing & State Edge Cases
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** N/A for URL flags — these shortcuts trigger view transitions directly on the landing page without adding or resetting optional route flags or `localStorage` preferences.
+- [x] **Idempotency & Re-Entry:** Pressing `A` on Atlas, `D` on Depth, or `I` on Index returns immediately as a strict no-op, preserving open preview cards, zoom state, and any open popups.
+- [x] **History & Focus Hygiene:** No browser history entries are pushed. On a real view switch, lightweight popups close and focus is moved out of newly hidden panels/popups so focus never gets trapped in a hidden element.
+- [x] **Panel-Swap Consistency:** Reuses the existing `_switchView(mode)` path so the 280 ms directional slide, reduced-motion behavior, and toolbar active-pill thumb stay identical to clicking `#btn-view-atlas` / `#btn-view-depth` / `#btn-view-list`.
+
+### Track B — Visual, Simulation & Standards Retrofit
+N/A — landing keyboard/UI state only; no visual rendering, simulation, narration, or audio changes.
+
+### Track C — Process / Tooling
+N/A — app feature, not process/tooling.
+
+## Also fixed
+*(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## 4. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| Local checkpoint commit (`feat(atlas-view-shortcuts): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/features/atlas-view-shortcuts` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-ui plans/features/atlas-view-shortcuts <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
