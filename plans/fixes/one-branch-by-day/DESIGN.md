@@ -191,3 +191,5 @@ Cases 1 to 10 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-on
 | Local checkpoint commit (`fix(one-branch-by-day): implemented`) | PASS | 2026-12-27 | `5f26d66`, `agents@bab6f60` (S1 fix `agents@336e1c1`) |
 | `/check-code 20261227 plans/fixes/one-branch-by-day` | PASS | 2026-12-27 | Reviewed `5f26d66`, `agents@bab6f60`; S1 fixed at `agents@336e1c1`; standards read: 0 of 7 (process/tooling only); Must-Fix: 0; fixed: S1 (word-boundary match in `findFixMerge`); listed: none |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-27 | Process / tooling spec only |
+| `/check-code 20261227` (second review, Claude Opus 5.6) | FAIL | 2026-12-27 | Reviewed `bebbfb6`, `agents@336e1c1`; standards read: 0 of 7 (process/tooling only); Must-Fix: 6; open: M1–M6, S1–S6, N1–N3; trial repeated: passes, but did not cover M1–M4 |
+| Fixes for Claude review (`M1–M6, S1–S6, N1–N3`) | Complete — awaiting re-review | 2026-12-27 | `agents@170f0b6` + DeepForagers `rules/skills/verify-build.md`. `night.test.mjs`: `30/30` pass; `bug-run.test.mjs` collecting branch: `1/1` pass; `trial.mjs`: `ALL TRIAL CASES PASSED` |
