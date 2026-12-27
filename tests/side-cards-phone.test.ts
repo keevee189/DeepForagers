@@ -15,7 +15,7 @@ import {
 } from '../ts/render/sideCards.js';
 import { divePhonePanel } from '../ts/render/divePanels.js';
 import { bluefinEngineCardRects, penguinAirCoatLabel } from '../ts/render/divers.js';
-import { brinePoolXrayCardRects } from '../ts/render/episodes/polarAbyssal/brinePool.js';
+import { brinePoolXrayCardLayout, brinePoolXrayCardRects } from '../ts/render/episodes/polarAbyssal/brinePool.js';
 import { hydrothermalBadgeRect } from '../ts/render/episodes/polarAbyssal/hydrothermal.js';
 import { barreleyeLensGeometry } from '../ts/render/episodesShared.js';
 import {
@@ -200,6 +200,74 @@ describe('mobile-panels parity & exclusions', () => {
     assert.ok(ventPanel);
     const { rect: badgeRect } = hydrothermalBadgeRect(ventEp, 422, 310, 210, 844, 390, 52, 24);
     assert.equal(rectsOverlap(badgeRect, ventPanel), false, 'Hydrothermal badge must clear Vent panel');
+  });
+
+  it('uses short Brine Pool X-Ray cards inside the screen on narrow phones without touching each other or the Salt card', () => {
+    const phoneSizes = [
+      [568, 320],
+      [667, 375],
+      [844, 390],
+      [375, 667],
+      [390, 844],
+    ] as const;
+
+    for (const [w, h] of phoneSizes) {
+      const state = createEpisodeTripState('brine_pool', 'whale', { viewportWidth: w });
+      const ep = state.episode!;
+      assert.equal(ep.kind, 'brine_pool');
+      const saltCard = phoneOnlySmallCardRect(ep, w, h);
+      assert.ok(saltCard, `${w}x${h}: Salt card expected`);
+      const centerX = w * 0.5;
+      const rightShoreX = centerX + ep.poolHalfWidthPx;
+      const haloclineY = h * 0.5;
+      const topInset = w < h ? 88 : 52;
+      const layout = brinePoolXrayCardLayout(ep, w, h, centerX, rightShoreX, haloclineY, topInset, [], true);
+
+      assert.equal(layout.compact, true, `${w}x${h}: should use short cards`);
+      assert.equal(layout.seaTitle, 'OCEAN');
+      assert.equal(layout.seaStats, `${ep.ambientSalinityPsu} PSU · O₂ OK`);
+      assert.equal(layout.brineTitle, 'BRINE');
+      assert.equal(layout.brineStats, `${ep.brineSalinityPsu} PSU · 0% O₂`);
+
+      for (const [name, card] of [['seaCard', layout.seaCard], ['brineCard', layout.brineCard]] as const) {
+        assert.ok(card.x >= 0, `${w}x${h} ${name}: left edge on screen (x=${card.x})`);
+        assert.ok(card.x + card.w <= w - 12, `${w}x${h} ${name}: ends at least 12px before right edge (${card.x + card.w} vs ${w - 12})`);
+        assert.ok(card.y >= 0 && card.y + card.h <= h, `${w}x${h} ${name}: vertically on screen`);
+        assert.equal(rectsOverlap(card, saltCard), false, `${w}x${h} ${name}: must not touch Salt card`);
+      }
+      assert.equal(rectsOverlap(layout.seaCard, layout.brineCard), false, `${w}x${h}: sea and brine cards must not touch`);
+    }
+  });
+
+  it('keeps long Brine Pool X-Ray cards and their places at 932x430 and 1280x800', () => {
+    for (const [w, h] of [[932, 430], [1280, 800]] as const) {
+      const state = createEpisodeTripState('brine_pool', 'whale', { viewportWidth: w });
+      const ep = state.episode!;
+      assert.equal(ep.kind, 'brine_pool');
+      const centerX = w * 0.5;
+      const rightShoreX = centerX + ep.poolHalfWidthPx;
+      const haloclineY = h * 0.5;
+      const topInset = h <= 500 ? 52 : 92;
+      const sideShown = w <= 640 || (w > h && h <= 500);
+      const layout = brinePoolXrayCardLayout(ep, w, h, centerX, rightShoreX, haloclineY, topInset, [], sideShown);
+
+      assert.equal(layout.compact, false, `${w}x${h}: should keep long cards`);
+      assert.equal(layout.seaTitle, 'OCEAN SEAWATER (ABOVE FRONTIER)');
+      assert.equal(layout.brineTitle, 'ANOXIC BRINE LAKE · SALT BEATS HEAT');
+      assert.equal(
+        layout.seaStats,
+        `${ep.ambientSalinityPsu} PSU · ${ep.ambientTempC.toFixed(1)}°C · ${ep.ambientDensityKgM3} kg/m³ · O₂ OK`
+      );
+      assert.equal(
+        layout.brineStats,
+        `${ep.brineSalinityPsu} PSU · ${ep.brineTempC.toFixed(1)}°C · ${ep.brineDensityKgM3} kg/m³ · 0% O₂`
+      );
+
+      const expectedX = Math.max(centerX + 132, Math.min(w - layout.seaCard.w - 24, rightShoreX + 52));
+      assert.equal(layout.seaCard.x, expectedX, `${w}x${h}: long card x matches original placement`);
+      assert.equal(layout.brineCard.x, expectedX, `${w}x${h}: long card x matches original placement`);
+      assert.ok(layout.seaCard.x + layout.seaCard.w <= w - 6, `${w}x${h}: ends at least 6px before right edge`);
+    }
   });
 
   it('keeps placeSpotlightBadge and layoutXrayOrganPills clear of phone panels at 390x844 and 844x390', () => {
