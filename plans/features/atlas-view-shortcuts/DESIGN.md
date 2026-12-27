@@ -77,6 +77,7 @@ N/A — app feature, not process/tooling.
 *(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| `/check-code` S1: with the mouse on a map pin, `D` opened Depth but its starting animal's card vanished after 180 ms | new | `c60b19a` | New step in the browser test (`tests/ui/viewShortcutsContract.ts`): fails without the fix, passes with it |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -84,5 +85,5 @@ N/A — app feature, not process/tooling.
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
 | Local checkpoint commit (`feat(atlas-view-shortcuts): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/atlas-view-shortcuts` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-code 20261226-feature` | PASS | 2026-12-26 | Reviewed `63b1ebe`, fixes verified at `c60b19a`; standards read: 1 of 7, not x-ray, canvas-callouts, episode-pacing, high-speed-replay, dimensional-rendering, episode-soundscape; Must-Fix: 0; fixed: S1; listed: N1 (F1, was there before) |
 | `/check-ui plans/features/atlas-view-shortcuts <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
