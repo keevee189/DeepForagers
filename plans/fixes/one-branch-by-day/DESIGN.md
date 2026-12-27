@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(one-branch-by-day): approved` |
+| Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the one-branch-by-day spec approved, with my four choices?"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*, for each phase |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(one-branch-by-day): implemented`): |
 | Archived | Pending | | |
@@ -177,7 +177,7 @@ Cases 1 to 10 on a throwaway clone in `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-on
 | 2026-12-27 | One review, in `/check-daily`; `bug-run --merge` reviews nothing and is done by the agent that built the run (Vijay, *Source*). **Replaces** *the check by the other agent at `--merge`* in `bug-run-one-check` §2.2, where the collecting branch is on | A review for each run: it repeats the evening's tests and needs a handover |
 | 2026-12-27 | `--merge` cleans up after itself, from *"Looks like the bug branch was not deleted"* | |
 
-**Claude's choices, for Vijay to confirm:**
+**Claude's choices, confirmed by Vijay with the approval on 2026-12-27:**
 1. A wrong fix is taken out without asking, and the rest goes in (§2.5). Otherwise one bad fix would hold up a day's features.
 2. Single fixes follow the same rule as bug runs: no reviewers of their own, unless they are urgent (§2.4).
 3. Repairs in the evening come later, as Phase 2 (§2.7).
