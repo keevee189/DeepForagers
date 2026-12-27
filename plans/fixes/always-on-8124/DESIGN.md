@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(always-on-8124): approved` |
+| Fix Spec | Implementation Ready | 2026-12-26 | *"all three specs approved by the way. i saw them."* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(always-on-8124): implemented`): |
 | Archived | Pending | | |
@@ -112,3 +112,4 @@ On another free port and with a throwaway collecting branch, except for cases 8 
 - 2026-12-26 · Ideation · `8124` always runs `<YYYYMMDD>-feature`; every other run gets a random port · Vijay: *"we will keep an active version even on 8124 running there."*
 - 2026-12-26 · Ideation · Restarted after every merge into that branch, without asking him · Vijay: *"you can control that. everytime you merge something to branch, restart it"*
 - 2026-12-26 · Ideation · One rule for every agent: Claude looks after `8124`, Antigravity after `8129`, with the same script · rejected: one server for both, which two agents would restart · Vijay: *"make it an agentic behavior so AG can do the same for 8129"*
+- 2026-12-26 · Sign-off · Spec approved, with the two others of the day (`sound-smoothness-report`, `lighter-check-code`, `always-on-8124`) · Vijay: *"all three specs approved by the way. i saw them."*
