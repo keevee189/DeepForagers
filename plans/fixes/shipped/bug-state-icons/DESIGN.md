@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"* |
+| Fix Spec | Implemented | 2026-12-27 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Done | 2026-12-27 | Vijay: *"/build for bug-state-icons"*, then *"Run verify-build"* |
 | 2b — Checkpoint & Review | PASS | 2026-12-27 | `e6c313b`, `agents@1d08b08`; review fix `agents@ff2d7ba`. Built and reviewed by Claude Opus 5.6 |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-27 | Vijay: *"Run ship-build"*; for the agents repo: *"Merge into agents"*. Live there since `agents@ff2d7ba` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27, during `bug-run --sweep`: *"should we tag the ready bugs in green"*, *"that way we will always have an icon next to a bug when it is listed :). love it. can we pls spec it"*
@@ -84,13 +84,13 @@ In the sweep list, the state of a bug is a plain word at the end of a long line 
   2. The sweep of 2026-12-27 again: `node tools/bug-list.mjs --judged <scratch>/judged.json --cards <scratch>/cards.json --list <scratch>/list.json`, with a fresh `cards.json`. Expected, if no card has changed by then: 8 × `🟢 Ready` and 1 × `⚪ New`, at the front of the lines. The order and the numbers are the same as with the script in `main`.
   3. `--prepare 9` and `--abandon 1 --message "trial"` with that list: icons as in 2.2. Both only print; `git status` is clean afterwards.
   4. The report of a finished real run, drawn again into scratch: 🚢 for its fixed bugs.
-- [ ] **Undo:** `git revert` of the merge in the tools repo. Reports that are already written keep their icons.
+- [x] **Undo:** `git revert ff2d7ba 1d08b08` in the tools repo (it was a fast-forward, so there is no merge commit). Reports that are already written keep their icons.
 
 ## Also fixed
 *(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code` S1: four behaviours had no test (*Waiting* in `--abandon`, bugs over the limit, several icons before one bug, one reason with different states) | New | `agents@ff2d7ba` | Three tests added. Of eight deliberate mistakes, four went unnoticed before; now all eight are caught |
+| S1 (check-code): four behaviours had no test (*Waiting* in `--abandon`, bugs over the limit, several icons before one bug, one reason with different states) | New | `agents@ff2d7ba` | Three tests added. Of eight deliberate mistakes, four went unnoticed before; now all eight are caught |
 
 ## Decision Log
 | Date | Decision | Why |
