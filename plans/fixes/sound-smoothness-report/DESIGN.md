@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(sound-smoothness-report): approved` |
+| Fix Spec | Implementation Ready | 2026-12-26 | *"all three specs approved by the way. i saw them."* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(sound-smoothness-report): implemented`): |
 | Archived | Pending | | |
@@ -112,3 +112,4 @@ Unit tests: the groups and their limits, new or before, which stories, the text 
 - 2026-12-26 · Ideation · A task of its own in `/check-daily`, for the stories that changed · rejected: in every `check-ui` · Vijay: *"If not we delegate sound and smoothness to a separate sub task in check-daily. Or if Vijay asks for it explicitly"*
 - 2026-12-26 · Ideation · It only reports · Vijay: *"let it produce a report and the user the next day can prioritize it based on how bad it is."*
 - 2026-12-26 · Ideation · To be written now · Vijay: *"You can start the spec work whenever. I have approved the other two."*
+- 2026-12-26 · Sign-off · Spec approved, with the two others of the day (`sound-smoothness-report`, `lighter-check-code`, `always-on-8124`) · Vijay: *"all three specs approved by the way. i saw them."*
