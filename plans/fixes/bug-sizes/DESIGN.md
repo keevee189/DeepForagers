@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*. In Antigravity until Friday, 2027-01-01 (Vijay: *"i am moving build and verify-build to AG"*) |
-| 2b — Checkpoint & Review | PASS | 2026-12-27 | Commit (`fix(bug-sizes): implemented`): `95fa2ee`, `agents@a4e4b3b`; review fixes `agents@434c2d0`. built by Antigravity (Gemini Helium), reviewed by Gemini Neon (Medium) |
+| 2a — Build & Polish | Done | 2026-12-27 | Trigger: *"Start implementation"*. Built in Antigravity (Gemini Helium) |
+| 2b — Checkpoint & Review | PASS AFTER FIXES | 2026-12-27 | Commit (`fix(bug-sizes): implemented`): `95fa2ee`, `agents@a4e4b3b`; review fixes `agents@434c2d0`. Adversarial review by Claude Opus 5.6 found M1, M2, S1, S2, N1–N3; fixing now for re-check |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -116,20 +116,21 @@ Made by the script alone, so it takes seconds. With today's bugs and the script'
 ### Track A — N/A, no app code
 ### Track B — N/A, no app code
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** this spec, the template and `SIZES.md` in DeepForagers, into the day branch. The code in `$AGENT_HOME/agents`, on a branch of its own from `main`; merged there only on Vijay's separate OK that names the repo.
-- [ ] **Who runs it:** Claude and Antigravity, on both system users, through `bug-run`. Nothing new to start.
-- [ ] **What it can change:** a line on cards that are being written anyway, one column in `SWEEP.md`, one more note in a new run's state file. It deletes nothing. Not to be merged while a bug run is going on.
-- [ ] **Trial,** from the worktree of the tools repo, with list files in scratch:
+- [x] **Where it lives:** this spec, the template and `SIZES.md` in DeepForagers, into the day branch. The code in `$AGENT_HOME/agents`, on a branch of its own from `main`; merged there only on Vijay's separate OK that names the repo.
+- [x] **Who runs it:** Claude and Antigravity, on both system users, through `bug-run`. Nothing new to start.
+- [x] **What it can change:** a line on cards that are being written anyway, one column in `SWEEP.md`, one more note in a new run's state file. It deletes nothing. Not to be merged while a bug run is going on.
+- [x] **Trial,** from the worktree of the tools repo, with list files in scratch:
   1. `--sweep summary` on DeepForagers. Expected, if no card has changed: the table in 2.5.
   2. The guesses for the 14 fixes of 2.2, from their cards as they were approved: the same sizes and medians.
   3. `--sweep ready easy`: 8 bugs, first the four of size S, High before Medium; the last two are `app-above-phone-bar` and `wave-scene-orcas`.
   4. `git status` clean afterwards, and Claude's and Antigravity's own last lists unchanged.
-- [ ] **Undo:** `git revert` of the commits in both repos. The size lines on cards do no harm.
+- [x] **Undo:** `git revert` of the commits in both repos. The size lines on cards do no harm.
 
 ## Also fixed
-*(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| Review 1 `N1`: even-count median rounding | new | `agents@434c2d0` | `bug-list.test.mjs` (`median([10.1, 10.2, 10.3, 10.4]) === 10.3`) |
+| Review 1 `N2`: dead `'xl'` in `WORK.prepare` | new | `agents@434c2d0` | `bug-run.test.mjs` (167/167 pass) |
 
 ## Decision Log
 | Date | Decision | Why |
@@ -139,6 +140,7 @@ Made by the script alone, so it takes seconds. With today's bugs and the script'
 | 2026-12-27 | `--sweep ready easy` and `--sweep summary`, not `--ready --easy_to_hard=true` | The same. `--ready` alone starts a run |
 | 2026-12-27 | XL is not fixed by a bug run | The same |
 | 2026-12-27 | The first guess counts files and tests; the first idea (4 files for L) was changed to 6 | Vijay: *"you might tweak your algo"*. With 4, seven fixes of 18 to 84 minutes would have been L, and L hardly slower than M |
+| 2026-12-27 | Agent-judged sizes are also saved in `SWEEP.md` marked with `?` (e.g. `XL?: too open`), and dropped when the card changes | Review `M1`: otherwise the next sweep lost the agent's size (including `XL`) and fell back to the script's guess |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -148,4 +150,5 @@ Made by the script alone, so it takes seconds. With today's bugs and the script'
 | Trial | PASS | 2026-12-27 | Reviewer repeat at `agents@a4e4b3b` (scratch `review-trial/`): Trial 1 (`--summary`): 8 open big bugs (Ready 4, New 1, In progress 3 in `20261227-bugs-1`; S: 3, M: 3, L: 2; `SIZES.md` not yet on `20261227`). Trial 2: 14/14 exact matches (`S` 3 med 12 [11–16], `M` 9 med 25 [13–84], `L` 2 med 48.5 [46–51]). Trial 3 (`--ready --sort easy`): 4 ready bugs renumbered 1–4, `S` (High→Med) → `L` ending `app-above-phone-bar`, `wave-scene-orcas`. Trial 4: git clean across all 3 checkouts, Claude & Antigravity saved-list SHA-256 unchanged. |
 | Local checkpoint commit (`fix(bug-sizes): implemented`) | Done | 2026-12-27 | `95fa2ee` (DeepForagers), `agents@a4e4b3b` (`$AGENT_HOME/agents`), fixes `agents@434c2d0` |
 | `/check-code 20261227 plans/fixes/bug-sizes` | PASS | 2026-12-27 | Reviewed `27378b6`, `agents@a4e4b3b` (reviewer: Gemini Neon (Medium)); fixes verified by unit tests at `agents@434c2d0`; standards read: 0 of 7 (tooling only); Must-Fix: 0; fixed: S1 (old-way stuck mix in `renderSummary`), S2 (agent-judged XL/size carried from `savedList` to `bug-run`), S3 (`renderSummary` `NOT_BUG` check honors card override), S4 (unit tests for `Your size` round-trip, multi-card `stopSize`, 10-fix reminder, renumbered `--prepare`), N1 (even-count median rounding), N2 (dead `'xl'` in `WORK.prepare`); listed: none |
+| `/check-code 20261227` (adversarial) | PASS AFTER FIXES | 2026-12-27 | Reviewed `568d3f1`, `agents@434c2d0` (Claude Opus 5.6, `--review-only`); standards read: 0 of 7, not touched (tooling only); Must-Fix: 2; open: M1, M2, S1, S2, N1, N2, N3 |
 | `/check-ui` | N/A — nothing shipped changed | | |
