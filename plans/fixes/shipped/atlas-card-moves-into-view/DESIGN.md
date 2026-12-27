@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-25 | *"lets add that as a low priority improvement"*, *"12,13,14,15,1 all get a low priority treatment and when 1 is fixed they all should resolve themselves"* (`bug-run --qualify`) |
+| Fix Spec | Implemented | 2026-12-25 | *"lets add that as a low priority improvement"*, *"12,13,14,15,1 all get a low priority treatment and when 1 is fixed they all should resolve themselves"* (`bug-run --qualify`) |
 | 2a — Build & Polish | Completed | 2026-12-27 | Fixed F1, F6, F7, F9; F5 left out and listed (mouse hover on phone-sized window, outside tap-scroll scope) |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(atlas-card-moves-into-view): implemented`): |
-| Archived | Pending | | |
+| 2b — Checkpoint & Review | PASS | 2026-12-27 | Bug run `20261227-bugs-1`, merged there as `f375021` |
+| Archived | Done | 2026-12-27 | Vijay: `/bug-run --merge` |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `20261224-map-card-button-cut-off-phone` F1, F5, F6, F7 and F9
@@ -49,10 +49,10 @@ Low priority: *"this is harmless"*, the user can scroll. Five small things about
 
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false`.
-- [ ] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state (chapter, elapsed progress).
-- [ ] **History & Focus Hygiene:** Subsidiary/overlay transitions avoid flooding browser history and move focus out of newly hidden elements.
-- [ ] **Panel-Swap Consistency:** When an action swaps one floating panel for another, align anchor offsets (`bottom`/`right`), surface tone, and width transitions.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false`. (N/A, no flags or stored settings touched)
+- [x] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state (chapter, elapsed progress). (a second tap keeps the card open)
+- [x] **History & Focus Hygiene:** Subsidiary/overlay transitions avoid flooding browser history and move focus out of newly hidden elements. (N/A, no history or focus change)
+- [x] **Panel-Swap Consistency:** When an action swaps one floating panel for another, align anchor offsets (`bottom`/`right`), surface tone, and width transitions. (N/A, no panels swapped)
 
 ### Track B — Visual, Simulation & Standards Retrofit
 N/A — nothing drawn changes
@@ -70,7 +70,7 @@ N/A — app code
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | 844/844 unit tests + `atlas-cluster-tap-and-card` UI smoke contract (including new `assertCardScrollsIntoView`) |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-27 | Antigravity on `:35943` (`shots.mjs` on `390×844`, `844×390`, `1280×800` + Playwright Must-run checks on `861×384`, `667×375`, `412×915`, `1024×768`) |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(<id>): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/<id>` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/<id> <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Trial (`Process / Tooling` only) | N/A | 2026-12-27 | app code |
+| Local checkpoint commit (`fix(atlas-card-moves-into-view): implemented`) | Done | 2026-12-27 | merged into the run as `f375021` |
+| `/check-code 20261227 plans/fixes/atlas-card-moves-into-view` | PASS | 2026-12-27 | one check of the whole run by Claude (Opus 5.6), at `0190457`, report: `plans/code_reviews/20261227-bugs-1_bug_check/report.md`; listed: F1 (`plans/fixes/findings/20261227-bugs-1`), F2 (`plans/fixes/findings/20261227-bugs-1-check`) |
+| `/check-ui plans/fixes/atlas-card-moves-into-view 20261227` | PASS | 2026-12-27 | one check of the whole run by Claude (Opus 5.6), at `0190457`, report: `plans/code_reviews/20261227-bugs-1_bug_check/report.md` |

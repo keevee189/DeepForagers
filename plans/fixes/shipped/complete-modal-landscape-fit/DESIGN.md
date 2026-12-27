@@ -1,5 +1,5 @@
 # Micro-Spec: Expedition Complete modal fits landscape phones and covers full viewport (`complete-modal-landscape-fit`)
-- **Status:** Approved
+- **Status:** Implemented
 - **Suitability:** needs bigger model — touches 4 files (HTML, TS, CSS, test) and needs a live visual check in landscape phone viewports
 - **Track:** B (Visual)
 - **Source:** Vijay's landscape phone check, 2026-12-25
@@ -53,10 +53,11 @@ Create `tests/complete-modal.test.ts` asserting:
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `/check-code <base-branch> plans/fixes/micro/complete-modal-landscape-fit` | | | |
-| `/check-ui` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | 844 of 844, and the whole browser suite, 64 of 64, at `0190457` |
+| `/check-code 20261227 plans/fixes/micro/complete-modal-landscape-fit` | PASS | 2026-12-27 | one check of the whole run by Claude (Opus 5.6), at `0190457`, report: `plans/code_reviews/20261227-bugs-1_bug_check/report.md`; listed: F3 (`plans/fixes/findings/20261227-bugs-1-check`) |
+| `/check-ui` | PASS | 2026-12-27 | one check of the whole run by Claude (Opus 5.6), at `0190457`, report: `plans/code_reviews/20261227-bugs-1_bug_check/report.md` |
 
 ## Decision log
 - 2026-12-25 · Drafted from Vijay's landscape phone bug check: drop redundant `EXPEDITION COMPLETE` eyebrow and `— Episode Complete!` title suffix, cover the entire viewport (`top: 0; z-index: 50;`, dismiss via `×`/backdrop/`Esc`), and compact `.complete-card` in landscape with `max-height: 100%; overflow-y: auto` safety net · Vijay: *"we can remove episode complete from the title"*, *"we can trake that too. it is obvious that the episode is over :)"*, *"i also think we an hide the entire panel including the top hud. Usrers can X out of it."*, *"i mean the entire viewport. sorry."*
 - 2026-12-25 · Spec approved · Full-viewport backdrop avoids inconsistent partial-HUD clickability; both text removals kept permanently · Vijay: *"sure. write it out. and also we should take out those texts for good. they are both useless and obvious info that only add to the clutter. so keep those text deletes :)"*
+- 2026-12-27 · Archived · bug run `20261227-bugs-1` · fixed by Antigravity, checked by Claude · Vijay: `/bug-run --merge`

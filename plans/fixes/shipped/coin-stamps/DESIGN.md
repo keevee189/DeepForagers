@@ -5,13 +5,13 @@ All passport stamps — blue ("Logged"), bronze, silver and gold — look like r
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-27 | Updated from shiny coin sheen to matte stamp ink on tissue paper. Vijay: *"bug 7 is approved. you can also fix it in this run"* |
+| Fix Spec | Implemented | 2026-12-27 | Updated from shiny coin sheen to matte stamp ink on tissue paper. Vijay: *"bug 7 is approved. you can also fix it in this run"* |
 | 2a — Build & Polish | Complete | 2026-12-27 | Matte inked tissue-paper stamps generated (`scripts/coin-stamps.mjs`, 128 PNGs, 3.58 MB total), `?v=3`, `deepforagers-stamps-v2`, fallback palettes updated |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(coin-stamps): implemented`): |
-| Archived | Pending | | |
+| 2b — Checkpoint & Review | PASS | 2026-12-27 | Bug run `20261227-bugs-1`, merged there as `eb2b730` |
+| Archived | Done | 2026-12-27 | Vijay: `/bug-run --merge` |
 
 - **Track:** `Track B — Visual`
-- **Governing standards:** none; the look of the stamps comes from [`passport-full-rollout`](../../features/shipped/passport-full-rollout/DESIGN.md)
+- **Governing standards:** none; the look of the stamps comes from [`passport-full-rollout`](../../../features/shipped/passport-full-rollout/DESIGN.md)
 - **Source:** Vijay's phone log, 2026-12-24: bug 6 and idea 4; revised 2026-12-27 to matte stamp ink on tissue paper
 - **Player impact:** looks wrong · using a feature · stays · everyone
 - **Build after:** nothing; it shares no files with the other phone specs. Checked against `15fcf95`: the stamps are unchanged
@@ -54,9 +54,9 @@ Differences between the stamps' drawing styles are intended and stay.
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | 844/844 tests green (including `tests/stamp-files.test.ts` and `tests/pwa.test.ts`); `scripts/coin-stamps.mjs` verified idempotent |
 | Live browser check | PASS | 2026-12-27 | Antigravity own port `:44017` via `shots.mjs` (`desktop`, `phone`, `landscape`): all 4 tiers distinct, matte, readable, stamp flip & Escape verified |
 | Sheet of all 128, graded by Vijay | Pending | 2026-12-27 | Generated at `.reports/bug-run/20261227-bugs-1/coin-stamps-fix-pictures/contact-sheet-128.png` for Vijay's review |
-| Local checkpoint commit (`fix(coin-stamps): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/coin-stamps` | | | |
-| `/check-ui plans/fixes/coin-stamps <base-branch> <url>` | | | |
+| Local checkpoint commit (`fix(coin-stamps): implemented`) | Done | 2026-12-27 | merged into the run as `eb2b730` |
+| `/check-code 20261227 plans/fixes/coin-stamps` | PASS | 2026-12-27 | one check of the whole run by Claude (Opus 5.6), at `0190457`, report: `plans/code_reviews/20261227-bugs-1_bug_check/report.md` |
+| `/check-ui plans/fixes/coin-stamps 20261227` | PASS | 2026-12-27 | one check of the whole run by Claude (Opus 5.6), at `0190457`, report: `plans/code_reviews/20261227-bugs-1_bug_check/report.md`; all 128 stamps looked at. Vijay's own grading (the row above) is still open |
 
 ## Decision Log
 - 2026-12-24 · Idea 4 · The silver penguin is the model; all 128 stamps are looked at · Vijay: *"we should go through every one of these stamps and grade the correctly"*
