@@ -590,6 +590,108 @@ describe('DocumentaryNarrator silent captions', () => {
     assert.equal(narrator.captionProgress, 1);
   });
 
+  it('speaks the waiting line once when captions are switched off after the voice is switched on', async () => {
+    const clock = createFakeClock();
+    const seen: (NarrationCaption | null)[] = [];
+    const fetchedPaths: string[] = [];
+    let starts = 0;
+    const param = { value: 1, setValueAtTime: () => {}, linearRampToValueAtTime: () => {}, cancelScheduledValues: () => {} };
+    const ctx = {
+      get currentTime() { return clock.nowMs() / 1000; },
+      decodeAudioData: async () => ({ duration: 20 }),
+      createBufferSource: () => ({ buffer: null, playbackRate: { value: 1 }, connect: () => {}, start: () => { starts += 1; }, stop: () => {} }),
+      createGain: () => ({ gain: param, connect: () => {} }),
+    } as unknown as AudioContext;
+    const narrator = new DocumentaryNarrator({
+      getAudioContext: () => ctx,
+      onCaptionChange: (c) => seen.push(c),
+      setTimer: clock.setTimer,
+      clearTimer: clock.clearTimer,
+      nowMs: clock.nowMs,
+    });
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      fetchedPaths.push(String(input));
+      return new Response(new ArrayBuffer(8));
+    }) as typeof fetch;
+    try {
+      narrator.setEnabled(false);
+      narrator.setLiveCaptionsEnabled(true);
+      assert.equal(narrator.speak(cueId, false, 1), true);
+      clock.advanceBy(2_000);
+      assert.equal(narrator.speak('brinicle_ch2', false, 1, { deferIfBusy: true }), true);
+      narrator.setEnabled(true);
+      narrator.setLiveCaptionsEnabled(false);
+      for (let i = 0; i < 50 && !narrator.isSpeaking; i++) await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(narrator.isSpeaking, true);
+      assert.equal(starts, 1);
+      assert.deepEqual(fetchedPaths, [NARRATION_CUES.brinicle_ch2.clipPath]);
+      assert.deepEqual(seen.at(-1), { id: 'brinicle_ch2', text: NARRATION_CUES.brinicle_ch2.text });
+      // Turning captions back on and off, and letting the old silent timer window pass, must not speak it twice.
+      narrator.setLiveCaptionsEnabled(true);
+      narrator.setLiveCaptionsEnabled(false);
+      clock.advanceBy(60_000);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(starts, 1);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
+  it('drops the waiting line when captions go off with the voice off, or after leaving the story', async () => {
+    const runCase = async (action: (n: DocumentaryNarrator) => void) => {
+      const clock = createFakeClock();
+      let starts = 0;
+      const param = { value: 1, setValueAtTime: () => {}, linearRampToValueAtTime: () => {}, cancelScheduledValues: () => {} };
+      const ctx = {
+        get currentTime() { return clock.nowMs() / 1000; },
+        decodeAudioData: async () => ({ duration: 20 }),
+        createBufferSource: () => ({ buffer: null, playbackRate: { value: 1 }, connect: () => {}, start: () => { starts += 1; }, stop: () => {} }),
+        createGain: () => ({ gain: param, connect: () => {} }),
+      } as unknown as AudioContext;
+      const narrator = new DocumentaryNarrator({
+        getAudioContext: () => ctx,
+        setTimer: clock.setTimer,
+        clearTimer: clock.clearTimer,
+        nowMs: clock.nowMs,
+      });
+      const realFetch = globalThis.fetch;
+      globalThis.fetch = (async () => new Response(new ArrayBuffer(8))) as typeof fetch;
+      try {
+        narrator.setEnabled(false);
+        narrator.setLiveCaptionsEnabled(true);
+        assert.equal(narrator.speak(cueId, false, 1), true);
+        clock.advanceBy(2_000);
+        assert.equal(narrator.speak('brinicle_ch2', false, 1, { deferIfBusy: true }), true);
+        action(narrator);
+        clock.advanceBy(60_000);
+        for (let i = 0; i < 10; i++) await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(starts, 0);
+        assert.equal(narrator.isSpeaking, false);
+        assert.equal(narrator.isBusy, false);
+      } finally {
+        globalThis.fetch = realFetch;
+      }
+    };
+
+    // Voice off when captions go off
+    await runCase((n) => {
+      n.setLiveCaptionsEnabled(false);
+    });
+    // Leaving the story (resetTrip) with voice on before captions go off
+    await runCase((n) => {
+      n.setEnabled(true);
+      n.resetTrip();
+      n.setLiveCaptionsEnabled(false);
+    });
+    // Explicit stop with voice on before captions go off
+    await runCase((n) => {
+      n.setEnabled(true);
+      n.stop();
+      n.setLiveCaptionsEnabled(false);
+    });
+  });
+
   it('freezes remaining silent reading time on pause and resumes cleanly', () => {
     const clock = createFakeClock();
     const seen: (NarrationCaption | null)[] = [];

@@ -32,10 +32,10 @@ With the voice just switched on, the next chapter's line can still be waiting fo
 
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false`.
-- [ ] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state (chapter, elapsed progress).
-- [ ] **History & Focus Hygiene:** Subsidiary/overlay transitions avoid flooding browser history and move focus out of newly hidden elements.
-- [ ] **Panel-Swap Consistency:** When an action swaps one floating panel for another, align anchor offsets (`bottom`/`right`), surface tone, and width transitions.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false` — `setLiveCaptionsEnabled(flag)` takes a required boolean and leaves `enabled` / `localStorage` untouched.
+- [x] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state — repeated `setLiveCaptionsEnabled(false)` calls after flushing the deferred cue are no-ops because `isSilentCaptionActive` is already `false`.
+- [x] **History & Focus Hygiene:** Subsidiary/overlay transitions avoid flooding browser history and move focus out of newly hidden elements — no history or focus code touched; Settings `Esc` verified in live browser check.
+- [x] **Panel-Swap Consistency:** N/A — no panel swap touched.
 
 ### Track B — Visual, Simulation & Standards Retrofit
 N/A — nothing drawn changes
@@ -51,8 +51,8 @@ N/A — app code
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | 851/851 passing (new `tests/liveCaptions.test.ts` test failed before fix, passes after) |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-27 | Worktree server `:36775` (`shots.mjs`): Brinicle at `1280×800`, `390×844`, `844×390` (2, 5, 8, 28 s), toggling Voiceover ON and Live Captions OFF/ON + `Esc`; 0 app errors |
 | Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
 | Local checkpoint commit (`fix(<id>): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/<id>` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
