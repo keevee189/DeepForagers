@@ -218,6 +218,10 @@
   gap: 4px;
 }
 
+.vital-row.hidden {
+  display: none;
+}
+
 .vital-header {
   display: flex;
   align-items: center;
