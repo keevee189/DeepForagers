@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(faster-check-daily): approved` |
+| Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"spec approved"*, to *"Is the spec approved, with both trial reviews?"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*, for each phase |
 | 2b — Checkpoint & Review | Pending | | |
 | Archived | Pending | | |
@@ -103,11 +103,11 @@ DeepForagers: only this spec.
 Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-faster-check-daily`, into its `main` on a separate OK that names the repo, once for each phase; this spec in DeepForagers, into the day branch.
-- [ ] **Who runs it:** Claude and Antigravity, whenever they review a feature: `/check-daily`, `/check-features`, `/check-feature`, `/check-ui`.
-- [ ] **What it can change:** nothing new. Reviews still only report. `shots.mjs` writes pictures as before.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** `git revert` the commits of the phase in the agents repo.
+- [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-faster-check-daily`, into its `main` on a separate OK that names the repo, once for each phase; this spec in DeepForagers, into the day branch.
+- [x] **Who runs it:** Claude and Antigravity, whenever they review a feature: `/check-daily`, `/check-features`, `/check-feature`, `/check-ui`.
+- [x] **What it can change:** nothing new. Reviews still only report. `shots.mjs` writes pictures as before.
+- [x] **Trial:** §4.
+- [x] **Undo:** `git revert` the commits of the phase in the agents repo.
 
 ## 4. Trial
 **The question is not only *faster*, but *does it still find what matters*.** So the trial repeats the two reviews of 2026-12-26 with the new rules, on the version they had then (`acbfec6`), each in a throwaway copy without the old reports. The reviewer is new, on Medium, and is not told what was found.
@@ -149,3 +149,4 @@ Tracks A and B: `N/A — process only`.
 - 2026-12-27 · Ideation · No new tool for clicks and keys: `shots.mjs` has most of it, and gets two additions
 - 2026-12-27 · Ideation · `/check-daily` prints the next commands in the chat · Vijay: *"may be the difference is it gets printed in the console to be shared with the other agent. we should do the same here too"*
 - 2026-12-27 · Ideation · Everything in one spec, in two phases, so that the second one is built only if the measurement shows that it is needed (the phases are Claude's proposal) · Vijay: *"write the whole thing as s spec"*
+- 2026-12-27 · Sign-off · Spec approved, with both trial reviews (`low-seabeds` and the shortcuts) · Vijay: *"spec approved"*
