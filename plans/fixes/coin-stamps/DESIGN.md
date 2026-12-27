@@ -5,7 +5,7 @@ All passport stamps — blue ("Logged"), bronze, silver and gold — look like r
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-27 | Updated from shiny coin sheen to matte stamp ink on tissue paper. Vijay: *"if you update the bug spec, i am ready to run the ready command on a few bugs"* |
+| Fix Spec | Implementation Ready | 2026-12-27 | Updated from shiny coin sheen to matte stamp ink on tissue paper. Vijay: *"bug 7 is approved. you can also fix it in this run"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(coin-stamps): implemented`): |
 | Archived | Pending | | |
