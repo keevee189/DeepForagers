@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the one-branch-by-day spec approved, with my four choices?"* |
 | 2a — Build & Polish | Complete (Phase 1) | 2026-12-27 | Trigger: `/build one-branch-by-day` (agents WIP `fe4ad20`) |
 | 2b — Checkpoint & Review | PASS (Phase 1) | 2026-12-27 | Commit (`fix(one-branch-by-day): implemented`): `5f26d66`, `agents@bab6f60` (S1 fix `agents@336e1c1`); built by Antigravity (Gemini Helium (Medium)) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-27 | Archived to `plans/fixes/shipped/one-branch-by-day/`; `agents` merged to `main` at `27cc241` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay
