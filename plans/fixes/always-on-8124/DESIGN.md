@@ -1,4 +1,4 @@
-# Fix Spec: `8124` always shows the finished features (`always-on-8124`)
+# Fix Spec: `8124` and `8129` always show the finished features (`always-on-8124`)
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -9,11 +9,11 @@
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
-- **Source:** Vijay, 2026-12-26: *"everytime you push something out to the <daily>-feature. i can just to go 8124 and check it out"*, *"you can control that. everytime you merge something to branch, restart it"*
+- **Source:** Vijay, 2026-12-26: *"everytime you push something out to the <daily>-feature. i can just to go 8124 and check it out"*, *"you can control that. everytime you merge something to branch, restart it"*, *"yes..you control 8124. do whatever serves you better"*, *"make it an agentic behavior so AG can do the same for 8129"*
 
 ## 1. Problem & Root Cause
 To try out the finished features, Vijay has to start a server from the right folder himself. If that folder is removed after a merge, his server keeps running from a folder that no longer exists.
-`8124` is Claude's port today, for every kind of work: builds, reviews, bug runs, `/wrap-daily`. Something else runs there each time, and each of them stops it at the end.
+`8124` is Claude's port today and `8129` is Antigravity's, for every kind of work: builds, reviews, bug runs, `/wrap-daily`. Something else runs there each time, and each of them stops it at the end.
 
 ## 2. Proposed Fix & Files Touched
 
@@ -21,14 +21,17 @@ To try out the finished features, Vijay has to start a server from the right fol
 | Port | What | Who starts and stops it |
 | :--- | :--- | :--- |
 | `8123` | Vijay's own | only Vijay |
-| `8124` | the newest `<YYYYMMDD>-feature`, always | only the script below |
+| `8124` | the newest `<YYYYMMDD>-feature`, always | Claude, with the script below |
+| `8129` | the same | Antigravity, with the same script |
 | `8125` | opencode, as today | opencode |
 | a free random port | every other run of Claude or Antigravity | the run that started it, by its process id |
 
-`8129` is no longer needed.
+**One rule for every agent:** each looks after its own port and never touches another's. Another agent joins with one more line in the table of ports.
+
+**After a merge by the other agent,** your own port is behind until your agent works again. So the report of a merge always names the port that is up to date.
 
 ### 2.2 The script
-`node $AGENT_HOME/agents/tools/live.mjs up`
+`node $AGENT_HOME/agents/tools/live.mjs up --agent <claude|antigravity>`. Below, `8124` stands for the port of that agent.
 
 1. It takes the tip of the newest `<YYYYMMDD>-feature`. That commit runs on `8124` already: nothing to do.
 2. **It builds first, in a folder of its own** in `$AGENT_HOME/scratch/live/`, while the old version goes on running. So removing a build's worktree never harms it.
@@ -42,14 +45,14 @@ It never asks Vijay. A story that is open on `8124` during the change needs a re
 
 ### 2.3 When it runs
 After everything that moves `<YYYYMMDD>-feature`, once the tests there have passed:
-- **`/ship-build`:** a feature is merged into it, or an urgent fix is brought in from the day branch. The report ends with: *"To try it out: `http://localhost:8124`"* instead of a command to start.
+- **`/ship-build`:** a feature is merged into it, or an urgent fix is brought in from the day branch. The report ends with: *"To try it out: `http://localhost:8124`"* (Antigravity: `8129`) instead of a command to start.
 - **`/wrap-daily` and `/prepare-daily`:** the new day's branch is made.
 - **`/check-daily`:** the day branch is brought in.
 - **`check-ui`:** at its beginning, in the background. This also starts it again after a restart of the computer.
 
-### 2.4 Everything else leaves `8124`
+### 2.4 Everything else leaves these two ports
 - *"Your own port"* in the skills means a free random port from now on, by the one definition in `AGENTS.md`. Nobody stops a server by its port any more, only by its process id.
-- **Before a tool goes live,** `/ship-build` looks whether an agent's server is running, as a sign that somebody is at work. From now on it looks for servers that run from a build's worktree. `8124` does not count.
+- **Before a tool goes live,** `/ship-build` looks whether an agent's server is running, as a sign that somebody is at work. From now on it looks for servers that run from a build's worktree. The two always-on servers do not count.
 
 ### 2.5 Files
 **agents repo**
@@ -60,10 +63,10 @@ After everything that moves `<YYYYMMDD>-feature`, once the tests there have pass
 
 **DeepForagers**
 - `AGENTS.md`, *Local Servers*: 2.1, and who may stop what
-- `rules/skills/check-daily.md`: the port `8124`. A project without this line has no such server
-- `README.md`: the ports. `.claude/launch.json`: another port than `8124`
+- `rules/skills/check-daily.md`: the port of each agent, `claude 8124`, `antigravity 8129`. A project without these lines has no such servers
+- `README.md`: the ports. `.claude/launch.json`: another port than these two
 
-**Depends on** `lighter-check-ui` being live: random ports for `check-ui`, and comparing with `8124`.
+**Depends on** `lighter-check-ui` being live: random ports for `check-ui`, and comparing with the always-on server of the same agent.
 **Out of scope:** Vijay's `8123`; opencode; the server at night, which is the same one.
 
 ## 3. Track Checklists
@@ -72,12 +75,12 @@ Tracks A and B: `N/A — process only`.
 ### Track C — Process / Tooling
 - [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-always-on-8124`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
 - [ ] **Who runs it:** Claude and Antigravity, through the skills above. A server that was started by the other system user cannot be stopped: the script says so, and the next run by the right user does it.
-- [ ] **What it can change:** its own folders in `$AGENT_HOME/scratch/live/`, and only the server that it started itself. Never a branch, never `8123`.
+- [ ] **What it can change:** its own folders in `$AGENT_HOME/scratch/live/`, and only the server of its own agent, and only one that it started itself. Never a branch, never `8123`.
 - [ ] **Trial:** §4.
 - [ ] **Undo:** stop the server with `live.mjs down`, then `git revert` the commits in the agents repo and in DeepForagers.
 
 ## 4. Trial
-On another free port and with a throwaway collecting branch, except for the last two cases.
+On another free port and with a throwaway collecting branch, except for cases 8 and 10.
 
 | # | Case | Expected |
 | :-- | :--- | :--- |
@@ -89,7 +92,8 @@ On another free port and with a throwaway collecting branch, except for the last
 | 6 | The process is gone, as after a restart of the computer | `up` starts it again |
 | 7 | A new day's collecting branch | `up` moves to it |
 | 8 | On `8124`: the session that started it is closed | it still answers |
-| 9 | On `8124`: Vijay opens it after a real merge | he sees the feature |
+| 9 | `up --agent antigravity` while Claude's server runs | only Antigravity's starts; Claude's goes on without a break |
+| 10 | On `8124`: Vijay opens it after a real merge | he sees the feature |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -107,3 +111,4 @@ On another free port and with a throwaway collecting branch, except for the last
 ## 6. Decision Log
 - 2026-12-26 · Ideation · `8124` always runs `<YYYYMMDD>-feature`; every other run gets a random port · Vijay: *"we will keep an active version even on 8124 running there."*
 - 2026-12-26 · Ideation · Restarted after every merge into that branch, without asking him · Vijay: *"you can control that. everytime you merge something to branch, restart it"*
+- 2026-12-26 · Ideation · One rule for every agent: Claude looks after `8124`, Antigravity after `8129`, with the same script · rejected: one server for both, which two agents would restart · Vijay: *"make it an agentic behavior so AG can do the same for 8129"*
