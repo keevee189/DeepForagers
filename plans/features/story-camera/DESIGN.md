@@ -13,7 +13,7 @@ On an upright phone, every story shows what it is about: the camera keeps the im
 - **Track:** `Both`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md) §3.5, [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
 - **Source:** Vijay, 2026-12-24 and 2026-12-26: about 10 stories point at something unimportant on upright phones. First draft of 2026-12-13: commit `e8679b8`, branch `20261213-story-camera`
-- **Takes in:** [`wave-scene-orcas`](../../fixes/wave-scene-orcas/DESIGN.md) (all five parts, on Vijay's word of 2026-12-24), the cut-off labels (M9 of the text-labels check) and the Mantis Shrimp's tail (M1 of the low-seabeds check)
+- **Closes:** the five bugs in §2.8
 
 ![Orca, Blue Whale, Bubble Net, Brine Pool and Gannet, each with its most important part outside the picture](shots/story-camera-phone.webp)
 *`390×844` · from the left: Orca ch. 2 at 5 s, Blue Whale ch. 3, Bubble Net ch. 2, Brine Pool ch. 1 and Gannet ch. 1 at 15 s · `989e7bc` · 2026-12-27*
@@ -62,7 +62,7 @@ All 24 stories, all chapters, at 5 and 15 s, X-Ray on, compared with `1280×800`
 - **Up and down too, where needed:** the focus stays between the readouts and the Story Panel. So far only the Gannet needs it.
 - With reduced motion it stands still within a chapter, unless the actor of a key moment would be out of view. There are no pans to the second actor; a small arrow at the edge points to it.
 - **Sizes stay as they are,** except the Thresher's (§2.4). The camera moves; it does not zoom.
-- Desktop and tablets do not change. Sideways phones change only in the Orca story.
+- Desktop and tablets do not change, apart from the zoom in §2.7. Sideways phones change only in the Orca story and in ch. 1 of Whale Fall.
 
 ### 2.3 Lead and second actor
 Vijay, 2026-12-27: the lead has the focus, and now and then the camera looks over to the second actor, so that the child knows where it is and what it is doing.
@@ -87,22 +87,37 @@ Vijay, 2026-12-27: the lead has the focus, and now and then the camera looks ove
 - Labels use their real width, so none is cut off at 390 px.
 
 ### 2.6 The Orca story (from `wave-scene-orcas`)
-Approved on 2026-12-25 and unchanged: land at most 20 % of a sideways screen, about twice as much water between ice and coast, no part of an orca on land, a camera that follows the orcas (now with §2.3), and a **sideways drag** upright that eases back after letting go. Details, files and tests are in that card. When this spec is approved, the card is closed and points here.
+Approved on 2026-12-25 and unchanged: land at most 20 % of a sideways screen, about twice as much water between ice and coast, no part of an orca on land, a camera that follows the orcas (now with §2.3), and a **sideways drag** upright that eases back after letting go. Details, files and tests are in that card. The card is archived together with this spec.
 
-### 2.7 Not here
+### 2.7 Two more bugs of the same kind
+- **Whale Fall, ch. 1, sideways phone:** while the whale sinks, only its back shows at the bottom edge for about 6 s (`computeTargetCameraDepth`, `ts/sim/sceneCamera.ts`). The whale stays completely in view.
+- **Turning the phone during the 2× X-Ray zoom:** the animal is lost, because the zoom stays on a point of the screen. The focus list knows where the lead is now, so the zoom moves there. An inspected animal that is not in the focus list is found as tried in the card. Holds for every story with a zoom, on phones, tablets and a resized window. **Open:** Q5.
+
+### 2.8 Bugs that this feature closes
+Nobody fixes these on their own. When the feature is built, each is checked in the app and closed with it, or taken off again if it is still there.
+
+| Bug | Where it is noted | Solved in |
+| :--- | :--- | :--- |
+| Orca: too little water, orcas on land, camera stands still | card [`wave-scene-orcas`](../../fixes/wave-scene-orcas/DESIGN.md) | §2.6, step 1 |
+| Turning the phone while zoomed in loses the animal | card [`zoom-loses-animal-when-turning`](../../fixes/zoom-loses-animal-when-turning/DESIGN.md) | §2.7, step 3 |
+| The sinking whale almost leaves the screen | findings `20261226-low-seabeds`, F1 | §2.7, step 2 |
+| The Mantis Shrimp's tail is cut off | findings `20261226-low-seabeds`, F3 | §2.4, step 3 |
+| Wide labels are cut off on upright phones | findings `20261226-text-labels`, F3 (M9) | §2.5, step 4 |
+
+### 2.9 Not here
 - **Pinch, zoom and free exploring:** a second spec, after this one. Until then a pinch zooms the whole page, as today. The ideas are in the draft (`e8679b8`, §2.3, 2.4, 2.6 and 2.7), and stay valid.
 - **A desktop-sized scene on phones** and **moving all labels to a layer of their own** (draft §2.1 and 2.5): only needed for zooming.
 - Hero Divers: they have a camera already.
 
-### 2.8 Order of the build
+### 2.10 Order of the build
 1. **Orca and Blue Whale**, with the focus list and the camera. **Then stop:** Vijay looks at both on his phone.
-2. The other three of group A.
-3. Group B.
+2. The other three of group A, and Whale Fall sideways.
+3. Group B, and turning the phone while zoomed in.
 4. Labels, all stories.
 
 Each step can ship without the next.
 
-### 2.9 Files
+### 2.11 Files
 | File | Change |
 | :--- | :--- |
 | `ts/sim/storyFocus.ts` (new) | The focus list for each story and chapter |
@@ -112,11 +127,13 @@ Each step can ship without the next.
 | `ts/episodes/featureWorldPos.ts`, `ts/render/hitTest.ts` | Only where a story does not follow the camera yet |
 | `ts/render/sceneLabels.ts`, `ts/renderer.ts` | No-label zones, real label width |
 | Group B: the story's own files in `ts/episodes/` | Layout from the focus list |
+| `ts/sim/sceneCamera.ts` | The sinking whale |
+| `ts/app/bindings.ts` | The zoom follows the animal when the phone is turned |
 | Orca | As listed in `wave-scene-orcas` |
 | `tests/story-camera.test.ts` (new) | See below |
 | `REQUIREMENTS.md`, `canvas-callouts-spec.md`, `episode-platform-and-ux-spec.md`, `plans/episodes/DESIGN_TEMPLATE.md` | Every new story needs a focus list |
 
-### 2.10 Automatic checks
+### 2.12 Automatic checks
 At `360×640` and `390×844`, through each whole story:
 - at every key moment, the animal that acts is completely in view, or fills the view if it is bigger
 - between them the lead is in view, except during a pan, and on entrances and exits that are written down
@@ -125,10 +142,12 @@ At `360×640` and `390×844`, through each whole story:
 - the camera never moves faster than its limit, across chapters too
 - no label is cut off, and none covers the focus
 - taps and spotlights land on the animals while the camera moves
+- at `844×390`: Whale Fall ch. 1, the whale is completely in view while it sinks
+- `390×844` to `844×390` and back, every story in `EPISODE_INSPECT_HEROES`: the inspected animal is in view after turning
 - at `1280×800` the camera stays at 0
 
 ## What this change can break
-- **Stories:** steps 1 to 3: `orca_wave_wash`, `blue_whale_gulp`, `bubble_net`, `brine_pool`, `gannet_plunge_dive`, `mantis_shrimp_strike`, `manta_ricochet`, `larvacean_mucus_palace`, `swordfish_bullet_time`, `sailfish_invisible_sword`, `cuttlefish_hypnosis`, `thresher_whip`, `brinicle`
+- **Stories:** steps 1 to 3: `orca_wave_wash`, `blue_whale_gulp`, `bubble_net`, `brine_pool`, `gannet_plunge_dive`, `mantis_shrimp_strike`, `manta_ricochet`, `larvacean_mucus_palace`, `swordfish_bullet_time`, `sailfish_invisible_sword`, `cuttlefish_hypnosis`, `thresher_whip`, `brinicle`, and `whalefall` sideways. Turning while zoomed in: every story with a zoom
 - **Elsewhere:** labels in all stories (step 4), taps, spotlights, 2× X-Ray zoom, turning the phone, Ocean Reel
 - **Sound and smoothness:** narration and sound no. Timing only in the Orca story (the seal's escape). The camera is new constant movement, so smoothness is checked
 
@@ -144,7 +163,7 @@ At `360×640` and `390×844`, through each whole story:
 - [ ] **Factual claims & telemetry:** no new claims or numbers.
 
 ## 4. Open Questions
-None.
+- **Q5.** Turning the phone while zoomed in: keep the zoom and follow the animal (proposed), or zoom out?
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -172,3 +191,4 @@ None.
 - 2026-12-27 · Leads and second actors of group A as in §2.1 (Q3); in the Brine Pool the lead changes with the chapter · the eel leads throughout · Vijay: *"Yes, these leads"*
 - 2026-12-27 · Pinch and free exploring get a second spec (Q1; changes the decision of 2026-12-13) · both together, or only stopping the page zoom now · Vijay: *"Yes, second spec"*
 - 2026-12-27 · The Thresher gets bigger upright, about 250 px (Q4) · keeping its size, with shark and fish always together · Vijay: *"Yes, bigger"*
+- 2026-12-27 · Open bugs about an animal or action that can't be seen are attached to this feature (§2.8) · fixing them one by one · Vijay: *"so that we can close all of those in one go when the feature is built"*

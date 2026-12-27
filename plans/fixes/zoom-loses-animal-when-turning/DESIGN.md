@@ -11,6 +11,7 @@
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `phone-view` /check-code 2026-12-24 (Should-Fix S5), talked through in its /check-ui consultation (stop 4)
 - **Player impact:** looks wrong · unusual steps · clears itself · some players
+- **Attached to:** `story-camera`
 
 ![After the turn the manta is gone, and only its labels are left at the edge](shots/zoom-loses-animal-when-turning-landscape.webp)
 *`390×844` turned to `844×390` · `/?episode=manta_ricochet&chapter=2&xray=1`, pause, inspect the manta until it is at 2×, then turn the phone · until the zoom ends · seen on a copy of `4c6f318` with the layouts agreed for `phone-view` · 2026-12-24*
