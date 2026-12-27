@@ -92,7 +92,7 @@
 /* Expedition Atlas Landing Layout */
 .atlas-shell {
   width: min(95vw, 1200px);
-  padding: clamp(16px, calc(var(--app-h, 100dvh) * 0.026), 30px) 0 32px;
+  padding: clamp(16px, 2.6vh, 30px) 0 32px;
   gap: 14px;
 }
 
@@ -456,7 +456,7 @@
   width: 100%;
   aspect-ratio: 2.02 / 1;
   min-height: 360px;
-  max-height: calc(var(--app-h, 100dvh) * 0.66);
+  max-height: 66vh;
   border-radius: 16px;
   overflow: hidden;
   background: radial-gradient(ellipse 85% 75% at 50% 48%, rgba(6, 26, 54, 0.35), rgba(2, 9, 22, 0.62));

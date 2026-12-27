@@ -9,8 +9,6 @@
 
 ## 1. Mandatory Platform & UX Requirements (Every Episode)
 
-Throughout this standard, "the screen" means `#app`, which ends above the phone's system bar (`--sys-bar`).
-
 ### 1.1 Bottom Chapter Progress Meter (`#episode-progress-rail`)
 - Every episode MUST render the continuous bottom progress rail (`computeEpisodeProgress(ep)` in `ts/episodes.ts`, synced by `ts/ui/controllers.ts`), displaying live `0 → 100%` completion and **3 chapter tick markers** (`chapterTicksPct`) aligned to `EPISODE_CATALOG[id].chapterBoundariesSec`.
 - The segmented **chapter circle** (`#chapter-circle`) replaces the 4-step row: a ring with `2/4` inside (blue = done, white = active, gray = remaining; works for any chapter count), large upper/lower previous/next arrow buttons (`aria-disabled` at ends so focus never drops), and chapter names from `EPISODE_CATALOG[id].chapters` shown in the yellow heading (`#story-phase`, without episode name or `CH 3/4`). When the Story Panel is hidden or on sideways phones, the circle mirrors Kame at bottom-left (`44 px` ring on sideways phones) with the transient chapter title to its right, and is registered as a HUD obstacle. Keys `1`–`4`, `[` and `]` still support direct chapter jumping (`seekEpisodeToChapter`).

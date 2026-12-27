@@ -49,13 +49,9 @@ function isHudElementVisible(el: Element, honorOpacity: boolean): boolean {
  * cinema/drawer transition is in flight so pills never flash under a still-visible card).
  */
 export function measureHudLayout(root: ParentNode, honorOpacity = true): HudLayout {
-  const appRect =
-    typeof (root as Partial<Element>).getBoundingClientRect === 'function'
-      ? (root as Element).getBoundingClientRect()
-      : null;
-  const viewportW = appRect && appRect.width > 0 ? Math.round(appRect.width) : window.innerWidth;
-  const viewportH = appRect && appRect.height > 0 ? Math.round(appRect.height) : window.innerHeight;
-  const landscapePhone = isLandscapePhone(window.innerWidth, window.innerHeight);
+  const viewportW = window.innerWidth;
+  const viewportH = window.innerHeight;
+  const landscapePhone = isLandscapePhone(viewportW, viewportH);
   const panelOff = (root as Partial<Element>).classList?.contains('story-panel-off') === true;
   const noStoryCard = landscapePhone || panelOff;
   const topSelectors = landscapePhone ? HUD_TOP_CHROME_LANDSCAPE_SELECTORS : HUD_TOP_CHROME_SELECTORS;
@@ -121,7 +117,6 @@ export class HudLayoutObserver {
   public connect(): void {
     if (this.resizeObserver) return;
     this.resizeObserver = new ResizeObserver(() => this.schedule(false));
-    this.resizeObserver.observe(this.root);
     for (const sel of ['.story-card', '.top-bar', '#mobile-telemetry-bar', '.hud-left', '.hud-right', '.story-dock', '#fact-popup', '#btn-story-archive', '#chapter-circle', '#voice-qa-panel']) {
       this.root.querySelectorAll(sel).forEach((el) => this.resizeObserver!.observe(el));
     }

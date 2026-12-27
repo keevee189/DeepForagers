@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implemented | 2026-12-25 | Vijay: *"Spec approved"* |
+| Fix Spec | Exploring | 2026-12-27 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Complete | 2026-12-27 | Implemented in `bug-run` (`20261227-bugs-2-app-above-phone-bar`) |
 | 2b — Checkpoint & Review | waits for /check-daily | 2026-12-27 | Commit `72d6116` |
 | Archived | Archived | 2026-12-27 | `plans/fixes/shipped/app-above-phone-bar/` (`20261227-bugs-2`) |
@@ -12,6 +12,7 @@
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2, [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
 - **Source:** Vijay's phone, 2026-12-25, after `phone-fixes` was merged; corrects its §2
 - **Player impact:** looks wrong · on opening · stays · some players
+- **Rejected:** 2026-12-27, 20261227-feature 2026-12-27: end card dialog covers the light-mode system bar strip and shortcuts popover shadow bleeds into it (report: plans/code_reviews/20261227_fixes_check/report.md); to try again, first revert this revert commit
 - **Build after:** `mobile-panels` (both change `styles/01-base-shell.css`)
 
 ![Left: the timeline runs through the text of the story panel. Middle and right: the app ends above the bar, white in light mode, black in dark mode](shots/app-above-phone-bar-phone.webp)

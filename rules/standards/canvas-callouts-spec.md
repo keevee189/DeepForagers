@@ -23,8 +23,6 @@ Every on-canvas message MUST belong to one of the **4 canonical tiers** below �
 
 ## 2. Viewport Safe-Zone & Collision Contract
 
-Throughout this standard, "the screen" means `#app`, which ends above the phone's system bar (`--sys-bar`).
-
 The canvas is full-viewport and the HTML HUD floats on top of it. Its size is **not constant**: the Story card's height changes per chapter and per viewport (measured 2026-12-03: `141–190 px` tall at `1280×800`, `244–379 px` at `390×844`, `205 px` at `768×1024`), the mobile telemetry bar ends at `y = 104`, and the mission / expedition cards (rare episodes) or left/right telemetry columns (Hero Divers) cover only part of the height. Pills are therefore clamped against the **live HUD**, not fixed constants.
 
 ```mermaid

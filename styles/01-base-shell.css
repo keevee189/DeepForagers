@@ -33,7 +33,6 @@
 }
 
 :root {
-  --sys-bar: env(safe-area-inset-bottom, 0px);
   --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
   --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 
@@ -77,48 +76,10 @@ html, body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-body::after {
-  content: '';
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--sys-bar);
-  background: #ffffff;
-  pointer-events: none;
-  z-index: 1000;
-}
-
-@media (prefers-color-scheme: dark) {
-  body::after {
-    background: #000000;
-  }
-}
-
 #app {
   position: fixed;
-  inset: 0 0 var(--sys-bar) 0;
-  contain: layout;
+  inset: 0;
   overflow: hidden;
-}
-
-.sys-bar-test-readout {
-  position: fixed;
-  top: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 95;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(2, 8, 20, 0.78);
-  color: #9ee8ff;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: 0.02em;
-  pointer-events: none;
-  white-space: nowrap;
 }
 
 #ocean-canvas {
@@ -193,7 +154,7 @@ body::after {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: env(safe-area-inset-bottom, 0px);
   height: 5px;
   z-index: 42;
   pointer-events: none;
@@ -533,7 +494,7 @@ body::after {
 .autoplay-unlock-pill {
   position: fixed;
   left: 50%;
-  bottom: 18px;
+  bottom: max(18px, env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 35;
   display: inline-flex;
@@ -732,7 +693,7 @@ body::after {
   z-index: 60;
   display: grid;
   place-items: center;
-  padding: max(20px, env(safe-area-inset-top)) 20px 20px;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
 }
 
 .reel-prompt.hidden {
@@ -1013,7 +974,7 @@ body::after {
   z-index: 1;
   width: 100%;
   max-width: 820px;
-  max-height: calc(var(--app-h, 100dvh) - 32px);
+  max-height: calc(100dvh - 32px);
   display: flex;
   flex-direction: column;
   border-radius: 18px;

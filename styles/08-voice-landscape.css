@@ -1169,7 +1169,7 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
     top: auto;
-    bottom: 44px;
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 28px);
     left: calc(max(16px, env(safe-area-inset-left)) + 62px);
     right: auto;
     max-width: calc(100vw - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)) - 120px);
@@ -1234,7 +1234,7 @@
   .kame-dock-wrap {
     position: fixed;
     right: max(16px, env(safe-area-inset-right));
-    bottom: 39px;
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 23px);
     pointer-events: auto;
     z-index: 25;
   }
@@ -1258,7 +1258,7 @@
     position: fixed;
     /* Left of the widest story side card on the canvas (starts 168 px from the right). */
     right: max(176px, env(safe-area-inset-right));
-    bottom: 72px;
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px);
     width: clamp(240px, calc(100vw - 346px), 360px);
     padding: 10px 12px;
     border-radius: 14px;
@@ -1281,7 +1281,7 @@
   #app.story-panel-off {
     --kame-size: 52px;
     --kame-right: max(16px, env(safe-area-inset-right));
-    --hud-edge-bottom: 16px;
+    --hud-edge-bottom: max(16px, env(safe-area-inset-bottom));
     /* Raised ~23 px so the mirrored chapter circle's lower arrow clears the timeline bar. */
     --kame-bottom: calc(var(--hud-edge-bottom) + (94px - var(--kame-size)) / 2 + 23px);
   }
@@ -1562,7 +1562,7 @@
 
 @media (max-width: 767px), (max-height: 600px) {
   .gemini-drawer {
-    max-height: calc(var(--app-h, 100dvh) - 16px);
+    max-height: calc(100dvh - 16px);
   }
 
   .gemini-window-controls .gemini-start-over-btn {
