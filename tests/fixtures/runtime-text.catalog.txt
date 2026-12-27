@@ -2510,7 +2510,6 @@ gemini.desc: Right now we're watching Black Smokers & Yeti Crabs (#°C Plume) at
 gemini.prompt: - Active Rare Episode: Black Smokers & Yeti Crabs — Chapter: #°C Plume
 gemini.prompt: - Exhibit Notes: Right now we're watching Black Smokers & Yeti Crabs (#°C Plume) at # m in East Scotia Ridge (Vents E#/E#) (Midnight Zone). Ask any question about what's happening on screen!
 spotlight.badge: #°C Plume Meets #°C Sea
-spotlight.badge: #°C • # atm No-Boil
 spotlight.badge: Iron-Sulfide Smoke Precipitates
 
 ## episode:hydrothermal / ch3 Yeti Farm

@@ -26,6 +26,8 @@ import {
   iguanaSceneDepthToWorld,
   projectAerialToScreen,
   swordfishSceneDepthToWorld,
+  ventScale,
+  whaleFallScale,
 } from '../episodes.js';
 import { isOnBubbleNetLead } from './episodes.js';
 import {
@@ -131,17 +133,19 @@ function hitTestSceneUnzoomed(
   } else if (state.episode?.kind === 'hydrothermal') {
     const ep = state.episode;
     const floorY = depthToScreenY(ep.seafloorDepth, cameraDepth, pxPerMeter, viewportHeight);
-    if (Math.abs(worldX - ep.anchorX) < 64 && cy >= floorY - 165 && cy <= floorY + 24) {
+    const { sx, sy } = ventScale(viewportWidth, viewportHeight);
+    if (Math.abs(worldX - ep.anchorX) < 64 * sx && cy >= floorY - 165 * sy && cy <= floorY + 24) {
       return { kind: 'episode_feature', featureId: 'black_smoker' };
     }
   } else if (state.episode?.kind === 'whalefall') {
     const ep = state.episode;
+    const k = whaleFallScale(ep, viewportWidth, viewportHeight);
     const centerY =
       ep.chapter === 0
         ? depthToScreenY(ep.carcassDepth, cameraDepth, pxPerMeter, viewportHeight)
-        : depthToScreenY(ep.seafloorDepth, cameraDepth, pxPerMeter, viewportHeight) - 24;
-    const dxEp = (worldX - ep.anchorX) / 148;
-    const dyEp = (cy - centerY) / 56;
+        : depthToScreenY(ep.seafloorDepth, cameraDepth, pxPerMeter, viewportHeight) - 24 * k;
+    const dxEp = (worldX - ep.anchorX) / (148 * k);
+    const dyEp = (cy - centerY) / (56 * k);
     if (dxEp * dxEp + dyEp * dyEp <= 1) {
       return { kind: 'episode_feature', featureId: 'whalefall_reef' };
     }

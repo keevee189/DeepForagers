@@ -1,4 +1,6 @@
+import { brinicleView } from '../episodes/brinicle.js';
 import { episodeAnchorX } from './refitEpisode.js';
+import { DEFAULT_VIEWPORT_HEIGHT, lowFloorCameraDepth, scenePxPerMeter } from './sceneCamera.js';
 import {
   PREY_CATALOG,
   computeForagingDuration,
@@ -192,6 +194,7 @@ export function createEpisodeTripState(
   preferredDiver: DiverSpecies = 'seal',
   options: {
     viewportWidth?: number;
+    viewportHeight?: number;
     pxPerMeter?: number;
     creatures?: CreatureInstance[];
     xrayMode?: boolean;
@@ -199,7 +202,8 @@ export function createEpisodeTripState(
   } = {}
 ): SimulationState {
   const viewportWidth = options.viewportWidth ?? 1280;
-  const pxPerMeter = options.pxPerMeter ?? 4.5;
+  const viewportHeight = options.viewportHeight ?? DEFAULT_VIEWPORT_HEIGHT;
+  const pxPerMeter = scenePxPerMeter(episodeId, options.pxPerMeter ?? 4.5, viewportWidth, viewportHeight);
   const diver: DiverSpecies =
     episodeId === 'brinicle' || episodeId === 'orca_wave_wash'
       ? 'weddell'
@@ -210,7 +214,7 @@ export function createEpisodeTripState(
           : preferredDiver === 'whale' || preferredDiver === 'seal'
             ? preferredDiver
             : 'seal';
-  const anchorX = episodeAnchorX(viewportWidth);
+  const anchorX = episodeAnchorX(viewportWidth, episodeId);
 
   const makeHero = (overrides: Partial<HeroState> & { x: number; depth: number; scale: number; swimFreq: number; lungVolume: number; oxygen: number; bpm: number }): HeroState => ({
     angle: 0,
@@ -242,7 +246,7 @@ export function createEpisodeTripState(
       targetDepth = 85;
       episode = createBrinicleEpisodeState(anchorX, 85);
       diveTraceDepths = [6];
-      cameraDepth = 36;
+      cameraDepth = brinicleView(viewportWidth, viewportHeight).cameraDepth - 2;
       sonarLabel = 'Ice Vision';
       hero = makeHero({
         x: anchorX - 185,
@@ -648,7 +652,7 @@ export function createEpisodeTripState(
       targetDepth = 2400;
       episode = createHydrothermalEpisodeState(anchorX, 2400);
       diveTraceDepths = [1800, 2240];
-      cameraDepth = 2330;
+      cameraDepth = lowFloorCameraDepth(2400, viewportWidth, viewportHeight, pxPerMeter) - 35;
       sonarLabel = 'No Boil (241 atm)';
       hero = makeHero({
         x: anchorX - 245,

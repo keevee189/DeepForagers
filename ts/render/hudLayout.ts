@@ -135,6 +135,35 @@ export function cuttlefishStageLift(viewportWidth: number, viewportHeight: numbe
   return -Math.max(0, Math.round(viewportHeight * 0.215 - panelRoom - 10));
 }
 
+/**
+ * Height of the strip below the floor line in stories that stand on the seabed: thin, but always enough for the
+ * Story Panel.
+ */
+export function lowFloorStripPx(viewportWidth: number, viewportHeight: number): number {
+  if (viewportHeight <= LANDSCAPE_PHONE_MAX_HEIGHT) return Math.round(viewportHeight * 0.12);
+  if (viewportWidth > COMPACT_CANVAS_MAX_WIDTH) return 150;
+  return Math.round(Math.max(104, viewportHeight * 0.125));
+}
+
+/**
+ * The strip for animals that lie or stand on the seabed itself (Ray, Shrimp): the Story Panel plus 15 % of the height,
+ * so that legs, clubs, labels and signs have room below the animal. The Shrimp has it on every screen (`everyScreen`),
+ * the Ray on upright phones only; elsewhere it is `lowFloorStripPx()`. Sideways phones have a slim bar for a panel.
+ */
+export function seabedAnimalStripPx(viewportWidth: number, viewportHeight: number, everyScreen = false): number {
+  const upright = isUprightPhone(viewportWidth, viewportHeight);
+  if (!upright && !everyScreen) return lowFloorStripPx(viewportWidth, viewportHeight);
+  const panelPx = upright ? 104 : viewportHeight <= LANDSCAPE_PHONE_MAX_HEIGHT ? 24 : 150;
+  return Math.round(panelPx + viewportHeight * 0.15);
+}
+
+const LOW_FLOOR_EPISODES: ReadonlySet<string> = new Set(['electric_ray_battery', 'mantis_shrimp_strike', 'whalefall', 'hydrothermal', 'brinicle']);
+
+/** The stories whose seabed stands on `lowFloorStripPx()`. */
+export function isLowFloorEpisode(key: string | null | undefined): boolean {
+  return key != null && LOW_FLOOR_EPISODES.has(key);
+}
+
 /** Returns `hud` only when it was measured for this exact viewport; otherwise `null` (use fallback). */
 export function usableHudLayout(
   hud: HudLayout | null | undefined,

@@ -1,3 +1,4 @@
+import { lowFloorStripPx } from '../render/hudLayout.js';
 import type { BrinicleState } from '../types.js';
 
 // ==================== EPISODE STATE FACTORIES & STEPPERS ====================
@@ -84,4 +85,16 @@ export function stepBrinicleEpisode(
     touchedDownNow: !prevTouched && ep.touchedDown,
     justCompleted: ep.completed,
   };
+}
+
+/** Depths and place of the ice above the shelf. The ice stays put on every screen; only the floor follows the screen. */
+const BRINICLE_CEILING_M = 3;
+const BRINICLE_SHELF_M = 85;
+const BRINICLE_CEILING_ABOVE_CENTRE_PX = 157.5;
+
+/** Camera for this story: more pixels per meter on high screens, so that ice and floor both keep their place. */
+export function brinicleView(w: number, h: number): { pxPerMeter: number; cameraDepth: number } {
+  const ceilingY = h * 0.44 - BRINICLE_CEILING_ABOVE_CENTRE_PX;
+  const pxPerMeter = Math.max(1, (h - lowFloorStripPx(w, h) - ceilingY) / (BRINICLE_SHELF_M - BRINICLE_CEILING_M));
+  return { pxPerMeter, cameraDepth: BRINICLE_CEILING_M + BRINICLE_CEILING_ABOVE_CENTRE_PX / pxPerMeter };
 }

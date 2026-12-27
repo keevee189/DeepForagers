@@ -344,6 +344,9 @@ export function computeFixedSlots(
   return open;
 }
 
+/** Farthest a wide label moves sideways from its slot to stay clear of a button or panel. */
+const SLOT_LABEL_MAX_SHIFT_PX = 90;
+
 export class SceneLabelManager {
   private _ctxKey = '';
   private _lastNowSec = -Infinity;
@@ -517,6 +520,22 @@ export class SceneLabelManager {
     const maxY = viewportHeight - bottomInset - pad - defaultBh / 2;
     const obstacles: HudRect[] = [...(hud ? hud.obstacles : []), ...(opts.exclusions ?? [])];
 
+    // Slots are found for a standard width. A wider label moves sideways, back inside the screen and off the
+    // buttons and panels it would touch; `null` when that takes more than a short step.
+    const slotLabelX = (x: number, y: number, bw: number, bh: number): number | null => {
+      const minX = 10 + bw / 2;
+      const maxX = Math.max(minX, viewportWidth - 10 - bw / 2);
+      const inside = Math.max(minX, Math.min(maxX, x));
+      const hits = (tryX: number): boolean => obstacles.some((o) => pillHitsRect(tryX, y, bw, bh, o, pad));
+      if (!hits(inside)) return inside;
+      const reach = pad + bw / 2 + 0.01;
+      const free = obstacles
+        .flatMap((o) => [o.x - reach, o.x + o.w + reach])
+        .filter((tryX) => tryX >= minX && tryX <= maxX && Math.abs(tryX - inside) <= SLOT_LABEL_MAX_SHIFT_PX && !hits(tryX))
+        .sort((a, b) => Math.abs(a - inside) - Math.abs(b - inside));
+      return free[0] ?? null;
+    };
+
     const pickLocalOffset = (
       anchor: { readonly x: number; readonly y: number },
       bw: number,
@@ -556,8 +575,9 @@ export class SceneLabelManager {
         taken.push({ x: occ.lastLx - occ.bw / 2, y: occ.lastLy - occ.bh / 2, w: occ.bw, h: occ.bh });
       }
       const dist = Math.hypot(base.lx - anchor.x, base.ly - anchor.y);
-      if (dist <= 200 && !taken.some((r) => pillHitsRect(base.lx, base.ly, bw, bh, r, 4))) {
-        return { placeMode: 'slot', localDx: 0, localDy: 0, lastLx: base.lx, lastLy: base.ly };
+      const slotX = slotLabelX(base.lx, base.ly, bw, bh);
+      if (dist <= 200 && slotX !== null && !taken.some((r) => pillHitsRect(slotX, base.ly, bw, bh, r, 4))) {
+        return { placeMode: 'slot', localDx: 0, localDy: 0, lastLx: slotX, lastLy: base.ly };
       }
       const local = pickLocalOffset(anchor, bw, bh, taken);
       if (local) {
@@ -712,6 +732,11 @@ export class SceneLabelManager {
           lx = pos.lx;
           ly = pos.ly;
         }
+      }
+      if (occ.placeMode === 'slot') {
+        const slotX = slotLabelX(lx, ly, occ.bw, occ.bh);
+        if (slotX === null) continue;
+        lx = slotX;
       }
       if (placedBoxes.some((r) => pillHitsRect(lx, ly, occ.bw, occ.bh, r, 4))) {
         continue;

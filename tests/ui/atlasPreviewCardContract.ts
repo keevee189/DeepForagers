@@ -370,6 +370,146 @@ async function assertRegionCard(createSession: CreateSession, baseUrl: string): 
   }
 }
 
+/** Map & Depth on phones and tablets: tapping a pin moves the page until the whole card shows, and a second tap on the same spot does not close it. */
+async function assertCardScrollsIntoView(browser: Browser, baseUrl: string): Promise<void> {
+  const scrollTopOf = (page: Page): Promise<number> =>
+    page.evaluate(() => {
+      const el = document.getElementById('welcome-overlay');
+      return el ? el.scrollTop : window.scrollY;
+    });
+
+  // Map, sideways phone (861×384): tapping Narwhal and two other pins brings the whole card on screen; a second tap on the same spot keeps it open
+  {
+    const { context, page, errors } = await openTouchPage(browser, baseUrl, 861, 384);
+    try {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`${baseUrl}/?atlas=americas_hawaii&test=true`, { waitUntil: 'domcontentloaded' });
+      await page.locator('.atlas-pin').first().waitFor({ state: 'visible' });
+      await page.waitForTimeout(800);
+
+      for (const id of ['diver:narwhal', 'diver:leatherback', 'diver:beaked_whale']) {
+        await page.evaluate(() => {
+          const el = document.getElementById('welcome-overlay');
+          if (el) el.scrollTop = 0;
+        });
+        const pin = page.locator(`.atlas-pin[data-pin-id="${id}"]`);
+        const box = await pin.boundingBox();
+        assert.ok(box, `${id}: pin bounding box`);
+        const tapX = box.x + box.width / 2;
+        const tapY = Math.min(380, box.y + box.height / 2);
+        await page.touchscreen.tap(tapX, tapY);
+        await page.locator(CTA).waitFor({ state: 'visible' });
+        await page.waitForTimeout(100);
+        const card = await page.locator(CARD).evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, vh: window.innerHeight };
+        });
+        assert.ok(card.top >= 7 && card.bottom <= card.vh - 7, `861x384 map ${id}: card on screen (${Math.round(card.top)}..${Math.round(card.bottom)} in ${card.vh})`);
+
+        if (id === 'diver:narwhal') {
+          await page.touchscreen.tap(tapX, tapY);
+          await page.waitForTimeout(150);
+          assert.equal(await page.locator(CARD).isVisible(), true, '861x384 map Narwhal: second tap on the same spot does not close the card');
+        }
+        await page.waitForTimeout(400);
+        await page.keyboard.press('Escape');
+      }
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // Depth, 390×844: tapping Sperm Whale twice on the same spot does not close the card
+  {
+    const { context, page, errors } = await openTouchPage(browser, baseUrl, 390, 844);
+    try {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openView(page, 'depth');
+      await page.waitForTimeout(400);
+      const whale = page.locator('#atlas-depth-markers [data-entry-id="diver:whale"]');
+      const box = await whale.boundingBox();
+      assert.ok(box, 'whale bounding box');
+      const tapX = box.x + box.width / 2;
+      const tapY = box.y + box.height / 2;
+      await page.touchscreen.tap(tapX, tapY);
+      await page.locator(CTA).waitFor({ state: 'visible' });
+      await page.waitForTimeout(100);
+      await page.touchscreen.tap(tapX, tapY);
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator(CARD).isVisible(), true, '390x844 Depth whale: second tap on the same spot does not close the card');
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // Depth, turning 412×915 -> 915×412 with Sperm Whale card open keeps the whole card on screen
+  {
+    const { context, page, errors } = await openTouchPage(browser, baseUrl, 412, 915);
+    try {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openView(page, 'depth');
+      await page.waitForTimeout(400);
+      await page.locator('#atlas-depth-markers [data-entry-id="diver:whale"]').tap();
+      await page.locator(CTA).waitFor({ state: 'visible' });
+      await page.setViewportSize({ width: 915, height: 412 });
+      await page.waitForTimeout(400);
+      const card = await page.locator(CARD).evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, vh: window.innerHeight };
+      });
+      assert.ok(card.top >= 7 && card.bottom <= card.vh - 7, `Depth 412x915->915x412 whale: card on screen (${Math.round(card.top)}..${Math.round(card.bottom)} in ${card.vh})`);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // Depth, 1024×768: tapping Penguin after scrolling down leaves the 8 px gap at the top
+  {
+    const { context, page, errors } = await openTouchPage(browser, baseUrl, 1024, 768);
+    try {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openView(page, 'depth');
+      await page.waitForTimeout(400);
+      await page.evaluate(() => {
+        const el = document.getElementById('welcome-overlay');
+        if (el) el.scrollTop = 300;
+      });
+      await page.waitForTimeout(100);
+      await page.locator('#atlas-depth-markers [data-entry-id="diver:penguin"]').tap();
+      await page.locator(CTA).waitFor({ state: 'visible' });
+      await page.waitForTimeout(100);
+      const top = await page.locator(CARD).evaluate((el) => el.getBoundingClientRect().top);
+      assert.ok(top >= 7, `1024x768 Depth Penguin: card keeps 8 px top gap (got ${top.toFixed(1)})`);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // Map, upright phone (412×915): tapping a pin moves the page no more than today (0 px)
+  {
+    const { context, page, errors } = await openTouchPage(browser, baseUrl, 412, 915);
+    try {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`${baseUrl}/?atlas=americas_hawaii&test=true`, { waitUntil: 'domcontentloaded' });
+      await page.locator('.atlas-pin').first().waitFor({ state: 'visible' });
+      await page.waitForTimeout(800);
+      const before = await scrollTopOf(page);
+      await page.locator('.atlas-pin[data-pin-id="diver:narwhal"]').tap();
+      await page.locator(CTA).waitFor({ state: 'visible' });
+      await page.waitForTimeout(100);
+      const after = await scrollTopOf(page);
+      assert.equal(after, before, `412x915 map Narwhal: page scroll unchanged (${before} -> ${after})`);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 /** Contract test for the Atlas card in the map and the Depth view: its button is never cut off, on any screen. */
 export async function assertAtlasPreviewCardContract(createSession: CreateSession, baseUrl: string): Promise<void> {
   const host = await createSession();
@@ -385,6 +525,7 @@ export async function assertAtlasPreviewCardContract(createSession: CreateSessio
       assertSecondTapStarts(browser, baseUrl),
       assertDepthTopLine(browser, baseUrl),
       assertRegionCard(createSession, baseUrl),
+      assertCardScrollsIntoView(browser, baseUrl),
       ...[[412, 915], [390, 844], [667, 375], [568, 320], [1024, 768]].map(([width, height]) => assertDepthCardOnScreen(browser, baseUrl, width!, height!)),
     ]);
     await Promise.all(

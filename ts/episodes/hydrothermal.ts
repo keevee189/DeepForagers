@@ -1,3 +1,4 @@
+import { isLandscapePhone, isUprightPhone } from '../render/hudLayout.js';
 import { storyClockDuration, getEpisodeStoryTime } from './storyClock.js';
 import type { HydrothermalState } from '../types.js';
 
@@ -74,5 +75,40 @@ export function stepHydrothermalEpisode(
   return {
     chapterChanged: ep.chapter !== prevChapter,
     justCompleted: ep.completed,
+  };
+}
+
+/** How much wider and higher than their base size the vents are drawn. All three are always in view. */
+export function ventScale(w: number, h: number): { sx: number; sy: number } {
+  if (isLandscapePhone(w, h)) return { sx: 1.15, sy: 1.15 };
+  if (isUprightPhone(w, h)) return { sx: Math.min(1.5, (w - 24) / 312), sy: 1.75 };
+  return { sx: 1.5, sy: w < h ? 1.9 : 1.5 };
+}
+
+/** Where each yeti crab holds on: which vent, which flank, how far up (0 foot, 1 top). */
+const YETI_CRAB_PERCHES = [
+  { vent: 0, side: -1, up: 0.14 },
+  { vent: 0, side: 1, up: 0.5 },
+  { vent: 1, side: -1, up: 0.62 },
+  { vent: 1, side: 1, up: 0.36 },
+  { vent: 2, side: 1, up: 0.2 },
+] as const;
+
+/** Pixel offset of yeti crab `index` from the foot of the middle vent. It creeps up and down its flank. */
+export function yetiCrabPerch(
+  ep: Pick<HydrothermalState, 'chimneys'>,
+  index: number,
+  time: number,
+  scale: { sx: number; sy: number }
+): { dx: number; upPx: number; side: 1 | -1 } {
+  const p = YETI_CRAB_PERCHES[index % YETI_CRAB_PERCHES.length]!;
+  const vent = ep.chimneys[p.vent]!;
+  const up = p.up + Math.sin(time * 0.22 + index * 1.7) * 0.05;
+  // Half width of the drawn vent at this height: wide foot, a bend near the middle, narrow top.
+  const half = up < 0.54 ? 1.04 - (up / 0.54) * 0.27 : 0.77 - ((up - 0.54) / 0.46) * 0.35;
+  return {
+    dx: (vent.dx + p.side * half * vent.baseWidthPx * 0.5) * scale.sx,
+    upPx: up * vent.heightPx * scale.sy,
+    side: p.side,
   };
 }

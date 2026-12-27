@@ -1,4 +1,4 @@
-import { drawSideCard, hudBelowSideCard, sideCardRect } from "../../sideCards.js";
+import { drawSideCard, hudAboveFloorHero, hudBelowSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -13,6 +13,7 @@ import {
 } from "../../episodesShared.js";
 import {
   computeMantisActorScreenCoords,
+  mantisFocusRects,
   getEpisodeStoryTime,
 } from "../../../episodes.js";
 import {
@@ -73,6 +74,7 @@ function drawMantisSeaFans(
   w: number,
   h: number,
   t: number,
+  floorY: number,
   backLayer: boolean,
   shockSources: readonly FluidImpulseSource[] = []
 ): void {
@@ -80,7 +82,7 @@ function drawMantisSeaFans(
   for (const f of MANTIS_SEA_FANS) {
     if (f.back !== backLayer) continue;
     const bx = f.xFrac * w;
-    const by = h * 0.8;
+    const by = floorY + (h - floorY) * (backLayer ? 0.12 : 0.3);
     const fh = f.heightFrac * h;
     const imp = computeFluidBendImpulse(bx, shockSources, t, by);
     const sway = Math.sin(t * 0.95 + f.phase) * 14 + imp.bendRad * 46 + imp.flutter * 6;
@@ -328,7 +330,7 @@ export function drawMantisShrimpStrikeEpisode(
       strength: 0.9 * Math.sin(Math.min(1, wavePeak) * Math.PI),
     });
   }
-  drawMantisSeaFans(ctx, w, h, t, true, mantisShockSources);
+  drawMantisSeaFans(ctx, w, h, t, layout.floorY, true, mantisShockSources);
 
   // Camera zoom + micro-shake wrapper for all reef stage actors & debris
   ctx.save();
@@ -371,14 +373,18 @@ export function drawMantisShrimpStrikeEpisode(
   rockG.addColorStop(1, '#15252b');
   ctx.fillStyle = rockG;
   ctx.beginPath();
-  ctx.moveTo(bx - L * 0.58, h + 60);
+  // The foot spreads out and ends in rubble a little below the floor line.
+  ctx.moveTo(bx - L * 0.8, by + L * 0.075);
+  ctx.lineTo(bx - L * 0.7, by + L * 0.02);
   ctx.lineTo(bx - L * 0.58, by - L * 0.04);
   ctx.lineTo(bx - L * 0.38, by - L * 0.18);
   ctx.lineTo(bx - L * 0.16, by - L * 0.24);
   ctx.lineTo(bx + L * 0.08, by - L * 0.21);
   ctx.lineTo(bx + L * 0.24, by - L * 0.12);
   ctx.lineTo(bx + L * 0.32, by + L * 0.05);
-  ctx.lineTo(bx + L * 0.36, h + 60);
+  ctx.lineTo(bx + L * 0.46, by + L * 0.095);
+  ctx.quadraticCurveTo(bx + L * 0.2, by + L * 0.135, bx - L * 0.06, by + L * 0.105);
+  ctx.quadraticCurveTo(bx - L * 0.4, by + L * 0.14, bx - L * 0.8, by + L * 0.075);
   ctx.closePath();
   ctx.fill();
 
@@ -1289,7 +1295,7 @@ export function drawMantisShrimpStrikeEpisode(
 
   ctx.restore(); // end camera zoom + micro-shake wrapper
 
-  drawMantisSeaFans(ctx, w, h, t, false, mantisShockSources);
+  drawMantisSeaFans(ctx, w, h, t, layout.floorY, false, mantisShockSources);
   drawEpisodeWaterColumn25d(ctx, rctx, {
     width: w,
     height: h,
@@ -1299,6 +1305,8 @@ export function drawMantisShrimpStrikeEpisode(
     xrayAlpha: xa,
     surfaceY: surfaceBaseY,
   });
+
+  for (const actor of mantisFocusRects(layout)) rctx.addSceneExclusion?.(actor);
 
   // Layer 5: Upright Museum-Diagram Organ Pills (Tier 4 card passed as a rect exclusion)
   if (xa > 0.08) {
@@ -1364,7 +1372,7 @@ export function drawMantisShrimpStrikeEpisode(
   // Bottom-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
   const replayCenterX = w * 0.5;
   let replayPillRect: ReturnType<typeof drawReplayPill> | undefined;
-  const signHud = hudBelowSideCard(rctx.hudLayout, ep, w, h);
+  const signHud = hudAboveFloorHero(hudBelowSideCard(rctx.hudLayout, ep, w, h), layout.floorY, layout.floorY - L * 0.4 - 70, w, h);
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
     replayPillRect = drawReplayPill(ctx, rctx, '↺  REWINDING 2.7 ms STRIKE…', replayCenterX, w, h, {
       ...REWIND_PILL_STYLE,
@@ -1383,6 +1391,7 @@ export function drawMantisShrimpStrikeEpisode(
 
   // Tier 3 Transient Kinetic Story-Beat Badges (respects measured top HUD inset on mobile so banner never clips)
   const mantisSafeTopY = realSpeedBadgeY(signHud);
+  const signsInWay = [sideCardRect(ep, w, h), ...(replayPillRect ? [replayPillRect] : [])];
   if (ep.chapter === 2 && ep.ch3Beat === 'real_speed' && storyT >= 49.05 && storyT < 51.65) {
     drawCuttlefishKineticBadge(
       ctx,
@@ -1392,7 +1401,9 @@ export function drawMantisShrimpStrikeEpisode(
       '1.0× REAL SPEED',
       '#38e8ff',
       w,
-      h
+      h,
+      [],
+      signHud
     );
   } else if (ep.replayActive && ep.flashAlpha > 0.25) {
     drawCuttlefishKineticBadge(
@@ -1404,7 +1415,7 @@ export function drawMantisShrimpStrikeEpisode(
       '#fde047',
       w,
       h,
-      [sideCardRect(ep, w, h)]
+      signsInWay
     );
   } else if (ep.replayActive && ep.hit1Wave > 0.05 && ep.hit1Wave < 0.75) {
     drawCuttlefishKineticBadge(
@@ -1416,7 +1427,7 @@ export function drawMantisShrimpStrikeEpisode(
       '#38e8ff',
       w,
       h,
-      [sideCardRect(ep, w, h)]
+      signsInWay
     );
   } else if (ep.latchLocked > 0.75 && storyT >= 42 && storyT < 48) {
     drawCuttlefishKineticBadge(

@@ -4,8 +4,8 @@
     {
       "name": "deepforagers",
       "runtimeExecutable": "env",
-      "runtimeArgs": ["PORT=8124", "node", "--env-file-if-exists=.env", "dist-server/server.js"],
-      "port": 8124
+      "runtimeArgs": ["PORT=8126", "node", "--env-file-if-exists=.env", "dist-server/server.js"],
+      "port": 8126
     }
   ]
 }

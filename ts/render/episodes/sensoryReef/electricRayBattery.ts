@@ -1,4 +1,4 @@
-import { drawSideCard, hudBelowSideCard, sideCardRect } from "../../sideCards.js";
+import { drawSideCard, hudAboveFloorHero, floorHeroExclusion, hudBelowSideCard, sideCardRect } from "../../sideCards.js";
 import {
   EpisodeRenderContext,
   beginHeroInspect,
@@ -306,7 +306,7 @@ export function drawElectricRayBatteryEpisode(
   ctx.fillStyle = sandGrad;
   ctx.beginPath();
   ctx.moveTo(0, floorY + 4);
-  for (let sx = 0; sx <= w; sx += 48) {
+  for (let sx = 0; sx < w + 48; sx += 48) {
     const ripple = Math.sin(sx * 0.025 + 1.2) * 3.5;
     ctx.lineTo(sx, floorY + ripple);
   }
@@ -486,14 +486,20 @@ export function drawElectricRayBatteryEpisode(
   if (ep.sandCloak > 0.03) {
     ctx.save();
     ctx.globalAlpha = ep.sandCloak * (1 - xa * 0.78);
-    ctx.fillStyle = '#c5a066';
     ctx.beginPath();
-    ctx.moveTo(-0.36, 0.045);
-    ctx.quadraticCurveTo(-0.08, -0.045, 0.16, -0.035);
-    ctx.quadraticCurveTo(0.32, -0.025, 0.38, 0.035);
-    ctx.lineTo(0.38, 0.11);
-    ctx.lineTo(-0.38, 0.11);
+    ctx.moveTo(-0.5, 0.07);
+    ctx.quadraticCurveTo(-0.34, 0.045, -0.26, 0.018);
+    ctx.quadraticCurveTo(-0.06, -0.045, 0.16, -0.035);
+    ctx.quadraticCurveTo(0.32, -0.025, 0.39, 0.03);
+    ctx.quadraticCurveTo(0.44, 0.06, 0.54, 0.07);
+    ctx.lineTo(0.54, 0.16);
+    ctx.lineTo(-0.5, 0.16);
     ctx.closePath();
+    // Filled with the seabed's own gradient, in the seabed's coordinates, so no edge shows below the floor line.
+    ctx.scale(1 / L, 1 / L);
+    ctx.rotate(-ep.pitchRad);
+    ctx.translate(-rx, -ry);
+    ctx.fillStyle = sandGrad;
     ctx.fill();
     ctx.restore();
   }
@@ -974,6 +980,8 @@ export function drawElectricRayBatteryEpisode(
     xrayAlpha: xa,
   });
 
+  for (const body of floorHeroExclusion({ x: rx - L * 0.6, y: ry - L * 0.12, w: L * 0.96, h: L * 0.2 }, w, h)) rctx.addSceneExclusion?.(body);
+
   // Layer 5: Upright Museum-Diagram Organ Pills (Tier 4 card passed as a rect exclusion)
   if (xa > 0.08) {
     const cosP = Math.cos(ep.pitchRad);
@@ -1021,17 +1029,18 @@ export function drawElectricRayBatteryEpisode(
 
   // Bottom-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
   const replayCenterX = w * 0.5;
+  const signHud = hudAboveFloorHero(hudBelowSideCard(rctx.hudLayout, ep, w, h), layout.floorY, layout.floorY - L * 0.3 - 70, w, h);
   let replayPillRect: ReturnType<typeof drawReplayPill> | undefined;
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
     replayPillRect = drawReplayPill(ctx, rctx, '↺  REWINDING 200 V STRIKE…', replayCenterX, w, h, {
       ...REWIND_PILL_STYLE,
-      hud: hudBelowSideCard(rctx.hudLayout, ep, w, h),
+      hud: signHud,
       minW: 210,
     });
   } else if (ep.replayActive) {
     replayPillRect = drawReplayPill(ctx, rctx, `↺  REPLAY • 25× SLOWER  (${ep.strikeMs.toFixed(0)} ms)`, replayCenterX, w, h, {
       ...SLOW_MO_PILL_STYLE,
-      hud: hudBelowSideCard(rctx.hudLayout, ep, w, h),
+      hud: signHud,
       minW: 205,
       stroke: 'rgba(253, 224, 71, 0.88)',
       pulseDot: { color: 'rgb(253, 224, 71)', phase: time * 5.2 },
@@ -1044,18 +1053,20 @@ export function drawElectricRayBatteryEpisode(
       ctx,
       rctx,
       replayCenterX,
-      realSpeedBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h)),
+      realSpeedBadgeY(signHud),
       '1.0× REAL SPEED',
       '#38e8ff',
       w,
-      h
+      h,
+      [],
+      signHud
     );
   } else if (ep.replayActive && ep.voltageV > 100) {
     drawCuttlefishKineticBadge(
       ctx,
       rctx,
       replayCenterX,
-      replayBadgeY(hudBelowSideCard(rctx.hudLayout, ep, w, h), w, h, replayPillRect),
+      replayBadgeY(signHud, w, h, replayPillRect),
       'ZAP!',
       '#fde047',
       w,

@@ -22,6 +22,7 @@ import {
   isCompactCanvas,
   isLandscapePhone,
   isUprightPhone,
+  replayPillTopY,
   landscapePhoneRightCardY,
   sideCardAlpha,
   UPRIGHT_PHONE_PANEL_TOP_PX,
@@ -273,6 +274,21 @@ export function hudBelowSideCard(hud: HudLayout | null | undefined, ep: SideCard
   if (!hud || !isUprightPhone(w, h)) return hud ?? null;
   const card = sideCardRect(ep, w, h);
   return { ...hud, topInset: Math.max(hud.topInset, card.y + card.h) };
+}
+
+/**
+ * HUD clearance for the replay signs of an animal that lies on a low floor. The usual place is just above the Story
+ * Panel. Where that is over the floor line (`floorY`), the animal is there, so the sign goes above it and its labels:
+ * `topY` is the top of that zone.
+ */
+export function hudAboveFloorHero(hud: HudLayout | null, floorY: number, topY: number, w: number, h: number): HudLayout | null {
+  if (!hud || replayPillTopY(hud, w, h) > floorY + 30) return hud;
+  return { ...hud, obstacles: [...hud.obstacles, { x: 0, y: topY, w, h: h - topY }] };
+}
+
+/** On phones, the body of an animal on a low floor as a box that labels keep clear of; wider screens have room. */
+export function floorHeroExclusion(body: HudRect, w: number, h: number): HudRect[] {
+  return isUprightPhone(w, h) || isLandscapePhone(w, h) ? [body] : [];
 }
 
 /** Boxes that badges and callouts keep clear of: `getEpisodeCanvasExclusions`, with the side card or phone-only card as it shows now. */

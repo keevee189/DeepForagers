@@ -1,6 +1,6 @@
 # Merge Gates
 
-One row per `/ship-build merge-gate` run (Mode B) and per `/ship-build merge-main` fast-forward (Mode C). `merge-main` refuses unless the last gate row is `PASS` on the exact day-branch tip (ignoring the gate-record commit itself). Added by `process-hardening` #6 (2026-12-19); merges before that are not recorded here.
+Since 2026-12-26 one row per `/wrap-daily`: `PASS` (`main` moved forward), `NO` (Vijay kept it out) or `FAIL` (the build or a unit test; until 2026-12-26 also a browser test); the tests are in `plans/daily_wraps/`. Before that, one row per `/ship-build merge-gate` run (Mode B) and per `/ship-build merge-main` fast-forward (Mode C). `merge-main` refused unless the last gate row is `PASS` on the exact day-branch tip (ignoring the gate-record commit itself). Added by `process-hardening` #6 (2026-12-19); merges before that are not recorded here.
 
 | When | Branch | Sha tested | npm test | test:ui | check-ui | Result |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -16,3 +16,7 @@ One row per `/ship-build merge-gate` run (Mode B) and per `/ship-build merge-mai
 | 2026-12-22 23:44 EST | main ← 20261222 | 171984d | | | | merged (ff) |
 | 2026-12-24 23:42 EST | 20261223 | 4de9826 | 762/762 | 62/62 (run at b6f8ecd; only plans/ changed since) | PASS (no Must-Fix; listed: N1, N2 (plans/fixes/findings/20261224-merge); simulated input; blocked: smoothness of Atlas and Depth (no real GPU), real mic & phone long press) | PASS |
 | 2026-12-24 23:42 EST | main ← 20261223 | e79c13c | | | | merged (ff) |
+| 2026-12-26 13:40 EST | 20261225 | bde9534 | 802/802 | 62/63 | wrap: not started | FAIL (Top bar: the test looks while the start screen is still fading; the app is right) |
+| 2026-12-26 14:03 EST | 20261225 | bde9534 | 802/802 | 62/63 (Top bar: flaw in the test, only reported) | wrap: 29 tests, 5 small bugs (20261226-wrap F1 to F5) | PASS, main moved forward |
+| 2026-12-26 14:34 EST | 20261225 | c226ca0 | 802/802 | not run, no app file changed | wrap: 0 tests, nothing broken | PASS, main moved forward |
+| 2026-12-27 00:54 EST | 20261226 | a4fcc5a | 838/838, passed at a4fcc5a | 64/64, passed at a4fcc5a | wrap: 9 ok, 0 not done, nothing broken | PASS, main moved forward |

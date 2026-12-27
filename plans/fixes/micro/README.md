@@ -3,7 +3,7 @@
 A **micro-spec** is a one-page fix card, small and exact enough that a small local model (Qwen 3.6 35B via opencode) can build it alone, without needing the rest of the project in its head. It is a lean form of [`FIX_TEMPLATE.md`](../FIX_TEMPLATE.md): the same gates apply (*"Spec approved"* before code; *"Run the batch"* or *"Start implementation"* covers the way to the merge into the daily branch), but the card spells out every file, test and command so nothing has to be guessed.
 
 ## Batch lifecycle & states
-Cycle: `/build-micro-batch` → **Gate 1:** *"Spec approved"* → **Gate 2:** *"Run the batch"* (or `/run-micro-batch`) → `/check-micro-fixes`, which archives and merges what passed (a fresh sub-agent runs it when the batch is done). Gate 2 covers that; the merge gate and `main` stay Vijay's. `/check-micro-batch` shows read-only status at any point. Only `/check-micro-fixes` takes an argument, and it is optional: a batch record path.
+Cycle: `/build-micro-batch` → **Gate 1:** *"Spec approved"* → **Gate 2:** *"Run the batch"* (or `/run-micro-batch`) → `/check-micro-fixes`, which archives and merges what passed (a fresh sub-agent runs it when the batch is done). Gate 2 covers that; `/wrap-daily` and `main` stay Vijay's. `/check-micro-batch` shows read-only status at any point. Only `/check-micro-fixes` takes an argument, and it is optional: a batch record path.
 - **One active batch at a time.** Gate 1 and Gate 2 are separate explicit messages; approving a batch never starts it.
 - **States** (`- **State:** <state>` in `plans/fixes/micro/batches/<YYYYMMDD>-<slug>.md`): `Draft`, `Ready`, `Running`, `Needs review`, `Reviewed`, `Archived` (final), `Cancelled` (final). Older batch files without `State` are history and count as final.
 - **Tracking lines:** `- **Result:** <Passed | Failed> — <p> of <N> passed, <f> failed, <nr> not run` (empty until run ends), `- **Ran by:** <agent> (<user>)`, `- **Reviewed by:** <agent> (<user>)`.
@@ -81,7 +81,7 @@ Situations the card does not cover. Stop and report instead of guessing.
 
 **Attached to (only if a bigger open spec will solve this bug):** `- **Attached to:** <spec id>`, under *Player impact*. No batch, sweep or bug run takes such a card while that spec is open. When it is archived, `/ship-build` closes the card with it, or takes the line away if the bug is still there.
 
-**Review-born cards:** reviews write what they could not fix as rows in `plans/fixes/findings/`, not as cards. Vijay turns a row into a card by number (*"card F1"*); it starts as `Status: Exploring` and carries a `Source:` line (`<spec> /check-ui <date> (Should-Fix S1)`). `/check-weekly` lists `Exploring` cards older than 7 days for a fix-or-abandon call.
+**Review-born cards:** reviews write what they could not fix as rows in `plans/fixes/findings/`, not as cards. Vijay turns a row into a card by number (*"card F1"*); it starts as `Status: Exploring` and carries a `Source:` line (`<spec> /check-ui <date> (Should-Fix S1)`). `/check-app-health` lists `Exploring` cards older than 7 days for a fix-or-abandon call.
 
 When a card is archived, move it to `plans/fixes/shipped/<id>/` (not a `micro/shipped/` folder): `tests/standards-sync.test.ts` checks every folder there for a final-`PASS` `/check-micro-fixes` or `/check-code` row, so the Review record must be filled in first.
 

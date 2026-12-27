@@ -11,6 +11,7 @@ import {
   computeTurbulentPlumePuffs,
   type RepulsorActor,
 } from "../../../episodePhysics.js";
+import { ventScale } from "../../../episodes/hydrothermal.js";
 import type { HudRect } from "../../hudLayout.js";
 import { shownCanvasExclusions } from "../../sideCards.js";
 import type {
@@ -29,8 +30,9 @@ export function hydrothermalBadgeRect(
   topInset: number,
   bottomInset: number
 ): { boxX: number; boxY: number; rect: HudRect } {
-  const boxX = Math.max(14, Math.min(viewW - boxW - 14, baseScreenX + 178));
-  let boxY = Math.max(topInset + 22, Math.min(viewH - bottomInset - 22, floorY - 216));
+  const { sx, sy } = ventScale(viewW, viewH);
+  const boxX = Math.max(14, Math.min(viewW - boxW - 14, baseScreenX + 178 * sx));
+  let boxY = Math.max(topInset + 22, Math.min(viewH - bottomInset - 22, floorY - 148 * sy - 68));
   const exclusions = shownCanvasExclusions(ep, viewW, viewH, true);
   for (const ex of exclusions) {
     const pillTop = boxY - 16;
@@ -54,18 +56,26 @@ export function drawHydrothermalEpisode(
   cameraX: number,
   cameraDepth: number,
   pxPerMeter: number,
-  time: number
+  time: number,
+  viewW: number,
+  viewH: number
 ): void {
   const baseScreenX = ep.anchorX - cameraX;
   const floorY = rctx.depthToY(ep.seafloorDepth, cameraDepth, pxPerMeter);
 
+  const { sx, sy } = ventScale(viewW, viewH);
+
   ctx.save();
+  // Vents, smoke and motes are drawn at their base size around the foot of the middle vent; signs keep theirs.
+  ctx.save();
+  ctx.translate(baseScreenX, floorY);
+  ctx.scale(sx, sy);
 
   const hotCoreRepulsors: RepulsorActor[] = [];
   for (let cIdx = 0; cIdx < ep.chimneys.length; cIdx++) {
     const ch = ep.chimneys[cIdx];
-    const cx = baseScreenX + ch.dx;
-    const topY = floorY - ch.heightPx;
+    const cx = ch.dx;
+    const topY = -ch.heightPx;
     const halfBase = ch.baseWidthPx * 0.5;
     const halfTop = halfBase * 0.42;
     hotCoreRepulsors.push({ x: cx, y: topY - 34, rx: 38, ry: 52, strength: 34, z: 0 });
@@ -98,7 +108,7 @@ export function drawHydrothermalEpisode(
     const flankSilt = computeTurbulentPlumePuffs(
       (st) => ({
         x: cx + (Math.sin(st * 5 + cIdx) > 0 ? 1 : -1) * halfBase * 0.75,
-        y: floorY - 6,
+        y: -6,
         vx: Math.cos(st * 3 + cIdx) * 10,
         vy: -7,
         baseRadius: 5,
@@ -145,8 +155,8 @@ export function drawHydrothermalEpisode(
     const moteAlpha = 0.55 * ep.bacteriaIntensity;
     for (let m = 0; m < 18; m++) {
       const depth = computeEpisodeActorDepth('hydrothermal', m, 8, 'support');
-      let mx = baseScreenX + Math.sin(m * 1.9 + time * 0.7) * 145 * depth.scale;
-      let my = floorY - 12 - ((m * 17 + time * 14) % 92);
+      let mx = Math.sin(m * 1.9 + time * 0.7) * 145 * depth.scale;
+      let my = -12 - ((m * 17 + time * 14) % 92);
       // Depth-gated thermal-plume repulsion curves motes around superheated 380°C cores
       const rep = computeBodyRepulsionOffset(mx, my, hotCoreRepulsors, 1.0, depth.z);
       mx += rep.dx;
@@ -163,16 +173,16 @@ export function drawHydrothermalEpisode(
     ctx.lineWidth = 2.4;
     ctx.setLineDash([6, 4]);
     ctx.beginPath();
-    ctx.ellipse(baseScreenX, floorY - 72, 54, 86, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -72, 54, 86, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
   }
 
+  ctx.restore();
+
   const badgeText = `${ep.orificeTempC}°C • ${ep.pressureAtm} atm (No Boil!)`;
   ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
   const boxW = ctx.measureText(badgeText).width + 26;
-  const viewW = rctx.hudLayout?.viewportW ?? (ctx.canvas.clientWidth || 1280);
-  const viewH = rctx.hudLayout?.viewportH ?? (ctx.canvas.clientHeight || 800);
   const topInset = rctx.hudLayout?.topInset ?? 96;
   const bottomInset = rctx.hudLayout?.bottomInset ?? (viewW > 768 ? 190 : 380);
   const { boxX, boxY } = hydrothermalBadgeRect(ep, baseScreenX, floorY, boxW, viewW, viewH, topInset, bottomInset);
@@ -183,13 +193,14 @@ export function drawHydrothermalEpisode(
     leaderStartX,
     boxY,
     targetX,
-    floorY - 124,
+    floorY - 124 * sy,
     'rgba(245, 158, 11, 0.82)',
     '#fbbf24'
   );
   ctx.fillStyle = 'rgba(14, 10, 22, 0.94)';
   ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
   ctx.lineWidth = 1.5;
+  rctx.addSceneExclusion?.({ x: boxX, y: boxY - 16, w: boxW, h: 32 });
   rctx.roundRect(ctx, boxX, boxY - 16, boxW, 32, 11);
   ctx.fill();
   ctx.stroke();

@@ -53,6 +53,7 @@ import {
   updateRepositioning,
   updateSleeping,
 } from './sim/heroForaging.js';
+import { computeTargetCameraDepth, perchYetiCrabs, scenePxPerMeter } from './sim/sceneCamera.js';
 import { updateEffects, updateWildlife } from './sim/wildlife.js';
 
 export {
@@ -79,60 +80,6 @@ export {
   EPISODE_SPOTLIGHT_BEATS,
 } from './sim/episodeSpotlights.js';
 
-function computeTargetCameraDepth(state: SimulationState): number {
-  const w = state.whale;
-  const ep = state.episode;
-  if (!ep) return Math.max(0, w.depth);
-  switch (ep.kind) {
-    case 'brinicle':
-      return 38;
-    case 'whalefall':
-      return ep.chapter === 0 ? Math.max(12, ep.carcassDepth) : ep.seafloorDepth - 38;
-    case 'dvm':
-      return Math.max(36, Math.min(545, ep.isolumeDepthM + 4));
-    case 'bubble_net':
-      return Math.max(15, Math.min(34, ep.leadWhaleDepthM * 0.45 + 15));
-    case 'orca_wave_wash':
-      return 0;
-    case 'brine_pool':
-      return ep.haloclineDepthM - 6;
-    case 'barreleye_thief':
-    case 'thresher_whip':
-      return ep.baseDepthM;
-    case 'blue_whale_gulp':
-      return ep.chapter < 3 ? ep.krillDepthM - 8 : Math.max(12, ep.whaleDepthM - 10);
-    case 'iguana_cold_dive':
-    case 'swordfish_bullet_time':
-      return 0;
-    case 'gannet_plunge_dive':
-      return 10;
-    case 'cuttlefish_hypnosis':
-      return 5;
-    case 'mantis_shrimp_strike':
-      return 8;
-    case 'manta_ricochet':
-      return 8;
-    case 'electric_ray_battery':
-      return 12;
-    case 'hammerhead_breath_hold':
-      return ep.kind === 'hammerhead_breath_hold' ? ep.depthM : 18;
-    case 'sailfish_invisible_sword':
-      return ep.kind === 'sailfish_invisible_sword' ? ep.depthM : 3;
-    case 'octopus_long_watch':
-      return 12;
-    case 'larvacean_mucus_palace':
-      return ep.kind === 'larvacean_mucus_palace' ? ep.depthM : 100;
-    case 'humboldt_squid_double_life':
-      return ep.kind === 'humboldt_squid_double_life' ? ep.depthM : 300;
-    case 'coral_spawning':
-      return ep.kind === 'coral_spawning' ? ep.depthM : 8;
-    case 'dolphin_mud_ring':
-      return ep.kind === 'dolphin_mud_ring' ? ep.depthM : 0.7;
-    case 'hydrothermal':
-      return Math.min(2365, Math.max(2325, w.depth + 15));
-  }
-}
-
 /**
  * Deterministically seeks an episode to `targetSec` (`elapsed` seconds) by creating a fresh
  * episode trip state and stepping the pure simulation forward in fixed `0.25 s` ticks.
@@ -152,6 +99,7 @@ export function seekEpisodeToSec(
 ): void {
   const fresh = createEpisodeTripState(episodeId, state.diver, {
     viewportWidth: env.viewportWidth,
+    viewportHeight: env.viewportHeight,
     pxPerMeter: env.pxPerMeter,
     xrayMode: options.xray ?? state.xrayMode,
     creatures: options.creatures,
@@ -185,7 +133,7 @@ export function seekEpisodeToSec(
   if (state.episode) {
     state.episode.completed = false;
   }
-  state.cameraDepth = computeTargetCameraDepth(state);
+  state.cameraDepth = computeTargetCameraDepth(state, env);
 }
 
 /**
@@ -373,10 +321,15 @@ export function seekDiverToStep(
 export function stepSimulation(
   state: SimulationState,
   dt: number,
-  env: SimEnv,
+  baseEnv: SimEnv,
   runtime: SimRuntime
 ): SimEvent[] {
   const events: SimEvent[] = [];
+  const env = {
+    ...baseEnv,
+    pxPerMeter: scenePxPerMeter(state.episode?.kind ?? null, baseEnv.pxPerMeter, baseEnv.viewportWidth, baseEnv.viewportHeight),
+  };
+  state.pxPerMeter = env.pxPerMeter;
   const rng = env.rng ?? Math.random;
   const w = state.whale;
   state.time += dt;
@@ -616,13 +569,15 @@ export function stepSimulation(
     runtime.heroVDepth += (rawVDepth - runtime.heroVDepth) * velLerp;
   }
 
-  const targetCam = computeTargetCameraDepth(state);
+  const targetCam = computeTargetCameraDepth(state, env);
   state.cameraDepth += (targetCam - state.cameraDepth) * Math.min(1, dt * 4.5);
 
   updateWildlife(state, dt, env, runtime, events, rng);
+  perchYetiCrabs(state, env.viewportWidth, env.viewportHeight);
   tickCodaEvents(state, dt, env.pxPerMeter, runtime, events);
   updateEffects(state, dt, env.pxPerMeter);
 
   return events;
 }
-export { episodeAnchorX, refitEpisodeToWidth } from './sim/refitEpisode.js';
+export { BASE_PX_PER_METER } from './sim/sceneCamera.js';
+export { episodeAnchorX, refitEpisodeToScreen } from './sim/refitEpisode.js';

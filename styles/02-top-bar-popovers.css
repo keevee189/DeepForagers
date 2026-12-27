@@ -938,6 +938,13 @@
   z-index: 45;
 }
 
+/* Sideways phones are low: on the landing page, wide enough that every shortcut fits on one line */
+@media (orientation: landscape) and (max-height: 500px) {
+  .shortcuts-popover:has(#shortcuts-grid-atlas:not(.hidden)) {
+    width: min(400px, calc(100vw - 32px));
+  }
+}
+
 .shortcuts-popover.hidden {
   display: none;
 }

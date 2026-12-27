@@ -2530,6 +2530,7 @@ export interface SpotlightEnvelope {
 
 export interface PhenomenonSpotlight {
   id: PhenomenonSpotlightId;
+  /** Empty: the circle shows without a label, because the scene has a sign with the same words. */
   badgeText: string;
   accent: string;
   radiusPx: number;

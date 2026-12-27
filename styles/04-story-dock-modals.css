@@ -864,18 +864,18 @@
   pointer-events: none;
 }
 
-/* Translucent floating summary slate at episode/dive end (keeps top bar directly clickable) */
+/* Full-viewport translucent summary overlay at episode/dive end (dismiss via ×, backdrop, or Esc) */
 .overlay.complete-overlay {
-  top: 72px;
+  top: 0;
   margin: 0;
   border: none;
-  padding: 0;
+  padding: 20px;
   width: auto;
   height: auto;
   max-width: none;
   max-height: none;
   color: inherit;
-  z-index: 18;
+  z-index: 50;
   background: rgba(2, 10, 24, 0.34);
 }
 
@@ -1561,5 +1561,29 @@ dialog.overlay.complete-overlay:not([open]) {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--amber);
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .overlay.complete-overlay { padding: 10px 16px; }
+  .complete-overlay .complete-card {
+    width: min(640px, calc(100vw - 32px));
+    max-width: min(640px, calc(100vw - 32px));
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 14px 20px;
+    border-radius: 18px;
+  }
+  .complete-overlay .welcome-hero { margin-bottom: 4px; gap: 10px; }
+  .complete-overlay .complete-episode-emoji { font-size: 1.5rem; }
+  .complete-overlay .complete-badge-icon { width: 18px; height: 18px; }
+  .complete-overlay .complete-card h2 { font-size: 1.2rem; margin-bottom: 4px; line-height: 1.2; }
+  .complete-overlay .welcome-desc { font-size: 0.8rem; line-height: 1.38; margin-bottom: 10px; }
+  .complete-overlay .summary-stats { gap: 6px; margin-bottom: 10px; }
+  .complete-overlay .sum-stat { padding: 6px 8px; border-radius: 10px; gap: 2px; }
+  .complete-overlay .sum-stat span { font-size: 0.6rem; }
+  .complete-overlay .sum-stat strong { font-size: 0.85rem; }
+  .complete-overlay .complete-passport-actions { margin-top: 8px; gap: 8px; }
+  .complete-overlay .complete-quiz-btn,
+  .complete-overlay .complete-passport-btn { padding: 7px 14px; font-size: 0.8rem; }
 }
 

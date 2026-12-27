@@ -1,4 +1,4 @@
-import { refitEpisodeToWidth, type SimRuntime } from '../simEngine.js';
+import { refitEpisodeToScreen, type SimRuntime } from '../simEngine.js';
 import type { OceanAudio } from '../audio.js';
 import { isInspectHeroTarget } from '../data.js';
 import {
@@ -111,12 +111,12 @@ export function bindAppEvents(host: BindingsHost): void {
     }
   };
   const onResize = (): void => {
-    const prevWidth = host.renderer.width;
+    const { width: prevWidth, height: prevHeight } = host.renderer;
     syncAppHeightVar();
     host.renderer.resize();
     host.clickTrail.clear();
-    if (host.renderer.width !== prevWidth) {
-      refitEpisodeToWidth(host.state, host.simRuntime, host.renderer.width);
+    if (host.renderer.width !== prevWidth || host.renderer.height !== prevHeight) {
+      refitEpisodeToScreen(host.state, host.simRuntime, host.renderer.width, host.renderer.height);
       if (host.state.phase === 'IDLE') {
         host.state.whale.x = host.renderer.width * 0.5;
       }

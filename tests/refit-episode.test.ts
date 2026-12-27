@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEpisodeTripState, createSimRuntime, refitEpisodeToWidth, seekEpisodeToSec, stepSimulation } from '../ts/simEngine.js';
+import { createEpisodeTripState, createSimRuntime, refitEpisodeToScreen, seekEpisodeToSec, stepSimulation } from '../ts/simEngine.js';
 import { computeGannetPlungeKinematics, gannetCameraAltM } from '../ts/episodes.js';
 import { SCREENSAVER_CLIPS } from '../ts/screensaver.js';
 import type { PhenomenonSpotlight, RareEpisodeId, SimulationState } from '../ts/types.js';
@@ -37,7 +37,7 @@ describe('turning the phone during a story', () => {
       for (const sec of [3, 40, 70, 90]) {
         for (const [from, to] of [[390, 844], [844, 390]] as const) {
           const turned = at(id, from, sec);
-          refitEpisodeToWidth(turned, createSimRuntime(0), to);
+          refitEpisodeToScreen(turned, createSimRuntime(0), to);
           const opened = at(id, to, sec);
           assertSame(turned.episode, opened.episode, `${id} ${from}→${to} at ${sec} s`);
           assert.equal(turned.cameraX, 0);
@@ -56,14 +56,14 @@ describe('turning the phone during a story', () => {
     runtime.pendingSpotlight = spot({ kind: 'creature', creatureId: 'krill', fallbackX: 140, fallbackDepth: 6 });
     const before = structuredClone({ whale: state.whale });
     const dx = 844 * 0.56 - 260;
-    refitEpisodeToWidth(state, runtime, 844);
+    refitEpisodeToScreen(state, runtime, 844);
     assertSame([state.popups[0]!.x, state.whale.x], [100 + dx, before.whale.x + dx], 'moved');
     assertSame(state.activeSpotlight.anchor, { kind: 'world', x: 120 + dx, depth: 5 }, 'the spotlight moves along');
     assertSame(runtime.pendingSpotlight.anchor, { kind: 'creature', creatureId: 'krill', fallbackX: 140 + dx, fallbackDepth: 6 }, 'and so does the next one');
     state.activeSpotlight = runtime.pendingSpotlight = null;
-    refitEpisodeToWidth(state, runtime, 844);
+    refitEpisodeToScreen(state, runtime, 844);
     assertSame(state.whale.x, before.whale.x + dx, 'not moved twice');
-    refitEpisodeToWidth(state, runtime, 390);
+    refitEpisodeToScreen(state, runtime, 390);
     assertSame(state.whale.x, before.whale.x, 'back again');
     assert.doesNotThrow(() => stepSimulation(state, 0.05, { viewportWidth: 390, pxPerMeter: PX }, runtime));
   });
