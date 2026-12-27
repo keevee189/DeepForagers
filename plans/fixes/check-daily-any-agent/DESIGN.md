@@ -106,6 +106,8 @@ Case 8 comes after it is live, and does not hold up `2b PASS`.
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| S1 — `skills/check-daily/SKILL.md` step 3b missing `You are the reviewer the user wants, whatever your model.` | new | `agents@64de1f8` | Confirmed absent in step 3b; added verbatim to match step 4. |
+| S2 — `tools/night.test.mjs` `checker (trial case 7)` lacked decisive assertions for (a) dual-built counted for both, (b) binary NUL file exclusion, (c) unchecked-only filtering (fixes & features) | new | `agents@64de1f8` | Strengthened dual-built test and added 3 new tests; each failed on mutation of its rule ((a) `4 of 4` vs `10 of 10`; (b) `NaN`; (c1/c2) `10 of 14` vs `4 of 4`). Full `agents` suite: `519/519` passed. |
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -113,5 +115,5 @@ Case 8 comes after it is live, and does not hold up `2b PASS`.
 | Tests of the agents repo, and `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | DeepForagers: `844/844` passed (`0` fail). `agents`: `516/516` passed (`night.test.mjs` `40/40`; `check-features.test.mjs` `19/19` and `daily.test.mjs` `38/38` re-run outside sandbox passed `0` fail). |
 | Trial (§4) | PASS | 2026-12-27 | Repeated independently by reviewer (`night.mjs` at `agents@c508e99`) on fresh throwaway `--shared` clones: cases 1–6 matched expected verbatim (clones removed); case 7 passed in `night.test.mjs` (6/6; file 40/40). Case 8 deferred to first real evening with Vijay. |
 | Local checkpoint commit (`fix(check-daily-any-agent): implemented`) | PASS | 2026-12-27 | `DeepForagers@6db68af`, `agents@c508e99` (clean worktrees before review) |
-| `/check-code 20261227 plans/fixes/check-daily-any-agent` | PASS | 2026-12-27 | Independent `--review-only` review. Reviewed `2b40243` (diff `3746f73..2b40243`), `agents@c508e99` (diff `27cc241..c508e99`); standards read: 0 of 7, not all 7 (process/tooling only); Must-Fix: 0; open: N1 (nice-to-have: dual-built + single-agent line-count wording in `checker`). |
+| `/check-code 20261227 plans/fixes/check-daily-any-agent` | PASS | 2026-12-27 | Claude `--review-only` reviewed `d6f3db5`, `agents@c508e99` (found S1, S2, N1–N4). S1 & S2 fixed in `agents@64de1f8` (`agents` suite `519/519` passed). Open (left alone): N1–N4. |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-27 | Process/tooling only |
