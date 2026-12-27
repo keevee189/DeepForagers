@@ -46,8 +46,10 @@ In the brine pool story, with X-Ray on (the default), the boxes "OCEAN SEAWATER 
 N/A — no routing or state change
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** Every touched standard's checklist items verified ($C^0$ seam continuity, narration headroom (`≥ 1.5 s` floor, `≥ 3.0 s` for new or widened episodes), `state.time` ambient motion, live-HUD pill clearance via `exclusions`, Tier A/B/C 3D shading + crowd sprite caching, `1 - 0.74 * xa` X-Ray fade).
-- [ ] **Factual claims & telemetry:** Any new/changed copy or numbers are backed by verified sources (matching the episode's Science Claims Table if present).
+- [x] **Applicable `rules/standards/*.md` invariants:** Every touched standard's checklist items verified ($C^0$ seam continuity, narration headroom (`≥ 1.5 s` floor, `≥ 3.0 s` for new or widened episodes), `state.time` ambient motion, live-HUD pill clearance via `exclusions`, Tier A/B/C 3D shading + crowd sprite caching, `1 - 0.74 * xa` X-Ray fade).
+- [x] **Factual claims & telemetry:** Any new/changed copy or numbers are backed by verified sources (matching the episode's Science Claims Table if present).
+
+- **Found:** At 375×667 (ch 2, 2 s) and 568×320 (ch 2, 12 s), transient spotlight pills ("Carcass Bounces on Brine!", "165 PSU Density Wall") briefly overlap the short OCEAN/BRINE X-Ray cards because spotlight placement does not exclude brine pool X-Ray cards; was there before
 
 ### Track C — Process / Tooling (replaces A and B)
 N/A — app code

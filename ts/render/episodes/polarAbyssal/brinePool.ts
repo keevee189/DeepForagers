@@ -21,6 +21,78 @@ import type {
   HoveredTarget,
 } from "../../../types.js";
 
+export interface BrinePoolXrayCardLayout {
+  readonly compact: boolean;
+  readonly seaTitle: string;
+  readonly seaStats: string;
+  readonly brineTitle: string;
+  readonly brineStats: string;
+  readonly seaCard: HudRect;
+  readonly brineCard: HudRect;
+}
+
+/** Pure text + placement layout for Brine Pool's right-side X-Ray callout cards. */
+export function brinePoolXrayCardLayout(
+  ep: BrinePoolState,
+  viewportWidth: number,
+  viewportHeight: number,
+  centerX: number,
+  rightShoreX: number,
+  haloclineY: number,
+  topInset: number,
+  obstacles: ReadonlyArray<HudRect>,
+  sideCardShown: boolean,
+  measureText: (text: string, font: 'title' | 'stats') => number = (text, font) =>
+    text.length * (font === 'title' ? 8.2 : 6.8)
+): BrinePoolXrayCardLayout {
+  const longSeaTitle = 'OCEAN SEAWATER (ABOVE FRONTIER)';
+  const longSeaStats = `${ep.ambientSalinityPsu} PSU · ${ep.ambientTempC.toFixed(1)}°C · ${ep.ambientDensityKgM3} kg/m³ · O₂ OK`;
+  const longBrineTitle = 'ANOXIC BRINE LAKE · SALT BEATS HEAT';
+  const longBrineStats = `${ep.brineSalinityPsu} PSU · ${ep.brineTempC.toFixed(1)}°C · ${ep.brineDensityKgM3} kg/m³ · 0% O₂`;
+
+  const longTitleW = Math.max(measureText(longSeaTitle, 'title'), measureText(longBrineTitle, 'title'));
+  const longStatsW = Math.max(measureText(longSeaStats, 'stats'), measureText(longBrineStats, 'stats'));
+  const longCardW = Math.ceil(Math.max(longTitleW, longStatsW) + 28);
+  const cardH = 54;
+  const longRightPanelX = Math.max(centerX + 132, Math.min(viewportWidth - longCardW - 24, rightShoreX + 52));
+  const longFits = longRightPanelX + longCardW <= viewportWidth - 6;
+
+  let compact = false;
+  let seaTitle = longSeaTitle;
+  let seaStats = longSeaStats;
+  let brineTitle = longBrineTitle;
+  let brineStats = longBrineStats;
+  let cardW = longCardW;
+  let rightPanelX = longRightPanelX;
+
+  if (!longFits) {
+    compact = true;
+    seaTitle = 'OCEAN';
+    seaStats = `${ep.ambientSalinityPsu} PSU · O₂ OK`;
+    brineTitle = 'BRINE';
+    brineStats = `${ep.brineSalinityPsu} PSU · 0% O₂`;
+    const shortTitleW = Math.max(measureText(seaTitle, 'title'), measureText(brineTitle, 'title'));
+    const shortStatsW = Math.max(measureText(seaStats, 'stats'), measureText(brineStats, 'stats'));
+    cardW = Math.ceil(Math.max(shortTitleW, shortStatsW) + 28);
+    const preferredShortX = Math.max(centerX + 132, Math.min(viewportWidth - cardW - 24, rightShoreX + 52));
+    rightPanelX = Math.max(12, Math.min(viewportWidth - cardW - 12, preferredShortX));
+  }
+
+  const { seaCard, brineCard } = brinePoolXrayCardRects(
+    ep,
+    viewportWidth,
+    viewportHeight,
+    rightPanelX,
+    cardW,
+    cardH,
+    haloclineY,
+    topInset,
+    obstacles,
+    sideCardShown
+  );
+  return { compact, seaTitle, seaStats, brineTitle, brineStats, seaCard, brineCard };
+}
+
 /** Pure placement for Brine Pool's right-side X-Ray callout cards, clear of HUD obstacles and phone panels. */
 export function brinePoolXrayCardRects(
   ep: BrinePoolState,
@@ -802,35 +874,30 @@ export function drawBrinePoolEpisode(
     ctx.save();
     ctx.globalAlpha = xrayAlpha;
 
-    const seaTitle = 'OCEAN SEAWATER (ABOVE FRONTIER)';
-    const seaStats = `${ep.ambientSalinityPsu} PSU · ${ep.ambientTempC.toFixed(1)}°C · ${ep.ambientDensityKgM3} kg/m³ · O₂ OK`;
-    const brineTitle = 'ANOXIC BRINE LAKE · SALT BEATS HEAT';
-    const brineStats = `${ep.brineSalinityPsu} PSU · ${ep.brineTempC.toFixed(1)}°C · ${ep.brineDensityKgM3} kg/m³ · 0% O₂`;
-
-    ctx.font = '700 12.5px "Outfit", "Plus Jakarta Sans", sans-serif';
-    const maxTitleW = Math.max(ctx.measureText(seaTitle).width, ctx.measureText(brineTitle).width);
-    ctx.font = '600 12.5px "Plus Jakarta Sans", "Outfit", sans-serif';
-    const maxStatsW = Math.max(ctx.measureText(seaStats).width, ctx.measureText(brineStats).width);
-    const cardW = Math.ceil(Math.max(maxTitleW, maxStatsW) + 28);
-    const cardH = 54;
-    const rightPanelX = Math.max(centerX + 132, Math.min(viewportWidth - cardW - 24, rightShoreX + 52));
-
-    // 10a. Upper Seawater Card — parked below the top-right EXPEDITION globe card and any phone panel
-    const { seaCard, brineCard } = brinePoolXrayCardRects(
+    const { seaTitle, seaStats, brineTitle, brineStats, seaCard, brineCard } = brinePoolXrayCardLayout(
       ep,
       viewportWidth,
       viewportHeight,
-      rightPanelX,
-      cardW,
-      cardH,
+      centerX,
+      rightShoreX,
       haloclineY,
       rctx.hudLayout?.topInset ?? 92,
       rctx.hudLayout?.obstacles ?? [],
-      sideCardAlpha(xrayAlpha, viewportWidth, viewportHeight) > 0.02
+      sideCardAlpha(xrayAlpha, viewportWidth, viewportHeight) > 0.02,
+      (text, font) => {
+        ctx.font =
+          font === 'title'
+            ? '700 12.5px "Outfit", "Plus Jakarta Sans", sans-serif'
+            : '600 12.5px "Plus Jakarta Sans", "Outfit", sans-serif';
+        return ctx.measureText(text).width;
+      }
     );
+    const rightPanelX = seaCard.x;
+    const cardW = seaCard.w;
+    const cardH = seaCard.h;
     const seaCardY = seaCard.y;
     const brineCardY = brineCard.y;
-    const seaTargetX = centerX + halfW * 0.42;
+    const seaTargetX = Math.min(centerX + halfW * 0.42, rightPanelX - 24);
     const seaTargetY = haloclineY - 22;
     drawDottedCalloutLeader(
       ctx,
@@ -856,7 +923,7 @@ export function drawBrinePoolEpisode(
     ctx.fillText(seaStats, rightPanelX + 14, seaCardY + 42);
 
     // 10b. Lower Anoxic Brine Card — parked cleanly in lower-right margin, clear of center brine & floaters
-    const brineTargetX = centerX + halfW * 0.45;
+    const brineTargetX = Math.min(centerX + halfW * 0.45, rightPanelX - 24);
     const brineTargetY = haloclineY + 32;
     drawDottedCalloutLeader(
       ctx,
