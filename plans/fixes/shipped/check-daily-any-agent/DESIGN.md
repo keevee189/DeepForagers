@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the check-daily-any-agent spec approved?"* |
 | 2a — Build & Polish | Complete | 2026-12-27 | Built by Antigravity (Gemini Helium); `agents@c508e99`, `6db68af` |
 | 2b — Checkpoint & Review | PASS | 2026-12-27 | built by Antigravity (Gemini Helium); `6db68af`, `agents@c508e99` |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-27 | Merged into `agents` `main` (`1351f7d`) and `DeepForagers` `20261227`; open nice-to-have notes N1–N4 from Claude `/check-code` remain non-blocking. |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27: *"everything in a daily-feature will not come from the same agent. some will be Claude and some will be AG. So we should permit both AG and Claude to run check-daily. but we can use common sense to determine who might be better to do that based on who contributed more to the daily-branch and choose the other one for the rewiew"*
