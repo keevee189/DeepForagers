@@ -6,7 +6,7 @@ All passport stamps — blue ("Logged"), bronze, silver and gold — look like r
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Updated from shiny coin sheen to matte stamp ink on tissue paper. Vijay: *"bug 7 is approved. you can also fix it in this run"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Complete | 2026-12-27 | Matte inked tissue-paper stamps generated (`scripts/coin-stamps.mjs`, 128 PNGs, 3.58 MB total), `?v=3`, `deepforagers-stamps-v2`, fallback palettes updated |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(coin-stamps): implemented`): |
 | Archived | Pending | | |
 
@@ -41,8 +41,8 @@ Differences between the stamps' drawing styles are intended and stay.
 ## Track Checklists
 ### Track A — N/A, no behavior changes
 ### Track B — Visual
-- [ ] **Applicable invariants:** the medal/tier word stays on every stamp, so the tier never depends on color alone.
-- [ ] **Factual claims:** N/A, no text changes.
+- [x] **Applicable invariants:** the medal/tier word stays on every stamp, so the tier never depends on color alone.
+- [x] **Factual claims:** N/A, no text changes.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -51,9 +51,9 @@ Differences between the stamps' drawing styles are intended and stay.
 ## Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check | | | |
-| Sheet of all 128, graded by Vijay | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | 844/844 tests green (including `tests/stamp-files.test.ts` and `tests/pwa.test.ts`); `scripts/coin-stamps.mjs` verified idempotent |
+| Live browser check | PASS | 2026-12-27 | Antigravity own port `:44017` via `shots.mjs` (`desktop`, `phone`, `landscape`): all 4 tiers distinct, matte, readable, stamp flip & Escape verified |
+| Sheet of all 128, graded by Vijay | Pending | 2026-12-27 | Generated at `.reports/bug-run/20261227-bugs-1/coin-stamps-fix-pictures/contact-sheet-128.png` for Vijay's review |
 | Local checkpoint commit (`fix(coin-stamps): implemented`) | | | |
 | `/check-code <base-branch> plans/fixes/coin-stamps` | | | |
 | `/check-ui plans/fixes/coin-stamps <base-branch> <url>` | | | |
