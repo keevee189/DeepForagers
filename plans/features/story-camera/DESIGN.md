@@ -44,12 +44,12 @@ All 24 stories, all chapters, at 5 and 15 s, X-Ray on, compared with `1280×800`
 ## 2. Proposed Feature
 
 ### 2.1 Each story says what matters
-- One list per story and chapter: the **focus**, one animal or a group, the most important first. Vijay: *"sometimes it is about just one (spermy), sometimes it is about a group."* Example: Mantis Shrimp and snail.
+- One list per story and chapter: the **focus**, one animal or a group. The first is the **lead**, and a **second actor** can follow. Vijay: *"sometimes it is about just one (spermy), sometimes it is about a group."* Example: the Mantis Shrimp leads, the snail is the second actor.
 - It gives the live place and size of each one. The camera and the labels both use it, so that they can never disagree.
 
-| Story | Focus (proposal) |
+| Story | Focus (proposal), the lead first |
 | :--- | :--- |
-| `orca_wave_wash` | Ch. 1: spying orca and seal · Ch. 2 and 3: seal on its ice, then the orcas · Ch. 4: seal, orcas, coast |
+| `orca_wave_wash` | The orcas lead in every chapter (ch. 1: the spying one), the seal on its ice is the second actor. The camera is on the seal when it is washed off and when it escapes to the coast |
 | `blue_whale_gulp` | Ch. 1: the whale's head, then the krill · Ch. 2 and 3: head and throat, then the whole whale · Ch. 4: heart, then the whole whale |
 | `bubble_net` | Ch. 1: the diving whale · Ch. 2: the net · Ch. 3 and 4: the lunging whale |
 | `brine_pool` | Ch. 1 and 4: the left shore with its mussels · Ch. 2 and 3: the eel or carcass at the surface |
@@ -57,32 +57,43 @@ All 24 stories, all chapters, at 5 and 15 s, X-Ray on, compared with `1280×800`
 | Group B | The hero, then its prey or partner; written down for each story in step 2 |
 
 ### 2.2 The camera, on upright phones
-- It centres on the focus. If not everything fits, the first in the list is always completely in view, or as much of it as the screen can hold.
+- It centres on the focus. If not everything fits, the lead is completely in view, or as much of it as the screen can hold. §2.3 names the exceptions.
 - It moves gently and never jumps, also not at chapter changes. Small swimming movements do not move it. A chosen chapter opens with the right view.
 - **Up and down too, where needed:** the focus stays between the readouts and the Story Panel. So far only the Gannet needs it.
-- With reduced motion it stands still within a chapter unless the first in the list would leave the view.
+- With reduced motion it stands still within a chapter, unless the actor of a key moment would be out of view. There are no pans to the second actor; a small arrow at the edge points to it.
 - **Sizes stay as they are.** The camera moves; it does not zoom.
 - Desktop and tablets do not change. Sideways phones change only in the Orca story.
 
-### 2.3 Two kinds of stories
+### 2.3 Lead and second actor
+Vijay, 2026-12-27: the lead has the focus, and now and then the camera looks over to the second actor, so that the child knows where it is and what it is doing.
+1. **Both fit on the screen:** the camera shows both and does not pan.
+2. **They don't fit:** the camera pans slowly to the second actor and back. A pan takes about **3 seconds** each way, with a short look in between, and goes only as far as needed to show the second actor completely.
+3. **Only before the action starts.** A pan begins only if the camera can be back before the lead's next key moment. If no gap is long enough, there is no pan in that chapter, and the arrow at the edge shows the direction.
+4. **At a key moment the camera is on the animal that acts,** the lead or the second actor. It is there before the moment begins and stays until it is over. If both act at once, both are shown if they fit, else the lead.
+5. **At most two pans in a chapter.** The best gap is one where the second actor does something small or the narration speaks of it; otherwise the longest one.
+6. **Never during a replay.**
+
+**Key moments are known already:** the 12 spotlights of each story (`ts/sim/episodeSpotlights.ts`) have a time and an animal, and stories run on a fixed clock. Example Orca: *4-Abreast Synchronized Line* is about the orcas, *Tilted Crest Washes Seal!* about the seal. A spotlight that is only a fact and no action is marked as such, and does not stop a pan. Real action without a spotlight is added to the focus list.
+
+### 2.4 Two kinds of stories
 - **All of group A**, and Swordfish and Brinicle, already draw with `cameraX`: here the camera is enough.
 - **The rest of group B** places its animals by a share of the screen and ignores `cameraX`. There the layout is corrected story by story, from the same focus list.
 - The split comes from reading the code. The build confirms it for each story before it relies on it: drawing, spotlights, taps and labels must all move together.
 
-### 2.4 Labels keep off the focus
+### 2.5 Labels keep off the focus
 - In every story and on every screen, the focus is a no-label zone (`addSceneExclusion`). A label may touch the animal it names only with its line.
-- **No free place:** the label is left out, as `computeFixedSlots` does today. The zone is then the first in the list, not the whole group, so that big animals keep their labels.
+- **No free place:** the label is left out, as `computeFixedSlots` does today. The zone is then the lead, not the whole group, so that big animals keep their labels.
 - Labels use their real width, so none is cut off at 390 px.
 
-### 2.5 The Orca story (from `wave-scene-orcas`)
-Approved on 2026-12-25 and unchanged: land at most 20 % of a sideways screen, about twice as much water between ice and coast, no part of an orca on land, a camera that follows the orcas, and a **sideways drag** upright that eases back after letting go. Details, files and tests are in that card. When this spec is approved, the card is closed and points here.
+### 2.6 The Orca story (from `wave-scene-orcas`)
+Approved on 2026-12-25 and unchanged: land at most 20 % of a sideways screen, about twice as much water between ice and coast, no part of an orca on land, a camera that follows the orcas (now with §2.3), and a **sideways drag** upright that eases back after letting go. Details, files and tests are in that card. When this spec is approved, the card is closed and points here.
 
-### 2.6 Not here
+### 2.7 Not here
 - **Pinch, zoom and free exploring:** proposed as a second spec, see Q1. The ideas are in the draft (`e8679b8`, §2.3, 2.4, 2.6 and 2.7), and stay valid.
 - **A desktop-sized scene on phones** and **moving all labels to a layer of their own** (draft §2.1 and 2.5): only needed for zooming.
 - Hero Divers: they have a camera already.
 
-### 2.7 Order of the build
+### 2.8 Order of the build
 1. **Orca and Blue Whale**, with the focus list and the camera. **Then stop:** Vijay looks at both on his phone.
 2. The other three of group A.
 3. Group B.
@@ -90,7 +101,7 @@ Approved on 2026-12-25 and unchanged: land at most 20 % of a sideways screen, ab
 
 Each step can ship without the next.
 
-### 2.8 Files
+### 2.9 Files
 | File | Change |
 | :--- | :--- |
 | `ts/sim/storyFocus.ts` (new) | The focus list for each story and chapter |
@@ -104,9 +115,11 @@ Each step can ship without the next.
 | `tests/story-camera.test.ts` (new) | See below |
 | `REQUIREMENTS.md`, `canvas-callouts-spec.md`, `episode-platform-and-ux-spec.md`, `plans/episodes/DESIGN_TEMPLATE.md` | Every new story needs a focus list |
 
-### 2.9 Automatic checks
+### 2.10 Automatic checks
 At `360×640` and `390×844`, through each whole story:
-- the first in the focus list is completely in view, or fills the view if it is bigger, apart from entrances and exits that are written down
+- at every key moment, the animal that acts is completely in view, or fills the view if it is bigger
+- between them the lead is in view, except during a pan, and on entrances and exits that are written down
+- a pan to the second actor is over before the next key moment, and there are at most two in a chapter
 - the camera never moves faster than its limit, across chapters too
 - no label is cut off, and none covers the focus
 - taps and spotlights land on the animals while the camera moves
@@ -125,13 +138,13 @@ At `360×640` and `390×844`, through each whole story:
 - [ ] **Panel-Swap Consistency:** N/A, no panel changes.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** no jumps at chapter changes; narration still fits; near and far animals keep their 2.5D movement (`is25dScene`), and taps follow it; labels stay clear of the panels; replays keep their three beats, and the camera rests during them.
+- [ ] **Applicable `rules/standards/*.md` invariants:** no jumps at chapter changes; narration still fits; near and far animals keep their 2.5D movement (`is25dScene`), and taps follow it; labels stay clear of the panels; replays keep their three beats, and the camera rests during them (§2.3).
 - [ ] **Factual claims & telemetry:** no new claims or numbers.
 
 ## 4. Open Questions
 - **Q1.** Pinch and free exploring as a second spec? The draft wanted both together (Vijay, 2026-12-13: kids pinch first). Proposed: yes, a second one, because zooming needs all labels drawn separately, and framing does not.
 - **Q2.** Is the table in §1 right? Which stories are missing, and which look fine to Vijay?
-- **Q3.** Is the focus in §2.1 right for the five stories of group A?
+- **Q3.** Is the focus in §2.1 right for the other four stories of group A? Orca is settled.
 - **Q4.** Thresher: is moving it enough, or should it also be bigger?
 
 ## Also fixed
@@ -154,3 +167,5 @@ At `360×640` and `390×844`, through each whole story:
 - 2026-12-26 · The cut-off labels (M9) belong here · fixing them in `text-labels` · Vijay: *"that will automatically fix the text labels"*
 - 2026-12-27 · A story says once what matters, for camera and labels; it can be a group · one hero per story · Vijay: *"we need to focus on the story"*
 - 2026-12-27 · A new file from today's day branch; the draft's branch stays as an archive · going on in the old branch, 1,106 commits behind · Vijay: *"yes just the spec from it and create a proper feature file"*
+- 2026-12-27 · The lead has the focus; slow pans to the second actor, only before the action starts · quick glances on a clock (tiring, and could miss the key moment) · Vijay: *"like a 3 second pan when the action has not started yet"*
+- 2026-12-27 · At a key moment the camera is on the animal that acts, the second actor too · always the lead · Vijay: *"we should make sure the camera is on the actor when a significant action is done by it"*
