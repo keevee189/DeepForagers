@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-26 | Vijay: *"Spec approved"* |
+| Fix Spec | Implemented | 2026-12-26 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Done | 2026-12-26 | Vijay: *"Start implementation"*, to *"Start building coffee-tests once always-on-8124 is live?"* |
 | 2b — Checkpoint & Review | PASS | 2026-12-26 | Commits: `bf0f357`, `agents@5770b47`; fixes up to `bba6c37`, `agents@0cf7a89`. Built by Opus 5.6 |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-26 | Vijay, asked *"Archive coffee-tests and merge it into the agents repo's main, live for all agents?"*: *"Yes, make it live"*; agents `main` at `0cf7a89` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-26: *"lets run the tests that were generated for the feature in development only."*, *"check-daily is the right place for it"*, *"hey i am going to get some coffee, may be run some tests to make sure that the app integrity is in check."*
@@ -104,7 +104,7 @@ Throwaway copies: `git clone --shared` in Claude's scratch folder, with the new 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code` M1: a feature that changes stories and shared code was not told the browser tests of its stories | New | `agents@0cf7a89` | Test, fails without the fix; the real `low-seabeds` now gets its six stories |
+| M1 (`/check-code`): a feature that changes stories and shared code was not told the browser tests of its stories | New | `agents@0cf7a89` | Test, fails without the fix; the real `low-seabeds` now gets its six stories |
 | S1: an import that points to another file, `export … from`, `import()`, and a file that is misread left out a test without saying so | New | `agents@0cf7a89` | Tests, fail without the fix; the reviewer changed each of the 32 real tests once, and each was named |
 | S2: a tool that changes the app or `tests/ui/` was told that the suite runs in `/check-daily` | New | `bba6c37`, `agents@0cf7a89` | Read by the reviewer |
 | S3: `quiet` took a dev server's helper for a build, and missed `vite build`, `playwright test`, `pnpm` and `yarn` | New | `agents@0cf7a89` | Test, fails without the fix |
