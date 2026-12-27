@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-25 | *"Yes, drop and write"* (`bug-run --qualify`) |
+| Fix Spec | Abandoned | 2026-12-27 | Vijay: *"yes. can we close bug 5 as duplicate"* Duplicate of complete-modal-landscape-fit, which has the same cause and supersedes it. |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(end-card-top-cut-off-landscape): implemented`): |
 | Archived | Pending | | |
