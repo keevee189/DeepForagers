@@ -55,6 +55,16 @@ export async function assertViewShortcutsContract(
     await pressAndCheck('i', { view: 'list', card: false, focus: 'btn-view-list' }, 'with a card open');
     await pressAndCheck('d', { view: 'depth' }, 'back to Depth');
 
+    // The mouse rests on a pin: the hidden pin must not close the card that Depth opens by itself.
+    await pressAndCheck('a', { view: 'atlas' }, 'before the mouse test');
+    const pin = (await page.locator('.atlas-pin').first().boundingBox())!;
+    await page.mouse.move(pin.x + pin.width / 2 - 30, pin.y + pin.height / 2, { steps: 3 });
+    await page.mouse.move(pin.x + pin.width / 2, pin.y + pin.height / 2, { steps: 3 });
+    await page.locator('#atlas-preview-card:not(.hidden)').waitFor({ state: 'visible' });
+    await pressAndCheck('d', { view: 'depth', card: true }, 'Depth opens its starting animal');
+    await page.waitForTimeout(400); // the map closes its card 180 ms after the mouse leaves a pin
+    assert.equal((await state()).card, true, 'the card of the starting animal stays open');
+
     await page.locator('#btn-landing-explorer').click();
     await pressAndCheck('d', { view: 'depth', menu: true }, 'the open view keeps the menu');
     await pressAndCheck('i', { view: 'list', menu: false }, 'a switch closes the menu');

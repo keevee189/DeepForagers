@@ -202,7 +202,7 @@ export class ExpeditionAtlasController {
     });
 
     this.dom.atlasPreviewCard.addEventListener('mouseleave', () => {
-      if (this.viewMode === 'atlas' && !this.previewPinnedByTap) {
+      if (!this.previewPinnedByTap) {
         this._schedulePreviewClose();
       }
     });
@@ -1089,6 +1089,8 @@ export class ExpeditionAtlasController {
   }
 
   private _schedulePreviewClose(): void {
+    // A pin under the mouse also reports `mouseleave` when a key hides the map; the card is the Depth view's by then
+    if (this.viewMode !== 'atlas') return;
     if (this.dom.atlasPreviewCard.classList.contains('hidden')) return;
     if (this.hoverCloseTimer !== null) {
       window.clearTimeout(this.hoverCloseTimer);
