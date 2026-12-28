@@ -4,9 +4,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-28 | Vijay: *"Approve bug 5"* (`bug-run --prepare 5`: the one-line guard in `keyboard.ts`, `proof.txt` and the must-run tests) |
-| 2a — Build & Polish | Pending | | Trigger: `bug-run --fix` |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(passport-blocks-highlights-key): implemented`): |
-| Archived | Pending | | |
+| 2a — Build & Polish | Implemented | 2026-12-28 | `bug-run` (`20261228-bugs-2`) |
+| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-28 | Commit (`fix(passport-blocks-highlights-key): implemented`): `9f9a4687` |
+| Archived | Implemented | 2026-12-28 | Moved to `plans/fixes/shipped/passport-blocks-highlights-key/` |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `20261226-atlas-view-shortcuts` F1
@@ -61,12 +61,12 @@ N/A — keyboard guard only.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `npm run test:exhaustive -- tests/exhaustive/passport-blocks-highlights-key.test.ts` | | | |
-| Live browser check (`1280×800`) | | | |
-| Local checkpoint commit (`fix(passport-blocks-highlights-key): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/passport-blocks-highlights-key` | | | |
-| `/check-ui plans/fixes/passport-blocks-highlights-key <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | waits for /check-daily | 2026-12-28 | Run before `do merge --tested` |
+| `npm run test:exhaustive -- tests/exhaustive/passport-blocks-highlights-key.test.ts` | PASS | 2026-12-28 | Passed in `bug-run` (`9f9a4687`) |
+| Live browser check (`1280×800`) | PASS | 2026-12-28 | `desktop-004s.jpg`, `phone-004s.jpg`, `landscape-004s.jpg` |
+| Local checkpoint commit (`fix(passport-blocks-highlights-key): implemented`) | Done | 2026-12-28 | `9f9a4687` |
+| `/check-code <base-branch> plans/fixes/passport-blocks-highlights-key` | waits for /check-daily | 2026-12-28 | Checked by `/check-daily` with all fixes of the day |
+| `/check-ui plans/fixes/passport-blocks-highlights-key <base-branch> <url>` | waits for /check-daily | 2026-12-28 | Checked by `/check-daily` with all fixes of the day |
 
 ## Decision Log
 - 2026-12-28 · Approved the one-line Passport check for `V` in `ts/app/keyboard.ts`, `proof.txt` and the must-run tests · Vijay: *"Approve bug 5"*

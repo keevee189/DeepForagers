@@ -1,4 +1,3 @@
-tests/exhaustive/passport-blocks-highlights-key.test.ts
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { handleGlobalKeyDown, type KeyboardHost } from '../../ts/app/keyboard.js';
