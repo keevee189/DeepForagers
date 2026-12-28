@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the model-roles spec approved?"* |
 | 2a — Build & Polish | Done | 2026-12-28 | Built in `agents@33609b2`, `DeepForagers@0cb04b8` (review fixes `agents@77ecf67`, `agents@858b5a1`) |
 | 2b — Checkpoint & Review | PASS | 2026-12-28 | built by Antigravity (model not visible in the cloud); checkpoints `DeepForagers@0cb04b8`, `agents@33609b2`; final `agents@8d0402c` |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-28 | Vijay: *"Verified, archive it"* (`plans/fixes/shipped/model-roles`) |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27: *"when new models come in, we will change who they are. For all our current work, we can assume: workers = helium(medium) or opus(medium), thinkers = neon(medium) or opus(medium)"*, and *"have a common record where we once specify this config and they should be picked up by all our skills, scripts and prompts"*
@@ -119,6 +119,7 @@ From the build's worktree of the agents repo; cases 3 and 4 with a throwaway clo
 | `/check-code 20261228` | BLOCKED | 2026-12-28 | By Claude (Opus 5.6). Reviewed e7f64e51, agents@77ecf67, re-check 1 at 90511cb0, agents@858b5a1; fixed: M1, S1-S4, N1, N2; listed: N3; still failing: none; blocked: case 6 (Antigravity, local run by Vijay) |
 | `/check-code 20261228` | PASS (Vijay accepted: case 6) | 2026-12-28 | By Claude (Opus 5.6). Reviewed e7f64e51, agents@77ecf67, fixes verified at 90511cb0, agents@858b5a1; fixed: M1, S1-S4, N1, N2; listed: N3; accepted: case 6, Antigravity cannot name the model (only inherit, flash or pro) |
 | `/check-code 20261228` | PASS (Vijay accepted: case 6) | 2026-12-28 | By Claude (Opus 5.6). Reviewed 01cf4a63, agents@78f0fe2 (inherit rule); Must-Fix: 0; open: S5, S6 (wording, fixed in the next commit); listed: N3; agents 498/498, DeepForagers 852/852 |
+| `/check-code 20261228` | PASS (Vijay accepted: case 6) | 2026-12-28 | By Claude (Opus 5.6). Reviewed 01cf4a63, agents@78f0fe2, fixes verified at 87162008, agents@8d0402c; fixed: S5, S6; listed: N3 |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-28 | Process/tooling only. |
 
 ## 6. Decision Log
