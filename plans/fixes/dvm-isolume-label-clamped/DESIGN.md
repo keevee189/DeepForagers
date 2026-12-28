@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | `--qualify S`: *"option 1"* (clamp it to the visible HUD area) |
-| 2a — Build & Polish | Pending | | Trigger: `bug-run --ready` |
+| 2a — Build & Polish | Done | 2026-12-28 | Trigger: `bug-run --ready` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(dvm-isolume-label-clamped): implemented`): |
 | Archived | Pending | | |
 
@@ -52,8 +52,8 @@ N/A — canvas label vertical clamp only.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`844×390` & `390×844`) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-28 | 856/856 tests pass (incl. `tests/dvm-isolume-badge.test.ts`) |
+| Live browser check (`844×390` & `390×844`) | PASS | 2026-12-28 | Antigravity server `:38183`; desktop `1280×800`, phone `390×844` (Story Panel off & on), landscape `844×390` across 0–95 s |
 | Local checkpoint commit (`fix(dvm-isolume-label-clamped): implemented`) | | | |
 | `/check-code <base-branch> plans/fixes/dvm-isolume-label-clamped` | | | |
 | `/check-ui plans/fixes/dvm-isolume-label-clamped <base-branch> <url>` | | | |

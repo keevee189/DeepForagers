@@ -13,7 +13,13 @@ import {
   type RepulsorActor,
 } from "../../../episodePhysics.js";
 import { dvmEchoCalloutPos } from "../../../episodes/dvm.js";
-import { sideCardAlpha } from "../../hudLayout.js";
+import {
+  HUD_FALLBACK_TOP_INSET,
+  HUD_PILL_PAD,
+  hudFallbackBottomInset,
+  sideCardAlpha,
+  usableHudLayout,
+} from "../../hudLayout.js";
 import type {
   DvmState,
   HoveredTarget,
@@ -542,25 +548,60 @@ export function drawDvmEpisode(
   // 6. Snoozing "Feared" Polar Predators above the rising wave
   drawDvmSleepingPredators(ctx, rctx, ep, cameraX, cameraDepth, pxPerMeter, time);
 
-  // 7. Static Isolume label parked below the DSL with dotted leader
+  // 7. Static Isolume label parked below the DSL with dotted leader, clamped to visible HUD bounds
   const badgeText = 'Isolume • the light level they follow';
   ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
   const boxW = ctx.measureText(badgeText).width + 26;
   const boxX = Math.max(18, Math.min(viewportWidth - boxW - 18, anchorSx - boxW * 0.5));
-  const badgeY = Math.max(92, isolumeY + halfBandPx + 84);
-  drawDottedCalloutLeader(
-    ctx,
-    boxX + boxW * 0.5,
-    badgeY - 16,
-    anchorSx,
-    isolumeY + halfBandPx - 4,
-    'rgba(129, 140, 248, 0.82)',
-    '#818cf8'
-  );
+  const badgeHalfH = 16;
+  const liveHud = usableHudLayout(rctx.hudLayout, viewportWidth, viewportHeight);
+  const topInset = liveHud ? liveHud.topInset : HUD_FALLBACK_TOP_INSET;
+  const bottomInset = liveHud ? liveHud.bottomInset : hudFallbackBottomInset(viewportWidth, viewportHeight);
+  const minBadgeY = Math.max(92, topInset + HUD_PILL_PAD + badgeHalfH);
+  const maxBadgeY = Math.max(minBadgeY, viewportHeight - bottomInset - HUD_PILL_PAD - badgeHalfH);
+  let badgeY = Math.max(minBadgeY, Math.min(maxBadgeY, isolumeY + halfBandPx + 84));
+  if (liveHud && liveHud.obstacles.length > 0) {
+    const minX = boxX;
+    const maxX = boxX + boxW;
+    for (let pass = 0; pass < 4; pass++) {
+      let lifted = false;
+      for (const o of liveHud.obstacles) {
+        if (o.y + o.h <= viewportHeight * 0.5) continue;
+        const overlapsX = maxX > o.x - HUD_PILL_PAD && minX < o.x + o.w + HUD_PILL_PAD;
+        const overlapsY = badgeY + badgeHalfH > o.y - HUD_PILL_PAD && badgeY - badgeHalfH < o.y + o.h + HUD_PILL_PAD;
+        if (overlapsX && overlapsY) {
+          const nextY = o.y - HUD_PILL_PAD - badgeHalfH;
+          if (nextY < badgeY) {
+            badgeY = Math.max(minBadgeY, nextY);
+            lifted = true;
+          }
+        }
+      }
+      if (!lifted) break;
+    }
+  }
+  const leaderStartY = badgeY - badgeHalfH;
+  const leaderTargetY =
+    isolumeY + halfBandPx - 4 <= leaderStartY - 4
+      ? isolumeY + halfBandPx - 4
+      : isolumeY <= leaderStartY - 4
+        ? isolumeY
+        : null;
+  if (leaderTargetY !== null) {
+    drawDottedCalloutLeader(
+      ctx,
+      boxX + boxW * 0.5,
+      leaderStartY,
+      anchorSx,
+      leaderTargetY,
+      'rgba(129, 140, 248, 0.82)',
+      '#818cf8'
+    );
+  }
   ctx.fillStyle = 'rgba(7, 11, 30, 0.94)';
   ctx.strokeStyle = 'rgba(129, 140, 248, 0.86)';
   ctx.lineWidth = 1.5;
-  rctx.roundRect(ctx, boxX, badgeY - 16, boxW, 32, 11);
+  rctx.roundRect(ctx, boxX, badgeY - badgeHalfH, boxW, badgeHalfH * 2, 11);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#f1f5ff';
