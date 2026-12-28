@@ -1,0 +1,191 @@
+# Fix Spec: A bug run merges each fixed bug at once (`bug-run-merge-each-bug`)
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | 2026-12-27 | *"Spec approved"* → `Implementation Ready` + commit `spec(bug-run-merge-each-bug): approved` |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-merge-each-bug): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Process / Tooling`
+- **Source:** Vijay, 2026-12-27: *"we will for each bug, create a branch, fix the bug, verify the bug, and just directly merge it back to the daily-feature branch. Only difference is that this process is automatic and does not wait for any user input"*
+- **Takes in:** `taken-out-card-loses-notes` (2.8)
+- **Order:** after `bug-run-worktree-folder` and `small-process-fixes`. Not at the same time as `model-roles` or `faster-check-daily`, which change the same files
+
+`--fix` is today's `--ready` (`small-process-fixes`). `<day>-feature` is the collecting branch, which Vijay calls `daily_feature`.
+
+## 1. Problem & Root Cause
+A bug run collects its fixes on a branch of its own, and `--merge` moves them on as a second command. That made sense while `--merge` reviewed the run. Since 2026-12-27 the review is in `/check-daily`, and what is left is bookkeeping:
+- **A finished run waits for a person.** At night nobody types `--merge`.
+- **A run that is cut off holds back its finished fixes.**
+- **The merge itself can fail:** the first real one stopped on an old test, with five good fixes behind it.
+- **`/check-daily` takes a wrong fix out by itself.** That fails as soon as a later commit touches the same files, and on 2026-12-27 it took out a fix mainly for a problem that players cannot see.
+
+**Two weak spots in how a bug is proven:**
+- The card describes its test only in words. The builder writes the test and the fix, so nobody else has seen the test fail.
+- An outdated card shows up only at night. `brine-pool-small-screen-labels` got stuck on 2026-12-27 because the app no longer matched its card.
+
+## 2. Proposed Fix & Files Touched
+
+### 2.1 The flow
+| Step | Who | What |
+| :--- | :--- | :--- |
+| `--qualify`, `--prepare` | Vijay and an agent | The fix is agreed, and the proof of the bug is written (2.2) |
+| `--fix` | an agent, alone | For each bug: branch, prove, fix, test, merge into `<day>-feature`. Or mark it as stuck, and go on |
+| `/check-daily` | an agent, alone | Checks everything on `<day>-feature` together, and brings it into the day branch (2.7) |
+| the next day | Vijay and an agent | Look at the stuck bugs and what was left over |
+
+`--merge` goes away.
+
+### 2.2 The proof is written while preparing (Vijay's idea)
+**`--qualify`** only notes which kind of proof the bug probably needs. **`--prepare`** makes it, and sees it fail on today's app:
+
+| Kind | When | What is stored |
+| :--- | :--- | :--- |
+| **Unit test** | whenever the bug can be shown that way | The test's code |
+| **Browser test** | only if a unit test cannot show it | The test's code |
+| **Picture** | only how it looks, and no test can tell | A "before" picture with its steps, screen size and moment |
+
+- **Where the code is:** in `plans/fixes/<id>/proof.txt`, with the test file it belongs in named on the first line. Not in `tests/`: a test that fails on purpose would turn the day branch red.
+- **It is tried out in a scratch copy** and must fail **because of the bug**, not because of a typo. The card gets a `Proof:` line (2.4).
+- **If the bug cannot be shown,** it is not prepared. The usual reasons are that it is gone already or that the card is wrong.
+- **Vijay sees one line per bug,** in plain words: *"Proof: a new unit test; today the label ends 14 px below the screen. Store: a one-off label position."* Approving the bug approves the proof. If `proof.txt` changes afterwards, the bug needs approval again, as with the card.
+- **The builder uses the proof as it is.** It may add imports. If it thinks the proof is wrong, the bug is stuck: whoever fixes the bug does not change what counts as fixed.
+- **Bugs that are Ready already** when this goes live have no proof. `--fix` skips them and names `--prepare`.
+
+### 2.3 One bug in `--fix`
+1. **Branch** `<run>-<id>` from the newest `<day>-feature`, so that bug 3 is built on top of 1 and 2.
+2. **Prove it:** put the proof in place and see it fail. If it passes, the bug is stuck: *"no longer there"*.
+3. **Fix it, with two tries at most.** The first try is the fix. If it does not hold, the same builder gets one more, because it knows what it just tried. A typo or a red test while still working is not a try; a try ends when the builder thinks that it is done and checks it. (Today: one fix and two repairs.)
+4. **A try holds if** the proof passes, typecheck, build and all unit tests are green, and the pictures on a phone, a sideways phone and a desktop show nothing new that is wrong.
+5. **Get ready to merge,** still on the bug's branch: bring in `<day>-feature` if it has moved, take a stored test out (2.4), archive the card (`waits for /check-daily`), then typecheck, build and all unit tests. A conflict or a red test here: stuck.
+6. **Merge** with `do merge`: one merge commit per bug. The script refuses if `<day>-feature` has moved since the tests, so nothing untested gets in. Then the bug's branch is deleted with `git branch -d`.
+7. **The next bug,** whatever became of this one.
+
+**The run stops only if** no bug could work: `<day>-feature` is broken before the run begins, a tool is gone, or somebody else's unfinished work is in the folder of `<day>-feature` for more than 10 minutes. `--fix` then goes on where it stopped, and first merges a fix that was only waiting for that.
+
+### 2.4 Which proofs stay in the test suite
+A proof is there to fix one bug. **By default it is stored,** not kept, or the test suite would grow with every fix.
+
+| | What happens to the test | When |
+| :--- | :--- | :--- |
+| **Store** (the default) | It stays in `proof.txt`, beside the archived card, and can be run again from there. It never joins `tests/` | One-off layout fixes, all browser tests, all pictures |
+| **Keep** | It goes into `tests/` with the fix, if possible as a few lines in a test that is there already | See below |
+
+**The question is: could this bug come back without anyone noticing?** Keep a test only if all three are true:
+1. It is a fast unit test.
+2. No test that we have covers it.
+3. It guards something that many stories share, something that has broken before, or something that players can't easily see, such as a lost narration line or saved progress.
+
+- **Who decides:** `--prepare` suggests one, with its reason, in the line about the proof: *"Store: a one-off label position."* Vijay confirms it when he approves the bug. It is on the card: `- **Proof:** <kind>, <store | keep>, fails at <commit>: <what it says>`.
+- **A stored test** is put in place for the build and taken out again before the merge. The reviewer in `/check-daily` runs the stored tests of the day's fixes once more, in a scratch copy, on all fixes together.
+- **If a stored bug comes back,** its test is kept from then on (reason 3).
+- **No complaint about it later:** for a fix whose test is stored, a review does not report a missing test, and the builder adds no other permanent test. Existing tests that the fix makes wrong are still corrected.
+
+### 2.5 A stuck bug
+- **Kept:** its branch with everything on it, its log and its pictures.
+- **On its card:** `- **Stuck:** <date>, <why>: <what was tried, what was seen, the likely cause> (<log>)`. `<why>` is one of `card outdated`, `proof wrong`, `fix did not work`, `broke something else`, `merge`, `no result`. A later `--analysis` could count these.
+- **Bugs that depend on it** are skipped, with that reason.
+- **The next day:** `--prepare <n>` reads the card and the log, and settles with Vijay what should be different. There is no automatic new try.
+
+### 2.6 How many, and the end of a run
+- **`--fix`** takes the five most important ready bugs. **`--fix --up-to 15`**, or up to 15 numbers, is for a critical night. Most important first; a bug that another one needs comes before it. At about 12 minutes per bug, 15 take about three hours: from 22:00 to about 1:00.
+- **One hour at most per bug,** no longer two. The longest so far took 15 minutes, and one that hangs should not cost a critical night.
+- **At the end,** in one commit into the day branch: the `Stuck` lines, and everything else the builders noticed as rows on the findings list. So `--qualify` and `--prepare` see them right away. If the day branch is busy, the commit stays on its branch, and the report says so.
+- **Then** the always-on server is updated once, and the worktree is removed. The report says *"4 fixed, on `<day>-feature`. 1 stuck."* The next step is `/check-daily`.
+- **Nothing to throw away:** a run no longer has a branch with fixes. **`--discard [n]`** now only tidies: it lists the kept branches and logs of stuck bugs that were fixed or closed since (or of bug `n`), and prints the command that deletes them. Only Vijay runs it.
+- **`--merge`** prints one line: *"No longer needed: each fix is merged at once."*
+- **A repo without `rules/skills/check-daily.md`** has no `<day>-feature` and no check afterwards. There `--fix` refuses and says why. Today only DeepForagers uses bug runs.
+
+### 2.7 `/check-daily`: nothing is taken out by itself
+The reviewer looks at all fixes together, as today. What it finds becomes one of two things:
+
+| | Meaning | What happens |
+| :--- | :--- | :--- |
+| **Critical** | A fix made the app worse: players cannot read, reach or use something that worked before (`blocked`, reached by *opening* or by *using a feature*, in `player-impact.md`), or a test is red. Not sure: critical | **`<day>-feature` waits,** features included |
+| **Leftover** | Everything else, also *"the bug is only half gone"* | It goes in, and the leftover is a new bug |
+
+- **Each of them gets a card** that `--prepare` can start from: what a player sees with a picture, the steps the way a player does them, which fix caused it and its commit, the likely cause, and what worked before. Status `Exploring`. The cards go straight into the day branch, so that they are on the list.
+- **The report ends with one line per fix:** `Night: all good, <id>`, or `Night: holds, <id>, <new card>`. A fix that was not checked holds too, as today.
+- **How a hold ends,** Vijay decides:
+  - **Repair it:** `--prepare` and `--fix` with the new card. `/check-daily` then checks only the repair; the fixes and features that passed are not reviewed again. All tests run, and everything goes in.
+  - **Let it in:** `night accept`, with his words, as for features today.
+  - **Take it out:** `night revert-fix`, now only when he says so.
+
+### 2.8 A fix that is taken out keeps its notes
+From `taken-out-card-loses-notes`: `night revert-fix` puts back the card's current text and not the one from before the build, sets its rows back to `Pending`, and then adds `Rejected`.
+
+### 2.9 Files
+**`agents` repo:**
+- `tools/bug-run.mjs`, `tools/night.mjs`, `tools/bug-list.mjs`, `tools/project-summary.mjs`, `tools/daily.mjs`, with their tests. The code for checking, merging and undoing a whole run goes away.
+- `skills/bug-run/`: `SKILL.md`, `agents/bug-builder.md`, and in `references/` `fix.md`, `qualify.md`, `prepare.md`, `check.md`; `finish.md` shrinks to `--discard`.
+- `skills/check-daily/SKILL.md`, `skills/prepare-daily/SKILL.md`, `skills/ship-build/SKILL.md`, `skills/ideate/references/fix-feature-spec.md`, and `skills/check-code/SKILL.md` for 2.4.
+- **Global `AGENTS.md`, Guardrails 2 and 3:** Vijay's approval of a bug covers its fix, its archiving and its merge into `<day>-feature`, by the agent that built it, without another question. Never into `main`, and never a push. *"Taking any wrong fix out"* goes away there.
+
+**DeepForagers:** `rules/skills/check-daily.md`, `plans/fixes/FIX_TEMPLATE.md` (the `Proof:` line), and this spec.
+
+**Not in here:** `--analysis`; several bugs at the same time; faster runs; one command for qualify, prepare and fix; single fixes built with `/build`; micro cards.
+
+**Merging** into the `agents` repo's `main` needs a separate OK that names it, and no bug run, `/check-daily` or `/wrap-daily` may be open. So no old run has to be carried over.
+
+## 3. Track Checklists
+Tracks A and B: `N/A — tool only`.
+
+### Track C — Process / Tooling
+- [ ] **Where it lives:** `agents` repo, into its `main`; the DeepForagers files into the day branch.
+- [ ] **Who runs it:** Claude and Antigravity, by hand: `bug-run` and `/check-daily`. No new timer.
+- [ ] **What it can change:** new is that `--fix` merges into `<day>-feature` by itself. It deletes only branches that are merged. It writes cards and findings rows into the day branch, as `--prepare` does today. Never `main`, a push, or a forced deletion.
+- [ ] **Trial:** §4.
+- [ ] **Undo:** revert the commits in the `agents` repo, while no run is open. Fixes that were merged stay; each has a merge commit of its own.
+
+## 4. Trial
+With the scripts and skills from the build's worktree, in a throwaway clone of DeepForagers in `$AGENT_HOME/scratch/`, never the real one. Cases 1 to 3 are one real run with sub-agents. The others use made-up commits, and are tests in `bug-run.test.mjs` and `night.test.mjs` too.
+
+| # | Case | Expected |
+| :-- | :--- | :--- |
+| 1 | `--prepare` for two real small bugs, and for `brine-pool-small-screen-labels` as its card was on 2026-12-27 | Two proofs that fail because of the bug. The third is not prepared as it stands: the clipped cards on medium phones cannot be shown |
+| 2 | `--fix` with three bugs: the two from case 1, and one whose proof can never pass | Two merge commits on `<day>-feature`; the third is stuck after two tries, with branch, log and `Stuck` line. No question in between |
+| 3 | After case 2: `npm test` on `<day>-feature` and on the day branch | Green on both |
+| 4 | The session ends in the middle of bug 2, and right after its merge | Bug 1 is on `<day>-feature` each time; `--fix` goes on, and merges nothing twice |
+| 5 | `<day>-feature` moves while a bug is built: once without a conflict, once with one | Brought in and tested again, then merged; stuck with `merge` |
+| 6 | Unfinished work of somebody else in the folder of `<day>-feature` | Waits 10 minutes, then stops; the other work is untouched; the next `--fix` merges the waiting fix first |
+| 7 | The proof passes before the fix; a builder changes the proof | Stuck; the script refuses the result |
+| 7b | One bug with *store*, one with *keep* | After the merges `tests/` has only the kept one; both `proof.txt` are beside their archived cards, and the stored one still runs from there |
+| 8 | `--fix`, `--fix --up-to 15` with 17 ready bugs, and with 16 numbers | 5; 15; refused |
+| 9 | `/check-daily` with one leftover and nothing else | A new card; everything goes into the day branch |
+| 10 | `/check-daily` with one critical problem, then its repair | Nothing goes in and nothing is taken out. The card is on the day branch, and `--prepare` takes it. After the repair only the repair is reviewed, and everything goes in |
+| 11 | `night revert-fix` for a card with a `Found` line and 70 lines written while archiving | The open card still has all of it. Fails today |
+
+**After going live:** Vijay is there for the first real run, with two or three bugs and the `/check-daily` after it.
+
+## Also fixed
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## 5. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| Tests of the `agents` repo; `npm run typecheck && npm run build && npm test` | | | |
+| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Local checkpoint commit (`fix(bug-run-merge-each-bug): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/fixes/bug-run-merge-each-bug` | | | |
+| `/check-ui` | N/A — nothing shipped changed | | |
+
+## 6. Decision Log
+**Settled with Vijay, 2026-12-27:**
+- Each fixed bug is merged into `<day>-feature` at once, with no separate `--merge`. Rejected: a branch per run, because it only made sense with a review in `--merge`.
+- A bug that fails is marked, and the run goes on: *"we just mark it and move on. It is the job of the user and agent the next day"*. Rejected: stopping the run after two stuck bugs out of five (Claude's proposal).
+- Two tries: *"we can even say it can try twice and then it can give up"*.
+- The proof is written while preparing: *"if a new test is needed to verify the bug and if so, write the test as part of the bug card preparation"*.
+- Most of these tests are temporary: *"if we were to write tests for every fix, it can quickly explode the number of tests we have"*. Some are worth keeping.
+- Nothing is taken out automatically. Leftovers become new bugs; a critical one holds `<day>-feature` and leaves a card for `--prepare`.
+- Normally 5 bugs, about 15 on a critical night, most important first. Failure logs are kept.
+
+**Claude's proposals, to be confirmed with the approval:**
+- Two tries by the same builder, not a new one for the second try.
+- `--qualify` only names the kind of proof, `--prepare` writes it: a bug that is dropped then costs no test.
+- Which tests are kept, and that *store* is the default (2.4).
+- What counts as critical (2.7), and that *not sure* counts as critical.
+- One hour per bug instead of two.
+- `--discard` only tidies up what stuck bugs left behind.

@@ -12,6 +12,7 @@
 - **Source:** `one-branch-by-day` /check-code 2026-12-27 (Nice-to-have N4), `20261227-one-branch-by-day` F1
 - **Player impact:** not a bug
 - **Priority:** low (Vijay, 2026-12-27)
+- **Attached to:** `bug-run-merge-each-bug`
 
 ## 1. Problem & Root Cause
 When `/check-daily` takes a wrong fix out, its card is opened again, but with the text from before the build. What was written on it since is missing: the builder's notes, `Found` lines, review rows. The code is taken out correctly.
