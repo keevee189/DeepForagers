@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-28 | Vijay: *"Spec approved"*, to *"Is the user-starts-daily spec approved?"* |
+| Fix Spec | Implemented | 2026-12-28 | Vijay: *"Spec approved"*, to *"Is the user-starts-daily spec approved?"* |
 | 2a — Build & Polish | Complete | 2026-12-28 | All of §2 built in worktrees (`agents@9521421`, DF `3b7fdb07`); Trial cases 1–8 passed |
 | 2b — Checkpoint & Review | PASS | 2026-12-28 | built by Gemini Helium (Medium); reviewed by independent sub-agent (Gemini Neon (Medium)): `3b7fdb07`, `agents@9521421`, fixes verified at `agents@cd106e8` |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-28 | Merged `agents` `main` to `cd106e8` and archived on `20261228` per Vijay (*"all good :) /ship-build"* and *"yes please"*) |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27: *"check-daily and wrap-daily cannot be automatically invoked by them. It has to be explicitly called by the user"*, and *"AG wanted to run it automatically. that is a destructive op and has to be run with care"*
