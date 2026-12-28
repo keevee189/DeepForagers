@@ -5,8 +5,8 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the bug-run-merge-each-bug spec approved?"* |
 | 2a — Build & Polish | Complete | 2026-12-28 | Built in worktrees on `20261228-bug-run-merge-each-bug` (DeepForagers & `agents`) |
-| 2b — Checkpoint & Review | Complete (PASS — waits for Claude review) | 2026-12-28 | Commit (`fix(bug-run-merge-each-bug): implemented`): `4f5ecd49`, `agents@a29d357`; fixes `9d5e860b`, `agents@92caf0b` |
-| Archived | Pending | | |
+| 2b — Checkpoint & Review | Complete (PASS) | 2026-12-28 | Commit (`fix(bug-run-merge-each-bug): implemented`): `4f5ecd49`, `agents@a29d357`; final reviewed `c07a636a`, `agents@a2b290d` (Claude re-check 2 `PASS`, S10 listed) |
+| Archived | Implemented | 2026-12-28 | `agents` `main` fast-forwarded to `a2b290d` (287/287 live tests pass); moved to `plans/fixes/shipped/bug-run-merge-each-bug/` and merged into `20261228` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27: *"we will for each bug, create a branch, fix the bug, verify the bug, and just directly merge it back to the daily-feature branch. Only difference is that this process is automatic and does not wait for any user input"*
