@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-27 | *"Spec approved"* → `Implementation Ready` + commit `spec(essential-tests): approved` |
+| Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the essential-tests spec approved?"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(essential-tests): implemented`): |
 | Archived | Pending | | |
@@ -99,11 +99,11 @@ Each phase is built, tried and made live by itself.
 Tracks A and B: `N/A — tests and process only`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** DeepForagers, into the day branch; `agents` repo, into its `main`.
-- [ ] **Who runs it:** Claude and Antigravity, with the skills named above.
-- [ ] **What it can change:** where tests are and when they run. No app code.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** revert the commits of the phase in both repos.
+- [x] **Where it lives:** DeepForagers, into the day branch; `agents` repo, into its `main`.
+- [x] **Who runs it:** Claude and Antigravity, with the skills named above.
+- [x] **What it can change:** where tests are and when they run. No app code.
+- [x] **Trial:** §4.
+- [x] **Undo:** revert the commits of the phase in both repos.
 
 ## 4. Trial
 In a throwaway clone of DeepForagers in `$AGENT_HOME/scratch/`, with the scripts from the build's worktree.
@@ -136,7 +136,7 @@ In a throwaway clone of DeepForagers in `$AGENT_HOME/scratch/`, with the scripts
 - Two groups, essential and exhaustive (`bug-run-merge-each-bug`, 2.4).
 - The essential tests belong in the spec of a feature.
 
-**Claude's proposals, open until the approval:**
+**Claude's proposals, confirmed with *"Spec approved"*, 2026-12-27:**
 - What counts as essential (2.1), and that project rules stay in the daily run.
 - Mixed unit test files are not split in one go (2.3).
 - The exhaustive unit tests also run at the end of each build (2.5).
