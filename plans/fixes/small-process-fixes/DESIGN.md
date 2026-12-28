@@ -56,8 +56,10 @@ The first five showed up on the evening of 2026-12-27; the sixth and seventh are
    - **The numbers run on:** first all open bugs, then the fixed ones. The saved list holds both groups, so `--fix 4` still answers that bug 4 is fixed. As today, `--sweep high` keeps the numbers of the full list, so there can be gaps.
    - **The heading's count, `--sweep 10` and the walk** (*"start"*) cover only the top group. A number typed by the user still opens a fixed bug.
    - **`high`, `medium`, `low`, `small`, `easy`, `hard`** apply to both groups. `--sweep 10` shows the whole bottom group. `--sweep ready` shows only Ready bugs, as today, so no bottom group.
+   - **New: `--sweep new`** shows only ⚪ New bugs, the ones to choose from for `--prepare`. It works like `--sweep ready`: numbered 1, 2, 3 …, no bottom group, and it combines with the other words (`--sweep new high`, `--sweep new 5`). `new` and `ready` together are refused, with one line. Several bugs under one number count as New if one of them is. `bug-list.mjs` gets `--new` for it; the help and `sweep.md` name it.
+   - **A number says how many, a word says which ones:** `--sweep 5` is the top 5 that need fixing, in any state; `--sweep ready 5` the top 5 Ready ones.
    - **A fix that `/check-daily` takes out** is back on top at the next sweep, because its card is open again.
-   - `--sweep summary` and the help stay as they are: they count by state already.
+   - `--sweep summary` and the state table of the help stay as they are: they count by state already.
 
 **Merging:** into the `agents` repo's `main` only on a separate OK that names it, and while no bug run, `/check-daily` or `/wrap-daily` is running.
 
@@ -67,7 +69,7 @@ Tracks A and B: `N/A — tool only`.
 ### Track C — Process / Tooling
 - [x] **Where it lives:** `agents` repo, into its `main`; this card here, into the day branch.
 - [x] **Who runs it:** Claude and Antigravity, with the skills named above.
-- [x] **What it can change:** 1 only refuses. 3 deletes one branch that is fully merged; git itself refuses otherwise. 2, 4 and 5 are instructions. 6 changes a name, not what the command does. 7 changes only the order, the numbers and the counts of a list.
+- [x] **What it can change:** 1 only refuses. 3 deletes one branch that is fully merged; git itself refuses otherwise. 2, 4 and 5 are instructions. 6 changes a name, not what the command does. 7 changes only what a list shows: its order, numbers, counts and one new filter.
 - [x] **Trial:** §4.
 - [x] **Undo:** revert the commit in the `agents` repo.
 
@@ -83,7 +85,7 @@ With the scripts from the build's worktree. For cases 1 to 3, a throwaway clone 
 | 5 | The next real `/wrap-daily` | Each `ok` says what was seen; no `not done` while time is left. Vijay looks at the record |
 | 6 | In a throwaway clone with one ready and one new bug: `bug-run --fix`, `--fix <the new one>`, `--ready`, and a run that the old script began, taken up with `--fix` | Offers the ready one; says that the other is not ready and names `--prepare`; the same as `--fix` after the line about the new name; goes on where it was |
 | 7 | `grep -rn -e '--ready'` over the `agents` repo, without `skills/synced/` | Only the old name's own handling with its test, the filter of `bug-list.mjs`, and the *Renamed* line |
-| 8 | In a throwaway clone with open bugs, one fixed bug waiting for the merge and two waiting for `/check-daily`: `--sweep`, `--sweep high`, `--sweep 1`, `--sweep ready`, then `--fix <a fixed one>` | The fixed ones are only in the bottom group, with the numbers after the open ones; the heading and the 1 count only open bugs; no bottom group with `ready`; `--fix` says that it is fixed and starts nothing |
+| 8 | In a throwaway clone with open bugs, one fixed bug waiting for the merge and two waiting for `/check-daily`: `--sweep`, `--sweep high`, `--sweep 1`, `--sweep ready`, `--sweep new`, `--sweep new 1`, `--sweep new ready`, then `--fix <a fixed one>` | The fixed ones are only in the bottom group, with the numbers after the open ones; the heading and the 1 count only open bugs; no bottom group with `ready` or `new`; `new` shows only New bugs, numbered from 1; `new ready` is refused; `--fix` says that it is fixed and starts nothing |
 | 9 | The same clone, after one fix was taken out as `/check-daily` does it: `--sweep` | That bug is on top again |
 
 Case 1 is a test in `night.test.mjs` too, with one marked and one unmarked fix. Case 8 is one in `bug-list.test.mjs`, also with two bugs under one number of which only one is fixed. Case 5 comes after going live and does not hold up the archive.
@@ -106,3 +108,4 @@ Case 1 is a test in `night.test.mjs` too, with one marked and one unmarked fix. 
 - 2026-12-27: `--ready` becomes `--fix`, added after the approval. Vijay: *"yes.lets fix it for once. and i am sure all the agent files will forgive us for that :). But lets just put that in a spec that we currently have for any of the other changes for bug-run"*. It goes in here and not into `bug-run-worktree-folder`, which has to be small and first.
 - 2026-12-27: 3 stays in, although `--merge` may soon go away: it is one line, and the next runs still use it.
 - 2026-12-27: 7 added after the approval. Vijay: *"may be we can put it in a separate category at the bottom. i understand why we show. It is not fully shipped yet. But for me, the top candidates in the list would be the ones that need attention (needs fixing)"*, and *"yes that is better to read and understand"*, to the example list and *"Shall I add this to the `small-process-fixes` spec with `/ideate`?"* Rejected: hiding the fixed ones, or only one line with their names, because they are not shipped yet. This changes what `one-branch-by-day` shows (its trial case 2): the state stays, the place is new.
+- 2026-12-27: `--sweep new` added to 7. Vijay: *"--sweep new only shows new bugs. --sweep 5 shows top 5 ready bugs"*, then *"yes please"* to *"Shall I add `--sweep new` to the spec and leave `--sweep 5` as the top 5 that need fixing?"* Rejected: `--sweep 5` with only Ready bugs, because an urgent bug that nobody has prepared would be missing; `--sweep ready 5` does that.
