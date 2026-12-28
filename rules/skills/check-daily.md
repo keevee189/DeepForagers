@@ -14,3 +14,4 @@
 - `live_ports`: `claude 8124`, `antigravity 8129`
 - `live_build`: `npm run build`
 - `live_serve`: `node --env-file-if-exists=.env dist-server/server.js` (it must not build: the port is away until it answers)
+- `night_timer`: `off`
