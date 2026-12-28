@@ -14,7 +14,6 @@
     "build:server": "tsc -p tsconfig.server.json",
     "build:sw": "tsc -p tsconfig.sw.json",
     "build:tests": "tsc -p tsconfig.test.json",
-    "build:exhaustive": "tsc -p tsconfig.exhaustive.json",
     "test": "npm run build:tests && node --test dist-test/tests/*.test.js",
     "test:one": "npm run build:tests && node --test",
     "test:exhaustive": "node scripts/run-exhaustive.mjs",

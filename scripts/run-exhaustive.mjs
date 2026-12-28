@@ -43,6 +43,7 @@ if (arg) {
     console.error('No tests found in tests/exhaustive/.');
     process.exit(1);
   }
+  fs.rmSync(outDir, { recursive: true, force: true });
   const buildStatus = run('npx', ['tsc', '-p', 'tsconfig.exhaustive.json']);
   if (buildStatus !== 0) process.exit(buildStatus);
   const built = toBuiltPath(arg);
@@ -64,6 +65,7 @@ if (!unitSrc.length && !uiSrc.length) {
 }
 
 console.log(`\nExhaustive: compiling ${unitSrc.length} unit and ${uiSrc.length} UI test file(s)...`);
+fs.rmSync(outDir, { recursive: true, force: true });
 const buildStatus = run('npx', ['tsc', '-p', 'tsconfig.exhaustive.json']);
 if (buildStatus !== 0) {
   console.error('Exhaustive compile failed (see errors above). Essential tests are unaffected.');
