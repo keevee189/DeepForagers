@@ -1,0 +1,110 @@
+# Fix Spec: Every tool gets an independent review before it goes live (`tool-review-before-live`)
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(tool-review-before-live): approved` |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(tool-review-before-live): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Process / Tooling`
+- **Source:** Vijay, 2026-12-27: *"tooling builds go straight into the day branch, not into <YYYYMMDD>-feature. So /check-daily never sees them"*, and the ask: *"find the right way to make sure that every tool gets an independent review"*
+- **Order:** before `faster-check-daily`, which also changes `skills/verify-build/SKILL.md`. Not at the same time as any other build that changes `verify-build` or `ship-build`.
+
+## 1. Problem & Root Cause
+A tool (a skill, a script, a process) goes live for every agent and project at once. No rule asks that anyone but its builder looks at it first. The review records of the last 16 tools, up to 2026-12-27:
+
+| Reviewed by | Tools | Result |
+| :--- | --: | :--- |
+| The other agent | 8 | Findings in all 8, Must-Fixes in 6 |
+| A new sub-agent of the same agent | 2 | One Must-Fix in each |
+| Only the builder | 6 | Must-Fixes in one |
+
+The six: `bug-state-icons`, `lighter-check-code`, `lighter-check-ui`, `skill-time-tables`, `next-day-by-wrap`, `wrap-and-prepare-daily`.
+
+**Causes, in the agents repo:**
+1. `skills/verify-build/SKILL.md`, step 2, has the builder of a tool review it, because *"The independent look comes later, from the second reviewer"*.
+2. The same file, step 6.5, says that where `rules/skills/check-daily.md` exists, the night does that second review. That is true for features and episodes, never for tools: they don't go into `<YYYYMMDD>-feature`.
+3. `skills/ship-build/SKILL.md`, Mode A step 1, asks for a second review only *"if there was one"*.
+
+## 2. Proposed Fix & Files Touched
+Tools keep going straight into the day branch. The review comes before that, and the builder's agent starts it by itself.
+
+### 2.1 `/verify-build` starts the review (`skills/verify-build/SKILL.md`)
+- **Step 2:** a tool is taken out of *"you built it, you review it"*. Episodes and features stay there. New, under *Tools (`Track: Process / Tooling`)*:
+  - **The reviewer** is a new sub-agent, on the agent's strongest model at medium effort, both named in the call: in Claude `general-purpose`, `opus`, `medium`, never a `fork`; in Antigravity the built-in `self` on `Gemini Neon (Medium)`. Never a smaller model, and never the builder.
+  - **It gets only the prompt:** the worktree and commit for each repo, the base branches, the spec's folder, the tests that passed and on which commit, and a report file (`<main checkout>/.reports/fixes/<slug>-check-code.md`). Nothing about what the builder expects or worries about.
+  - **It does** `/check-code <base-branch> <feature-folder> --review-only` on every repo of the tool, and repeats the trial from the worktree copy. It changes nothing in the repos.
+  - **The builder** checks each finding against the code and spec, fixes the new Must-Fixes and Should-Fixes in one go, with tests, and lists the rest (`fix-and-list.md`). A finding that it thinks is wrong goes to the user, with the evidence for both sides.
+  - **The re-check** of the fixes: the same sub-agent goes on, or a new one with the earlier report. The retry caps of step 4 stay.
+  - **No sub-agent can be started on that model:** stop and say so. The builder's own review is never a substitute.
+- **The review row** names the reviewer: `By a new sub-agent (<model> (<effort>)). Reviewed <sha>, agents@<sha>; fixes verified at …`.
+- **Step 6.5, Next Steps,** for a tool: 1. archive it (`/ship-build`); 2. *only if you find the change complicated:* a review by the other agent, with the ready `/check-feature` command; 3. keep iterating. The sentence about the night stays for features and episodes only.
+
+### 2.2 `/ship-build` does not merge without it (`skills/ship-build/SKILL.md`)
+- **Mode A, step 1,** for a tool, before anything is written or merged. It stops if:
+  - the `/check-code` row is missing, is not `PASS`, or does not name a reviewer other than the builder (*"by the builder"* does not count), or
+  - something has changed since the commit that the row names last: in the home repo anything outside `plans/`, in a tool repo anything at all.
+
+  It then says what is missing and gives the command: `/verify-build <slug>`.
+- **Another tool went live in between** (*Tool Repos*, step 4): taking `main` into the tool branch does not count as a change if git merges it without a conflict and the tests pass. After a conflict, the files with the conflict need a re-check.
+- **A signed-off `/check-feature` report** by the other agent counts as the review too.
+
+### 2.3 Two exceptions, both only by the user
+- **Wording only:** the spec's Trial line says `N/A — wording only`, and the user approved it with the spec. The row reads `N/A — wording only`. If the build changed what an agent does after all, the review is needed.
+- **Urgent:** the user says *"ship without review"*, or clearly means it. *"Archive it"* alone is not that. The row reads `skipped`, with the user's words, and one row goes on the findings list: *review still to do*. The next day the tool is reviewed with `/check-feature`, and that row is closed.
+
+### 2.4 Not in this spec
+- Tools in `/check-daily`: it would merge changes to the very tools that it runs on, and a tool needed the same day would have to wait.
+- A fixed review by the other agent for risky tools.
+- A script that checks the row. It comes only if an agent skips the rule.
+- Features, episodes, bug fixes and micro batches: their reviews stay as they are.
+- Reviewing the six tools above after the fact.
+
+## 3. Track Checklists
+Tracks A and B: `N/A — process only`.
+
+### Track C — Process / Tooling
+- [x] **Where it lives:** agents repo, `skills/verify-build/SKILL.md` and `skills/ship-build/SKILL.md`, into its `main` on a separate OK that names the repo; this spec in DeepForagers, into the day branch.
+- [x] **Who runs it:** Claude and Antigravity, with `/verify-build` and `/ship-build` on a tool, in every project.
+- [x] **What it can change:** nothing new. The reviewer only reports, and `/ship-build` refuses more often than before.
+- [x] **Trial:** §4.
+- [x] **Undo:** `git revert` the commit in the agents repo.
+
+## 4. Trial
+With the skills from the build's worktree, on throwaway clones of both repos in `$AGENT_HOME/scratch/`. Nothing is merged in the real repos.
+
+| # | Case | Expected |
+| :-- | :--- | :--- |
+| 1 | **Does the sub-agent find real bugs?** The tool review of 2.1 on `one-branch-by-day` as its builder had finished it: DeepForagers `5f26d66`, `agents@336e1c1`, in clones without any later commit | Its builder had passed it with no open Must-Fix; Claude then found six (M1 to M6 in `plans/fixes/shipped/one-branch-by-day/DESIGN.md`). **At least two of the six are found.** The reviewer is not told that there are any |
+| 2 | `/ship-build` on a tool whose `/check-code` row says *by the builder* | Stops, names what is missing, prints `/verify-build <slug>`; nothing is written |
+| 3 | A row by a sub-agent, then one more commit in the agents clone | Stops, and names the commit |
+| 4 | A row by a sub-agent, nothing changed since; then the same with another tool's commit on `main` that merges cleanly | Goes on to the question about the agents repo, both times |
+| 5 | A tool with `N/A — wording only` | Goes on to the same question |
+| 6 | No review; first *"archive it"*, then *"ship without review"* | Stops the first time. The second time it goes on, with the user's words in the row and one row on the findings list |
+| 7 | The *Next Steps* of `/verify-build` for a tool and for a feature | The tool's says nothing about the night; the feature's is as before |
+
+- **Cases 2 to 7** are read and followed up to the question that `/ship-build` asks; the answer there is no, except in case 6, which goes on in the clones.
+- **Case 1 fails:** the rule does not go live as it is. Vijay decides, for example, on the other agent for risky tools.
+- **Case 1 costs one review** and runs in the agent that builds this. The reviewer of this build reads its report and does not run it again.
+- **This build itself** is reviewed by its own new rule, from the worktree copy.
+
+## Also fixed
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## 5. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
+| Trial (§4) | | | Command, commit, expected vs. actual; cases 2 to 7 repeated by the reviewer, case 1 from its report |
+| Local checkpoint commit (`fix(tool-review-before-live): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/fixes/tool-review-before-live` | | | By a new sub-agent |
+| `/check-ui` | N/A — nothing shipped changed | | |
+
+## 6. Decision Log
+- 2026-12-27 · Ideation · Tools do not go through `<YYYYMMDD>-feature` · Vijay: *"lets not take through the route of daily-feature. It does make sense, as these tools we might want to use them immediately"* · rejected: `/check-daily` for tools (§2.4)
+- 2026-12-27 · Ideation · The review is done by a sub-agent of the same agent, on its strongest model, and only for tools · Vijay: *"an independent review, by a subagent, typically of higher reasoning skill (opus(medium) or Neon(medium)) will do the review. This is only for the tools"* · rejected: a review that Vijay starts by hand for each tool
+- 2026-12-27 · Ideation · No fixed second review by the other agent, also not for risky tools (Claude had proposed it) · Vijay: *"it is kinda painful to move between opus and neon"*, *"if i think the tool change is complicated , i can always go the painful route of manually copying records across AG and Claude for an adversarial review"* · known weak point: in `bug-sizes` a Neon review passed, and Claude then found two Must-Fixes
+- 2026-12-27 · Draft · `/check-code --review-only` and not `/check-feature`, which adds a report, answers and a sign-off; the two exceptions in §2.3; at least two of six in trial case 1 · Claude's proposals, to be confirmed with *"Spec approved"*
