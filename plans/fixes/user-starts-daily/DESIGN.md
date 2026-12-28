@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-28 | *"Spec approved"* → `Implementation Ready` + commit `spec(user-starts-daily): approved` |
+| Fix Spec | Implementation Ready | 2026-12-28 | Vijay: *"Spec approved"*, to *"Is the user-starts-daily spec approved?"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(user-starts-daily): implemented`): |
 | Archived | Pending | | |
@@ -79,11 +79,11 @@ It replaces the git command in `/wrap-daily`, step 5.6. It refuses if there is n
 Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** the agents repo, into its `main` on a separate OK that names it; `rules/skills/check-daily.md` and this spec in DeepForagers, into the day branch. Both on the same day, and no `/check-daily`, `/wrap-daily` or bug run may be open.
-- [ ] **Who runs it:** Claude and Antigravity, for both system users, as part of `/check-daily`, `/wrap-daily` and `/prepare-daily`.
-- [ ] **What it can change:** its own permit files; `main` by fast-forward, as `/wrap-daily` does today. Everything else only refuses more often. It deletes nothing but its own permits.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** `git revert` the commit in the agents repo. Permits left over are ignored then.
+- [x] **Where it lives:** the agents repo, into its `main` on a separate OK that names it; `rules/skills/check-daily.md` and this spec in DeepForagers, into the day branch. Both on the same day, and no `/check-daily`, `/wrap-daily` or bug run may be open.
+- [x] **Who runs it:** Claude and Antigravity, for both system users, as part of `/check-daily`, `/wrap-daily` and `/prepare-daily`.
+- [x] **What it can change:** its own permit files; `main` by fast-forward, as `/wrap-daily` does today. Everything else only refuses more often. It deletes nothing but its own permits.
+- [x] **Trial:** §4.
+- [x] **Undo:** `git revert` the commit in the agents repo. Permits left over are ignored then.
 
 ## 4. Trial
 With the scripts and skills from the build's worktree, in a throwaway clone of DeepForagers in `$AGENT_HOME/scratch/`, never the real one. All cases are tests in `permit.test.mjs`, `night.test.mjs` or `daily.test.mjs` too, except 8.
@@ -119,4 +119,4 @@ With the scripts and skills from the build's worktree, in a throwaway clone of D
 ## 6. Decision Log
 - 2026-12-27 · Ideation · Only the user starts the two commands; the text rule went live at once (`agents@13bff02`) · Vijay: *"Add it now"*
 - 2026-12-28 · Ideation · A stop in the scripts on top: a permit with the user's words, `main` moved by a script, the night door shut while the timer is off · Vijay: *"Write the spec"* · rejected: waiting a week to see whether the text is enough; a git hook; `disable-model-invocation` (2.8)
-- 2026-12-28 · Draft · Claude's proposals, not confirmed yet: a permit lasts 12 hours at most; after a *no*, `/wrap-daily` needs new words; the smaller `--only merge` permit, found while checking `faster-check-daily` and `bug-run-merge-each-bug`; trial case 8 in Antigravity
+- 2026-12-28 · Draft · Claude's proposals, confirmed by Vijay with *"Spec approved"*: a permit lasts 12 hours at most; after a *no*, `/wrap-daily` needs new words; the smaller `--only merge` permit, found while checking `faster-check-daily` and `bug-run-merge-each-bug`; trial case 8 in Antigravity
