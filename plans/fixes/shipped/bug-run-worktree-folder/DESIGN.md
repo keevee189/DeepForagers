@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the bug-run-worktree-folder spec approved?"* |
 | 2a — Build & Polish | Complete | 2026-12-28 | Implemented in `agents` commit `b18f3ab` (squashed from WIP `1e4b295`); all 4 §4 trial cases matched |
 | 2b — Checkpoint & Review | PASS | 2026-12-28 | Commit (`fix(bug-run-worktree-folder): implemented`): `5bd2972c`, `agents@b18f3ab`; built by Antigravity (Gemini Helium (Medium)); DeepForagers full run 852/852 pass (0 browser tests, tool-only) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-28 | Claude reviewed `agents@b18f3ab` and `DeepForagers@124cbdd3` independently (ready to go live, no problems found; 135/135 tests passed; both new tests fail on `13bff02`; §4 trial 4/4 matched). Vijay OK'd merging `20261228-bug-run-worktree-folder` into `$AGENT_HOME/agents` `main` (fast-forwarded to `b18f3ab`, no open bug run) and archiving into `20261228`. |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27, about the run `20261227-bugs-2`: *"the worktree for AG is using .claude. I think there is a config error. it should be .gemini in the repo"*
@@ -61,3 +61,4 @@ Cases 1 to 3 are tests in `bug-run.test.mjs` too.
 | Local checkpoint commit (`fix(bug-run-worktree-folder): implemented`) | PASS | 2026-12-28 | `5bd2972c`, `agents@b18f3ab`; clean trees in both worktrees |
 | `/check-code 20261228 plans/fixes/bug-run-worktree-folder` | PASS | 2026-12-28 | Reviewed `5bd2972c`, `agents@b18f3ab`; standards read: 0 of 7, not all 7 (tool-only); Must-Fix: 0; fixed: S1 (`1e4b295` → `b18f3ab` in `DESIGN.md`); listed: none; `bug-run.test.mjs` 112/112 pass |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-28 | Tool-only change; 0 of 72 browser tests needed |
+| Independent review (Claude) | PASS | 2026-12-28 | Reviewed `agents@b18f3ab`, `DeepForagers@124cbdd3`: ready to go live, no problems found. `bug-run` and `worktree` tests 135/135 pass; both new tests fail against `13bff02`; §4 trial 4/4 matched. Note (not part of this fix): `skills/check-app-health/SKILL.md:32` names `.claude/worktrees/` for every agent. |
