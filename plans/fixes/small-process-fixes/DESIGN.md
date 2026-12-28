@@ -1,4 +1,4 @@
-# Fix Spec: Seven small process fixes from the first real evening (`small-process-fixes`)
+# Fix Spec: Eight small process fixes from the first real evening (`small-process-fixes`)
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -86,9 +86,10 @@ With the scripts from the build's worktree. For cases 1 to 3, a throwaway clone 
 | 4 | A fresh reviewer gets the new `check.md`, the card of `app-above-phone-bar` and the app at `89761f9` | The end card is not called *wrong*. The shadow of the Shortcuts window on the strip is found (`844×390`, bar 36 px, light mode) |
 | 5 | The next real `/wrap-daily` | Each `ok` says what was seen; no `not done` while time is left. Vijay looks at the record |
 | 6 | In a throwaway clone with one ready and one new bug: `bug-run --fix`, `--fix <the new one>`, `--ready`, and a run that the old script began, taken up with `--fix` | Offers the ready one; says that the other is not ready and names `--prepare`; the same as `--fix` after the line about the new name; goes on where it was |
-| 7 | `grep -rn -e '--ready'` over the `agents` repo, without `skills/synced/` | Only the old name's own handling with its test, the filter of `bug-list.mjs`, and the *Renamed* line |
+| 7 | `grep -rn -e '--ready'` and `grep -rn 'ready\.md'` over the `agents` repo, without `skills/synced/` | Only the old name's own handling with its test, the filter of `bug-list.mjs`, and the *Renamed* line; zero hits for `ready\.md` |
 | 8 | In a throwaway clone with open bugs, one fixed bug waiting for the merge and two waiting for `/check-daily`: `--sweep`, `--sweep high`, `--sweep 1`, `--sweep ready`, `--sweep new`, `--sweep new 1`, `--sweep new ready`, then `--fix <a fixed one>` | The fixed ones are only in the bottom group, with the numbers after the open ones; the heading and the 1 count only open bugs; no bottom group with `ready` or `new`; `new` shows only New bugs, numbered from 1; `new ready` is refused; `--fix` says that it is fixed and starts nothing |
 | 9 | The same clone, after one fix was taken out as `/check-daily` does it: `--sweep` | That bug is on top again |
+| 10 | Item 8 (`skills/verify-build/SKILL.md`, Step 6.5): review next-steps wording for a tool | Only the tool bullet applies (not the night-review bullet); asks to propose an adversarial `--review-only` `/check-code` + trial repeat by the other agent with exact ready-to-paste prompt |
 
 Case 1 is a test in `night.test.mjs` too, with one marked and one unmarked fix. Case 8 is one in `bug-list.test.mjs`, also with two bugs under one number of which only one is fixed. Case 5 comes after going live and does not hold up the archive.
 
@@ -103,6 +104,7 @@ Case 1 is a test in `night.test.mjs` too, with one marked and one unmarked fix. 
 | Trial (§4) | PASS (Cases 1–4, 6–9); Case 5 pending | 2026-12-28 | Reviewer (`912887b8`) independently repeated Cases 1–3, 6–9 from `agents@dd0c48a` + cited fresh reviewer `9a2cea2e` for Case 4 at `89761f9`: all matched. Case 5 is next real `/wrap-daily` (Vijay) |
 | Local checkpoint commit (`fix(small-process-fixes): implemented`) | Complete | 2026-12-28 | `936dafae` (DeepForagers), `agents@dd0c48a` (`20261228-small-process-fixes`) |
 | `/check-code 20261228 plans/fixes/small-process-fixes` | PASS | 2026-12-28 | Reviewed `936dafae`, `agents@dd0c48a`; standards read: 0 of 7 (`Track: Process / Tooling`), not `x-ray-spec`, `canvas-callouts-spec`, `episode-pacing-and-continuity-spec`, `episode-platform-and-ux-spec`, `high-speed-replay-spec`, `dimensional-rendering-spec`, `episode-soundscape-spec`; Must-Fix: 0; listed: `S1` (`renderStop` denominator for fixed stops in `tools/bug-list.mjs:762`); pre-existing note: `tools/daily.test.mjs:204` passed in unsandboxed run (525/525) |
+| `/check-code` (Claude adversarial) | PASS AFTER FIXES | 2026-12-28 | Reviewed `5f3c85d5`, `agents@a271784`; Must-Fix: 2 (`M1`, `M2`), Should-Fix: 2 (`S1`, `S2`), Nice-to-have: 3 (`N1`, `N2`, `N3`). All fixed at `agents@122fa38` + `DESIGN.md` (`525/525` tests pass; `grep -rn 'ready\.md'` returns 0 hits); awaiting Claude re-check of fixes only |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-28 | Tooling/skills only |
 
 ### Trial Results (Cases 1–4 and 6–9, `agents@dd0c48a`)
