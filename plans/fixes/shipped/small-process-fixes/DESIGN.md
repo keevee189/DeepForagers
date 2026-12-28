@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the small-process-fixes spec approved?"* |
 | 2a — Build & Polish | Complete | 2026-12-28 | All 7 fixes built in `agents` worktree (`agents@dd0c48a`); trials 1–4 and 6–9 matched |
 | 2b — Checkpoint & Review | PASS | 2026-12-28 | `936dafae`, `agents@dd0c48a`; built by Antigravity (Gemini Helium (Medium)); independent `/check-code --review-only` + Trial repeat `PASS` (0 Must-Fix; `S1` listed) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-28 | `agents@5db72f5` merged into `agents/main`; archived on `20261228-small-process-fixes` per Vijay (*"Verified, archive it."*, *"yes go ahead with both"*) |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27, after `20261227-bugs-2`, its `/check-daily` and the `/wrap-daily`: *"we should spec out all the small items"*
