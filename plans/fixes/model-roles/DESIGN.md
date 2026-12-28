@@ -49,14 +49,14 @@ The only place where today's models are named:
 - **`models.mjs set <agent> <role> "<Model> (<Effort>)"`** changes the list, and with it the two settings files in `skills/bug-run/agents/claude/`, because Claude Code reads model and effort from there (`bug-builder`: worker, `bug-checker`: thinker). It shows the change and the commit command, and commits nothing. An agent runs it only on the user's words.
 - **`models.mjs check`** says whether those two files agree with the list.
 - **A missing or broken list,** an unknown role or no effort: it stops with a clear message. It never guesses a model.
-- It can't know whether a model exists. **If a sub-agent can't be started on the model in the list,** the agent stops and says so, and never takes another one by itself.
+- It can't know whether a model exists. **If a sub-agent can't be started on the model in the list,** the agent stops and says so, and never takes another one by itself. If Antigravity cannot name a model for a sub-agent, it asks the user once, before the work starts, whether this conversation is on the model that `models.mjs` prints for the role. On a yes, it starts the sub-agent with `inherit` and records `<model>, via inherit`. Without a yes, it stops. Never `flash` or `pro` instead. An unattended run never asks: it stops.
 
 ### 2.3 Everybody asks the list
 - **Scripts:** `tools/bug-run.mjs` reads the list in place of `MODELS`. A run that is open takes the new model from its next step on; its report names the model of each step, as today.
-- **Skills:** the files in §1 name the role and the command of 2.2, never a model.
-- **Prompts for sub-agents:** the one who starts a sub-agent asks the script first, and names model and effort in the call.
+- **Skills:** the files in §1 name the role and the command of 2.2, never a model. Every "cannot be started on that model: stop" sentence points to the Antigravity `inherit` rule in global `AGENTS.md` (*Model roles*); an unattended run never asks and stops.
+- **Prompts for sub-agents:** the one who starts a sub-agent asks the script first, and names model and effort in the call (or follows the Antigravity `inherit` rule when Antigravity cannot name a model).
 - **"Stronger than the builder"** (`check-feature`, `verify-build` step 6.5, `check-app-health`) becomes: *the reviewer is a thinker. If the builder ran on that same model, it is the other agent's thinker.* That is what happens today, in other words. The automatic reviewers of `/check-daily`, `/check-features` and `/verify-build` stay with their own agent, as today.
-- **Global `AGENTS.md`:** one line in *Shared skills*: roles, the list, and that skills and specs name the role.
+- **Global `AGENTS.md`:** under *Shared skills* (*Model roles*): roles, the list, that skills and specs name the role, and the Antigravity `inherit` rule (ask once before work starts; yes → `inherit` and record `<model>, via inherit`; without yes or unattended → stop; never `flash` or `pro`).
 - **`tools/check-features.mjs`:** besides the names it knows, it takes those in the list. The old names stay, because old records use them.
 - **A test** fails if a model name stands anywhere else in `skills/` or `tools/`. Allowed: the list, the two settings files, `check-features.mjs`, the skill `side`, test data, `skills/synced/`.
 
@@ -115,6 +115,7 @@ From the build's worktree of the agents repo; cases 3 and 4 with a throwaway clo
 | `/check-code 20261228 plans/fixes/model-roles` | PASS | 2026-12-28 | Earlier cloud sub-agent (`bb9a7ce082cd061cbe5edb66dc65432e`, `--review-only`) ran on `Model: inherit` (exact model unproven; built by Antigravity, model unknown in harness). Reviewed `0cb04b8`, `agents@33609b2`; fixes verified at `agents@77ecf67` (S1, S2, N1+N3, N2). Report: `.reports/fixes/model-roles-check-code.md`. |
 | `/check-code 20261228` | PASS AFTER FIXES | 2026-12-28 | By Claude (Opus 5.6). Reviewed `e7f64e51`, `agents@77ecf67`; standards read: 0 of 7 (process only); Must-Fix: 1; fixed at `agents@858b5a1` (M1, S1–S3, N1, N2) and `90511cb0` (S4); blocked: case 6 (Antigravity). |
 | `/check-code 20261228` | BLOCKED | 2026-12-28 | By Claude (Opus 5.6). Reviewed e7f64e51, agents@77ecf67, re-check 1 at 90511cb0, agents@858b5a1; fixed: M1, S1-S4, N1, N2; listed: N3; still failing: none; blocked: case 6 (Antigravity, local run by Vijay) |
+| `/check-code 20261228` | PASS (Vijay accepted: case 6) | 2026-12-28 | By Claude (Opus 5.6). Reviewed e7f64e51, agents@77ecf67, fixes verified at 90511cb0, agents@858b5a1; fixed: M1, S1-S4, N1, N2; listed: N3; accepted: case 6, Antigravity cannot name the model (only inherit, flash or pro) |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-28 | Process/tooling only. |
 
 ## 6. Decision Log
@@ -123,3 +124,4 @@ From the build's worktree of the agents repo; cases 3 and 4 with a throwaway clo
 - 2026-12-27 · Ideation · Preparing a bug card is thinker's work, because a wrong cause on the card makes the fix wrong · Claude's proposal, confirmed with *"Spec approved"*
 - 2026-12-27 · Ideation · A file for scripts (JSON) and not a table in `AGENTS.md`: scripts need it, and every session would carry the table along · Claude's proposal, confirmed with *"Spec approved"*
 - 2026-12-28 · Build/Review · Antigravity cloud `invoke_subagent` only exposes `Model: inherit | flash_lite | flash | pro` (no free-form model name string) · Observed during Case 6 and cloud review; Case 6 (Antigravity) remains open for Vijay's local run and cloud sub-agent reviewer model is recorded as `inherit` (unproven).
+- 2026-12-28 · Review / Spec Change · Vijay accepted Case 6 and agreed that when Antigravity cannot name a model for a sub-agent (only `inherit`, `flash`, or `pro`, in cloud or locally), it asks the user once before work starts whether this conversation is on the model `models.mjs` prints for the role; on yes, start with `inherit` and record `<model>, via inherit`; without yes (or in an unattended run), stop; never `flash` or `pro` instead · Vijay, 2026-12-28.
