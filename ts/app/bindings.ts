@@ -104,10 +104,29 @@ function sameHoveredTarget(a: HoveredTarget | null, b: HoveredTarget | null): bo
 /** Wires all button clicks, canvas hover/click handlers, Gemini drawer forms, and global keyboard shortcuts. */
 export function bindAppEvents(host: BindingsHost): void {
   const appEl = host.canvas.parentElement;
+  const isTestQuery =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('test') === 'true';
+  let sysBarReadout: HTMLDivElement | null = null;
+  if (isTestQuery && appEl) {
+    sysBarReadout = document.createElement('div');
+    sysBarReadout.id = 'sys-bar-test-readout';
+    sysBarReadout.className = 'sys-bar-test-readout';
+    sysBarReadout.setAttribute('aria-hidden', 'true');
+    appEl.appendChild(sysBarReadout);
+  }
   const syncAppHeightVar = (): void => {
     const h = appEl?.getBoundingClientRect().height ?? 0;
     if (h > 0) {
       document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
+    }
+    if (isTestQuery && appEl) {
+      const bottomPx = parseFloat(getComputedStyle(appEl).bottom);
+      const sysBar = Number.isFinite(bottomPx) && bottomPx > 0 ? Math.round(bottomPx) : 0;
+      appEl.dataset.sysBar = String(sysBar);
+      if (sysBarReadout) {
+        sysBarReadout.textContent = `bar ${sysBar}px`;
+      }
     }
   };
   const onResize = (): void => {

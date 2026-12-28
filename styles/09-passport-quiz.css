@@ -212,7 +212,7 @@
 
 .passport-booklet {
   width: min(860px, 100%);
-  max-height: min(90vh, 720px);
+  max-height: min(calc(var(--app-h, 100dvh) * 0.9), 720px);
   display: flex;
   flex-direction: column;
   border-radius: 22px;
@@ -719,7 +719,7 @@
 /* Quiz Modal (Gemini-style panel with fixed standard height) */
 .quiz-card {
   width: min(520px, 100%);
-  height: min(580px, 88vh);
+  height: min(580px, calc(var(--app-h, 100dvh) * 0.88));
   display: flex;
   flex-direction: column;
   border-radius: 22px;

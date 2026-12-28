@@ -10,7 +10,10 @@ export function applyFactPopupAnchor(
   anchorY: number | undefined,
   mode: 'animal' | 'coin' = 'animal'
 ): void {
-  const pos = clampFactPopupPosition(anchorX, anchorY, window.innerWidth, window.innerHeight, {
+  const appRect = document.getElementById('app')?.getBoundingClientRect();
+  const appW = appRect && appRect.width > 0 ? appRect.width : window.innerWidth;
+  const appH = appRect && appRect.height > 0 ? appRect.height : window.innerHeight;
+  const pos = clampFactPopupPosition(anchorX, anchorY, appW, appH, {
     cardHeight: factPopup.offsetHeight || 200,
     mode,
   });
