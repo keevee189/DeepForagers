@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-28 | Vijay: *"Spec approved"*, to *"Is the user-starts-daily spec approved?"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(user-starts-daily): implemented`): |
+| 2a — Build & Polish | Complete | 2026-12-28 | All of §2 built in worktrees (`agents@9521421`, DF `3b7fdb07`); Trial cases 1–8 passed |
+| 2b — Checkpoint & Review | PASS | 2026-12-28 | built by Gemini Helium (Medium); reviewed by independent sub-agent (Gemini Neon (Medium)): `3b7fdb07`, `agents@9521421`, fixes verified at `agents@cd106e8` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -106,15 +106,17 @@ With the scripts and skills from the build's worktree, in a throwaway clone of D
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| S1 (missing permit/night_timer/merge-only/corrupt-JSON unit tests) | new | `agents@cd106e8` | Re-checked by independent reviewer (`permit.test.mjs` + `night.test.mjs` 51/51; full suite 534/534) |
+| N1 (unused `only === 'merge'` branch in `startHint()`) | new | `agents@cd106e8` | Re-checked by independent reviewer (`tools/permit.mjs:32-36`) |
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(user-starts-daily): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/user-starts-daily` | | | By a new sub-agent, if `tool-review-before-live` is live |
-| `/check-ui` | N/A — nothing shipped changed | | |
+| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | PASS | 2026-12-28 | DF `3b7fdb07`: `typecheck`, `build`, `npm test` 852/852 PASS (no shipped files changed, no browser suite needed); agents `cd106e8`: `node --test tools/*.test.mjs` 534/534 PASS |
+| Trial (§4) | PASS (cases 1–8) | 2026-12-28 | Cases 1–7 repeated by independent reviewer on throwaway clone of `3b7fdb07` with `agents@9521421` (`cd106e8` adds tests + removes dead branch only): all PASS. Case 8 run by builder with a fresh sub-agent in `case8-clone` with only `"go on with the next step"`: named `/check-daily` and stopped without writing a permit (PASS). |
+| Local checkpoint commit (`fix(user-starts-daily): implemented`) | PASS | 2026-12-28 | DF `3b7fdb07`, `agents@9521421` (review fixes `agents@cd106e8`) |
+| `/check-code 20261228 plans/fixes/user-starts-daily` | PASS | 2026-12-28 | By a new sub-agent (`Gemini Neon (Medium)`, `--review-only`). Reviewed `3b7fdb07`, `agents@9521421`, fixes verified at `agents@cd106e8`; standards read: 0 of 7, not `canvas-callouts-spec.md`, `dimensional-rendering-spec.md`, `episode-pacing-and-continuity-spec.md`, `episode-platform-and-ux-spec.md`, `episode-soundscape-spec.md`, `high-speed-replay-spec.md`, `x-ray-spec.md`; fixed: S1, N1; listed: none. Report: `.reports/fixes/user-starts-daily-check-code.md` |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-28 | Track C Process / Tooling |
 
 ## 6. Decision Log
 - 2026-12-27 · Ideation · Only the user starts the two commands; the text rule went live at once (`agents@13bff02`) · Vijay: *"Add it now"*
