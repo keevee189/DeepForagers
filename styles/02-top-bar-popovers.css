@@ -943,6 +943,11 @@
   .shortcuts-popover:has(#shortcuts-grid-atlas:not(.hidden)) {
     width: min(400px, calc(100vw - 32px));
   }
+  .settings-popover,
+  .shortcuts-popover {
+    max-height: calc(var(--app-h, 100dvh) - 88px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), var(--glass-highlight);
+  }
 }
 
 .shortcuts-popover.hidden {

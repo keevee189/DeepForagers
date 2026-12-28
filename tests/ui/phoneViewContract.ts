@@ -408,14 +408,18 @@ async function assertAppAbovePhoneBarContract(page: Page, baseUrl: string): Prom
     await assertStripColor('Settings', 390, 844, 36, 'light');
     await page.keyboard.press('Escape');
 
-    // Shortcuts popover
+    // Shortcuts popover (upright and sideways)
     await page.keyboard.press('?');
     await page.locator('#shortcuts-popover:popover-open').waitFor({ state: 'visible' });
     await assertStripColor('Shortcuts', 390, 844, 36, 'light');
     await page.keyboard.press('Escape');
 
-    // End card on sideways phone (the case that reached into the strip in the trial)
+    // End card and Shortcuts on sideways phone
     await resize(844, 390);
+    await page.keyboard.press('?');
+    await page.locator('#shortcuts-popover:popover-open').waitFor({ state: 'visible' });
+    await assertStripColor('Shortcuts sideways', 844, 390, 36, 'light');
+    await page.keyboard.press('Escape');
     await page.evaluate(() => {
       const dlg = document.getElementById('complete-overlay') as HTMLDialogElement | null;
       if (dlg && !dlg.open) dlg.show();

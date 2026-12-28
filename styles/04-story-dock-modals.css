@@ -867,6 +867,7 @@
 /* Full-viewport translucent summary overlay at episode/dive end (dismiss via ×, backdrop, or Esc) */
 .overlay.complete-overlay {
   top: 0;
+  bottom: var(--sys-bar);
   margin: 0;
   border: none;
   padding: 20px;
@@ -881,6 +882,10 @@
 
 dialog.overlay.complete-overlay:not([open]) {
   display: none;
+}
+
+dialog.overlay.complete-overlay::backdrop {
+  background: transparent;
 }
 
 .complete-overlay .complete-card {
