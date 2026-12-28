@@ -16,6 +16,7 @@
 - **Player impact:** `blocked | looks wrong | no visible effect` · `on opening | using a feature | unusual steps` · `stays | clears itself` · `everyone | some players` *(pick one of each and keep the order; same screen and moment as another card: add ` · with <card-id>`; only tests, docs or code structure: `not a bug`; features and tools: delete this line. Meanings: `$AGENT_HOME/agents/skills/bug-run/references/player-impact.md`)*
 - **Size:** `S | M | L | XL` · `<few-word reason>` *(bugs only; features and tools: delete this line. Rules: `$AGENT_HOME/agents/skills/bug-run/references/size.md`)*
 - **Branch:** `daily_feature | daily` *(single fixes in a repo with `rules/skills/check-daily.md`: where this fix goes. `daily_feature` waits for `/check-daily`; `daily` is urgent and gets both reviewers. Bug runs always use `daily_feature`. Features and tools: delete this line)*
+- **Proof:** `<unit | browser | picture>, fails at <commit>: <what it says>` *(bugs only, written in `--qualify` or `--prepare` with `proof.txt` beside this card; `proof.txt` moves into `tests/exhaustive/` in the fix's own commit. Features and tools: delete this line)*
 - **Attached to:** `<spec id>` *(only if a bigger open spec will solve this bug; otherwise delete this line. Nobody is asked about the card, and no batch or bug run takes it, until that spec is archived)*
 
 *(Visible bug only; otherwise delete these three lines. Bug only, cropped, WebP or JPEG, ≤ 50 KB; a second one only if phone and desktop differ. `<screen>`: `desktop`, `phone` or `landscape`.)*

@@ -4,7 +4,8 @@
 
 - **The usual evening:** `/check-daily` by hand, about 4 pm, in either agent (better in the one that `night checker` names); then `/wrap-daily`. The nightly timer is off.
 - **At coffee time:** `/check-daily --tests`, only when Vijay types it or says that he is getting coffee and the tests can run. It runs *All tests* below on the day's `<YYYYMMDD>-feature`, about 3 minutes, and changes nothing. The reviews of the features leave the whole browser suite out, so this is where a broken test shows up before the evening.
-- **All tests:** `npm run typecheck && npm run build && npm test`, then the whole browser suite, `npm run test:ui:built`, about 2 minutes, never in parts picked by name. In the evening always, also if it has passed at coffee time.
+- **All tests:** `npm run typecheck && npm run build && npm test`, then the whole browser suite, `npm run test:ui:built`, about 2 minutes, never in parts picked by name, plus any new `tests/exhaustive/` tests added by the day's fixes. In the evening always, also if it has passed at coffee time.
+- **Nothing is taken out by itself:** a critical problem holds `<YYYYMMDD>-feature` (features included) with a new card on the day branch; a leftover goes in with its own new card. Only Vijay decides `night accept` or `night revert-fix`.
 - **One browser test alone,** after it has failed: the line `browser_own` in [`verify-build.md`](verify-build.md), with its name.
 - **Ports and browsers of the reviewers:** the exceptions in `AGENTS.md`, *Local Servers* and *Browser Testing Rules*.
 - **To try out everything finished today:** `http://localhost:8124` (Claude's) or `http://localhost:8129` (Antigravity's). The last report of a merge names the one that is up to date.

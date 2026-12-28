@@ -178,6 +178,7 @@ With the scripts and skills from the build's worktree, in a throwaway clone of D
 | 9 | `/check-daily` with one leftover and nothing else | A new card; everything goes into the day branch |
 | 10 | `/check-daily` with one critical problem, then its repair | Nothing goes in and nothing is taken out. The card is on the day branch, and `--prepare` takes it. After the repair only the repair is reviewed, and everything goes in |
 | 11 | `night revert-fix` for a card with a `Found` line and 70 lines written while archiving | The open card still has all of it. Fails today |
+| 12 | Clone of the real `20261228-feature` holding the four old waiting fixes (`dvm-isolume-label-clamped`, `dvm-echo-over-status-card`, `shortcuts-popover-focus-return`, `app-above-phone-bar`) with no `proof.txt`: `night status`, permit refusals, `night start` + `fixes-next`, `Night: holds` on `app-above-phone-bar`, `night clear` refusal, `night accept` + `mark-fixes-pass` + `clear` | All four are checked without `proof.txt`, permit-gated commands refuse without a permit, `holds` blocks `clear`, and `accept` + `mark-fixes-pass` + `clear` brings them in |
 
 **After going live:** Vijay is there for the first real run, with two or three bugs and the `/check-daily` after it.
 
@@ -215,3 +216,4 @@ With the scripts and skills from the build's worktree, in a throwaway clone of D
 **Added after the approval, 2026-12-28:**
 - `--qualify` makes the proof for simple fixes, after the OK to the agreed list. Before, the spec left a gap: such a bug would have been Ready without a proof, and `--fix` would have skipped it. Vijay: *"yes"*, to *"Shall I add the proof for simple fixes to the `bug-run-merge-each-bug` spec?"*
 - The test question, his idea: *"we can setup a question in qualify or prepare for tests. that will be a good reminder for both of us to create test for that failed feature"*. It is in both, as one line per bug in what he approves anyway. Rejected: a separate message for each bug, because that makes a long list tiring.
+- **2026-12-28 (build):** Added Trial Case 12 to §4 to verify that tonight's `/check-daily` can still check, hold, and bring in the four old waiting fixes on `20261228-feature` (`dvm-isolume-label-clamped`, `dvm-echo-over-status-card`, `shortcuts-popover-focus-return`, `app-above-phone-bar`) that have no `proof.txt`, while keeping all `permit.mjs` guards intact.
