@@ -213,6 +213,7 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
             e.preventDefault();
             host.atlas.focusSearch();
           } else if (e.key.toLowerCase() === 'v') {
+            if (host.passportWiring.passportModal.isOpen()) return;
             e.preventDefault();
             host.startScreensaver();
           } else if (e.key.toLowerCase() === 'p') {
