@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the bug-run-worktree-folder spec approved?"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Complete (ready for review) | 2026-12-28 | Implemented in `agents` worktree commit `1e4b295`; all 4 §4 trial cases matched |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-worktree-folder): implemented`): |
 | Archived | Pending | | |
 
@@ -56,8 +56,8 @@ Cases 1 to 3 are tests in `bug-run.test.mjs` too.
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Tests of the `agents` repo | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Tests of the `agents` repo | 523/523 pass | 2026-12-28 | `node --test .../agents/tools/*.test.mjs` at `1e4b295` (0 failed, 28.2s) |
+| Trial (§4) | Builder: matched | 2026-12-28 | Throwaway repos via `node -e` calling old (`/data/agent-home/agents/tools/bug-run.mjs`) and new (`1e4b295`) scripts. Case 1: new antigravity `do start` → `.gemini/worktrees/20261228-bugs-1` (old → `.claude/worktrees/20261228-bugs-1`). Case 2: new claude `do start` → `.claude/worktrees/20261228-bugs-1`. Case 3: `do worktree --agent antigravity` → `.gemini/worktrees/20261228-bug-run-spec`; without `--agent` → exit 1 `bug-run: --agent is needed`. Case 4: old run kept via `do line` and `do resume` on `.claude/worktrees/20261228-bugs-1`. Leave `PASS` to `/verify-build`. |
 | Local checkpoint commit (`fix(bug-run-worktree-folder): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/bug-run-worktree-folder` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | |
