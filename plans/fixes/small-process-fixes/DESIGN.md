@@ -61,6 +61,8 @@ The first five showed up on the evening of 2026-12-27; the sixth and seventh are
    - **A fix that `/check-daily` takes out** is back on top at the next sweep, because its card is open again.
    - `--sweep summary` and the state table of the help stay as they are: they count by state already.
 
+8. **Tool `/verify-build` proposes adversarial cross-agent review** (`skills/verify-build/SKILL.md`, Step 6.5). After finishing `/verify-build` for a tool (`Track: Process / Tooling`), automatically propose an adversarial `--review-only` `/check-code` + §4 trial repeat by the other agent with the exact ready-to-paste prompt.
+
 **Merging:** into the `agents` repo's `main` only on a separate OK that names it, and while no bug run, `/check-daily` or `/wrap-daily` is running.
 
 ## 3. Track Checklists
@@ -122,3 +124,4 @@ Case 1 is a test in `night.test.mjs` too, with one marked and one unmarked fix. 
 - 2026-12-27: 3 stays in, although `--merge` may soon go away: it is one line, and the next runs still use it.
 - 2026-12-27: 7 added after the approval. Vijay: *"may be we can put it in a separate category at the bottom. i understand why we show. It is not fully shipped yet. But for me, the top candidates in the list would be the ones that need attention (needs fixing)"*, and *"yes that is better to read and understand"*, to the example list and *"Shall I add this to the `small-process-fixes` spec with `/ideate`?"* Rejected: hiding the fixed ones, or only one line with their names, because they are not shipped yet. This changes what `one-branch-by-day` shows (its trial case 2): the state stays, the place is new.
 - 2026-12-27: `--sweep new` added to 7. Vijay: *"--sweep new only shows new bugs. --sweep 5 shows top 5 ready bugs"*, then *"yes please"* to *"Shall I add `--sweep new` to the spec and leave `--sweep 5` as the top 5 that need fixing?"* Rejected: `--sweep 5` with only Ready bugs, because an urgent bug that nobody has prepared would be missing; `--sweep ready 5` does that.
+- 2026-12-28: added item 8 (`skills/verify-build/SKILL.md`, Step 6.5): after finishing `/verify-build` for a tool, automatically propose an adversarial `--review-only` `/check-code` + §4 trial repeat by the other agent with the exact ready-to-paste prompt. Vijay: *"from now on, after you finish the verify-build for a tool, automatically propose an adversarial review with the exact prompt. can you pls add this behavior to your verif-build skill"* and *"you can also make this part of the small process fixes"*.
