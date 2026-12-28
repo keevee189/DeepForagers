@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-27 | `--qualify S`: *"option 1"* (clamp it to the visible HUD area) |
+| Fix Spec | Implemented | 2026-12-27 | `--qualify S`: *"option 1"* (clamp it to the visible HUD area) |
 | 2a — Build & Polish | Done | 2026-12-28 | Trigger: `bug-run --ready` |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(dvm-isolume-label-clamped): implemented`): |
-| Archived | Pending | | |
+| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-28 | Merged into `20261228-feature` via `20261228-bugs-1` (`e338b53`) |
+| Archived | Archived | 2026-12-28 | `plans/fixes/shipped/dvm-isolume-label-clamped/` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards (if Track B):** [`canvas-callouts-spec.md`](../../rules/standards/canvas-callouts-spec.md)
@@ -54,6 +54,6 @@ N/A — canvas label vertical clamp only.
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-28 | 856/856 tests pass (incl. `tests/dvm-isolume-badge.test.ts`) |
 | Live browser check (`844×390` & `390×844`) | PASS | 2026-12-28 | Antigravity server `:38183`; desktop `1280×800`, phone `390×844` (Story Panel off & on), landscape `844×390` across 0–95 s |
-| Local checkpoint commit (`fix(dvm-isolume-label-clamped): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/dvm-isolume-label-clamped` | | | |
-| `/check-ui plans/fixes/dvm-isolume-label-clamped <base-branch> <url>` | | | |
+| Local checkpoint commit (`fix(dvm-isolume-label-clamped): implemented`) | Complete | 2026-12-28 | `f0c166f` (merged `e338b53`) |
+| `/check-code <base-branch> plans/fixes/dvm-isolume-label-clamped` | waits for /check-daily | 2026-12-28 | Merged into `20261228-feature` via `20261228-bugs-1` |
+| `/check-ui plans/fixes/dvm-isolume-label-clamped <base-branch> <url>` | waits for /check-daily | 2026-12-28 | Merged into `20261228-feature` via `20261228-bugs-1` |
