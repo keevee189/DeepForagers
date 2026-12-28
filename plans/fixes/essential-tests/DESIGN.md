@@ -1,0 +1,144 @@
+# Fix Spec: Essential tests are named in the spec, and today's tests are sorted (`essential-tests`)
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | 2026-12-27 | *"Spec approved"* → `Implementation Ready` + commit `spec(essential-tests): approved` |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(essential-tests): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Process / Tooling`
+- **Source:** Vijay, 2026-12-27: *"the essential tests are typically defined during the feature development stage. with the spec, we say how the feature works and what are the tests that guarantee that the feature works as expected"*, and 2026-12-26: *"next week lets classify all the tests as vital and good to have and then start imposing the red test failure"*
+- **Order:** after `bug-run-merge-each-bug`, which makes the exhaustive group (`tests/exhaustive/`, `npm run test:exhaustive`, the weekly rule for red ones). Not at the same time as `faster-check-daily`
+
+## 1. Problem & Root Cause
+- **Feature specs don't say which tests matter.** `Must-run tests` is for bugs only, and features delete it. The builder decides during `/build`, and Vijay never sees the list.
+- **All tests count the same.** A red test about one label weighs as much as one about a story that doesn't start. So a red test does not stop `/wrap-daily` at the moment (Vijay, 2026-12-26).
+- **The browser suite is slow where it mixes both.** Measured on 2026-12-27: 2:55 minutes in all, up to three tests at once. Six tests make up most of it:
+
+| Browser test | Seconds |
+| :--- | --: |
+| One story from start to end, at double speed | 90 |
+| Quick Tour | 63 |
+| Depth view | 59 |
+| Story Panel switch | 35 |
+| Live captions | 28 |
+| Atlas groups and the card | 26 |
+
+**What is not the problem:** the unit tests. All of them take about 9 seconds.
+
+**Today's 785 named tests** ([`tests.md`](tests.md)): 259 essential, 168 written for one repaired bug, 315 details of a feature, 43 rules for the project.
+
+## 2. Proposed Fix & Files Touched
+
+### 2.1 What essential means
+**If this test is red, something is broken that players need, or would not notice:** a story or dive doesn't run, science is wrong, something saved is lost, a narration line is missing, the microphone stays on, the app doesn't start after an update.
+
+Everything else is exhaustive. **Project rules** (file sizes, review rows) stay in the daily run, because the process relies on them.
+
+### 2.2 A spec names its essential tests
+- **Features and episodes get a section `## Essential tests`:** one line for each promise of the feature, in plain words, usually three to seven. For example: *"The setting is still there after a reload."* Each line says *unit* or *browser*.
+- **"Spec approved" covers it.** Another essential test later on is a change of the plan: into the spec first, with Vijay's OK.
+- **An episode** names only what is special about it. That it loads, runs through its chapters without jumps, has time for its narration and keeps its labels on screen is checked for all stories already.
+- **The builder writes exactly these as essential.** All other tests go into the exhaustive group.
+- **`/verify-build` checks** that each line has a test, and that it passes. A line without one stops the build from being finished.
+- **Bugs keep** their proof as in `bug-run-merge-each-bug`: exhaustive, until it catches a real bug again.
+
+### 2.3 Today's unit tests: sorted without a big move
+Of 72 files with unit tests, 45 mix both groups. Splitting all of them would touch nearly every test file, get in the way of open builds, and save about 5 seconds a day. So:
+- **Now:** the 18 files that hold only exhaustive tests move to `tests/exhaustive/` as they are (90 tests).
+- **Later, one by one:** whoever changes a test in a mixed file, or finds it red, looks it up in `tests.md`. If it is listed as exhaustive, it moves then.
+- **Before a test moves, its code is read:** the list was made from titles. In doubt it stays essential, and the list is corrected.
+- **New unit tests** go into the right group from the start.
+
+### 2.4 The browser suite is split
+| Test today | Stays essential | Goes to exhaustive |
+| :--- | :--- | :--- |
+| A story to its end | From the start of chapter 4 to the end card | The whole story |
+| Quick Tour | Opens on the first visit, can be paged through and closed, does not come back | Everything else |
+| Depth view | Opens, has all 32 expeditions, a card opens by mouse and by touch, the dive starts | Keyboard, groups, highlights, window sizes |
+| Story Panel | On and off, remembered after a reload, holding Kame works | Titles, sideways phones |
+| Live captions | On and off, remembered after a reload, the text moves on | Two lines at every width |
+| Atlas groups | On a phone, a dive can be started by touch | The card's position |
+| Ocean Reel | Starts and ends | The change of clips |
+| Quiz | The right answer counts as right | – |
+
+- **Whole tests that move:** top bar, A/D/I keys, arrow keys on the Atlas, Tab order, links with display options, the pill that flies to the Story Archive, the hint at Kame.
+- **Whole tests that stay:** app start, all 32 stories and dives load, Atlas click, overlays and `Esc`, fact card, links and Back, nothing wider than the screen, passport, chat history, offline, all update tests except the one for very old versions.
+- **Nothing is lost:** each check of today is in one of the two groups afterwards. The builder lists them before and after.
+- **Goal:** the essential browser suite takes at most 75 seconds on a quiet computer, compared with the whole suite measured right before.
+
+### 2.5 When what runs
+| | Essential and project rules | Exhaustive unit tests | Exhaustive browser tests |
+| :--- | :--- | :--- | :--- |
+| `/build` | Those around the change, as today | Those around the change | Those written for it |
+| `/verify-build`, the full run at the end | All unit tests | **All of them** (about 2 seconds) | – |
+| `/check-daily`, coffee run, `/wrap-daily` | All, browser too | Those of the day | Those of the day |
+| Weekly `/check-app-health` | All | All | All |
+
+**Why the exhaustive unit tests run at the end of a build too** (an addition to `bug-run-merge-each-bug`): the builder still knows whether something was moved on purpose, and corrects or deletes the test at once. A week later somebody would have to find that out. They stop nothing: what cannot be settled goes on the findings list.
+
+### 2.6 A red essential test stops again
+Once Phase 1 is live, a red essential test stops `/check-daily` and `/wrap-daily`. As today, a browser test that fails is first run alone three times; if it passes each time, it is *unreliable* and only gets a row. This ends Vijay's exception of 2026-12-26.
+
+### 2.7 Phases and files
+Each phase is built, tried and made live by itself.
+
+| Phase | What | DeepForagers | `agents` repo |
+| :-- | :--- | :--- | :--- |
+| 1 | 2.4, 2.5, 2.6 | `tests/ui/`, `tests/exhaustive/ui/`, `package.json`, `rules/skills/` (`verify-build`, `check-daily`, `wrap-daily`, `build`), `plans/weekly_checks/CONFIG.md`, `README.md` | `tools/local-tests.mjs` with its test; `skills/`: `check-daily`, `wrap-daily`, `verify-build`, `check-app-health` |
+| 2 | 2.2 | `plans/fixes/FIX_TEMPLATE.md`, `plans/episodes/DESIGN_TEMPLATE.md`, `tests/standards-sync.test.ts` | `skills/ideate/references/` (features and episodes), `skills/build`, `skills/verify-build`, the templates of `scaffold-project` |
+| 3 | 2.3 | the 18 files, `tests.md` | – |
+
+**Not in here:** faster single tests, new tests for things nobody tests today, other projects.
+
+**Merging** into the `agents` repo's `main` needs a separate OK that names it, once for each phase, while no bug run, `/check-daily` or `/wrap-daily` is open.
+
+## 3. Track Checklists
+Tracks A and B: `N/A — tests and process only`.
+
+### Track C — Process / Tooling
+- [ ] **Where it lives:** DeepForagers, into the day branch; `agents` repo, into its `main`.
+- [ ] **Who runs it:** Claude and Antigravity, with the skills named above.
+- [ ] **What it can change:** where tests are and when they run. No app code.
+- [ ] **Trial:** §4.
+- [ ] **Undo:** revert the commits of the phase in both repos.
+
+## 4. Trial
+In a throwaway clone of DeepForagers in `$AGENT_HOME/scratch/`, with the scripts from the build's worktree.
+
+| # | Case | Expected |
+| :-- | :--- | :--- |
+| 1 | All checks of the browser suite, listed before and after the split | Every one is in exactly one group |
+| 2 | The whole suite before, the essential suite after, one after the other on a quiet computer, twice each | Essential at most 75 seconds |
+| 3 | Break five things on purpose, one at a time: the end card does not open, a dive cannot be started by touch, the Story Panel choice is lost, captions stand still, the app does not start after an update | Each one turns an essential test red |
+| 4 | Move a label by 20 px on purpose, then the full run of `/verify-build` | Only exhaustive tests are red; the run names them and does not stop |
+| 5 | `/wrap-daily` with a red essential test, and with a red exhaustive one | Stops; goes on |
+| 6 | A feature spec with four essential tests, one of them without a test | `/verify-build` names the missing one and does not finish |
+| 7 | After Phase 3: number of unit tests, both groups together | The same as before |
+
+## Also fixed
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## 5. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test`; both browser groups; the tests of the `agents` repo | | | |
+| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Local checkpoint commit (`fix(essential-tests): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/fixes/essential-tests` | | | |
+| `/check-ui` | N/A — nothing shipped changed | | |
+
+## 6. Decision Log
+**From Vijay, 2026-12-27:**
+- Two groups, essential and exhaustive (`bug-run-merge-each-bug`, 2.4).
+- The essential tests belong in the spec of a feature.
+
+**Claude's proposals, open until the approval:**
+- What counts as essential (2.1), and that project rules stay in the daily run.
+- Mixed unit test files are not split in one go (2.3).
+- The exhaustive unit tests also run at the end of each build (2.5).
+- A red essential test stops the wrap again after Phase 1 (2.6).
+- The browser suite first, because only there time is saved.

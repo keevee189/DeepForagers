@@ -1,0 +1,866 @@
+# Essential or exhaustive: a proposal for all tests
+
+Proposal of 2026-12-27, sorted by title and origin; the code of most tests was not read. How it is used: `DESIGN.md`, 2.3. For the browser tests, 2.4 there counts, not this list.
+
+| Area | Essential | For one bug | Detail | Project rules |
+| :--- | --: | --: | --: | --: |
+| Stories: every story and dive opens and runs | 70 | 39 | 89 | – |
+| True science | 24 | 14 | 30 | – |
+| Voice, narration, captions, sound | 44 | 12 | 36 | – |
+| Finding the way: Atlas, Depth view, links, shortcuts | 33 | 13 | 46 | – |
+| Gemini, server and safety | 14 | – | 20 | – |
+| Updates and offline | 17 | 1 | 2 | – |
+| What is saved: passport, settings, quiz | 6 | 4 | 2 | – |
+| Labels and panels readable | 36 | 82 | 82 | – |
+| Browser tests | 15 | 3 | 7 | – |
+| Project rules | – | – | 1 | 43 |
+| **All** | **259** | **168** | **315** | **43** |
+
+## Essential (259)
+
+### Stories: every story and dive opens and runs
+- resolveSpotlightScreenPos agrees with hitTestScene on 2.5D creature projection · `depth25d.test.ts`
+- hitTestScene (F0.9 / N2): nearest foreground creature wins over overlapping background creature regardless of array order · `depth25d.test.ts`
+- All episodes 2.5D parity & seek determinism · `depth25d.test.ts`
+- loads the matching chunk and populates episodeDrawers for every RareEpisodeId · `episodes-chunk-loader.test.ts`
+- ${w}x${h}: all five stand on a thin strip, at the same height in every chapter · `low-seabeds.test.ts`
+- does not jump while a story plays, also from chapter to chapter · `low-seabeds.test.ts`
+- upright phones show the whole ray, whale and all three vents · `low-seabeds.test.ts`
+- hit the bigger whale and vents, and miss the water around them · `low-seabeds.test.ts`
+- ${id}: is placed as if it had been opened that way, also while paused · `refit-episode.test.ts`
+- plans 3–4 distinct prey catches at varied depths with upward surface-approach legs between hunts · `sim-catalog-registries.test.ts`
+- separates dedicated Sleep Dives from foraging dives and excludes adult Colossal Squid for Seals · `sim-catalog-registries.test.ts`
+- couples oxygen depletion to heart rate and sleep/chase state · `sim-catalog-registries.test.ts`
+- models Elephant Seal physiology: exhale lung collapse, 6-100 bpm bradycardia, vasoconstriction, and whiskers · `sim-catalog-registries.test.ts`
+- models Weddell Seal under-ice physiology, spleen turbo, bubble-flush hunts, and breathing-hole sleep · `sim-catalog-registries.test.ts`
+- models Arctic Narwhal physiology, 5° laser sonar, tusk sensors, Arctic prey, and polar region isolation · `sim-catalog-registries.test.ts`
+- has 100% authentic Antarctic & Arctic prey, benthic habitats, struggle tiers, and wildlife catalogs · `sim-catalog-registries.test.ts`
+- defines exhaustive specs for every diver in DIVER_ORDER with valid envelopes and narration cues · `sim-catalog-registries.test.ts`
+- keeps DIVER_SPECS in parity with physiology helpers, offsets, bio cards, and narration cue selectors · `sim-catalog-registries.test.ts`
+- provides a CREATURE_RENDERERS handler for every kind in WILDLIFE_CATALOG and re-exports content identically · `sim-catalog-registries.test.ts`
+- computes accurate environmental telemetry snapshots across all 6 Rare Ocean Episodes · `sim-episode-telemetry.test.ts`
+- models Episode 7 Abyssal Brine Pool "Salt Beats Heat" density, halocline bounce, eel toxic recoil, and rim crab retreat · `sim-episode-telemetry.test.ts`
+- models Episode 8 Deep-Sea Barreleye Fish optical attenuation, gimbal 90° -> 0° -> 90° rotation, snare, snatch, and dome deflection · `sim-episode-telemetry.test.ts`
+- models Episode 9 Pelagic Thresher Shark with field-measured tail speed (Oliver et al. 2013), 1.0× full-speed whip, and 0.25× parametric slow-mo replay · `sim-episode-telemetry.test.ts`
+- keeps refuted thresher claims out of every on-screen string · `sim-episode-telemetry.test.ts`
+- keeps refuted thresher claims out of every source file that feeds on-screen copy · `sim-episode-telemetry.test.ts`
+- runs the 96 s, 4-chapter arc: glide, lunge, gulp & filter, then 2 bpm ascent and spout · `sim-episodes-early.test.ts`
+- runs the 102 s arc smoothly (96 s storyboard): bask, plunge, graze, turn back, haul out, and sneeze once each · `sim-episodes-early.test.ts`
+- runs the 108 s arc smoothly: dive, heater, cold eye, bullet-time lock, slash and gulp once each · `sim-episodes-early.test.ts`
+- models powered plunge acceleration, 1.0x real-speed splash -> rewind -> 0.22x slow-mo replay, underwater wing flight, and gulp · `sim-episodes-early.test.ts`
+- maintains C0 continuity across all chapter boundaries and Ch 2 beat seams · `sim-episodes-early.test.ts`
+- models 3D papillae morph, 2.5 Hz Passing Cloud hypnosis, 1.0x real-speed 25 ms harpoon -> rewind -> 50x slow-mo replay, and ink pseudomorph escape · `sim-episodes-early.test.ts`
+- maintains C0 continuity across all chapter boundaries and Ch 3 beat seams (zero position, pitch, or morph blips) · `sim-episodes-early.test.ts`
+- models 16-channel scan, saddle crossbow load, 1.0x real-speed punch -> rewind -> 500x slow-mo replay, and meral-spread victory · `sim-episodes-early.test.ts`
+- maintains C0 continuity across all chapter boundaries (zero position, pitch, or morph blips) · `sim-episodes-early.test.ts`
+- models tidal trap lobe unfurl, 360-deg barrel-rolls, 0%-clog ricochet lens, and cyclone wall · `sim-episodes-early.test.ts`
+- maintains C0 continuity across all chapter boundaries (zero position, pitch, or morph blips) · `sim-episodes-early.test.ts`
+- models 15 µV Lorenzini sense, 500-cell series battery, 4-beat 200 V forensic replay, and recharge · `sim-episodes-early.test.ts`
+- maintains C0 continuity across all chapter boundaries and clears rightMargin=180 for X-Ray pills · `sim-episodes-early.test.ts`
+- maintains C0 continuity across all chapter boundaries and models the 290 m ascent chill · `sim-episodes-late.test.ts`
+- evaluates evaluateSailfishSlash(strikeU) deterministically across ±40° with 2 contacts · `sim-episodes-late.test.ts`
+- maintains C0 continuity across all chapter boundaries and resolves 12 spotlights · `sim-episodes-late.test.ts`
+- maintains C0 continuity across chapter seams and valid tentacle strike evaluation · `sim-episodes-late.test.ts`
+- maintains C0 continuity across chapter seams [28, 56, 90] and reaches completion · `sim-episodes-late.test.ts`
+- keeps every morph value C0-continuous across all chapter seams, and the den identical at the Ch 2/3 seam · `sim-episodes-late.test.ts`
+- follows the story: crab caught, stomach fills then empties, chandelier, months pass, eyes, hatching · `sim-episodes-late.test.ts`
+- fires the pounce and thief one-shots once and completes once · `sim-episodes-late.test.ts`
+- keeps every morph value C0-continuous across all chapter seams · `sim-episodes-late.test.ts`
+- follows the story: pump on, stomach fills, screens clog, it swims out, the house collapses and sinks to the floor · `sim-episodes-late.test.ts`
+- shows 100 m / 11 atm / ~9 °C in Ch 1–3 and only 1,000+ m / 100+ atm once landed (C13, C19) · `sim-episodes-late.test.ts`
+- maintains C0 continuity across chapter seams [40, 80, 118] and reaches completion · `sim-episodes-late.test.ts`
+- configures avian 45/30/25 O₂ stores, flattened-cornea vision, and authentic Antarctic prey pools · `sim-hero-divers.test.ts`
+- patrols Leopard Seal from start, transitions patrol -> stalk -> chase -> miss, and escapes with a giant leap + belly-slide · `sim-hero-divers.test.ts`
+- enforces radio silence (< 475 m descent, <= 760 m ascent), flipper tuck, and suction progress · `sim-hero-divers.test.ts`
+- maintains 24/7 ram-ventilation swimming, chills heart below thermocline, and locks hydraulic fins during hunts · `sim-hero-divers.test.ts`
+- models seawater freezing-point depression and positive brine density excess · `sim-legacy-episodes.test.ts`
+- progresses Brinicle 4-chapter lifecycle from brine rejection through seabed frost web · `sim-legacy-episodes.test.ts`
+- models high-pressure water boiling suppression (no steam at 241 atm) and vent Goldilocks zones · `sim-legacy-episodes.test.ts`
+- progresses Hydrothermal 4-chapter lifecycle and configures Yeti Crab / Black Smoker state · `sim-legacy-episodes.test.ts`
+- progresses Abyssal Whale Fall 4-chapter time-lapse, hazards, and scavenger catalog · `sim-legacy-episodes.test.ts`
+- models Great Diel Vertical Migration isolume depth, counter-illumination, Phantom Seafloor echoes, and sleeping predators · `sim-legacy-episodes.test.ts`
+- models Humpback Bubble-Net Feeding Boyle bubble expansion, krill herding, trumpet call, surface breach & baleen filter · `sim-legacy-episodes.test.ts`
+- models Antarctic Orca Wave-Washing aerial projection, constructive wave interference, 2-vs-3 shrinking-floe passes, and Weddell escape · `sim-legacy-episodes.test.ts`
+- computes clamped 0..100% episode progress and ordered chapter ticks across all episodes · `sim-legacy-episodes.test.ts`
+- computes ordered 0..100% progress across foraging dives and REM sleep dives for all divers · `sim-legacy-episodes.test.ts`
+- completes all divers x all 3 modes cleanly at 60 FPS (dt=1/60) and 2x step (dt=0.05) with zero teleports or floor penetrations · `trajectory.test.ts`
+- handles worst-case multi-stop pelagic <-> benthic shelf transitions without altitude jumps or seabed collisions · `trajectory.test.ts`
+- completes all Rare Ocean Episodes end-to-end with ordered chapter announcements · `trajectory.test.ts`
+- satisfies Leatherback §10 narration cue-gap >= WAV + 3.0s across normal, deep, and sleep modes · `trajectory.test.ts`
+- satisfies Cuvier’s Beaked Whale §10 narration cue-gap >= WAV + 3.0s across typical, deep, and sleep modes · `trajectory.test.ts`
+- maintains >= 3.0s narration headroom across all 3 modes for bluefin_tuna · `trajectory.test.ts`
+
+### True science
+- EPISODE_QUIZZES covers all 32 experiences with 10 valid science-verified questions each · `quizData.test.ts`
+- ANIMAL_LEARNING_QUIZZES covers all diver & episode targets, normalizes krill alias, and aligns with SPECIES_STICKER_META · `quizData.test.ts`
+- PREGENERATED_STAMP_IDS covers all 32 experiences · `quizData.test.ts`
+- ANIMAL_LEARNING_QUIZZES exhaustively covers DIVER_ORDER, PREY_CATALOG, WILDLIFE_CATALOG, and EPISODE_SUB_FEATURE_FACTS · `quizData.test.ts`
+- shuffleQuizQuestionOptions preserves options, remaps correctIndex, never mutates input, and permutes slots · `quizData.test.ts`
+- matches tests/fixtures/runtime-text.catalog.txt (run `npm run update:text-catalog` to accept changes) · `runtime-text.test.ts`
+- shows identity tokens only in the experiences allowed to show them · `runtime-text.test.ts`
+- never shows an experience's Cut or Refuted claims · `runtime-text.test.ts`
+- never voices a Hero Diver's Cut or Refuted claims in its narration or adaptation cards (plans/fixed/no-bends-claim) · `runtime-text.test.ts`
+- never shows a Science Claims Table ID such as (C4) · `runtime-text.test.ts`
+- classifies depths into Surface, Sunlight, Twilight, and Midnight zones · `sim-core-physics.test.ts`
+- computes hydrostatic pressure accurately from 0 m to 2,000 m · `sim-core-physics.test.ts`
+- computes Southern Ocean temperature profile (-1.3°C surface -> +1.1°C deep) · `sim-core-physics.test.ts`
+- models lung collapse under pressure from 100% full at 0m to ~15% flat at depth · `sim-core-physics.test.ts`
+- models diving bradycardia (60 bpm at surface -> 13 bpm at 1,000m+) · `sim-core-physics.test.ts`
+- guarantees strict belly clearance over 3-point terrain crests and smooth final suction lunge for all divers · `sim-core-physics.test.ts`
+- catches recently clicked fast-moving fish within 1s, sweeps between frames, respects empty water, and expires stale trails · `sim-core-physics.test.ts`
+- magnifies X-Ray hero organs to 2x only when paused and hovered/latched, then eases cleanly back to 1x on resume · `sim-core-physics.test.ts`
+- hits prey, ambient creatures, and episode features with expected layering precedence · `sim-core-physics.test.ts`
+- decouples shallow/non-polar episodes from Polar Surface and Bull Sperm Whale Gemini identity · `sim-review-guardrails.test.ts`
+- enforces Bluefin 800m gauge, 0 O2 drain, non-polar thermocline, and no 0% Lungs in Gemini · `sim-review-guardrails.test.ts`
+- keeps Beaked Whale free of No Bends / -50% O2 and uses dedicated repositioning sonar · `sim-review-guardrails.test.ts`
+- emits species-accurate FORAGING copy for leatherback/beaked_whale and esophageal papillae Hunt copy for leatherback · `sim-review-guardrails.test.ts`
+- returns species-accurate depth markers without leaking Sperm Whale or Seal Record into other divers · `sim-review-guardrails.test.ts`
+
+### Voice, narration, captions, sound
+- resolveSubjectFactData resolves diver, Live Dive story turns, episode sub-features, prey, wildlife, and returns undefined for unknown · `animalCardKameLoop.test.ts`
+- returns 503 when Gemini API key is not configured · `ask-out-loud-api.test.ts`
+- mints an ephemeral v1beta token with Kore en-AU configuration · `ask-out-loud-api.test.ts`
+- enforces per-IP rate limiting (429) · `ask-out-loud-api.test.ts`
+- downsamples 48 kHz float audio to 16 kHz Int16 PCM and measures RMS · `ask-out-loud-api.test.ts`
+- builds constrained v1beta WebSocket URL with encoded token · `ask-out-loud-api.test.ts`
+- requires both correct math answer and 18+ consent · `ask-out-loud-budget.test.ts`
+- defaults to disabled with 4 questions/episode and round-trips settings · `ask-out-loud-budget.test.ts`
+- falls back cleanly when localStorage is corrupt, out-of-range, or throws · `ask-out-loud-budget.test.ts`
+- stopEarly and ws.onclose during answering emit completion and return to idle · `ask-out-loud-budget.test.ts`
+- tracks per-episode question budget (4/episode) and computes 0-25-50-75-100% ring · `ask-out-loud-budget.test.ts`
+- conversationBudgetRecorded guard prevents double-count · `ask-out-loud-budget.test.ts`
+- drives VoiceDockController K tap/hold, shared mic/send buttons, and 0/4..4/4 badge state · `kame-hold-controller.test.ts`
+- cancels a pending hold released during getUserMedia without connecting (M1) · `kame-hold-controller.test.ts`
+- buffers pre-roll PCM while WS connects, uses automatic VAD, pauses mic during answering, and loops multi-turn until cap · `kame-hold-controller.test.ts`
+- auto-exits to idle after 5s of silence and resets the timer on inputTranscription · `kame-hold-controller.test.ts`
+- persists spoken inputLanguage with en-US default and appends language hint to voice instruction · `kame-voice-test-mode.test.ts`
+- enforces strict either/or: Kame > CC caption-only (no summary fallback) > static chapter summary · `liveCaptions.test.ts`
+- cuts every narration passage into pieces that fit and join up to the original text · `liveCaptions.test.ts`
+- holds the last caption on null, archives static summaries for Gemini, and hides Kame count when CC is ON · `liveCaptions.test.ts`
+- emits caption silently with isBusy=true, isSpeaking=false, and holds chapter boundary / chime timing · `liveCaptions.test.ts`
+- finishes a silent caption when the voice is switched on during it · `liveCaptions.test.ts`
+- goes on in silence from the same place when the voice is switched off during a line · `liveCaptions.test.ts`
+- keeps the waiting line when the voice is switched off during a clip · `liveCaptions.test.ts`
+- speaks the waiting line once when captions are switched off after the voice is switched on · `liveCaptions.test.ts`
+- freezes remaining silent reading time on pause and resumes cleanly · `liveCaptions.test.ts`
+- defaults liveCaptions to true and validates persisted values · `liveCaptions.test.ts`
+- every chapter animation runs at least as long as its narration clip plus universal headroom · `narration.test.ts`
+- runs fluidly across every chapter boundary at 1× speed both with and without voice (including 1.0 s audio startup latency) · `narration.test.ts`
+- every story clock matches its catalog chapters and is invertible · `narration.test.ts`
+- Octopus (Episode 21) narration clips are all present · `narration.test.ts`
+- Swordfish narration clips are all present · `narration.test.ts`
+- safely handles init and playback calls when window/AudioContext is unavailable · `sim-audio-narration.test.ts`
+- provides information-dense naturalist cues for all episode chapters, hunts, and species-unique returns · `sim-audio-narration.test.ts`
+- enforces anti-queue pacing, 2x auto-skip, deduplication, and major-cue priority · `sim-audio-narration.test.ts`
+- avoids caching null before AudioContext or on transient errors, deduplicates fetches, and guards async major cues · `sim-audio-narration.test.ts`
+- resumes narration after 2× fast-forward (restart) and after pause (same spot in the clip) · `sim-audio-narration.test.ts`
+- holds episode chapter boundaries cleanly until narration completes (with 8s safety cap) · `sim-audio-narration.test.ts`
+- registry covers every Rare Ocean Episode and every cue resolves to a unique synth · `soundscape.test.ts`
+- every emitted cue is owned by its episode or shared (no borrowed species sounds) · `soundscape.test.ts`
+- caps simultaneous incidental voices at 4 but never drops story-beat cues · `soundscape.test.ts`
+- does nothing (and creates no AudioContext) when audio is disabled · `soundscape.test.ts`
+- lazily creates the AudioContext (and the fading-in bed) for deep-link visitors · `soundscape.test.ts`
+- F2: stops mic tracks & closes socket on silence exit, tap-off during listening/answering, cap exit, and re-acquires on second latch · `voice-hygiene.test.ts`
+
+### Finding the way: Atlas, Depth view, links, shortcuts
+- gives all 32 expeditions a valid depth range · `atlasDepth.test.ts`
+- matches the depths the app already shows · `atlasDepth.test.ts`
+- never shows a bare depth for the two stories that avoid one · `atlasDepth.test.ts`
+- maps depth to height without gaps or reversals · `atlasDepth.test.ts`
+- places every expedition once, inside its own zone, without overlaps (${name}) · `atlasDepth.test.ts`
+- keeps icons apart and hides placeholder depths at every size the page can have · `atlasDepth.test.ts`
+- reaches every expedition with the arrow keys · `atlasDepth.test.ts`
+- QUICK_TOUR_SLIDES matches locked 6-slide copy deck, poster paths, and video files on disk · `quick-tour.test.ts`
+- shouldAutoOpenQuickTour suppresses ?test=true, seen state, non-landing, started, and reel · `quick-tour.test.ts`
+- default landing route parses and serializes to root "/" · `routing.test.ts`
+- all 5 hero divers and all 4 modes round-trip cleanly · `routing.test.ts`
+- all rare ocean episodes in EPISODE_CATALOG round-trip cleanly · `routing.test.ts`
+- all atlas cluster routes round-trip cleanly · `routing.test.ts`
+- field guide subsidiary view composes with landing, diver, and episode routes · `routing.test.ts`
+- tri-state xray and chapter test-hook flags parse and serialize deterministically · `routing.test.ts`
+- precedence, prototype keys, and invalid inputs resolve safely · `routing.test.ts`
+- same-experience guide transitions do not restart and omitted xray preserves saved setting · `routing.test.ts`
+- expressive route flags (hud, commentary, audio) parse, validate, and serialize in compact and explicit modes · `routing.test.ts`
+- SCREENSAVER_CLIPS covers every RareEpisodeId with valid non-completing windows · `screensaver.test.ts`
+- SCREENSAVER_DIVER_CLIPS covers every Hero Forager with valid durations · `screensaver.test.ts`
+- seekEpisodeToSec is deterministic and clears popups, spotlight, and completion · `screensaver.test.ts`
+- every Hero Forager reel clip seeks to its step and plays its window without completing the dive · `screensaver.test.ts`
+- defines valid location coordinates and targetZoom across all divers and episodes · `sim-atlas-navigation.test.ts`
+- maintains 100% cluster membership parity across all divers and episodes · `sim-atlas-navigation.test.ts`
+- never hides a standalone pin or cluster orb under another marker at desktop, mid, and phone widths (world view) · `sim-atlas-navigation.test.ts`
+- auto-spiderfies co-located regional pins with deterministic >= 48 px clearance · `sim-atlas-navigation.test.ts`
+- positions preview cards clear of every hovered pin/cluster and sibling pins in World View, all zoomed clusters, and narrow viewports · `sim-atlas-navigation.test.ts`
+- deterministically seeks forward and backward across episode chapters without state drift · `sim-atlas-navigation.test.ts`
+- seeks forward and backward across all 4 dive steps for all Hero Foragers (foraging & sleep) · `sim-atlas-navigation.test.ts`
+- matches species, kid-friendly aliases, phenomenon keywords, and AND tokens · `sim-atlas-navigation.test.ts`
+- unwinds the layered Esc stack in strict priority order · `sim-atlas-navigation.test.ts`
+- covers every diver and episode in ATLAS_SPECIES_ALIASES · `sim-atlas-navigation.test.ts`
+- switches between all three views, in either case, and closes the small popups · `view-shortcuts.test.ts`
+
+### Gemini, server and safety
+- grounds system instruction with live telemetry, entity lore, and kid-friendly constraints · `chat.test.ts`
+- validates POST /api/chat payloads and rejects empty, oversized, or incomplete inputs · `chat.test.ts`
+- enforces sliding-window per-IP rate limits and resets after window expires · `chat.test.ts`
+- allows only safe frontend static routes and blocks dotfiles like .env and path traversal · `chat.test.ts`
+- serves static assets, reports /api/health, and returns 503 when Gemini key is absent · `chat.test.ts`
+- streams SSE deltas and done interactionId, preserves previousInteractionId, and enforces 400 / 429 · `chat.test.ts`
+- falls back seamlessly from primary to fallback on 429/503 and activates cooldown on subsequent turns · `chat.test.ts`
+- ignores spoofed X-Forwarded-For headers unless TRUST_PROXY / trustProxy is enabled · `chat.test.ts`
+- validates, bounds, and grounds chronological storyLog entries in system instructions and /api/chat · `chat.test.ts`
+- parses and validates localStorage user settings with safe default fallbacks · `chat.test.ts`
+- never sends the Episode 21 octopus guide a den depth or pressure number (C24) · `chat.test.ts`
+- gives the guide ~9 °C only near 100 m, and no number for the falling sinker · `chat.test.ts`
+- never hands the guide a bare canyon-floor depth or pressure once the sinker lands (C13) · `chat.test.ts`
+- ChatHistoryStore falls back to in-memory storage when indexedDB is unavailable · `chatHistory.test.ts`
+
+### Updates and offline
+- bypasses API routes, non-GET requests, Range requests, SW script, and cross-origin requests · `pwa.test.ts`
+- classifies navigation, lazy audio, and static app-shell assets accurately · `pwa.test.ts`
+- maintains valid cache identifiers and precache list without caching narration WAVs, stamps, or API paths upfront · `pwa.test.ts`
+- detects build version changes safely without false reloads on empty or matching values · `pwa.test.ts`
+- guards { ignoreSearch: true } so versioned ?v= requests never match stale cache entries online · `pwa.test.ts`
+- keeps SHELL_PRECACHE_URLS in exact parity with all compiled browser modules in dist/ · `pwa.test.ts`
+- resolves PWA static allowlist routes safely while still blocking secrets · `pwa.test.ts`
+- serves /manifest.webmanifest, /sw.js, /pwa.js, local fonts, and PNG icons with proper PWA headers · `pwa.test.ts`
+- serves every precached file, because one missing file blocks the whole update · `pwa.test.ts`
+- precaches the exact ?v= URLs that index.html loads · `pwa.test.ts`
+- stamps the build into /sw.js, notices a rebuild without a restart, and never lets HTML be stored · `pwa.test.ts`
+- starts, settles on the new build, survives Back, and reloads offline · `ui/update.ui.ts`
+- keeps the old build when the new one is missing a file, then updates once it is complete · `ui/update.ui.ts`
+- survives Back after an update without a Service Worker · `ui/update.ui.ts`
+- recovers with one reload when the new app.js imports a name the cached module lacks · `ui/update.ui.ts`
+- recovers with one reload when a module fails to load · `ui/update.ui.ts`
+- does not loop when the new build itself cannot start · `ui/update.ui.ts`
+
+### What is saved: passport, settings, quiz
+- ALL_EXPERIENCE_IDS includes all 32 experiences (8 divers + 24 episodes) · `passportStore.test.ts`
+- computeMedal enforces Bronze (6-7/10), Silver (8-9/10), Gold (10/10) · `passportStore.test.ts`
+- PassportStore preserves bestScore and highest medal on lower-score retake · `passportStore.test.ts`
+- PassportStore idempotency: repeated visits and species spotting do not duplicate · `passportStore.test.ts`
+- parsePassportState tolerates corrupt JSON and partial/tri-state records · `passportStore.test.ts`
+- has all 128 stamps at 256x256 with transparent corners and total size within 10% of 6.5 MB · `stamp-files.test.ts`
+
+### Labels and panels readable
+- pauses while open and goes on after a second click, with the focus back on the icon · `experience-card.test.ts`
+- has a card, a name and a place for every story and dive · `experience-card.test.ts`
+- gives every Rare Ocean Episode with an X-Ray hero the zoom (all 20) · `hero-inspect-zoom.test.ts`
+- eases a hovered, paused X-Ray episode hero to 2× and back to 1× · `hero-inspect-zoom.test.ts`
+- keeps the inspected point fixed when it is HUD-safe and clamps it clear of the edges otherwise · `hero-inspect-zoom.test.ts`
+- hit-tests each zoomable hero where it is drawn under the 2× zoom · `hero-inspect-zoom.test.ts`
+- opens all 4 panels big and shrinks them together at 5.0 s of unpaused real time · `hud-panels.test.ts`
+- preserves state on same-experience replay and resets on Atlas return or new experience · `hud-panels.test.ts`
+- persists only depth/mission/vitals manual prefs and handles malformed or blocked storage · `hud-panels.test.ts`
+- starts with the numbers, opens the close-up in chapter 3, then leaves its icon · `manta-phone-panels.test.ts`
+- keeps every panel on screen and under the dive readouts · `manta-phone-panels.test.ts`
+- caps active labels at 4 (briefly 5 only during a 0.5 s cross-fade swap) · `scene-labels.test.ts`
+- evicts scene labels before X-Ray organs, respects species organ priority, and lets evicted labels return · `scene-labels.test.ts`
+- covers every EPISODE_CATALOG story on both upright and sideways phones (or lists an exception) · `side-cards-phone.test.ts`
+- keeps phone-only story panel values synced with desktop state across all 4 chapters · `side-cards-phone.test.ts`
+- covers all 8 divers on sideways phones (X-Ray on/off) and handles Tuna/Penguin upright · `side-cards-phone.test.ts`
+- clamps pills clear of top bar, bottom dock, and right-side thermometer/temperature panels · `sim-hud-xray.test.ts`
+- separates overlapping organ pills vertically during steep dives or lunges · `sim-hud-xray.test.ts`
+- desktop rare-episode HUD: pills clear top bar, mission/globe cards and the tallest Story card · `sim-hud-xray.test.ts`
+- mobile HUD: pills stay between the telemetry bar and a 379 px Story card · `sim-hud-xray.test.ts`
+- falls back to worst-case insets when the HUD is omitted, null, or measured at another size · `sim-hud-xray.test.ts`
+- placeSpotlightBadge avoids HUD insets, obstacles, and Tier 4 exclusions on desktop & mobile · `sim-hud-xray.test.ts`
+- placePopupCallouts avoids HUD insets, obstacles, Tier 4 cards, and sibling popups on desktop & mobile · `sim-hud-xray.test.ts`
+- uses the No Bends house wording "N₂ Limited" in HUD/spotlights (lung pills dropped per text-labels §4 Group A) · `sim-hud-xray.test.ts`
+- prevents marine-mammal breathing/fluking copy in gill-breathing bluefin_tuna metadata, fact cards, milestones, and narration · `sim-hud-xray.test.ts`
+- detects landscape phones (W > H and H <= 500) and excludes portrait phones and tablets · `sim-hud-xray.test.ts`
+- resolves finite visible world coordinates for all 288 Rare Episode feature anchors · `sim-spotlights-phase2.test.ts`
+- triggers chapter-synced spotlights across all 15 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints · `sim-spotlights-phase2.test.ts`
+- resolves Replay targets to replay the active episode from start or start a fresh active-diver dive · `sim-spotlights-phase2.test.ts`
+- waits for all narration, spotlights, popups, and sonar waves to settle plus a 2 s quiet pause before triple chime · `sim-spotlights-phase2.test.ts`
+- projects finite spotlight coordinates across all 4 divers and all 5 hero parts · `sim-spotlights.test.ts`
+- starts on the press, survives the release, and stops on the next press · `story-panel-toggle.test.ts`
+- shows the limit notice instead of starting at the voice limit · `story-panel-toggle.test.ts`
+- toggles the panel, and never changes the saved choice where nothing would show · `story-panel-toggle.test.ts`
+- starts hidden on all screens by default, and ignores an old saved "on" only on phones · `story-panel-toggle.test.ts`
+- keeps one choice for phones and one for larger screens, also when the window changes size (phone-view) · `story-panel-toggle.test.ts`
+
+### Browser tests
+- [systemic] app boot, landing Atlas/list hubs, Story Archive, and global shortcuts · `ui/smoke.ui.ts`
+- [crash] ${target.kind}:${target.id} loads cleanly with non-blank canvas · `ui/smoke.ui.ts`
+- [interaction] overlay mutual exclusion and stacked Esc unwinding · `ui/smoke.ui.ts`
+- [interaction] fact-card dialog opens with internal focus and exits cleanly on Esc · `ui/smoke.ui.ts`
+- [interaction] Atlas cluster zoom and pin click launches matching experience · `ui/smoke.ui.ts`
+- [interaction] deep links, invalid param fallback, and Back/Forward history state · `ui/smoke.ui.ts`
+- [layout] zero horizontal overflow and visible chrome within bounds at 1280x800 and 390x844 · `ui/smoke.ui.ts`
+- [layout] Service Worker registers and caches expected SHELL_CACHE · `ui/smoke.ui.ts`
+- persists Kame chat history per experience across reload, supports delete/Start over, fits footnote on one line, and survives blocked storage · `ui/smoke.ui.ts`
+- Ocean Field Passport & Explorer Menu: far-right menu, empty sample stamp, Esc hierarchy, and earned pagination · `ui/smoke.ui.ts`
+- [interaction] Story Panel switch: off, hold Kame, reload, on; landscape phone panel clears the side card · `ui/smoke.ui.ts`
+- [interaction] Live Captions (CC): default ON, Story Panel coupling, persistence & 2-line pieces; Esc order and Quick Tour focus · `ui/smoke.ui.ts`
+- [interaction] one story plays through all its chapters to the end card, which closes again · `ui/smoke.ui.ts`
+- [interaction] Depth view: fit, hover, keyboard, search, touch, groups, fixed card and starting animal · `ui/smoke.ui.ts`
+- [interaction] Quick Tour onboarding, ?test=true suppression, Settings replay & Episode Highlights title · `ui/smoke.ui.ts`
+
+## Exhaustive: written for one repaired bug (168)
+
+### Stories: every story and dive opens and runs
+- the Shrimp stands 15 % of the height above the Story Panel on every screen, the Ray only on upright phones · `low-seabeds.test.ts`
+- sit on the organ or the club, not beside it · `low-seabeds.test.ts`
+- no story drawn in screen space measures its circles from the story's centre at 56 % of the width · `low-seabeds.test.ts`
+- the vents do not say "380°C • 241 atm" twice: the circle comes without a label · `low-seabeds.test.ts`
+- never places anything on screen with the fixed 4.5 · `low-seabeds.test.ts`
+- X-Ray labels keep off the shrimp and the snail in every chapter, on every screen · `low-seabeds.test.ts`
+- the shrimp's story hands both rectangles to the labels, not only on phones · `low-seabeds.test.ts`
+- and is left out where moving in would put it under a panel · `low-seabeds.test.ts`
+- a label wider than its slot keeps clear of the round buttons · `low-seabeds.test.ts`
+- big words go just below the small card, away from the animals · `low-seabeds.test.ts`
+- Dolphin: at most a fifth of the screen is sand, and the pod and its leap stay on screen · `scene-room.test.ts`
+- Octopus: at most a fifth of the screen is seabed, and the animal is in view in every chapter · `scene-room.test.ts`
+- Cuttlefish: the crab line keeps clear of the bottom edge and only a thin seabed is left · `scene-room.test.ts`
+- Coral on upright phones: the water surface starts below the small side card · `scene-room.test.ts`
+- Coral: stays under water on sideways phones, sits lower on upright phones and tablets, and leaves desktop unchanged · `scene-room.test.ts`
+- Coral side card: no two lines overlap on sideways phones · `scene-room.test.ts`
+- Coral spotlights: Tier 2/3 labels are recorded so spotlight badges clear them on sideways phones · `scene-room.test.ts`
+- name tags keep off the side card on every screen where it is shown · `scene-room.test.ts`
+- every side card ends above Kame on a sideways phone · `scene-room.test.ts`
+- Sailfish: the view from above sits at the bottom center, clear of the fish, the card, Kame and the left corner · `scene-room.test.ts`
+- phones leave out the four name tags that covered another label, and keep every other one · `scene-room.test.ts`
+- leaves out only what is shown twice: the lock sign, the last card line, and the mud bank label with X-Ray on · `scene-room.test.ts`
+- starts every story with no chapter announced · `sim-episode-telemetry.test.ts`
+- draws Episode 9 at true scale through the close-up lens · `sim-episode-telemetry.test.ts`
+- hit-tests the thresher tail, pectoral fin, bubble plume and bait ball through the close-up lens · `sim-episode-telemetry.test.ts`
+- gates electroLockTriggered strictly on squidDistM < 1.0 and uses full mobile stage width · `sim-episodes-late.test.ts`
+- rotates Ch 4 attackers 1 → 2 → 3 → hero, with the hero's attack landing the single catch (4 attacks / 1 catch) · `sim-episodes-late.test.ts`
+- places the Ch 3 Top-View Inset clear of the sardine ball and any visible Hunt Card at every viewport · `sim-episodes-late.test.ts`
+- resolves spotlight world positions that project back onto the drawn actors at the live canvas size · `sim-episodes-late.test.ts`
+- P.ui2: keeps mobile Squid Card (390x844) clear of the hero X-Ray halo across Ch 1-4 · `sim-episodes-late.test.ts`
+- keeps the flow phase moving forward and the marine-snow drift continuous through the fall · `sim-episodes-late.test.ts`
+- picks the house in Ch 2 and the sinker in Ch 4 on the house wall · `sim-episodes-late.test.ts`
+- moves the phone Cuttlefish stage down to a thin seabed with real hero pills above the Story Panel, clear of the card, with zero leader crossings or badge overlaps in every chapter · `sim-hero-divers.test.ts`
+- taps and spotlights follow the shifted Cuttlefish stage · `sim-hero-divers.test.ts`
+- keeps the phone Cuttlefish card type no smaller than desktop and fits 4 rows inside the card · `sim-hero-divers.test.ts`
+- names the same heart state on the card and the label, in the words of REQUIREMENTS.md · `sim-hero-divers.test.ts`
+- resets initial dive progress cleanly to 0% after prior COMPLETE trips across all divers and modes · `sim-legacy-episodes.test.ts`
+- starts close enough for chimneys to be visible immediately and pans onto the vent field within 4s · `sim-legacy-episodes.test.ts`
+- shows no click / kHz sense label, sonar rings or click sounds in any phase · `trajectory.test.ts`
+
+### True science
+- narwhal can catch arctic_cod → returns '' · `field-guide-tag.test.ts`
+- whale cannot catch arctic_cod → returns 'Narwhal Only' · `field-guide-tag.test.ts`
+- narwhal cannot catch japanese_anchovy → returns 'Bluefin Tuna Only' · `field-guide-tag.test.ts`
+- never returns the active diver's own shortLabel + 'Only' · `field-guide-tag.test.ts`
+- returns '' whenever the active diver's catalog contains the prey · `field-guide-tag.test.ts`
+- reports any prey with 0 hunters · `field-guide-tag.test.ts`
+- keeps the shared static index.html text free of any one animal or place · `runtime-text.test.ts`
+- builds a contiguous continental slope that never teleports above a climbing diver between benthic stops · `sim-core-physics.test.ts`
+- truncates stale canyon drop-off nodes when transitioning pelagic -> benthic so Stop 3 lands on its own shelf · `sim-core-physics.test.ts`
+- bounds single-frame floor clearance climbs and fixes Weddell/Narwhal hunt offsets and story copy · `sim-core-physics.test.ts`
+- keeps Beaked Whale submerged near 2.4 m in BREATHING and syncs flipperTuck with breathCount >= 2 · `sim-review-guardrails.test.ts`
+- deduplicates Narwhal 5-deg Laser Sonar and Sperm Whale surface spout popups · `sim-review-guardrails.test.ts`
+- computes deterministic orca_wave_wash side-view spy-hop camera mix & spotlight parity across chapters · `sim-review-guardrails.test.ts`
+- keeps all 4 orcas swimming forward (dot(v,h) > 0) during Ch 3 post-wash pursuit and preserves C0 continuity at t=88 s · `sim-review-guardrails.test.ts`
+
+### Voice, narration, captions, sound
+- retires .voice-mic-wrap from HUD obstacles and keeps X-Ray pills >= 8px clear of .story-card · `ask-out-loud-budget.test.ts`
+- resetTrip() hides an active hint and clears its timer, keeping shown episodes · `kame-hold-hint.test.ts`
+- removes the dead holdHintShown storage key · `kame-hold-hint.test.ts`
+- jumps backward from elder to hatchling on backward chapter jump (R12) · `kame-hold-stages.test.ts`
+- identifies the guide as Kame and never Gemini Marine Guide in system prompt (S2) · `kame-hold-stages.test.ts`
+- shows only the chapter name on the Story card, for every story (quick-fixes-20261224) · `liveCaptions.test.ts`
+- ends the caption when a line is stopped for good · `liveCaptions.test.ts`
+- stays at its place when the voice is switched off during a pause · `liveCaptions.test.ts`
+- starts a line from its first words when it was paused before its clip began, or after 2x · `liveCaptions.test.ts`
+- ends the caption when a clip is paused in its last moment, because nothing resumes · `liveCaptions.test.ts`
+- ends a silent caption when captions are switched off after the voice was switched on · `liveCaptions.test.ts`
+- drops the waiting line when captions go off with the voice off, or after leaving the story · `liveCaptions.test.ts`
+
+### Finding the way: Atlas, Depth view, links, shortcuts
+- keeps Cape Gannet in the sky · `atlasDepth.test.ts`
+- findNextAtlasTarget handles unknown currentId, single-target, bounded fallback, and sideways outlier rejection · `atlasMap.test.ts`
+- renderExpeditionAtlas dims spiderfy stems for filtered-out pins and keeps matched pins opaque · `atlasMap.test.ts`
+- Settings ends above the story panel (parental-gate-popover-overlap) · `quick-tour.test.ts`
+- Tab stays inside the Quick Tour: the last control leads to the first and back · `quick-tour.test.ts`
+- no "all 5 flags" or "all 5 live flags" comments remain in ts/ · `routing.test.ts`
+- isSameRouteExperience comment lists commentary, audio, and speed flags · `routing.test.ts`
+- groups the whole Pacific coast of North America into one cluster, without Hawaii or the Galápagos · `sim-atlas-navigation.test.ts`
+- keeps every marker box clear of every other on wide World Views, near its real place (atlas-marker-badge-overlap) · `sim-atlas-navigation.test.ts`
+- moves wide World View markers with the map while it zooms back out of a region, without hops (atlas-marker-badge-overlap) · `sim-atlas-navigation.test.ts`
+- keeps every marker box (disc/orb, count badge, name tag) 4 px clear of every other on narrow maps, World View and all regions · `sim-atlas-navigation.test.ts`
+- keeps all 5 Pacific Coast pins on the map, in true north-to-south order, at every map width · `sim-atlas-navigation.test.ts`
+- shows the Pacific Coast ocean and country labels on the map and clear of every pin at every map width · `sim-atlas-navigation.test.ts`
+
+### Updates and offline
+- recovers with one reload when updating from a worker released before the fix · `ui/update.ui.ts`
+
+### What is saved: passport, settings, quiz
+- shouldReflowPassportOnResize returns true when crossing 640px breakpoint · `passportStore.test.ts`
+- shouldReflowPassportOnResize returns false when staying on same side of 640px · `passportStore.test.ts`
+- handleKeyDown: Q over open Passport is swallowed (q-over-passport) · `passportStore.test.ts`
+- busts old browser and service-worker stamp caches after the update · `stamp-files.test.ts`
+
+### Labels and panels readable
+- leaves no 100vh declarations in styles/ · `app-height.test.ts`
+- #app uses position: fixed; inset: 0 with no vh or dvh height · `app-height.test.ts`
+- index.html #complete-overlay omits the redundant EXPEDITION COMPLETE eyebrow · `complete-modal.test.ts`
+- ts/app/completeModal.ts sets completeTitle to meta.title without Episode Complete suffix · `complete-modal.test.ts`
+- styles/04-story-dock-modals.css makes .overlay.complete-overlay full-viewport and adds landscape fit rules · `complete-modal.test.ts`
+- desktop 1280×800: label uses compact REPLAY wording for strikeMs=25 and minW===215 · `cuttlefish-slowmo-pill.test.ts`
+- compact 390×844: label has no "50×", keeps REPLAY and 25.0 ms, and pill clears card rect · `cuttlefish-slowmo-pill.test.ts`
+- replaces an open fact card and takes over its pause · `experience-card.test.ts`
+- stays closed on the start screen · `experience-card.test.ts`
+- holds the 2× zoom after a hero card closes only on touch-only screens (Review D1) · `hero-inspect-zoom.test.ts`
+- latches the zoom only for cards opened from the hero itself (Batch 2 review M1) · `hero-inspect-zoom.test.ts`
+- clears the sideways chapter circle on iPhone SE (667×375) and wider landscape phones · `manta-phone-panels.test.ts`
+- null falls back to HUD_FALLBACK_TOP_INSET + 22 = 126, top 115 >= fallback 104 · `real-speed-badge.test.ts`
+- undefined also falls back to 126 · `real-speed-badge.test.ts`
+- measured phone HUD: topInset 118 → y = 140, top 129 >= 118 · `real-speed-badge.test.ts`
+- desktop-like topInset 60 → clamp to 108 (no desktop move) · `real-speed-badge.test.ts`
+- no remaining literal 108 on real-speed badge calls · `real-speed-badge.test.ts`
+- three files use realSpeedBadgeY helper · `real-speed-badge.test.ts`
+- null HUD at 390×844: badge bottom clears pill top · `replay-badge-below-pill.test.ts`
+- live HUD { topInset: 104, bottomInset: 380 } at 390×844: badge bottom clears pill top · `replay-badge-below-pill.test.ts`
+- live HUD { topInset: 60, bottomInset: 190 } at 1280×800: badge bottom clears pill top · `replay-badge-below-pill.test.ts`
+- desktop layout: replayBadgeY === 542 · `replay-badge-below-pill.test.ts`
+- sensoryReef and cetaceanPack renderers have no inline 138 badge Y · `replay-badge-below-pill.test.ts`
+- anchors ~100 px above bottom (topY = h - 114) when hud is null · `replay-pill-top.test.ts`
+- anchors ~100 px above bottom when bottomInset is 0 · `replay-pill-top.test.ts`
+- lifts 8 px above an open Story Panel (bottomInset: 190 at 1280×800) · `replay-pill-top.test.ts`
+- falls back when viewport size mismatches · `replay-pill-top.test.ts`
+- lifts above #chapter-circle and Kame on narrow phones when horizontally overlapping (M3) · `replay-pill-top.test.ts`
+- none of ts/render/episodes/*.ts contain const pillY = 94; · `replay-pill-top.test.ts`
+- pushes organ pills clear of an excluded bottom-center Mode / Playback Sign rect · `scene-labels.test.ts`
+- keeps placement mode locked when an anchor crosses 200px mid-life and holds exiting label position (M1) · `scene-labels.test.ts`
+- resets switched text when time rewinds on replay (M2) and enforces once-per-chapter switch for stable id (M3) · `scene-labels.test.ts`
+- keeps drawReplayPill width, x, and text anchor fixed across live ms digit changes · `scene-labels.test.ts`
+- prevents overlapping labels when two local labels move toward each other (M6) · `scene-labels.test.ts`
+- caps drawCuttlefishKineticBadge non-sign banners at 3.0 s (M5) · `scene-labels.test.ts`
+- does not leave an own fillText property on ctx after drawSideCard (M7) · `scene-labels.test.ts`
+- never flips a label across a moving waterline band in small sub-pixel steps (667x375, 844x390, 874x402) · `scene-labels.test.ts`
+- keeps Barreleye lens and small panel apart on upright and sideways phones · `side-cards-phone.test.ts`
+- keeps Brine Pool X-Ray cards and Hydrothermal badge clear of phone panel on sideways phones · `side-cards-phone.test.ts`
+- uses short Brine Pool X-Ray cards inside the screen on narrow phones without touching each other or the Salt card · `side-cards-phone.test.ts`
+- keeps long Brine Pool X-Ray cards and their places at 932x430 and 1280x800 · `side-cards-phone.test.ts`
+- keeps placeSpotlightBadge and layoutXrayOrganPills clear of phone panels at 390x844 and 844x390 · `side-cards-phone.test.ts`
+- Hero Diver HUD: pills clear both side columns and keep >= 26 px separation · `sim-hud-xray.test.ts`
+- manta spotlight badges clear the telemetry card and the close-up (manta-spotlight-badge-covers-cards) · `sim-hud-xray.test.ts`
+- placePopupCallouts routes transient popups clear of placed Tier 1 X-Ray pill rects · `sim-hud-xray.test.ts`
+- placeSpotlightBadge routes spotlight corner badges clear of placed Tier 1 X-Ray pill rects · `sim-hud-xray.test.ts`
+- keeps bluefin_tuna continuously swimming subsurface across all dive, sleep, and surface phases · `sim-hud-xray.test.ts`
+- keeps the Manta close-up on screen and clear of the telemetry card (manta-lens-mobile-telemetry-overlap) · `sim-hud-xray.test.ts`
+- keeps the manta's head on screen in chapter 3 on upright phones, and clear of the small numbers card (phone-view) · `sim-hud-xray.test.ts`
+- draws the Manta close-up in its own box, with the clog value only where the title leaves room (manta-lens-mobile-telemetry-overlap) · `sim-hud-xray.test.ts`
+- Manta X-Ray labels make room for the close-up only on phones with space for them (manta-lens-mobile-telemetry-overlap) · `sim-hud-xray.test.ts`
+- keeps the Emerald Lens inset off the barreleye on upright phones (barreleye-lens-compact) · `sim-hud-xray.test.ts`
+- boxes around a tilted label leave its empty corners free (barreleye-dome-label-clearance) · `sim-hud-xray.test.ts`
+- keeps badges and pop-ups off the barreleye labels and the Emerald Lens (barreleye-dome-label-clearance) · `sim-hud-xray.test.ts`
+- keeps a gap between the readouts and the badges at the top of the hammerhead story (quick-fixes-20261224) · `sim-hud-xray.test.ts`
+- leaves out a label that the open voice panel parts from its organ on landscape phones (quick-fixes-20261224) · `sim-hud-xray.test.ts`
+- landscape phone voice panel opens left of every right-side Tier 4 card (gannet-landscape-telemetry-overlap) · `sim-hud-xray.test.ts`
+- moves a label sideways when two cannot stack between the top bar and a Tier 4 card (gannet-landscape-telemetry-overlap) · `sim-hud-xray.test.ts`
+- keeps layoutXrayOrganPills and placePopupCallouts clear of vitals & Kame in landscape phone · `sim-hud-xray.test.ts`
+- starts every upright-phone side card and lens at least 16 px below the 104 px readouts (phone-fixes) · `sim-hud-xray.test.ts`
+- draws the DVM status card after the water surface waves · `sim-hud-xray.test.ts`
+- returns true for arctic_cod · `sim-spotlights.test.ts`
+- returns false for armhook_squid · `sim-spotlights.test.ts`
+- returns false for halibut · `sim-spotlights.test.ts`
+- returns false for glass_squid · `sim-spotlights.test.ts`
+- includes Tusk-Tap for arctic_cod · `sim-spotlights.test.ts`
+- does not include Tusk-Tap for armhook_squid · `sim-spotlights.test.ts`
+- changes nothing on a sideways phone, which has no Story Panel (story-panel-off-landscape-guard) · `story-panel-toggle.test.ts`
+- acts like plain K while the microphone is blocked · `story-panel-toggle.test.ts`
+- base .story-title must not contain min-height: calc(1.3em * 2) · `story-title-gap.test.ts`
+- base .story-title must retain margin: 0 0 6px · `story-title-gap.test.ts`
+- every vital-row class hidden with .hidden in the vitals panel has a CSS display: none rule · `vitals-air-coat.test.ts`
+- places .vital-row.hidden { display: none; } after .vital-row in styles/03-hud-globe.css · `vitals-air-coat.test.ts`
+- waterlineBandRect(1280, 200) returns the expected band rect · `waterline-pills.test.ts`
+- waterlineBandRect(1280, null) returns null · `waterline-pills.test.ts`
+- waterlineBandRect(1280, undefined) returns null · `waterline-pills.test.ts`
+- waterlineBandRect(1280, NaN) returns null · `waterline-pills.test.ts`
+- waterlineBandRect(1280, -Infinity) returns null · `waterline-pills.test.ts`
+- waterlineBandRect(390, 150) at mobile width · `waterline-pills.test.ts`
+- pills pushed clear of the waterline band at 1280×800 · `waterline-pills.test.ts`
+- pills pushed clear of the waterline band at 390×844 · `waterline-pills.test.ts`
+- band vs no band: pills move when band is near · `waterline-pills.test.ts`
+
+### Browser tests
+- [interaction] Story-Archive ghost pill WAAPI final keyframe lands inside #btn-story-archive · `ui/smoke.ui.ts`
+- [interaction] kame-hold-hint readable on touch phone, no live-token on chat mic tap, typing k keeps drawer open · `ui/smoke.ui.ts`
+- [interaction] Atlas group touch tap zooms in without opening a dive; the card never cuts off its start button · `ui/smoke.ui.ts`
+
+## Exhaustive: detail of a feature (315)
+
+### Stories: every story and dive opens and runs
+- projectZ: foreground z < 0 magnifies, background z > 0 shrinks, and extreme negative z clamps safely · `depth25d.test.ts`
+- depthHazeAlpha: fades monotonically from nearAlpha to farAlpha and clamps bounds · `depth25d.test.ts`
+- computeRollForeshortening: identity at 0 rad and bounded foreshortening across full 360° roll · `depth25d.test.ts`
+- createDepthSnowField: deterministic split of foreground (z < 0) and background (z > 0) particles · `depth25d.test.ts`
+- createBioCloudParticles: spans both back (zOff >= 0) and front (zOff < 0) depth layers · `depth25d.test.ts`
+- computeCreatureDepth: large wildlife never enters foreground; small wildlife spans far/mid/front · `depth25d.test.ts`
+- projectCreatureScreenX: center is invariant and far creatures parallax less than near ones · `depth25d.test.ts`
+- computeSonarRingRadii: keeps Narwhal 5-deg rings inscribed while wide cones scale proportionally · `depth25d.test.ts`
+- computeUnderIceCrystalDepth: deterministic depth span across foreground bokeh and background crystals · `depth25d.test.ts`
+- spotlight projection parity: computeCreatureDepth + projectCreatureScreenX stays bounded and camera-consistent · `depth25d.test.ts`
+- computeAcousticEchoIntensity: peaks when non-coda sonar wavefront crosses prey and ignores codas · `depth25d.test.ts`
+- computeEpisodeActorDepth: deterministic, hero/target on z=0, large support never foreground · `depth25d.test.ts`
+- EPISODE_WATER_PRESETS: all 6 presets bounded and allowGlow restricted to twilight/midnight · `depth25d.test.ts`
+- computeBodyRepulsionOffset: depth-gated repulsion ignores actors on distant z-planes · `depth25d.test.ts`
+- hero-25d-v2 Wave A + 1b math helpers: pitch rim, biolum bounce, atmospheric tint, bubble wobble, turn bank, spring lag · `depth25d.test.ts`
+- computeXrayGlassBloomAlpha: enforces zero fade-out, pill-safe desktop/mobile caps, and clamping · `depth25d.test.ts`
+- has the numbers the Dolphin story already had · `low-seabeds.test.ts`
+- sinks onto a floor that already is in its place, and chapter 2 begins without a move of the camera · `low-seabeds.test.ts`
+- the vents stay clear of the top edge on every screen · `low-seabeds.test.ts`
+- the yeti crabs sit on the vents at every size · `low-seabeds.test.ts`
+- the whale is life-size at the surface, full size on the floor, and grows without a jump · `low-seabeds.test.ts`
+- the ice keeps its place, and the shaft gets longer on upright phones · `low-seabeds.test.ts`
+- every other scene has 4.5, also right after the Brinicle · `low-seabeds.test.ts`
+- puts the floor back on its line at once, also while paused · `low-seabeds.test.ts`
+- the replay sign goes above the animal on phones and keeps its place on wide screens unless the Story Panel is open · `low-seabeds.test.ts`
+- a label wider than its slot moves in from the edge instead of being cut off · `low-seabeds.test.ts`
+- moves everything in the water along, and does nothing in a dive or at the same width · `refit-episode.test.ts`
+- keeps the bird under the top bar in every chapter, without jumps, and leaves taller screens alone · `refit-episode.test.ts`
+- every story whose spotlights use the screen height tells its state how high the screen is · `scene-room.test.ts`
+- moves up with a tall panel · `scene-room.test.ts`
+- keeps its place with a low panel, or without a measurement for this screen · `scene-room.test.ts`
+- is what the drawing uses · `scene-room.test.ts`
+- picks typical prey between 500m and 1000m in typical mode · `sim-catalog-registries.test.ts`
+- picks Colossal Squid unpredictably across 1,050m to 2,150m in deep whale mode · `sim-catalog-registries.test.ts`
+- keeps Colossal Squid bulk proportional (larger than typical squids, suction-swallowable scale) · `sim-catalog-registries.test.ts`
+- randomizes hunt duration strictly between 5 and 10 seconds · `sim-catalog-registries.test.ts`
+- models jerky squid jet-propulsion: slow water-intake pause followed by rapid jet push · `sim-catalog-registries.test.ts`
+- mixes typical, deep, and occasional sleep trips in random whale mode · `sim-catalog-registries.test.ts`
+- keeps vertical sleeping Sperm Whale snout cleanly beneath surface waves at all head-up angles · `sim-catalog-registries.test.ts`
+- models engulfment mass, quadratic parachute drag, and an opening jaw that balloons the pouch · `sim-episodes-early.test.ts`
+- rams the mouth through the swarm: parachute coasting distance and a frozen mouth sweep band · `sim-episodes-early.test.ts`
+- places its California Current pin in a shared atlas cluster with the Monterey Barreleye · `sim-episodes-early.test.ts`
+- models basking, Newtonian cooling in the 17°C current, and a ~2× faster warm-up · `sim-episodes-early.test.ts`
+- builds a lava shore above water and an algae reef ~4 m down · `sim-episodes-early.test.ts`
+- keeps every spotlight anchor on screen and places a standalone Galápagos atlas pin · `sim-episodes-early.test.ts`
+- models the warm-eye physics: 28 → 9°C water, eyes ~+12°C at depth, ~10× more snapshots · `sim-episodes-early.test.ts`
+- warps time only during bullet-time and switches vision modes on cue · `sim-episodes-early.test.ts`
+- stretches the 96 s storyboard per chapter (30/28/24/26 s) so the animation outlasts the narration · `sim-episodes-early.test.ts`
+- brings the bill tip through the target squid and the mouth to it at the gulp · `sim-episodes-early.test.ts`
+- keeps every spotlight anchor on screen and joins the Brine Pool in the Gulf & Florida atlas cluster · `sim-episodes-early.test.ts`
+- registers Wild Coast Indian Ocean metadata, 4 clickable facts, and standalone Atlas pin · `sim-episodes-early.test.ts`
+- registers Upper Spencer Gulf Australia metadata, 4 clickable facts, and standalone Atlas pin · `sim-episodes-early.test.ts`
+- registers Great Barrier Reef Coral Sea metadata, 4 clickable facts, and standalone Atlas pin · `sim-episodes-early.test.ts`
+- registers catalog metadata, 4 sub-feature facts, and 12 chapter spotlights · `sim-episodes-late.test.ts`
+- resolves all 12 spotlight world coordinates and keeps X-Ray pills clear of rightMargin=314 · `sim-episodes-late.test.ts`
+- registers catalog metadata, 4 sub-feature facts, and 12 chapter spotlights · `sim-episodes-late.test.ts`
+- clamps all 5 X-Ray pills clear of sailfishHuntCardRect and sailfishTopViewRect on desktop and mobile · `sim-episodes-late.test.ts`
+- applies two-tier viewport-width zoom for leatherback hero diver (1.55 desktop / 1.15 mobile) · `sim-episodes-late.test.ts`
+- registers catalog, Atlas pin, 12 spotlights, and 4 clickable fact cards · `sim-episodes-late.test.ts`
+- keeps all 4 X-Ray organ pills clear of HUD and Squid Card at 1280x800, 768x1024, and 390x844 · `sim-episodes-late.test.ts`
+- registers catalog, Orpheus Island Atlas pin, 12 spotlights, and 4 clickable fact cards · `sim-episodes-late.test.ts`
+- keeps all X-Ray organ pills clear of HUD and Lunar & Spawn Card at 1280x800, 768x1024, and 390x844 · `sim-episodes-late.test.ts`
+- registers catalog metadata, a Puget Sound pin in the Pacific Coast cluster, 4 hedged fact cards and 12 spotlights · `sim-episodes-late.test.ts`
+- narrates exactly the approved DESIGN.md §10 script · `sim-episodes-late.test.ts`
+- shows "Shallow den" instead of metres on the Mission HUD (C24) · `sim-episodes-late.test.ts`
+- keeps the den, hero and Brood Card inside the live-HUD band at desktop, tablet and phone sizes · `sim-episodes-late.test.ts`
+- clamps every chapter's X-Ray pills clear of octopusBroodCardRect on desktop, tablet and phone · `sim-episodes-late.test.ts`
+- resolves all 12 spotlights to finite on-screen anchors in their own chapter · `sim-episodes-late.test.ts`
+- registers catalog metadata, an Outer Monterey Bay pin in the Pacific Coast cluster, 3 fact cards and 12 spotlights · `sim-episodes-late.test.ts`
+- narrates exactly the approved DESIGN.md §10 script · `sim-episodes-late.test.ts`
+- fires the getaway one-shot once at the right moment and completes once · `sim-episodes-late.test.ts`
+- keeps the house, hero and card inside the live-HUD band at desktop, tablet and phone sizes · `sim-episodes-late.test.ts`
+- clamps every chapter's X-Ray pills clear of larvaceanCardRect on desktop, tablet and phone · `sim-episodes-late.test.ts`
+- resolves all 12 spotlights to finite on-screen anchors in their own chapter · `sim-episodes-late.test.ts`
+- registers catalog, Florida Bay Atlas pin, 12 spotlights, and 4 clickable fact cards · `sim-episodes-late.test.ts`
+- evaluates airborne mullet leap & mid-air catcher jaw snap via shared evaluateDolphinSnap · `sim-episodes-late.test.ts`
+- keeps all X-Ray organ pills clear of HUD and MUD-RING HUNT card at 1280x800, 768x1024, and 390x844 · `sim-episodes-late.test.ts`
+- models 4-second ice-shelf micro-naps at 0 m with patrolling Leopard Seal beneath fast ice · `sim-hero-divers.test.ts`
+- uses a 3,000 m depth ruler scale for beaked_whale and 2,400 m otherwise · `sim-hero-divers.test.ts`
+- supports seekDiverToStep across steps 0..3 for beaked_whale without invalid state · `sim-hero-divers.test.ts`
+- places Kuroshio Current standalone pin in indo_pacific macro-region · `sim-hero-divers.test.ts`
+- keeps swimming continuously in Steady Ram-Cruise (sleep) mode and supports seekDiverToStep 0..3 · `sim-hero-divers.test.ts`
+- keeps bluefinEngineCardRect and all 5 X-Ray organ pills HUD-safe and non-overlapping across 1280x800, 768x1024, and 390x844 · `sim-hero-divers.test.ts`
+- hands the Thermal Engine card to divePhonePanel on phones while desktop keeps the full card · `sim-hero-divers.test.ts`
+- draws marked pop-ups and spotlight badges on desktop only · `sim-hero-divers.test.ts`
+- steers ambient swimming fish horizontally clear of Brinicle and Black Smoker hazards · `sim-legacy-episodes.test.ts`
+- triggers rare surprise episodes only for region-matched Antarctic divers below 12% threshold · `sim-legacy-episodes.test.ts`
+- engages passive Glide Mode during deep descent, emits glide_engage once, and clears glide for hunt and ascent · `trajectory.test.ts`
+- models pelagic level-out flare, FORAGING wiggles on Stop 1 & Stops 2-3, and prey-guild hunt pacing · `trajectory.test.ts`
+
+### True science
+- shuffleQuiz shuffles question order & options uniformly without mutating sources · `quizData.test.ts`
+- models Boyle Law bubble radius scaling inversely with hydrostatic pressure · `sim-core-physics.test.ts`
+- models bioluminescent plankton wake intensity below 180m and suppresses it in Glide Mode · `sim-core-physics.test.ts`
+- models species-specific myoglobin O2 store splits and oxymyoglobin color shift · `sim-core-physics.test.ts`
+- models alveolar collapse air shunt into rigid trachea past species thresholds · `sim-core-physics.test.ts`
+- builds valid SVG polyline dive-profile coordinates and provides Hero bio cards for both divers · `sim-core-physics.test.ts`
+- transitions from bright Antarctic blue at 0m to twilight dark past 200m to rgb(0,0,0) at 1000m+ · `sim-core-physics.test.ts`
+- scales atmospheric documentary lens vignette from 0.14 at surface to 0.52 in Midnight Zone · `sim-core-physics.test.ts`
+- stays quiet above 220m, starts slow clicks below 220m, and ramps up near prey · `sim-core-physics.test.ts`
+- ramps close-range hunting buzz from 10 kHz up to 30 kHz as distance closes · `sim-core-physics.test.ts`
+- slows down head-on creatures, glides them vertically clear without colliding, and preserves facing · `sim-core-physics.test.ts`
+- steers ambient wildlife clear around diving Bull Sperm Whale and tusked Arctic Narwhal · `sim-core-physics.test.ts`
+- steers ambient wildlife around active Target Prey without moving the prey · `sim-core-physics.test.ts`
+- produces separated initial spawns and clamps surface / benthic sea-spider boundaries · `sim-core-physics.test.ts`
+- peels non-targeted wildlife orthogonally out of a horizontal hunting lane without racing ahead · `sim-core-physics.test.ts`
+- clears wildlife horizontally out of a vertical dive column without sign-flip jitter · `sim-core-physics.test.ts`
+- chooses the open-water orthogonal side near the ocean surface and continental seafloor · `sim-core-physics.test.ts`
+- scales orthogonal escape by species temperament tier and startles orthogonally · `sim-core-physics.test.ts`
+- settles cleanly back to normal cruise in the safe zone and stays calm near sleeping divers · `sim-core-physics.test.ts`
+- reuses steering scratch buffers deterministically across growing and shrinking creature arrays · `sim-core-physics.test.ts`
+- computes bounded seafloor ridges and exact analytic terrain slope matching finite differences · `sim-core-physics.test.ts`
+- models deep_octopus crawl + low jet-hop cycle and smooth benthic fish/skate terrain hugging · `sim-core-physics.test.ts`
+- models lanternfish Twilight counter-illumination peak and burglar alarm spin envelope · `sim-core-physics.test.ts`
+- reveals clear-blood X-Ray alpha only when X-Ray is ON and brightens with proximity · `sim-core-physics.test.ts`
+- selects valid Sperm Whale coda patterns and handles new audio synthesizers safely without DOM · `sim-core-physics.test.ts`
+- models species-specific Stroke-and-Glide Negative Buoyancy thresholds, ramps, exclusions, and 50% O2 savings · `sim-core-physics.test.ts`
+- matches computeHeroScreenPosition across all 5 divers and rotated orientations · `sim-core-physics.test.ts`
+- tracks clamped 2x X-Ray zoom screen framing and expanded body radii accurately · `sim-core-physics.test.ts`
+- tracks vertically sleeping Sperm Whale submergence below the ocean surface · `sim-core-physics.test.ts`
+- inverse-scales 2x X-Ray strokes and places inspect badge cleanly below lowest organ pill · `sim-core-physics.test.ts`
+
+### Voice, narration, captions, sound
+- formatSpeciesCoinLabel trims parenthetical taxonomy and whitespace · `animalCardKameLoop.test.ts`
+- clampFactPopupPosition returns null on mobile or missing anchor and clamps on desktop · `animalCardKameLoop.test.ts`
+- buildUnifiedQaCardDom renders bottom-right animal coin without inline subject pill · `animalCardKameLoop.test.ts`
+- returns 405 for non-POST methods · `ask-out-loud-api.test.ts`
+- round-trips bytes through base64 · `ask-out-loud-api.test.ts`
+- strips text-chat scene intro rule and appends spoken voice guidance · `ask-out-loud-budget.test.ts`
+- defines locked-mic message for adult setup · `ask-out-loud-budget.test.ts`
+- enforces 600ms latch threshold on Kame & chat mic, tap-to-exit, budget edge cases, and a11y labels (S1, S3, R4, R7, R8) · `kame-hold-controller.test.ts`
+- shows the hold hint once per episode, ignoring the old global storage flag · `kame-hold-hint.test.ts`
+- defines 600ms latch threshold and 3s first-time hint · `kame-hold-stages.test.ts`
+- maps chapter progress to 4 Kame life stages from hatchling to elder · `kame-hold-stages.test.ts`
+- renders distinct dorsal and ventral SVGs across Kame life stages · `kame-hold-stages.test.ts`
+- skips Kame flip animation under prefers-reduced-motion (R12) · `kame-hold-stages.test.ts`
+- forces voice limit to 1 when ?test=true without overwriting localStorage · `kame-voice-test-mode.test.ts`
+- activates mock voice mode only when both ?test=true and mockVoice=1|true are set, and simulates a full turn or clean cancel · `kame-voice-test-mode.test.ts`
+- exposes 0 and 1 limit options in ?test=true mode without persisting them to localStorage · `kame-voice-test-mode.test.ts`
+- prefers sentence ends, then commas, then gaps between words · `liveCaptions.test.ts`
+- cuts the passage again for the new width and stays at the same place in the text · `liveCaptions.test.ts`
+- prefers known clip duration when finite and positive · `liveCaptions.test.ts`
+- estimates from the word count, at least 4 s and without an upper limit · `liveCaptions.test.ts`
+- follows the browser voice by its word reports, and by an estimate without them · `liveCaptions.test.ts`
+- skips silent captions at 2x speed, clears on fast_forward, and cancels on resetTrip · `liveCaptions.test.ts`
+- clears silent timer and caption when live captions are turned off while muted · `liveCaptions.test.ts`
+- disables the CC row with note when Story Panel is off without overwriting the saved choice · `liveCaptions.test.ts`
+- reuses a single cached 2-second noise buffer across the habitat bed and all 6 filtered-noise SFX · `sim-audio-narration.test.ts`
+- prefers warm British/naturalist English voices and handles ducking/non-DOM execution safely · `sim-audio-narration.test.ts`
+- pickReadAloudVoice prefers UK English female voices while leaving pickNaturalistVoice unchanged · `sim-audio-narration.test.ts`
+- ${id} (seed ${seed}): no SFX gap beyond its habitat limit; hush windows within limits · `soundscape.test.ts`
+- incidental cues keep playing through a narration boundary hold (simDt = 0, state.time advancing) · `soundscape.test.ts`
+- is quiet from COMPLETE until chime + 3 s, then continues at about half density · `soundscape.test.ts`
+- is deterministic for a given seed · `soundscape.test.ts`
+- keeps the bed inside its budget and follows the depth law · `soundscape.test.ts`
+- keeps every incidental cue (with its gain scale) at or under the 0.06 peak budget · `soundscape.test.ts`
+- routes scaled cues through a temporary gain node and restores the output afterwards · `soundscape.test.ts`
+- resets narration ducking before striking · `soundscape.test.ts`
+- F3: enters thinking after 900 ms quiet, keeps streaming audio, reverts on renewed speech, blocks silence exit in thinking, and times out after 12 s back to listening · `voice-hygiene.test.ts`
+
+### Finding the way: Atlas, Depth view, links, shortcuts
+- formats depths · `atlasDepth.test.ts`
+- opens the 3,000 m+ band once an expedition goes deeper · `atlasDepth.test.ts`
+- keeps the 1,800 m and 2,992 m heroes on separate rows on a small laptop · `atlasDepth.test.ts`
+- sorts a shared row alphabetically · `atlasDepth.test.ts`
+- collapses a row into a cluster only when it does not fit · `atlasDepth.test.ts`
+- moves by rows with the arrow keys · `atlasDepth.test.ts`
+- shows only matching members of a cluster during a search · `atlasDepth.test.ts`
+- keeps rows, order and tap spacing, always in the same place (${name}) · `atlasDepth.test.ts`
+- covers at most ${mayCover} icons with the card (${name}) · `atlasDepth.test.ts`
+- knows when the mouse is on its way to the card · `atlasDepth.test.ts`
+- offers five expeditions that exist · `atlasDepth.test.ts`
+- starts with the sperm whale when nothing usable is saved · `atlasDepth.test.ts`
+- never shows the same animal twice in a row, also after a reload · `atlasDepth.test.ts`
+- pickCenterAtlasTarget selects the target closest to viewport center · `atlasMap.test.ts`
+- findNextAtlasTarget prefers directional cone over steep off-axis targets · `atlasMap.test.ts`
+- findNextAtlasTarget wraps horizontally across globe edges but stops vertically at poles · `atlasMap.test.ts`
+- collectAtlasNavTargets includes both standalone pins and cluster orbs · `atlasMap.test.ts`
+- hasSeenQuickTour accepts only explicit true/1 values · `quick-tour.test.ts`
+- shouldLoopQuickTourVideo omits loop while auto-advance is active and loops when paused or reduced-motion · `quick-tour.test.ts`
+- nextQuickTourSlideIndex clamps cleanly within slide bounds · `quick-tour.test.ts`
+- Quick Tour entry points and Q shortcut badges live in Atlas Explorer menu, Settings, and Shortcuts grids · `quick-tour.test.ts`
+- Quick Tour video stage includes bottom chapter progress bar markup · `quick-tour.test.ts`
+- Quick Tour stage has keyboard accessibility attributes and keydown listener · `quick-tour.test.ts`
+- createScreensaverBag shuffles every clip (episodes + divers), avoids repeat at boundary, and is deterministic · `screensaver.test.ts`
+- parseAppRoute treats ?reel as landing and parseUserSettings ignores legacy idleReel gracefully · `screensaver.test.ts`
+- getScreensaverEditorialTitle returns HERO FORAGER for divers and DEEP-SEA STORY for rare episodes · `screensaver.test.ts`
+- classifyReelTap: mouse reveals the pill, touch/pen off the pill opens the prompt, nothing reacts while it is open · `screensaver.test.ts`
+- touch prompt timing constants match the approved fix spec (10 s auto-resume, 300 ms arm delay) · `screensaver.test.ts`
+- provides 33 closed offline landmass polygons with explicit ice tags and valid 3D clipping · `sim-atlas-navigation.test.ts`
+- round-trips 3D sphere vectors, formats coordinates without double signs, and slerps unit vectors cleanly · `sim-atlas-navigation.test.ts`
+- executes launch fly-to, zero-CPU settle handoff, experience switch, calm replay, zoom toggle, and home reset · `sim-atlas-navigation.test.ts`
+- projects Equal Earth coordinates monotonically, symmetrically, and within finite bounds · `sim-atlas-navigation.test.ts`
+- splits antimeridian-crossing Antarctica cleanly in FLAT_LAND_POLYGONS with zero cross-map chords · `sim-atlas-navigation.test.ts`
+- zooms a crowded narrow region out once (0.85×) and leaves wide maps and roomy regions alone · `sim-atlas-navigation.test.ts`
+- keeps every ocean name on the narrow World View and hides names only inside regions · `sim-atlas-navigation.test.ts`
+- sizes narrow marker footprints at or above the measured live sizes · `sim-atlas-navigation.test.ts`
+- wide marker boxes cover the real circles, badges and measured name tags (atlas-marker-badge-overlap) · `sim-atlas-navigation.test.ts`
+- keeps the desktop (>= 700 px) Atlas layouts exactly as recorded · `sim-atlas-navigation.test.ts`
+- computes canonical chapter start timestamps and M:SS formatting across all episodes · `sim-atlas-navigation.test.ts`
+- preserves orca_wave_wash outcome, re-arms spotlights, and resets brinicle frozen creatures on backward seek · `sim-atlas-navigation.test.ts`
+- computes accurate cluster match counts · `sim-atlas-navigation.test.ts`
+- builds a non-repeating shuffle order for the landing carousel · `sim-atlas-navigation.test.ts`
+- does nothing at all for the view already open, whatever popup is open · `view-shortcuts.test.ts`
+- leaves blocking windows alone · `view-shortcuts.test.ts`
+- ignores typing, browser shortcuts, held keys and a live dive · `view-shortcuts.test.ts`
+- moves the focus to the new view button only when its own place is gone · `view-shortcuts.test.ts`
+
+### Gemini, server and safety
+- returns 3 tailored starter chips across diver, prey, creature, brinicle, and hydrothermal snapshots · `chat.test.ts`
+- prunes expired idle IP keys periodically and via explicit prune() · `chat.test.ts`
+- chooses model-specific generation config and detects retryable 429/503 capacity errors · `chat.test.ts`
+- renders crisp SVG markup for Gemini question Copy, Check, Replay, Read Aloud Stop, Drawer Expand/Restore, X-Ray, and Settings icons · `chat.test.ts`
+- sanitizes markdown and packs normal two-paragraph Gemini replies into one continuous Web Speech utterance · `chat.test.ts`
+- normalizes Gemini chat font-size preferences cleanly between 11pt and 12pt · `chat.test.ts`
+- formats compact Row 1 telemetry omitting unavailable vitals on Rare Episodes · `chat.test.ts`
+- suppresses spotlight/temporary restores and duplicate adjacent story beats · `chat.test.ts`
+- maps ocean depth zone IDs to bright drawer themes with Sunlight fallback · `chat.test.ts`
+- extracts right-hand progress strip telemetry after Ch N/4 without duplicating depth · `chat.test.ts`
+- highlights quantitative science measurements without mutating text or highlighting bare numbers · `chat.test.ts`
+- advances the 1-expanded (2) (3) starter-chip switcher to the next unasked question · `chat.test.ts`
+- preserves optional chapter and chapterCount on validated storyLog entries · `chat.test.ts`
+- ships Meet Kame card, say-my-name clip, and Settings trademark notice · `chat.test.ts`
+- validates recentTurns, keeps them out of systemInstruction, and passes them as user input only without previousInteractionId · `chat.test.ts`
+- buildPair creates linked user and gemini records with deterministic ordering · `chatHistory.test.ts`
+- buildPair clamps oversized content to MAX_MESSAGE_CONTENT_CHARS · `chatHistory.test.ts`
+- groupIntoPairs drops orphaned half-pairs and sorts oldest-first · `chatHistory.test.ts`
+- pairsToDrop trims oldest pairs beyond cap · `chatHistory.test.ts`
+- recentTurnsForContext returns newest-last whole pairs within turn and char caps · `chatHistory.test.ts`
+
+### Updates and offline
+- exposes explicit buildVersion override on GET /api/health · `pwa.test.ts`
+- leaves an open chat alone when an error after a good start is followed by an update · `ui/update.ui.ts`
+
+### What is saved: passport, settings, quiz
+- PassportStore.seedTestModeIfEmpty populates missing experiences while preserving existing earned medals · `passportStore.test.ts`
+- gives all four tiers distinct, richer matte ink coloration clearly darker than the passport page background · `stamp-files.test.ts`
+
+### Labels and panels readable
+- returns rect at replayPillTopY with width = max(minW, measure + pad) when minW wins · `dedupe-render-chrome.test.ts`
+- expands width to measure + pad when text exceeds minW and clamps pillX >= 12 · `dedupe-render-chrome.test.ts`
+- computeBodyRepulsionOffset: deterministic, bounded, smooth C0, zero NaN · `episode-physics.test.ts`
+- computeWaterlineSplashPacket & computeSplashCrown: causal, decays to zero, deterministic · `episode-physics.test.ts`
+- computeFluidBendImpulse: respects direction, wave timing, and clamps angle · `episode-physics.test.ts`
+- computeWakeTrailPoints: seek-safe backward sampling with bounded output · `episode-physics.test.ts`
+- computeTurbulentPlumePuffs & computeBurstPlumePuffs: deterministic, bounded, C0 fades · `episode-physics.test.ts`
+- edge cases & guards: NaN/Infinity inputs, stacked caps, sign flips, null callbacks, count clamps · `episode-physics.test.ts`
+- computeBodyRepulsionOffset: depth-gated repulsion matches 2D when omitted or same plane, and falls off across planes · `episode-physics.test.ts`
+- keeps a pause from before · `experience-card.test.ts`
+- takes over the pause of a hovered animal and goes on afterwards · `experience-card.test.ts`
+- closes on a click outside, but leaves Play/Pause to decide about the pause · `experience-card.test.ts`
+- wraps each registered hero renderer in the shared inspect zoom (registry/renderer drift guard) · `hero-inspect-zoom.test.ts`
+- registers only real clickable features of each hero · `hero-inspect-zoom.test.ts`
+- treats a hero feature like the Hero Diver, and nothing else · `hero-inspect-zoom.test.ts`
+- keeps the 2× badge clear of the Story Dock and the top chrome · `hero-inspect-zoom.test.ts`
+- slides the 2× badge out from under a side HUD card · `hero-inspect-zoom.test.ts`
+- zooms only the inspected hero animal in two-hero and group episodes · `hero-inspect-zoom.test.ts`
+- tells the lead humpback apart from the rest of the bubble-net pod · `hero-inspect-zoom.test.ts`
+- keeps the thresher tail tip in frame under the zoom without losing the inspected point · `hero-inspect-zoom.test.ts`
+- never applies the episode transform to Hero Divers or episodes without an X-Ray hero · `hero-inspect-zoom.test.ts`
+- enforces desktop/tablet viewport eligibility and narrow-tablet Hero Diver rule (P3) · `hud-panels.test.ts`
+- holds hovered panel until 1.0 s after pointer leave, and cancels auto-shrink on engage · `hud-panels.test.ts`
+- fires one-shot vitals glow thresholds only while shrunk on Hero Divers (P4) · `hud-panels.test.ts`
+- opens and shrinks the full card, and chapter 3 closes it for the close-up · `manta-phone-panels.test.ts`
+- keeps the close-up shrunk for the rest of chapter 3, and shows it again when the chapter starts over · `manta-phone-panels.test.ts`
+- never opens two big panels when one is tapped while the other is open · `manta-phone-panels.test.ts`
+- Esc shrinks what the player opened, and leaves the story's own close-up alone · `manta-phone-panels.test.ts`
+- counts the icon's time only while the story runs, so a pause freezes its pulse · `manta-phone-panels.test.ts`
+- leaves every other screen as it was, whatever was opened on the phone · `manta-phone-panels.test.ts`
+- keeps each label in its exact fixed slot relative to the focal anchor (no hopping) · `scene-labels.test.ts`
+- allows at most one rare fixed-text switch per chapter after >= 3 s · `scene-labels.test.ts`
+- F5: segmentCrossesRect ignores labels safely above the voice panel · `scene-labels.test.ts`
+- allows 2 concurrent 3.0 s splashes, queues a 3rd until one retires, and warns if dropped · `scene-labels.test.ts`
+- PanelCadenceThrottle throttles numeric changes to 2 Hz and flushes PK/word/chapter changes immediately · `scene-labels.test.ts`
+- retires off-screen spotlights immediately and keeps distant spotlight badges local · `scene-labels.test.ts`
+- keeps distant xray and scene labels within 200px of their targets without overlapping siblings · `scene-labels.test.ts`
+- omits a distant label instead of drawing it under an obstacle when all local spots are blocked · `scene-labels.test.ts`
+- ${kind}: small at the top right, grows from the same corner · `side-cards-phone.test.ts`
+- keeps the full card, and its place, on every other screen · `side-cards-phone.test.ts`
+- omits redundant aria-label prefix when a single-row panel name matches its row label · `side-cards-phone.test.ts`
+- shows Hammerhead small card on sideways phones (2 rows) and tappable full card upright · `side-cards-phone.test.ts`
+- provides word helpers for Iguana heart and salt gland and Penguin air coat · `side-cards-phone.test.ts`
+- Tier 4 card exclusion only reserves the card rect, not a full-height strip · `sim-hud-xray.test.ts`
+- returns no pills when the safe band collapses (short landscape phone) · `sim-hud-xray.test.ts`
+- is deterministic for identical inputs · `sim-hud-xray.test.ts`
+- cinema mode (HUD faded out) lets pills use the whole canvas minus the pad · `sim-hud-xray.test.ts`
+- layoutXrayOrganPills keeps pills clear of shrunk HUD panel obstacle rects (hud-shrink-panels) · `sim-hud-xray.test.ts`
+- places spotlight badges using compact leftSafe (14px) and avoids bottom-left vitals & Kame obstacles · `sim-hud-xray.test.ts`
+- vertically centers all right-side Tier 4 canvas cards clear of top bar and Kame in landscape phone · `sim-hud-xray.test.ts`
+- triggers all 9 new diver phenomena across realistic dive states · `sim-spotlights-phase2.test.ts`
+- enforces max 4 physiology spotlights per dive phase and deterministic per-trip rotation variety · `sim-spotlights-phase2.test.ts`
+- computes pop-in, plateau, fade-out, and exact expiry in computeSpotlightEnvelope() · `sim-spotlights.test.ts`
+- steps spotlight on wall-clock time, emits spotlight_expired, and enforces 2.5 s cooldown · `sim-spotlights.test.ts`
+- prioritizes high-priority triggers in 1-slot queue and drops stale off-screen queued targets · `sim-spotlights.test.ts`
+- clears immediately on IDLE/SURFACING/COMPLETE, suppresses override in Episodes, and runs chapter_sync non-destructively · `sim-spotlights.test.ts`
+- triggers the curated 10-phenomenon suite across realistic dive states (including mid-ascent Boyle & Narwhal skill priority) · `sim-spotlights.test.ts`
+- builds a 12-node spine for whale and seal and inactive identity for rigid divers · `spine25d.test.ts`
+- keeps the anterior whale head/thorax rigid against swimming waves when turnRateRad is 0 · `spine25d.test.ts`
+- produces C^0 continuous centerline and tangent across the rigid-to-lumbar transition · `spine25d.test.ts`
+- locks X-Ray organ anchors onto the deformed spine centerline · `spine25d.test.ts`
+- zeroes swimming wave amplitude when sleeping · `spine25d.test.ts`
+- activates 12-node spine for weddell, narwhal, beaked_whale, and bluefin_tuna while keeping leatherback exempt · `spine25d.test.ts`
+- uses the story card when on, and a 24 px inset plus Kame, title and conversation obstacles when off · `story-panel-toggle.test.ts`
+- leaves landscape phones on their own rules · `story-panel-toggle.test.ts`
+- names the open conversation panel, so labels can hide beside it (quick-fixes-20261224) · `story-panel-toggle.test.ts`
+- shows the title for 4 s only while the panel is off · `story-panel-toggle.test.ts`
+- hides the title at once when the panel comes back (chapter circle remains focusable) · `story-panel-toggle.test.ts`
+- peekChapterToast({ hold: false }) shows the current title for 4 s when panel is off and ignores panel-on · `story-panel-toggle.test.ts`
+- peekChapterToast({ hold: true }) holds the title with no timer until releaseChapterToastHold() · `story-panel-toggle.test.ts`
+- updates the chapter title in place while hover-held without starting a hide timer · `story-panel-toggle.test.ts`
+- holds the card height only while the panel is on · `story-panel-toggle.test.ts`
+- releases a held height when the panel is switched off mid-conversation · `story-panel-toggle.test.ts`
+- scrolls up to the newest line only while the panel is off · `story-panel-toggle.test.ts`
+- invites a question, then shows the words being spoken · `story-panel-toggle.test.ts`
+- shows for 3 s when a conversation starts, only while the panel is off · `story-panel-toggle.test.ts`
+- shows a 3 s reminder instead while voice is not unlocked · `story-panel-toggle.test.ts`
+- takes the reminder away at once on leaving the screen and on a new trip · `story-panel-toggle.test.ts`
+- applies the class, button state, and saves only when asked (gear dot ignores panel) · `story-panel-toggle.test.ts`
+- buildChapterRingArcs renders done, active, and todo segments for any chapter count · `story-panel-toggle.test.ts`
+- starts above the story card, avoids .story-title, and centers inside #btn-story-archive on desktop and phone · `storyGhostPath.test.ts`
+- falls back to a 2-keyframe straight glide when card.height === 0 · `storyGhostPath.test.ts`
+
+### Browser tests
+- [interaction] Tab order from page load and Gemini drawer non-trapping · `ui/smoke.ui.ts`
+- [interaction] Atlas arrow navigation, cluster Enter/Esc focus restore, and list-view guard · `ui/smoke.ui.ts`
+- [interaction] Ocean Reel enter, clip cycle, and Esc exit · `ui/smoke.ui.ts`
+- [interaction] Quiz shuffle opens penguin quiz twice and authored answer text marks correct · `ui/smoke.ui.ts`
+- expressive routes apply flags, mirror replaceState on Esc, share explicit URL, and handle autoplay pill · `ui/smoke.ui.ts`
+- [interaction] Top bar: back, story icon with its card, dive menu on phones · `ui/smoke.ui.ts`
+- [interaction] A, D and I switch the landing view, close small popups and keep focus visible · `ui/smoke.ui.ts`
+
+### Project rules
+- every diver in DIVER_ORDER resolves to a non-empty emoji for unified header, card, and coin icons · `creatureCoinIcons.test.ts`
+
+## Project rules (43)
+
+### Project rules
+- flags new off-scale sizes not in baseline · `canvas-type-scale.test.ts`
+- shrinks baseline: every baseline entry still has count >= 1 · `canvas-type-scale.test.ts`
+- no file under ts/render/episodes/ draws rewind/slow-mo pill labels outside drawReplayPill( · `dedupe-render-chrome.test.ts`
+- no file under ts/render/episodes/ calls replayPillTopY or assigns replayPillY = · `dedupe-render-chrome.test.ts`
+- keeps every TypeScript source file within its line-count cap · `file-size-budget.test.ts`
+- keeps every TypeScript test file within its line-count cap · `file-size-budget.test.ts`
+- keeps every CSS stylesheet under styles/ within the default line-count cap · `file-size-budget.test.ts`
+- has no stale override entries for missing files · `file-size-budget.test.ts`
+- enforces R1–R4 and H2–H4 architectural import rules across ts/ · `module-boundaries.test.ts`
+- enforces R4 and H1 import rules across tests/ · `module-boundaries.test.ts`
+- flags synthetic barrel, sibling, and app.ts back-imports for H1–H4 folders · `module-boundaries.test.ts`
+- the known-overrun list only names chapters that still overrun · `narration.test.ts`
+- flags a filled review row that cites :8123 · `review-rows.test.ts`
+- allows the same row when it says per Vijay · `review-rows.test.ts`
+- ignores planned rows with an empty Result and rows outside review sections · `review-rows.test.ts`
+- no active plans/**/DESIGN.md review row cites :8123 without "per Vijay" · `review-rows.test.ts`
+- is deterministic (same seeds give the same catalog) · `runtime-text.test.ts`
+- lists no fixed leak in KNOWN_LEAKS (delete entries once their text is gone) · `runtime-text.test.ts`
+- lists every active rules/standards/*.md file in AGENTS.md and DESIGN_TEMPLATE.md · `standards-sync.test.ts`
+- no longer asks for the removed `E` key · `standards-sync.test.ts`
+- resolves every rules/standards link in DESIGN_TEMPLATE.md and provides checkboxes · `standards-sync.test.ts`
+- keeps template-era episodes/*/DESIGN.md specs aligned with active standards and APIs · `standards-sync.test.ts`
+- references the global review skills (/check-code, /check-ui) in AGENTS.md and both templates · `standards-sync.test.ts`
+- records a filled-in /check-code review row in every archived DESIGN.md (from 2026-12-03 on) · `standards-sync.test.ts`
+- accepts "waits for /check-daily" only for archived fixes · `standards-sync.test.ts`
+- accepts a micro review row under its old and its new name · `standards-sync.test.ts`
+- verifies pinned Stage 1 exemplar DESIGN.md folders exist in plans/ and are listed in rules/skills/ideate.md · `standards-sync.test.ts`
+- keeps AGENTS.md slim below truncation limits, linked to all rules/skills/*.md addenda, and imported by CLAUDE.md · `standards-sync.test.ts`
+- keeps plans/fixes/FIX_TEMPLATE.md aligned with AGENTS.md and review skills · `standards-sync.test.ts`
+- keeps bug pictures on fix cards small, named after the card and shown in it · `standards-sync.test.ts`
+- names the file of a bug picture that breaks a rule · `standards-sync.test.ts`
+- has a valid Player impact line on every open bug card, and in both templates · `standards-sync.test.ts`
+- names the card and the word of a wrong Player impact line · `standards-sync.test.ts`
+- enforces mandatory 2.5D in standards/template and requires every episode to satisfy is25dScene · `standards-sync.test.ts`
+- repoRoot() resolves to a folder containing package.json · `test-helpers.test.ts`
+- repoRoot() resolves to a folder containing ts/ · `test-helpers.test.ts`
+- listSources('ts/render/episodes') returns >= 5 .ts files · `test-helpers.test.ts`
+- scanSources('ts/render', 'export function replayPillTopY') returns exactly one hit ending in hudLayout.ts:<n> · `test-helpers.test.ts`
+- listSources throws when relDir does not exist · `test-helpers.test.ts`
+- listSources returns [] (throws) when ext matches nothing · `test-helpers.test.ts`
+- reads §8 pills, §9 callouts, §10 narration and §10b Copy Deck, and nothing after · `text-review.test.ts`
+- normalizes quotes, dashes, case and trailing punctuation · `text-review.test.ts`
+- marks planned lines ✓, unplanned lines NEW, and unshown Copy Deck rows MISSING · `text-review.test.ts`
