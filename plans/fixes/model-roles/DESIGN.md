@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(model-roles): approved` |
+| Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the model-roles spec approved?"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(model-roles): implemented`): |
 | Archived | Pending | | |
@@ -108,5 +108,5 @@ From the build's worktree of the agents repo; cases 3 and 4 with a throwaway clo
 ## 6. Decision Log
 - 2026-12-27 · Ideation · Two roles, one list, read by all skills, scripts and prompts · Vijay, *Source*
 - 2026-12-27 · Ideation · In Antigravity, Helium builds the bug fixes, no longer Neon · Vijay: *"Yes, Helium builds"* · It follows from Vijay's roles, but replaces a decision in `bug-run`: *"The model that builds: the stronger one, because a builder also judges its own work"*. That reason is weaker now, because `/check-daily` has every fix checked by a new reviewer
-- 2026-12-27 · Draft, to be confirmed · Preparing a bug card is thinker's work, because a wrong cause on the card makes the fix wrong · Claude's proposal
-- 2026-12-27 · Draft · A file for scripts (JSON) and not a table in `AGENTS.md`: scripts need it, and every session would carry the table along · Claude's proposal
+- 2026-12-27 · Ideation · Preparing a bug card is thinker's work, because a wrong cause on the card makes the fix wrong · Claude's proposal, confirmed with *"Spec approved"*
+- 2026-12-27 · Ideation · A file for scripts (JSON) and not a table in `AGENTS.md`: scripts need it, and every session would carry the table along · Claude's proposal, confirmed with *"Spec approved"*
