@@ -36,7 +36,13 @@ npm run build
 
 ### Run TypeScript Automated Tests (`tests/*.test.ts`)
 ```bash
+# Essential suite (runs every build, bug run and /check-daily)
 npm test
+
+# Exhaustive suite (essential + single-bug tests in tests/exhaustive/, run weekly)
+npm run test:exhaustive
+# Or run one exhaustive test file:
+npm run test:exhaustive -- tests/exhaustive/<file>.test.ts
 ```
 
 ### Run Automated UI Smoke Guard (`tests/ui/smoke.ui.ts`)
