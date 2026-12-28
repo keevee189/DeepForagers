@@ -20,3 +20,4 @@ Since 2026-12-26 one row per `/wrap-daily`: `PASS` (`main` moved forward), `NO` 
 | 2026-12-26 14:03 EST | 20261225 | bde9534 | 802/802 | 62/63 (Top bar: flaw in the test, only reported) | wrap: 29 tests, 5 small bugs (20261226-wrap F1 to F5) | PASS, main moved forward |
 | 2026-12-26 14:34 EST | 20261225 | c226ca0 | 802/802 | not run, no app file changed | wrap: 0 tests, nothing broken | PASS, main moved forward |
 | 2026-12-27 00:54 EST | 20261226 | a4fcc5a | 838/838, passed at a4fcc5a | 64/64, passed at a4fcc5a | wrap: 9 ok, 0 not done, nothing broken | PASS, main moved forward |
+| 2026-12-27 19:22 EST | 20261227 | 3b1c78d | 852/852 (skipped, passed at 3b1c78d) | 64/64 (skipped, passed at 3b1c78d) | wrap: 9 ok, 4 not done, nothing broken | PASS, main moved forward |
