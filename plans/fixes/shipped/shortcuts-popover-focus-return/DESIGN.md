@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implemented | 2026-12-27 | `--qualify S`: *"0k 14,23,24"* (clear-cut fix) |
 | 2a — Build & Polish | Done | 2026-12-28 | Trigger: `bug-run --ready` |
-| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-28 | Merged into `20261228-feature` via `20261228-bugs-1` (`63ed0a1`) |
+| 2b — Checkpoint & Review | PASS (2026-12-28, plans/code_reviews/20261228_fixes_check/report.md) | 2026-12-28 | Merged into `20261228-feature` via `20261228-bugs-1` (`63ed0a1`) |
 | Archived | Archived | 2026-12-28 | `plans/fixes/shipped/shortcuts-popover-focus-return/` |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -52,5 +52,5 @@ N/A — focus hygiene only.
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-28 | 860/860 tests pass (incl. `tests/view-shortcuts.test.ts`) |
 | Live browser check (`1280×800`) | PASS | 2026-12-28 | Antigravity server `:44121`; desktop `1280×800`, phone `390×844`, landscape `844×390` + `viewShortcutsContract` |
 | Local checkpoint commit (`fix(shortcuts-popover-focus-return): implemented`) | Complete | 2026-12-28 | `a221a21` (merged `63ed0a1`) |
-| `/check-code <base-branch> plans/fixes/shortcuts-popover-focus-return` | waits for /check-daily | 2026-12-28 | Merged into `20261228-feature` via `20261228-bugs-1` |
-| `/check-ui plans/fixes/shortcuts-popover-focus-return <base-branch> <url>` | waits for /check-daily | 2026-12-28 | Merged into `20261228-feature` via `20261228-bugs-1` |
+| `/check-code <base-branch> plans/fixes/shortcuts-popover-focus-return` | PASS (2026-12-28, plans/code_reviews/20261228_fixes_check/report.md) | 2026-12-28 | Merged into `20261228-feature` via `20261228-bugs-1` |
+| `/check-ui plans/fixes/shortcuts-popover-focus-return <base-branch> <url>` | PASS (2026-12-28, plans/code_reviews/20261228_fixes_check/report.md) | 2026-12-28 | Merged into `20261228-feature` via `20261228-bugs-1` |

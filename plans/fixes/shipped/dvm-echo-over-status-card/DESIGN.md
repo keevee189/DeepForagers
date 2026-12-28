@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implemented | 2026-12-27 | `--qualify S`: *"It briefly happned over the panel. not under"* / *"Yes. you should add it as a bug. it should be under"* |
 | 2a — Build & Polish | Done | 2026-12-28 | Trigger: `bug-run --ready` |
-| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-28 | Merged into `20261228-feature` via `20261228-bugs-1` (`1ec67b3`) |
+| 2b — Checkpoint & Review | PASS (2026-12-28, plans/code_reviews/20261228_fixes_check/report.md) | 2026-12-28 | Merged into `20261228-feature` via `20261228-bugs-1` (`1ec67b3`) |
 | Archived | Archived | 2026-12-28 | `plans/fixes/shipped/dvm-echo-over-status-card/` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -54,5 +54,5 @@ N/A — canvas label exclusion only.
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-28 | 860/860 tests pass (incl. `tests/dvm-echo-callout.test.ts`) |
 | Live browser check (`390×844`) | PASS | 2026-12-28 | Antigravity server `:42185`; phone `390×844`, landscape `844×390`, desktop `1280×800` across Ch 3–4 (5–52 s) |
 | Local checkpoint commit (`fix(dvm-echo-over-status-card): implemented`) | Complete | 2026-12-28 | `605c92c` (merged `1ec67b3`) |
-| `/check-code <base-branch> plans/fixes/dvm-echo-over-status-card` | waits for /check-daily | 2026-12-28 | Merged into `20261228-feature` via `20261228-bugs-1` |
-| `/check-ui plans/fixes/dvm-echo-over-status-card <base-branch> <url>` | waits for /check-daily | 2026-12-28 | Merged into `20261228-feature` via `20261228-bugs-1` |
+| `/check-code <base-branch> plans/fixes/dvm-echo-over-status-card` | PASS (2026-12-28, plans/code_reviews/20261228_fixes_check/report.md) | 2026-12-28 | Merged into `20261228-feature` via `20261228-bugs-1` |
+| `/check-ui plans/fixes/dvm-echo-over-status-card <base-branch> <url>` | PASS (2026-12-28, plans/code_reviews/20261228_fixes_check/report.md) | 2026-12-28 | Merged into `20261228-feature` via `20261228-bugs-1` |

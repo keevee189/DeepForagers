@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-28 | Vijay: *"approve"* (`bug-run --prepare 3`: approved single-file font-fit fix in `mantisShrimpStrikeCard.ts`, `proof.txt`, and must-run tests) |
 | 2a — Build & Polish | Implemented | 2026-12-28 | `bug-run` (`20261228-bugs-2`) |
-| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-28 | Commit (`fix(mantis-rewind-pill-fit): implemented`): `b8f497f8` |
+| 2b — Checkpoint & Review | PASS (2026-12-28, plans/code_reviews/20261228_fixes_check/report.md) | 2026-12-28 | Commit (`fix(mantis-rewind-pill-fit): implemented`): `b8f497f8` |
 | Archived | Implemented | 2026-12-28 | Moved to `plans/fixes/shipped/mantis-rewind-pill-fit/` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -60,12 +60,12 @@ N/A — side card badge typography fit only.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | waits for /check-daily | 2026-12-28 | Run before `do merge --tested` |
+| `npm run typecheck && npm run build && npm test` | PASS (2026-12-28, plans/code_reviews/20261228_fixes_check/report.md) | 2026-12-28 | Run before `do merge --tested` |
 | `npm run test:exhaustive -- tests/exhaustive/mantis-rewind-pill-fit.test.ts` | PASS | 2026-12-28 | Passed in `bug-run` (`b8f497f8`) |
 | Live browser check (`844×390`, `1280×800`, `390×844`) | PASS | 2026-12-28 | `desktop-006s.jpg`, `landscape-006s.jpg`, `phone-006s.jpg` |
 | Local checkpoint commit (`fix(mantis-rewind-pill-fit): implemented`) | Done | 2026-12-28 | `b8f497f8` |
-| `/check-code <base-branch> plans/fixes/mantis-rewind-pill-fit` | waits for /check-daily | 2026-12-28 | Checked by `/check-daily` with all fixes of the day |
-| `/check-ui plans/fixes/mantis-rewind-pill-fit <base-branch> <url>` | waits for /check-daily | 2026-12-28 | Checked by `/check-daily` with all fixes of the day |
+| `/check-code <base-branch> plans/fixes/mantis-rewind-pill-fit` | PASS (2026-12-28, plans/code_reviews/20261228_fixes_check/report.md) | 2026-12-28 | Checked by `/check-daily` with all fixes of the day |
+| `/check-ui plans/fixes/mantis-rewind-pill-fit <base-branch> <url>` | PASS (2026-12-28, plans/code_reviews/20261228_fixes_check/report.md) | 2026-12-28 | Checked by `/check-daily` with all fixes of the day |
 
 ## Decision Log
 - 2026-12-28 · Approved single-file pill width + `measureText()` font-fit fix in `ts/render/episodes/sensoryReef/mantisShrimpStrikeCard.ts`, `proof.txt`, and must-run tests · Vijay: *"approve"*
