@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the tool-review-before-live spec approved?"* |
 | 2a — Build & Polish | Complete | 2026-12-28 | Trigger: `/build tool-review-before-live`; `agents@14c7c6b`, DeepForagers `0207f9e2` |
-| 2b — Checkpoint & Review | In progress | 2026-12-28 | Commit (`fix(tool-review-before-live): implemented`): `0207f9e2`, `agents@14c7c6b`; built by Antigravity (Gemini Helium (Medium)) |
+| 2b — Checkpoint & Review | PASS | 2026-12-28 | Commit (`fix(tool-review-before-live): implemented`): `0207f9e2` (trial doc `9fbd55ce`), `agents@14c7c6b`; built by Antigravity (Gemini Helium (Medium)); reviewed by new sub-agent (Gemini Neon (Medium)) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -105,9 +105,9 @@ With the skills from the build's worktree, on throwaway clones of both repos in 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test`; the tests of the agents repo | PASS (agents) | 2026-12-28 | Agents repo worktree (`agents@14c7c6b`): `node --test tools/*.test.mjs skills/check-app-health/picks.test.mjs` → `541/541` pass (`0` fail, `86` suites, 27.7 s). DeepForagers: only `plans/fixes/tool-review-before-live/DESIGN.md` changed (`local-tests.mjs --base 20261228`: nothing changed outside `plans/`) |
-| Trial (§4) | Builder: matched | 2026-12-28 | `agents@14c7c6b`, DeepForagers `0207f9e2`. Case 1 (throwaway clones stripped of later commits: DF `5f26d668`, `agents@336e1c1`; blind `Gemini Neon (Medium)` sub-agent, report: `$AGENT_HOME/scratch/antigravity/20261228-tool-review-before-live/trial-case1/one-branch-by-day-check-code.md`): found **6 of 6** Must-Fixes (`M1`–`M6`, threshold ≥ 2/6) plus `S1`–`S6`, `N1`–`N2`. Cases 2–7 (throwaway repos `$AGENT_HOME/scratch/antigravity/20261228-tool-review-before-live/trial-cases-2-7/`): all matched expected (Case 2 STOP on *by the builder*; Case 3 STOP on extra commit `3a0b983` after `465aabc`; Case 4 proceeds with no change and with clean merge of `main`; Case 5 proceeds on `N/A — wording only`; Case 6 STOP on *"archive it"*, proceeds on *"ship without review"* with `skipped` row + `F1` findings row; Case 7 tool Next Steps has options 1=archive, 2=other-agent `/check-code --review-only`, 3=keep iterating with no night mention, feature Next Steps keeps night sentence). Awaiting reviewer repeat of Cases 2–7 and reading Case 1 report |
+| Trial (§4) | PASS | 2026-12-28 | Verified by new sub-agent (Gemini Neon (Medium)) at `9fbd55ce`, `agents@14c7c6b`: Case 1 report verified (6/6 Must-Fixes found on `one-branch-by-day` `5f26d668`/`agents@336e1c1`, threshold ≥ 2/6; report: `$AGENT_HOME/scratch/antigravity/20261228-tool-review-before-live/trial-case1/one-branch-by-day-check-code.md`); Cases 2–7 independently repeated in fresh throwaway clones (`$AGENT_HOME/scratch/antigravity/20261228-tool-review-before-live/reviewer-trials/`), all matched expected |
 | Local checkpoint commit (`fix(tool-review-before-live): implemented`) | PASS | 2026-12-28 | `0207f9e2`, `agents@14c7c6b` |
-| `/check-code <base-branch> plans/fixes/tool-review-before-live` | | | By a new sub-agent |
+| `/check-code 20261228 plans/fixes/tool-review-before-live` | PASS | 2026-12-28 | By a new sub-agent (Gemini Neon (Medium)). Reviewed `9fbd55ce`, `agents@14c7c6b`; standards read: 0 of 7, not canvas-callouts-spec, dimensional-rendering-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, episode-soundscape-spec, high-speed-replay-spec, x-ray-spec; Must-Fix: 0; open: S1, N1, N2 (report: `.reports/fixes/tool-review-before-live-check-code.md`) |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## 6. Decision Log
