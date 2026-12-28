@@ -12,13 +12,14 @@ import {
   computeWakeTrailPoints,
   type RepulsorActor,
 } from "../../../episodePhysics.js";
-import { dvmEchoCalloutPos } from "../../../episodes/dvm.js";
+import { dvmCardRect, dvmEchoCalloutPos } from "../../../episodes/dvm.js";
 import {
   HUD_FALLBACK_TOP_INSET,
   HUD_PILL_PAD,
   hudFallbackBottomInset,
   sideCardAlpha,
   usableHudLayout,
+  xrayPillMetrics,
 } from "../../hudLayout.js";
 import type {
   DvmState,
@@ -490,12 +491,13 @@ export function drawDvmEpisode(
     }
     ctx.stroke();
 
-    // Crisp floating callout routed through the 4-slot scene label manager so it never collides with the badge.
+    // Crisp floating callout routed through the 4-slot scene label manager so it never collides with the badge or status card.
     const echoLabel = 'Phantom Seafloor Echo';
     const echoTargetY = isolumeY - halfBandPx + 6;
     if (rctx.enqueueSceneLabel) {
-      ctx.font = '700 10.5px Nunito, sans-serif';
-      const lw = ctx.measureText(echoLabel).width + 18;
+      const pillMetrics = xrayPillMetrics(viewportWidth, viewportHeight);
+      ctx.font = pillMetrics.font;
+      const lw = ctx.measureText(echoLabel).width + pillMetrics.padX * 2;
       rctx.enqueueSceneLabel(
         {
           id: 'scene:dvm:phantom_echo',
@@ -504,9 +506,10 @@ export function drawDvmEpisode(
           kind: 'scene',
           anchor: { x: echoCenterX, y: echoTargetY },
           bw: lw,
-          bh: 22,
+          bh: pillMetrics.height,
         },
-        Math.min(1, echoA * 1.4)
+        Math.min(1, echoA * 1.4),
+        cardAlpha > 0.02 ? [dvmCardRect(viewportWidth, viewportHeight)] : undefined
       );
       ctx.restore();
     } else {
