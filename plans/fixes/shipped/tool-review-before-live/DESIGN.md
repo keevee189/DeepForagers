@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the tool-review-before-live spec approved?"* |
 | 2a — Build & Polish | Complete | 2026-12-28 | Trigger: `/build tool-review-before-live`; `agents@14c7c6b`, DeepForagers `0207f9e2` |
 | 2b — Checkpoint & Review | PASS | 2026-12-28 | Commit (`fix(tool-review-before-live): implemented`): `0207f9e2` (fixes `529748ef`), `agents@14c7c6b` (fixes `agents@1bf3080`); built by Antigravity (Gemini Helium (Medium)); reviewed by Gemini Neon (Medium) and Claude (Opus) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-28 | Archived to `plans/fixes/shipped/tool-review-before-live/`; `agents` merged to `main` at `1bf3080`; listed: N5 (`20261228-tool-review-before-live`) |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27: *"tooling builds go straight into the day branch, not into <YYYYMMDD>-feature. So /check-daily never sees them"*, and the ask: *"find the right way to make sure that every tool gets an independent review"*
@@ -111,7 +111,7 @@ With the skills from the build's worktree, on throwaway clones of both repos in 
 | `/check-code 20261228 plans/fixes/tool-review-before-live` (Claude) | PASS | 2026-12-28 | By Claude (Opus). Reviewed `7a99a489`, `agents@14c7c6b`; Must-Fix: 0; Should-Fix: S1 (open), S2 (newest review decides), S3 (exceptions replace `/check-code` and Trial; write `skipped` + findings row only after yes to agents repo), S4 (Case 1 found 4/6: M1, M3, M5 browser-test half, M6; not M2, M4; clone still had `20261228` at `0c07fe2b`; add exact prompt); Nice-to-have: N2, N3, N4 |
 | Fixes for Claude review (`S1`–`S4`, `N2`–`N4`) | PASS (re-checked) | 2026-12-28 | `agents@1bf3080` (`verify-build/SKILL.md`, `ship-build/SKILL.md`, `check-code/SKILL.md`) + `529748ef` (`DESIGN.md` Trial row correction for S4). Trial cases 5, 6, and S2 repeated (`trial-cases-s1-s4/` and reviewer's `reviewer-trials-recheck/`) |
 | `/check-code 20261228 plans/fixes/tool-review-before-live` (re-check) | PASS | 2026-12-28 | By a new sub-agent (Gemini Neon (Medium)). Reviewed `9fbd55ce`, `agents@14c7c6b`, fixes verified at `529748ef`, `agents@1bf3080`; fixed: S1, S2, S3, S4, N1, N2, N3, N4; listed: none |
-| `/check-code 20261228 plans/fixes/tool-review-before-live` (Claude, re-check) | PASS | 2026-12-28 | By Claude (Opus). Reviewed `023917bf`, `agents@1bf3080`; fixed: S1–S4, N1–N4; no new Must-Fix or Should-Fix; to list on archive: N5 (`skills/ship-build/SKILL.md:36` — tool with no code in another repo gets no agents repo question, so *"ship without review"* should be the yes); N6 & N7 recorded here |
+| `/check-code 20261228 plans/fixes/tool-review-before-live` (Claude, re-check) | PASS | 2026-12-28 | By Claude (Opus). Reviewed `023917bf`, `agents@1bf3080`; fixed: S1–S4, N1–N4; no new Must-Fix or Should-Fix; listed: N5 (`20261228-tool-review-before-live`); N6 & N7 recorded here |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## 6. Decision Log
