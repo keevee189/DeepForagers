@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the model-roles spec approved?"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(model-roles): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-28 | Built in `agents@33609b2`, `DeepForagers@0cb04b8` (review fixes `agents@77ecf67`, `agents@858b5a1`) |
+| 2b — Checkpoint & Review | Pending | | Awaiting Case 6 (Antigravity, local run by Vijay). Checkpoint commits: `DeepForagers@0cb04b8`, `agents@33609b2` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -109,11 +109,12 @@ From the build's worktree of the agents repo; cases 3 and 4 with a throwaway clo
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | PASS (re-check pending Claude) | 2026-12-28 | At `agents@858b5a1`: `node --test tools/*.test.mjs` → **492 tests, 86 suites, 491 passed, 0 failed, 1 skipped** (74.2 s); M1 proof: 58/58 passed on both live swaps. Earlier at `agents@77ecf67` by Claude (Opus 5.6): 496/496 passed; `DeepForagers`: typecheck/build green, 852/852 passed. |
+| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | PASS | 2026-12-28 | Verified by Claude (Opus 5.6) at `agents@858b5a1`: **498/498** passed (also after each of 4 live `set` changes: Antigravity worker and thinker, Claude worker and thinker; empty diff after restore). `DeepForagers@90511cb0`: typecheck and build green, **852/852** passed. (Cloud VM at `agents@858b5a1`: 492 tests, 491 passed, 0 failed, 1 skipped.) |
 | Trial (§4) | Cases 1–5, 7–8 PASS; Case 6 open (Antigravity) | 2026-12-28 | Repeated by Claude (Opus 5.6) at `agents@77ecf67` in throwaway clones (Cases 3–4 in a fixture repo). Case 6: Claude started on Opus 5.6 (effort medium requested, not confirmed); Antigravity cloud harness only exposes `inherit\|flash_lite\|flash\|pro`, so Case 6 (Antigravity) stays open for Vijay's local run. |
 | Local checkpoint commit (`fix(model-roles): implemented`) | PASS | 2026-12-28 | `DeepForagers@0cb04b8` (base `20261228` `2a4a700`), `agents@33609b2` (base `main` `a2b290d`); clean trees before review. |
 | `/check-code 20261228 plans/fixes/model-roles` | PASS | 2026-12-28 | Earlier cloud sub-agent (`bb9a7ce082cd061cbe5edb66dc65432e`, `--review-only`) ran on `Model: inherit` (exact model unproven; built by Antigravity, model unknown in harness). Reviewed `0cb04b8`, `agents@33609b2`; fixes verified at `agents@77ecf67` (S1, S2, N1+N3, N2). Report: `.reports/fixes/model-roles-check-code.md`. |
-| `/check-code 20261228` | PASS AFTER FIXES | 2026-12-28 | By Claude (Opus 5.6). Reviewed `e7f64e51`, `agents@77ecf67`; standards read: 0 of 7 (process only); Must-Fix: 1; fixed at `agents@858b5a1` (M1, S1–S3, N1, N2) and this commit (S4); blocked: case 6 (Antigravity). Awaiting Claude re-check. |
+| `/check-code 20261228` | PASS AFTER FIXES | 2026-12-28 | By Claude (Opus 5.6). Reviewed `e7f64e51`, `agents@77ecf67`; standards read: 0 of 7 (process only); Must-Fix: 1; fixed at `agents@858b5a1` (M1, S1–S3, N1, N2) and `90511cb0` (S4); blocked: case 6 (Antigravity). |
+| `/check-code 20261228` | BLOCKED | 2026-12-28 | By Claude (Opus 5.6). Reviewed e7f64e51, agents@77ecf67, re-check 1 at 90511cb0, agents@858b5a1; fixed: M1, S1-S4, N1, N2; listed: N3; still failing: none; blocked: case 6 (Antigravity, local run by Vijay) |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-28 | Process/tooling only. |
 
 ## 6. Decision Log
