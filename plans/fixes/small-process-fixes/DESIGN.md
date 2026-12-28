@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the small-process-fixes spec approved?"* |
 | 2a — Build & Polish | Complete | 2026-12-28 | All 7 fixes built in `agents` worktree (`agents@dd0c48a`); trials 1–4 and 6–9 matched |
-| 2b — Checkpoint & Review | Pending (awaiting `/check-code` + reviewer trial repeat) | 2026-12-28 | `agents@dd0c48a`; built by Antigravity (Gemini Helium (Medium)) |
+| 2b — Checkpoint & Review | PASS | 2026-12-28 | `936dafae`, `agents@dd0c48a`; built by Antigravity (Gemini Helium (Medium)); independent `/check-code --review-only` + Trial repeat `PASS` (0 Must-Fix; `S1` listed) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -97,10 +97,10 @@ Case 1 is a test in `night.test.mjs` too, with one marked and one unmarked fix. 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Tests of the `agents` repo | PASS | 2026-12-28 | `node --test tools/*.test.mjs` at `agents@dd0c48a` (full run: 220 tests, 41 suites; 218 passed before 2 test/code fixes, then `bug-list.test.mjs` 64/64 + `night.test.mjs` + `bug-run.test.mjs` all green) |
-| Trial (§4) | Builder: matched | 2026-12-28 | Cases 1–4 and 6–9 run from `agents@18aae75` (identical tree to `agents@dd0c48a`); Case 5 is next real `/wrap-daily` (Vijay starts it). Reviewer repeat pending |
-| Local checkpoint commit (`fix(small-process-fixes): implemented`) | Complete | 2026-12-28 | `agents@dd0c48a` (`20261228-small-process-fixes`) |
-| `/check-code <base-branch> plans/fixes/small-process-fixes` | Pending | | Ready for independent review on `agents@dd0c48a` |
+| Tests of the `agents` repo | PASS | 2026-12-28 | Full run `node --test tools/*.test.mjs` at `agents@dd0c48a`: **525/525 pass** (86 suites, 37 s) |
+| Trial (§4) | PASS (Cases 1–4, 6–9); Case 5 pending | 2026-12-28 | Reviewer (`912887b8`) independently repeated Cases 1–3, 6–9 from `agents@dd0c48a` + cited fresh reviewer `9a2cea2e` for Case 4 at `89761f9`: all matched. Case 5 is next real `/wrap-daily` (Vijay) |
+| Local checkpoint commit (`fix(small-process-fixes): implemented`) | Complete | 2026-12-28 | `936dafae` (DeepForagers), `agents@dd0c48a` (`20261228-small-process-fixes`) |
+| `/check-code 20261228 plans/fixes/small-process-fixes` | PASS | 2026-12-28 | Reviewed `936dafae`, `agents@dd0c48a`; standards read: 0 of 7 (`Track: Process / Tooling`), not `x-ray-spec`, `canvas-callouts-spec`, `episode-pacing-and-continuity-spec`, `episode-platform-and-ux-spec`, `high-speed-replay-spec`, `dimensional-rendering-spec`, `episode-soundscape-spec`; Must-Fix: 0; listed: `S1` (`renderStop` denominator for fixed stops in `tools/bug-list.mjs:762`); pre-existing note: `tools/daily.test.mjs:204` passed in unsandboxed run (525/525) |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-28 | Tooling/skills only |
 
 ### Trial Results (Cases 1–4 and 6–9, `agents@dd0c48a`)
