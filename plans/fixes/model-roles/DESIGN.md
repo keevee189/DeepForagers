@@ -95,15 +95,19 @@ From the build's worktree of the agents repo; cases 3 and 4 with a throwaway clo
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| S1 — `setModel()` wrote `models.json` before validating the Claude agent file | New | `agents@77ecf67` | Regression test in `tools/models.test.mjs`; reviewer re-check `PASS` |
+| S2 — `parseArgs()` fell back to `process.cwd()` on missing `--dir` value | New | `agents@77ecf67` | Regression tests for `--dir` and `--agent` in `tools/models.test.mjs`; reviewer re-check `PASS` |
+| N1 + N3 — Unused `allModelTokens()` and static-only guard regex | New | `agents@77ecf67` | Wired into `findHardcodedModelHits()` (excluding `gemini`/`claude` prefixes); tests #5/#6 pass; reviewer re-check `PASS` |
+| N2 — Double-quoted `commitCommand` | New | `agents@77ecf67` | Single-quote shell escaping with assertion in `tools/models.test.mjs`; reviewer re-check `PASS` |
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(model-roles): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/model-roles` | | | By a new sub-agent (`tool-review-before-live`) |
-| `/check-ui` | N/A — nothing shipped changed | | |
+| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | PASS (agents); DeepForagers `node_modules` not installed in VM | 2026-12-28 | `agents@77ecf67`: `node --test tools/*.test.mjs` → **490 tests, 86 suites, 489 passed, 0 failed, 1 skipped** (69.1 s). `DeepForagers` only changed 1 line in `AGENTS.md` (`node_modules/` absent in this VM; `typecheck`/`build`/`npm test` not run here). |
+| Trial (§4) | PASS (Cases 1–5, 7–8; Case 6 Antigravity done, Claude pending Vijay) | 2026-12-28 | Repeated by reviewer from `agents@33609b2` in throwaway `/tmp` clones (cleaned up): Cases 1, 2, 3, 4, 5, 7, 8 all matched expected. **Case 6 (Antigravity):** built-in `self` sub-agent (`3c6636e47297e6560ac4b617423043ad`) started via `Model: inherit` (harness enum only exposes `inherit\|flash_lite\|flash\|pro`) and replied with 1 sentence. **Case 6 (Claude):** pending Vijay (printed line: ``model `opus`, effort `medium` ``). |
+| Local checkpoint commit (`fix(model-roles): implemented`) | PASS | 2026-12-28 | `DeepForagers@0cb04b8` (base `20261228` `2a4a700`), `agents@33609b2` (base `main` `a2b290d`); clean trees before review. |
+| `/check-code 20261228 plans/fixes/model-roles` | PASS | 2026-12-28 | By a new sub-agent (`bb9a7ce082cd061cbe5edb66dc65432e`, `--review-only`, `Model: inherit`). Reviewed `0cb04b8`, `agents@33609b2`; fixes verified at `agents@77ecf67`. Fixed: `S1`, `S2`, `N1`+`N3`, `N2`; open: none. Standards read: 0 of 7 (process-only). Report: `.reports/fixes/model-roles-check-code.md`. |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-28 | Process/tooling only. |
 
 ## 6. Decision Log
 - 2026-12-27 · Ideation · Two roles, one list, read by all skills, scripts and prompts · Vijay, *Source*
