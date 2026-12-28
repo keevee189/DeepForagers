@@ -11,7 +11,7 @@
 
 ![F1: only the whale's back is left in the picture](F1-landscape.webp) *844×390 · chapter 1, while it sinks*
 
-- **F2:** `low-seabeds` /check-ui N1, was there before
+- **F2:** `low-seabeds` /check-ui N1, was there before → later: "we can leave 27 for later."
 
 ![F2: the two labels on the same place](F2-desktop.webp) *1280×800 · 4 s into chapter 4*
 
