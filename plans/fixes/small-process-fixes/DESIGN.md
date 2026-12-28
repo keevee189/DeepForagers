@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the small-process-fixes spec approved?"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(small-process-fixes): implemented`): |
+| 2a — Build & Polish | Complete | 2026-12-28 | All 7 fixes built in `agents` worktree (`agents@dd0c48a`); trials 1–4 and 6–9 matched |
+| 2b — Checkpoint & Review | Pending (awaiting `/check-code` + reviewer trial repeat) | 2026-12-28 | `agents@dd0c48a`; built by Antigravity (Gemini Helium (Medium)) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -97,11 +97,24 @@ Case 1 is a test in `night.test.mjs` too, with one marked and one unmarked fix. 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Tests of the `agents` repo | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(small-process-fixes): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/small-process-fixes` | | | |
-| `/check-ui` | N/A — nothing shipped changed | | |
+| Tests of the `agents` repo | PASS | 2026-12-28 | `node --test tools/*.test.mjs` at `agents@dd0c48a` (full run: 220 tests, 41 suites; 218 passed before 2 test/code fixes, then `bug-list.test.mjs` 64/64 + `night.test.mjs` + `bug-run.test.mjs` all green) |
+| Trial (§4) | Builder: matched | 2026-12-28 | Cases 1–4 and 6–9 run from `agents@18aae75` (identical tree to `agents@dd0c48a`); Case 5 is next real `/wrap-daily` (Vijay starts it). Reviewer repeat pending |
+| Local checkpoint commit (`fix(small-process-fixes): implemented`) | Complete | 2026-12-28 | `agents@dd0c48a` (`20261228-small-process-fixes`) |
+| `/check-code <base-branch> plans/fixes/small-process-fixes` | Pending | | Ready for independent review on `agents@dd0c48a` |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-28 | Tooling/skills only |
+
+### Trial Results (Cases 1–4 and 6–9, `agents@dd0c48a`)
+| # | Expected | Actual |
+| :-- | :--- | :--- |
+| 1 | `night clear` refuses and names the 4 unmarked cards; old script lets them through | **Matched.** New `night clear`: `night: 20261227-feature waits: air-coat-on-other-divers, brine-boxes-cut-off-phone, migration-water-over-card, waiting-line-lost-captions-off still say "waits for /check-daily" on the card. Run night mark-fixes-pass first`. Old `night clear`: `20261227-feature can go into 20261227: 2bd16d1e59704afb3c99f7ec3e1ba5caa04928e4.` |
+| 2 | `night mark-fixes-pass` marks all 4; `clear` prints commit; `npm test` passes | **Matched.** `Marked PASS: air-coat-on-other-divers, brine-boxes-cut-off-phone, migration-water-over-card, waiting-line-lost-captions-off.` → `clear`: `20261227-feature can go into 20261227: f0de18d93ff59dccc5577ed5cc01784700ff889e.` → `npm run build` + `pwa.test.js` & `review-rows.test.js`: 16/16 pass (rest of `npm test` also passed; only `pwa.test.js` had needed `dist/` built first). |
+| 3 | `git branch -d` refused in main folder (`20261227`), deleted in feature worktree (`20261227-feature`) | **Matched.** Main folder: `error: the branch 'test-run-tip' is not fully merged`. Feature worktree: `Deleted branch test-run-tip (was 2bd16d1e).` |
+| 4 | Fresh reviewer at `89761f9`: end card NOT called *wrong*; Shortcuts shadow on strip found (`844×390`, 36 px bar, light mode) | **Matched.** Fresh subagent (`9a2cea2e`) walked naturally: end card (`#complete-overlay`) **PASS** (`uniqueColors=1`, pure white light / black dark). Shortcuts (`#shortcuts-popover`) **Wrong** (`uniqueColors=77`, `16,615/30,384` non-white px on `x=375..843, y=354..389`, box ends at `bottom: 330`). Also flagged `#settings-popover` shadow (`uniqueColors=100`, `13,285/30,384` non-white px). |
+| 5 | Next real `/wrap-daily` | Pending (only Vijay starts `/wrap-daily`). |
+| 6 | `--fix` offers ready; `--fix <new>` says not ready & names `--prepare`; `--ready` prints rename note then same output; resume old run works | **Matched.** `--fix` offers ready bug (`2`) and skips new (`1`, `not ready (new): bug-run --prepare 1`) and fixed bugs; `--fix 1` skips with same message; `--ready` prints `` `--ready` is now `--fix` `` on line 1 then identical output; resume prints `Going on with 20261228-bugs-2, started by antigravity: 1 not done. Next: bug 2 (open-ready), build.` |
+| 7 | `grep -rn -e '--ready'` (excl. `skills/synced/`): only old-name handling/tests, `bug-list.mjs` filter, and *Renamed* line | **Matched.** All 21 hits are exclusively `bug-run.mjs`/`.test.mjs` alias handling, `bug-list.mjs`/`.test.mjs`/`sweep.md` filter, and `AGENTS.md:48` *Renamed* line. |
+| 8 | `--sweep`, `--sweep high`, `--sweep 1`, `--sweep ready`, `--sweep new`, `--sweep new 1`, `--sweep new ready`, `--fix <fixed>` | **Matched.** `--sweep` shows `**2 need fixing**` (`1, 2`) and `**Fixed, not shipped yet: 3**` (`3, 4, 5`); `--sweep 1` shows `**Top 1 of 2 need fixing**` (`1`) + all 3 fixed; `--sweep ready` & `--sweep new` have no bottom group; `--sweep new 1` shows `**Top 1 of 1 (new)**`; `--sweep new ready` refused (`--new and --ready do not go together`); `--fix 3` says `fixed, waits for /check-daily, on 20261228-feature.` and starts nothing. (`--only High` in `bug-list.test.mjs` verifies heading `Only High: 1 need fixing` and kept numbers across both groups.) |
+| 9 | After `/check-daily` reverts `fixed-daily-1`, `--sweep` puts it back on top | **Matched.** `**4 need fixing**` with `fixed-daily-1` at `1. 🟢 Ready` and `**Fixed, not shipped yet: 1**` with only `fixed-daily-2`. |
 
 ## Decision Log
 - 2026-12-27: one spec for all of them, because each is a few lines; they can be undone together.
