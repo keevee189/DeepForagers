@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-27 | `--qualify S`: *"ok. my understanding was to drop it for iphone se(small screens) , adjust it to be a bit more left aligned for medium size (iphone 16) and leave it as is for big screens(iphone 16 pro)"* |
+| Fix Spec | Exploring | 2026-12-27 | `--qualify S`: *"ok. my understanding was to drop it for iphone se(small screens) , adjust it to be a bit more left aligned for medium size (iphone 16) and leave it as is for big screens(iphone 16 pro)"* |
 | 2a — Build & Polish | Pending | | Trigger: `bug-run --ready` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(brine-pool-small-screen-labels): implemented`): |
 | Archived | Pending | | |
@@ -12,9 +12,9 @@
 - **Governing standards (if Track B):** [`canvas-callouts-spec.md`](../../rules/standards/canvas-callouts-spec.md)
 - **Source:** `20261227-bugs-2` F1
 - **Player impact:** `blocked · on opening · clears itself · some players`
+- **Stuck:** 2026-12-27, 20261228-bugs-1: 852×393 and 874×402 already render unclipped compact OCEAN/BRINE cards (only small-screen spotlight overlap remains); see report for the one question before changing card layout. (.reports/bug-run/20261228-bugs-1/brine-pool-small-screen-labels-fix.md)
 - **Size:** `S · brinePool.ts card left-shift clamp + small-screen spotlight exclusion`
 - **Branch:** `daily_feature`
-- **Prepared:** `437ecda`
 
 ## 1. Problem & Root Cause
 On small landscape phones (`568×320`), the spotlight pill `"165 PSU Density Wall"` touches the right-hand brine X-Ray card (`OCEAN SEAWATER` / `ANOXIC BRINE LAKE`). In addition, on medium landscape phones like iPhone 16 (~`852×393`), `ts/render/episodes/polarAbyssal/brinePool.ts:58` computes:
