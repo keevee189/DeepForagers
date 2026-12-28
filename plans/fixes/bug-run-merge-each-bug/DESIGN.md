@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the bug-run-merge-each-bug spec approved?"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-merge-each-bug): implemented`): |
+| 2a — Build & Polish | Complete | 2026-12-28 | Built in worktrees on `20261228-bug-run-merge-each-bug` (DeepForagers & `agents`) |
+| 2b — Checkpoint & Review | Complete (PASS — waits for Claude review) | 2026-12-28 | Commit (`fix(bug-run-merge-each-bug): implemented`): `4f5ecd49`, `agents@a29d357`; fixes `9d5e860b`, `agents@92caf0b` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -189,10 +189,10 @@ With the scripts and skills from the build's worktree, in a throwaway clone of D
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Tests of the `agents` repo; `npm run typecheck && npm run build && npm test` | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(bug-run-merge-each-bug): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/bug-run-merge-each-bug` | | | |
+| Tests of the `agents` repo; `npm run typecheck && npm run build && npm test` | PASS | 2026-12-28 | `agents`: **284/284** (`bug-run.test.mjs` 48/48, `bug-run-merge-each-bug.test.mjs` 15/15, `night.test.mjs` 46/46, `permit.test.mjs` 5/5, `bug-list.test.mjs` 64/64, `project-summary.test.mjs` 106/106). DeepForagers: `typecheck` + `build` + `npm test` (**852/852**) + `npm run test:exhaustive` green |
+| Trial (§4) | Builder: matched | 2026-12-28 | Automated Cases 4–11 + M1/M4/S2/S3 in `tools/bug-run-merge-each-bug.test.mjs` (15/15 pass, `agents@92caf0b`). Case 7c in DeepForagers worktree: broken `tests/exhaustive/broken-trial.test.ts` kept `npm run build && npm run build:tests` green; `npm run test:exhaustive -- tests/exhaustive/broken-trial.test.ts` reported `TS2322`/`TS6133`. Case 12 in throwaway clone of real `20261228-feature` (`dvm-isolume-label-clamped`, `dvm-echo-over-status-card`, `shortcuts-popover-focus-return`, `app-above-phone-bar`, no `proof.txt`): `night status` listed all 4; `fixes-next`, `clear`, `mark-fixes-pass`, `revert-fix` refused without permit; after `night start`, `fixes-next` listed all 4; `Night: holds, app-above-phone-bar, app-above-phone-bar-shadow-hold` blocked `clear`; `night accept` + `mark-fixes-pass` + `clear` passed (`20261228-feature can go into 20261228`). Cases 1, 1b, 2, 3 (live sub-agent run) wait for Vijay's first real run after Claude's review |
+| Local checkpoint commit (`fix(bug-run-merge-each-bug): implemented`) | PASS | 2026-12-28 | DeepForagers `4f5ecd49` (fix `9d5e860b`), `agents` `a29d357` (fix `92caf0b`); clean trees before review and re-check |
+| `/check-code 20261228` | PASS | 2026-12-28 | By Antigravity (sub-agent, Gemini Neon (Medium)). Reviewed `4f5ecd49`, `agents@a29d357`, fixes verified at `9d5e860b`, `agents@92caf0b`; fixed: M1, M2, M3, M4, M5, S1, S2, S3, S4, N1; listed: S5 (dead legacy whole-run exports in `tools/bug-run.mjs`) |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## 6. Decision Log
