@@ -415,11 +415,13 @@ export function launchHudPanelsDom(
   experienceKey: string,
   isEpisode: boolean
 ): HudPanelsState {
+  const appRect = appRoot.getBoundingClientRect();
+  const appH = appRect.height > 0 ? Math.round(appRect.height) : window.innerHeight;
   const next = launchHudPanels(state, {
     experienceKey,
     isEpisode,
     viewportW: window.innerWidth,
-    viewportH: window.innerHeight,
+    viewportH: appH,
     prefs: loadHudPanelPrefs(),
   });
   syncHudPanelClasses(appRoot, next, isHudShrinkViewport(window.innerWidth, window.innerHeight));

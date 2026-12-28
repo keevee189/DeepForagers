@@ -3,16 +3,15 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-27 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Complete | 2026-12-27 | Implemented in `bug-run` (`20261227-bugs-2-app-above-phone-bar`) |
-| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-27 | Commit `72d6116` |
-| Archived | Archived | 2026-12-27 | `plans/fixes/shipped/app-above-phone-bar/` (`20261227-bugs-2`) |
+| Fix Spec | Implemented | 2026-12-25 | Vijay: *"Spec approved"* |
+| 2a — Build & Polish | Complete | 2026-12-28 | Initial fix `72d6116`, reverted in `2bd16d1` (`/check-daily`), re-applied (`4a47942`) and follow-up fix `bc7285e5` |
+| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-28 | Merged into `20261228-feature` via `20261228-app-above-phone-bar` |
+| Archived | Archived | 2026-12-28 | `plans/fixes/shipped/app-above-phone-bar/` |
 
 - **Track:** `Both`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2, [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
 - **Source:** Vijay's phone, 2026-12-25, after `phone-fixes` was merged; corrects its §2
 - **Player impact:** looks wrong · on opening · stays · some players
-- **Rejected:** 2026-12-27, 20261227-feature 2026-12-27: end card dialog covers the light-mode system bar strip and shortcuts popover shadow bleeds into it (report: plans/code_reviews/20261227_fixes_check/report.md); to try again, first revert this revert commit
 - **Build after:** `mobile-panels` (both change `styles/01-base-shell.css`)
 
 ![Left: the timeline runs through the text of the story panel. Middle and right: the app ends above the bar, white in light mode, black in dark mode](shots/app-above-phone-bar-phone.webp)
@@ -70,12 +69,12 @@ Tried in a throwaway copy on 2026-12-25, on nine screens, with a simulated bar.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-27 | 852/852 unit tests pass (`tests/app-height.test.ts` failed before fix, green after) |
-| Live browser check, with a simulated bar | PASS | 2026-12-27 | `phoneViewContract` + `shots.mjs` (`390×844`, `844×390`, `1280×800`) + 36 px simulated bar light/dark screenshots verified |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-28 | 853/853 unit tests pass (`tests/app-height.test.ts` 3/3) |
+| Live browser check, with a simulated bar | PASS | 2026-12-28 | `844×390` bar 36 px (light & dark): Shortcuts, Settings, and End card (`show()` & `showModal()`) all 1 plain color (`255,255,255` / `0,0,0`); server `:44683` |
 | Real phone, by Vijay | Pending | | `/?episode=gannet_plunge_dive&test=true`, Story Panel on |
-| Local checkpoint commit (`fix(app-above-phone-bar): implemented`) | Complete | 2026-12-27 | `72d6116` |
-| `/check-code 20261225 plans/fixes/app-above-phone-bar` | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
-| `/check-ui plans/fixes/app-above-phone-bar 20261225 <url>` | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
+| Local checkpoint commit (`fix(app-above-phone-bar): implemented`) | Complete | 2026-12-28 | `72d6116`, follow-up `bc7285e5` |
+| `/check-code 20261225 plans/fixes/app-above-phone-bar` | waits for /check-daily | 2026-12-28 | Merged into `20261228-feature` via `20261228-app-above-phone-bar` |
+| `/check-ui plans/fixes/app-above-phone-bar 20261225 <url>` | waits for /check-daily | 2026-12-28 | Merged into `20261228-feature` via `20261228-app-above-phone-bar` |
 
 ## Decision Log
 - 2026-12-25 · The whole app ends above Android's bar · rejected: moving only the story panel up (the ocean would stay under the bar, and the next new control could be missed again) · Vijay: *"i specifically asked for the bottom to be found and the rendering to only go that far"*
