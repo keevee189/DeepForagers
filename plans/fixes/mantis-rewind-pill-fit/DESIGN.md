@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-28 | Prepared with failing unit proof and exact file (`mantisShrimpStrikeCard.ts`); earlier `--qualify S` (*"0k 14,23,24"*, 2026-12-27) lacked proof and named wrong file |
+| Fix Spec | Implementation Ready | 2026-12-28 | Vijay: *"approve"* (`bug-run --prepare 3`: approved single-file font-fit fix in `mantisShrimpStrikeCard.ts`, `proof.txt`, and must-run tests) |
 | 2a — Build & Polish | Pending | | Trigger: `bug-run --fix` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(mantis-rewind-pill-fit): implemented`): |
 | Archived | Pending | | |
@@ -66,3 +66,6 @@ N/A — side card badge typography fit only.
 | Local checkpoint commit (`fix(mantis-rewind-pill-fit): implemented`) | | | |
 | `/check-code <base-branch> plans/fixes/mantis-rewind-pill-fit` | | | |
 | `/check-ui plans/fixes/mantis-rewind-pill-fit <base-branch> <url>` | | | |
+
+## Decision Log
+- 2026-12-28 · Approved single-file pill width + `measureText()` font-fit fix in `ts/render/episodes/sensoryReef/mantisShrimpStrikeCard.ts`, `proof.txt`, and must-run tests · Vijay: *"approve"*
