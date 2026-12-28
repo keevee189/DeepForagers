@@ -31,6 +31,13 @@ The six: `bug-state-icons`, `lighter-check-code`, `lighter-check-ui`, `skill-tim
 ## 2. Proposed Fix & Files Touched
 Tools keep going straight into the day branch. The review comes before that, and the builder's agent starts it by itself.
 
+**The whole way of a tool:**
+
+`/build` → `/verify-build` → `/check-code` (sub-agent, strongest model) → fix → `/check-code` again (sub-agent, only the fixes) → all tests → the user's approval → `/ship-build` gate → live
+
+- **Fix and re-check are a loop,** until the review reads `PASS`. The aim is one pass: the builder fixes everything in one go, and tries each fix itself before it asks for the re-check. Nothing to fix: no re-check. The same Must-Fix still there after two tries: stop, and ask the user (the cap of today).
+- **Two approvals, as today:** *"Verified, archive it"*, then the OK that names the agents repo.
+
 ### 2.1 `/verify-build` starts the review (`skills/verify-build/SKILL.md`)
 - **Step 2:** a tool is taken out of *"you built it, you review it"*. Episodes and features stay there. New, under *Tools (`Track: Process / Tooling`)*:
   - **The reviewer** is a new sub-agent, on the agent's strongest model at medium effort, both named in the call: in Claude `general-purpose`, `opus`, `medium`, never a `fork`; in Antigravity the built-in `self` on `Gemini Neon (Medium)`. Never a smaller model, and never the builder.
@@ -108,3 +115,4 @@ With the skills from the build's worktree, on throwaway clones of both repos in 
 - 2026-12-27 · Ideation · The review is done by a sub-agent of the same agent, on its strongest model, and only for tools · Vijay: *"an independent review, by a subagent, typically of higher reasoning skill (opus(medium) or Neon(medium)) will do the review. This is only for the tools"* · rejected: a review that Vijay starts by hand for each tool
 - 2026-12-27 · Ideation · No fixed second review by the other agent, also not for risky tools (Claude had proposed it) · Vijay: *"it is kinda painful to move between opus and neon"*, *"if i think the tool change is complicated , i can always go the painful route of manually copying records across AG and Claude for an adversarial review"* · known weak point: in `bug-sizes` a Neon review passed, and Claude then found two Must-Fixes
 - 2026-12-27 · Draft · `/check-code --review-only` and not `/check-feature`, which adds a report, answers and a sign-off; the two exceptions in §2.3; at least two of six in trial case 1 · Claude's proposals, confirmed by Vijay with *"Spec approved"*
+- 2026-12-27 · Change after sign-off · The whole way as one line at the top of §2, with the loop; no rule changes · Vijay: *"build -> verify-build -> check-code (sub agent, higher model) -> fix -> check-code (sub agent, higher model) -> approval -> ship-build gate"*, *"yes there is a loop in there. hopefully the builder is smart and make it a single pass"*
