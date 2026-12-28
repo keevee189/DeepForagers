@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implemented | 2026-12-27 | *"Yes, both"*, *"Yes, write them"* (`bug-run --qualify`) |
 | 2a — Build & Polish | Complete | 2026-12-27 | Implemented in `bug-run` (`20261227-bugs-2`) |
-| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-27 | Commit `a85db54` |
+| 2b — Checkpoint & Review | PASS (2026-12-27, plans/code_reviews/20261227_fixes_check/report.md) | 2026-12-27 | Commit `a85db54` |
 | Archived | Archived | 2026-12-27 | `plans/fixes/shipped/air-coat-on-other-divers/` (`20261227-bugs-2`) |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -62,5 +62,5 @@ N/A — app code
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-27 | `shots.mjs` verified leatherback/penguin on desktop, phone, landscape |
 | Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
 | Local checkpoint commit (`fix(air-coat-on-other-divers): implemented`) | Complete | 2026-12-27 | `a85db54` |
-| `/check-code <base-branch> plans/fixes/air-coat-on-other-divers` | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
-| `/check-ui plans/fixes/air-coat-on-other-divers <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
+| `/check-code <base-branch> plans/fixes/air-coat-on-other-divers` | PASS (2026-12-27, plans/code_reviews/20261227_fixes_check/report.md) | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
+| `/check-ui plans/fixes/air-coat-on-other-divers <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | PASS (2026-12-27, plans/code_reviews/20261227_fixes_check/report.md) | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |

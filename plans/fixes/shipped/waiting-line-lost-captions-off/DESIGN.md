@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implemented | 2026-12-25 | *"Yes, both"* (`bug-run --qualify`) |
 | 2a — Build & Polish | Complete | 2026-12-27 | Implemented in `bug-run` (`20261227-bugs-2`) |
-| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-27 | Commit `8c4080e` |
+| 2b — Checkpoint & Review | PASS (2026-12-27, plans/code_reviews/20261227_fixes_check/report.md) | 2026-12-27 | Commit `8c4080e` |
 | Archived | Archived | 2026-12-27 | `plans/fixes/shipped/waiting-line-lost-captions-off/` (`20261227-bugs-2`) |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -55,5 +55,5 @@ N/A — app code
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-27 | Worktree server `:36775` (`shots.mjs`): Brinicle at `1280×800`, `390×844`, `844×390` (2, 5, 8, 28 s), toggling Voiceover ON and Live Captions OFF/ON + `Esc`; 0 app errors |
 | Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
 | Local checkpoint commit (`fix(<id>): implemented`) | Complete | 2026-12-27 | `8c4080e` |
-| `/check-code <base-branch> plans/fixes/<id>` | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
-| `/check-ui plans/fixes/<id> <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
+| `/check-code <base-branch> plans/fixes/<id>` | PASS (2026-12-27, plans/code_reviews/20261227_fixes_check/report.md) | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
+| `/check-ui plans/fixes/<id> <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | PASS (2026-12-27, plans/code_reviews/20261227_fixes_check/report.md) | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |

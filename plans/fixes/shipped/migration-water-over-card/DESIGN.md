@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implemented | 2026-12-27 | *"Yes, both"*, *"Yes, write them"* (`bug-run --qualify`) |
 | 2a — Build & Polish | Complete | 2026-12-27 | Implemented in `bug-run` (`20261227-bugs-2`) |
-| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-27 | Commit `4d4587e` |
+| 2b — Checkpoint & Review | PASS (2026-12-27, plans/code_reviews/20261227_fixes_check/report.md) | 2026-12-27 | Commit `4d4587e` |
 | Archived | Archived | 2026-12-27 | `plans/fixes/shipped/migration-water-over-card/` (`20261227-bugs-2`) |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -63,5 +63,5 @@ N/A — app code
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-27 | Worktree server `:44725` (`shots.mjs`): DVM at `390×844`, `412×915`, `844×390`, `1280×800` (65, 90, 115 s) and Brinicle at `390×844` (10, 30 s); 0 app errors |
 | Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
 | Local checkpoint commit (`fix(migration-water-over-card): implemented`) | Complete | 2026-12-27 | `4d4587e` |
-| `/check-code <base-branch> plans/fixes/migration-water-over-card` | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
-| `/check-ui plans/fixes/migration-water-over-card <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | waits for /check-daily | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
+| `/check-code <base-branch> plans/fixes/migration-water-over-card` | PASS (2026-12-27, plans/code_reviews/20261227_fixes_check/report.md) | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
+| `/check-ui plans/fixes/migration-water-over-card <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | PASS (2026-12-27, plans/code_reviews/20261227_fixes_check/report.md) | 2026-12-27 | Merged into `20261227-feature` via `20261227-bugs-2` |
