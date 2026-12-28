@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-28 | Approved 2026-12-27 by `--qualify S` (*"0k 14,23,24"*) without a proof; prepared again on 2026-12-28, now waits for a new approval |
+| Fix Spec | Implementation Ready | 2026-12-28 | Vijay: *"Approve bug 5"* (`bug-run --prepare 5`: the one-line guard in `keyboard.ts`, `proof.txt` and the must-run tests) |
 | 2a — Build & Polish | Pending | | Trigger: `bug-run --fix` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(passport-blocks-highlights-key): implemented`): |
 | Archived | Pending | | |
@@ -67,3 +67,6 @@ N/A — keyboard guard only.
 | Local checkpoint commit (`fix(passport-blocks-highlights-key): implemented`) | | | |
 | `/check-code <base-branch> plans/fixes/passport-blocks-highlights-key` | | | |
 | `/check-ui plans/fixes/passport-blocks-highlights-key <base-branch> <url>` | | | |
+
+## Decision Log
+- 2026-12-28 · Approved the one-line Passport check for `V` in `ts/app/keyboard.ts`, `proof.txt` and the must-run tests · Vijay: *"Approve bug 5"*
