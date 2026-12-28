@@ -1,4 +1,4 @@
-# Fix Spec: Six small process fixes from the first real evening (`small-process-fixes`)
+# Fix Spec: Seven small process fixes from the first real evening (`small-process-fixes`)
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -13,7 +13,7 @@
 - **Order:** after `bug-run-worktree-folder`. Not in here: tool archives straight into the day branch, and merging each bug at once (both get their own spec)
 
 ## 1. Problem & Root Cause
-The first five showed up on the evening of 2026-12-27; the sixth is Vijay's wish from the same evening. Paths are in the `agents` repo.
+The first five showed up on the evening of 2026-12-27; the sixth and seventh are Vijay's wishes from the same evening. Paths are in the `agents` repo.
 
 | # | What happened | Cause |
 | :-- | :--- | :--- |
@@ -23,6 +23,7 @@ The first five showed up on the evening of 2026-12-27; the sixth is Vijay's wish
 | 4 | `/check-daily` took out `app-above-phone-bar` mainly for a bug that players cannot see | The reviewer opened the end card with `showModal()`. The app uses `show()` (`ts/app/settings.ts`), and then the strip stays white |
 | 5 | The wrap's record says `ok` for tests that did not do what their row says: the quiz and the voice question only loaded the page, the passport never opened. Four tests were `not done`, with 3:18 of 5 minutes left | `skills/wrap-daily/SKILL.md`, step 3.6, already says *"Never `ok` for something you did not see"*. It does not say that a loaded page is not enough, nor what to do with time that is left |
 | 6 | `bug-run --ready` does not say what it does | `--sweep`, `--qualify`, `--prepare`, `--merge` are verbs. "Ready" is also the name of a state of a bug, so the word means two things |
+| 7 | `bug-run --sweep high` showed five bugs, and three of them were fixed already. Vijay thought that a sweep shows only what still has to be fixed | `one-branch-by-day` keeps a fixed bug on the list until `/check-daily` has passed it, mixed in with the open ones and counted with them |
 
 ## 2. Proposed Fix & Files Touched
 1. **`night clear` reads the cards** (`tools/night.mjs`, `tools/night.test.mjs`). If a waiting fix that passed still has `waits for /check-daily` on its card, `clear` refuses, names the cards, and gives the command: `night mark-fixes-pass`. It changes nothing itself.
@@ -41,6 +42,22 @@ The first five showed up on the evening of 2026-12-27; the sixth is Vijay's wish
    - **The old name keeps working:** `--ready` does the same and prints one line first, *"`--ready` is now `--fix`"*. `--final` stays as it is. Cards and reports that name `--ready` are not changed.
    - **The state stays 🟢 Ready,** and so do the words that filter by it: `--sweep ready`, and `--ready` of `bug-list.mjs`. The names inside the scripts and in saved runs stay too, so that an open run goes on.
    - **Files:** `tools/bug-run.mjs`, `tools/bug-list.mjs`, `tools/times.mjs`, `tools/project-summary.mjs` with their tests, `skills/bug-run/SKILL.md` and its `references/`; `ready.md` becomes `fix.md`, with every link to it. The global `AGENTS.md` names it in its guardrails and gets a line *Renamed*, like the earlier ones.
+7. **Fixed bugs get a group of their own at the bottom** of the `--sweep` list (`tools/bug-list.mjs` with its test, `skills/bug-run/references/sweep.md`):
+   ```
+   **Only High: 2 need fixing**
+   1. ⚪ New · **High** · S · Indo-Pacific map, sideways phone: … 📷
+   2. 🟢 Ready · **High** · S · Brine Pool, small and medium sideways phones: …
+
+   **Fixed, not shipped yet: 3**
+   3. 🔵 Fixed, waits for /check-daily · **High** · S · Vertical Migration, …: … 📷
+   ```
+   - **At the bottom:** only *Fixed, waiting for your merge* and *Fixed, waits for `/check-daily`*. All other states stay on top, Stuck and In progress too. Bugs that are listed together (one number, several cards) go down only when all their cards are fixed.
+   - **The order inside each group** is today's. Without fixed bugs there is no second group, and with nothing left to fix the top says *"Nothing needs fixing."*
+   - **The numbers run on:** first all open bugs, then the fixed ones. The saved list holds both groups, so `--fix 4` still answers that bug 4 is fixed. As today, `--sweep high` keeps the numbers of the full list, so there can be gaps.
+   - **The heading's count, `--sweep 10` and the walk** (*"start"*) cover only the top group. A number typed by the user still opens a fixed bug.
+   - **`high`, `medium`, `low`, `small`, `easy`, `hard`** apply to both groups. `--sweep 10` shows the whole bottom group. `--sweep ready` shows only Ready bugs, as today, so no bottom group.
+   - **A fix that `/check-daily` takes out** is back on top at the next sweep, because its card is open again.
+   - `--sweep summary` and the help stay as they are: they count by state already.
 
 **Merging:** into the `agents` repo's `main` only on a separate OK that names it, and while no bug run, `/check-daily` or `/wrap-daily` is running.
 
@@ -50,7 +67,7 @@ Tracks A and B: `N/A — tool only`.
 ### Track C — Process / Tooling
 - [x] **Where it lives:** `agents` repo, into its `main`; this card here, into the day branch.
 - [x] **Who runs it:** Claude and Antigravity, with the skills named above.
-- [x] **What it can change:** 1 only refuses. 3 deletes one branch that is fully merged; git itself refuses otherwise. 2, 4 and 5 are instructions. 6 changes a name, not what the command does.
+- [x] **What it can change:** 1 only refuses. 3 deletes one branch that is fully merged; git itself refuses otherwise. 2, 4 and 5 are instructions. 6 changes a name, not what the command does. 7 changes only the order, the numbers and the counts of a list.
 - [x] **Trial:** §4.
 - [x] **Undo:** revert the commit in the `agents` repo.
 
@@ -66,8 +83,10 @@ With the scripts from the build's worktree. For cases 1 to 3, a throwaway clone 
 | 5 | The next real `/wrap-daily` | Each `ok` says what was seen; no `not done` while time is left. Vijay looks at the record |
 | 6 | In a throwaway clone with one ready and one new bug: `bug-run --fix`, `--fix <the new one>`, `--ready`, and a run that the old script began, taken up with `--fix` | Offers the ready one; says that the other is not ready and names `--prepare`; the same as `--fix` after the line about the new name; goes on where it was |
 | 7 | `grep -rn -e '--ready'` over the `agents` repo, without `skills/synced/` | Only the old name's own handling with its test, the filter of `bug-list.mjs`, and the *Renamed* line |
+| 8 | In a throwaway clone with open bugs, one fixed bug waiting for the merge and two waiting for `/check-daily`: `--sweep`, `--sweep high`, `--sweep 1`, `--sweep ready`, then `--fix <a fixed one>` | The fixed ones are only in the bottom group, with the numbers after the open ones; the heading and the 1 count only open bugs; no bottom group with `ready`; `--fix` says that it is fixed and starts nothing |
+| 9 | The same clone, after one fix was taken out as `/check-daily` does it: `--sweep` | That bug is on top again |
 
-Case 1 is a test in `night.test.mjs` too, with one marked and one unmarked fix. Case 5 comes after going live and does not hold up the archive.
+Case 1 is a test in `night.test.mjs` too, with one marked and one unmarked fix. Case 8 is one in `bug-list.test.mjs`, also with two bugs under one number of which only one is fixed. Case 5 comes after going live and does not hold up the archive.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -86,3 +105,4 @@ Case 1 is a test in `night.test.mjs` too, with one marked and one unmarked fix. 
 - 2026-12-27: one spec for all of them, because each is a few lines; they can be undone together.
 - 2026-12-27: `--ready` becomes `--fix`, added after the approval. Vijay: *"yes.lets fix it for once. and i am sure all the agent files will forgive us for that :). But lets just put that in a spec that we currently have for any of the other changes for bug-run"*. It goes in here and not into `bug-run-worktree-folder`, which has to be small and first.
 - 2026-12-27: 3 stays in, although `--merge` may soon go away: it is one line, and the next runs still use it.
+- 2026-12-27: 7 added after the approval. Vijay: *"may be we can put it in a separate category at the bottom. i understand why we show. It is not fully shipped yet. But for me, the top candidates in the list would be the ones that need attention (needs fixing)"*, and *"yes that is better to read and understand"*, to the example list and *"Shall I add this to the `small-process-fixes` spec with `/ideate`?"* Rejected: hiding the fixed ones, or only one line with their names, because they are not shipped yet. This changes what `one-branch-by-day` shows (its trial case 2): the state stays, the place is new.
