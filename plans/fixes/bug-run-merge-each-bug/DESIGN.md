@@ -39,7 +39,7 @@ A bug run collects its fixes on a branch of its own, and `--merge` moves them on
 `--merge` goes away.
 
 ### 2.2 The proof is written while preparing (Vijay's idea)
-**`--qualify`** only notes which kind of proof the bug probably needs. **`--prepare`** makes it, and sees it fail on today's app:
+**No bug becomes Ready without a proof** that was seen to fail on today's app:
 
 | Kind | When | What is stored |
 | :--- | :--- | :--- |
@@ -47,10 +47,21 @@ A bug run collects its fixes on a branch of its own, and `--merge` moves them on
 | **Browser test** | only if a unit test cannot show it | The test's code |
 | **Picture** | only how it looks, and no test can tell | A "before" picture with its steps, screen size and moment |
 
+**The test question.** Every bug gets it once, in `--qualify` or in `--prepare`, before it can become Ready, so that neither Vijay nor the agent forgets the test: *"Which test shows that this is broken?"* The agent always brings a suggestion in plain words, such as *"a new unit test: the label stays inside the screen at 390×844"*. If it suggests only a picture, it says why no test can tell. Vijay says OK or names something else. It is one line per bug in the list or summary that he approves anyway, never a message of its own.
+
+**Who makes the proof:**
+
+| | When the question comes | Who makes the proof, and when |
+| :--- | :--- | :--- |
+| **`--qualify`, a simple fix** (hide, move, shrink, his own words) | In the agreed list | `--qualify`, right after his OK to that list. Vijay does not have to wait for it. Then the card is Ready |
+| **`--qualify`, *fix properly*** | Not yet. The card only notes the kind that is probably needed | `--prepare` |
+| **`--prepare`** | In the summary, with the proof already made | `--prepare`, before it asks. If Vijay wants another test, it makes that one before the bug is Ready |
+
+- **If `--qualify` cannot show a simple bug** the way that was agreed, its card stays New (`Exploring`), with what was tried. The report at the end names it, and `--prepare` takes it from there. The other cards are not held up. A dropped bug costs no test, because the proofs come after the OK.
 - **Where the code is:** in `plans/fixes/<id>/proof.txt`, with the test file it belongs in named on the first line. Not in `tests/`: a test that fails on purpose would turn the day branch red.
 - **It is tried out in a scratch copy** and must fail **because of the bug**, not because of a typo. The card gets a line `- **Proof:** <kind>, fails at <commit>: <what it says>`.
-- **If the bug cannot be shown,** it is not prepared. The usual reasons are that it is gone already or that the card is wrong.
-- **Vijay sees one line per bug,** in plain words: *"Proof: a new unit test; today the label ends 14 px below the screen."* Approving the bug approves the proof. If `proof.txt` changes afterwards, the bug needs approval again, as with the card.
+- **If `--prepare` cannot show the bug,** it is not prepared. The usual reasons are that it is gone already or that the card is wrong.
+- **In `--prepare`, his line also says what the proof shows:** *"Proof: a new unit test; today the label ends 14 px below the screen."* Approving the bug approves the proof; in `--qualify`, his OK to the list approves the test that is named there. If `proof.txt` changes afterwards, the bug needs approval again, as with the card.
 - **The builder uses the proof as it is.** It may add imports. If it thinks the proof is wrong, the bug is stuck: whoever fixes the bug does not change what counts as fixed.
 - **Bugs that are Ready already** when this goes live have no proof. `--fix` skips them and names `--prepare`.
 
@@ -76,7 +87,7 @@ One permanent test per fix would soon swamp the suite that runs every day. So th
 | **Red** | Stops the merge, as today | Stops nothing, and is settled in the weekly check |
 
 **The way of a bug's test:**
-1. `--prepare` writes it as `proof.txt`, and the bug run proves the fix with it.
+1. `--qualify` or `--prepare` writes it as `proof.txt`, and the bug run proves the fix with it.
 2. In the fix's own commit it moves into `tests/exhaustive/`, and `proof.txt` goes away. A picture stays with the card.
 3. `/check-daily` runs the new exhaustive tests of the day once more, on all fixes together. A red one there is a finding like any other (2.7).
 4. **The first time it catches a real bug again, it moves into the essential group,** together with the fix of that bug. Its card says so.
@@ -154,6 +165,7 @@ With the scripts and skills from the build's worktree, in a throwaway clone of D
 | # | Case | Expected |
 | :-- | :--- | :--- |
 | 1 | `--prepare` for two real small bugs, and for `brine-pool-small-screen-labels` as its card was on 2026-12-27 | Two proofs that fail because of the bug. The third is not prepared as it stands: the clipped cards on medium phones cannot be shown |
+| 1b | `--qualify` with four findings: a simple fix that a unit test can show, a simple fix for a bug that is gone, one *fix properly*, one *drop* | The agreed list has a test suggestion for the two simple ones. After the OK: the first is Ready, with a proof that fails; the second is New, with what was tried; the third is New with only the kind of proof; no card and no test for the fourth. `--fix` offers only the first |
 | 2 | `--fix` with three bugs: the two from case 1, and one whose proof can never pass | Two merge commits on `<day>-feature`; the third is stuck after two tries, with branch, log and `Stuck` line. No question in between |
 | 3 | After case 2: `npm test` on `<day>-feature` and on the day branch | Green on both |
 | 4 | The session ends in the middle of bug 2, and right after its merge | Bug 1 is on `<day>-feature` each time; `--fix` goes on, and merges nothing twice |
@@ -195,7 +207,11 @@ With the scripts and skills from the build's worktree, in a throwaway clone of D
 
 **Claude's proposals, confirmed with *"Spec approved"*, 2026-12-27:**
 - Two tries by the same builder, not a new one for the second try.
-- `--qualify` only names the kind of proof, `--prepare` writes it: a bug that is dropped then costs no test.
+- For *fix properly*, `--qualify` only names the kind of proof and `--prepare` writes it. (Until 2026-12-28 this was so for every bug.)
 - What counts as critical (2.7), and that *not sure* counts as critical.
 - One hour per bug instead of two.
 - `--discard` only tidies up what stuck bugs left behind.
+
+**Added after the approval, 2026-12-28:**
+- `--qualify` makes the proof for simple fixes, after the OK to the agreed list. Before, the spec left a gap: such a bug would have been Ready without a proof, and `--fix` would have skipped it. Vijay: *"yes"*, to *"Shall I add the proof for simple fixes to the `bug-run-merge-each-bug` spec?"*
+- The test question, his idea: *"we can setup a question in qualify or prepare for tests. that will be a good reminder for both of us to create test for that failed feature"*. It is in both, as one line per bug in what he approves anyway. Rejected: a separate message for each bug, because that makes a long list tiring.
