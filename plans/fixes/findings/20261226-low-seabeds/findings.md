@@ -19,6 +19,6 @@
 
 ![F3: the tail at the left edge](F3-phone.jpg) *390×844 · 5 s into chapter 1*
 
-- **F4:** `low-seabeds` /check-feature, was there before
+- **F4:** `low-seabeds` /check-feature, was there before → mantis-rewind-pill-fit
 
 ![F4: the line in the side card](F4-landscape.jpg) *844×390 · 7 s into chapter 3*
