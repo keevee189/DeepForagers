@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the model-roles spec approved?"* |
 | 2a — Build & Polish | Done | 2026-12-28 | Built in `agents@33609b2`, `DeepForagers@0cb04b8` (review fixes `agents@77ecf67`, `agents@858b5a1`) |
-| 2b — Checkpoint & Review | Pending | | Awaiting Case 6 (Antigravity, local run by Vijay). Checkpoint commits: `DeepForagers@0cb04b8`, `agents@33609b2` |
+| 2b — Checkpoint & Review | PASS | 2026-12-28 | built by Antigravity (model not visible in the cloud); checkpoints `DeepForagers@0cb04b8`, `agents@33609b2`; final `agents@8d0402c` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -56,7 +56,7 @@ The only place where today's models are named:
 - **Skills:** the files in §1 name the role and the command of 2.2, never a model. Every "cannot be started on that model: stop" sentence points to the Antigravity `inherit` rule in global `AGENTS.md` (*Model roles*); an unattended run never asks and stops.
 - **Prompts for sub-agents:** the one who starts a sub-agent asks the script first, and names model and effort in the call (or follows the Antigravity `inherit` rule when Antigravity cannot name a model).
 - **"Stronger than the builder"** (`check-feature`, `verify-build` step 6.5, `check-app-health`) becomes: *the reviewer is a thinker. If the builder ran on that same model, it is the other agent's thinker.* That is what happens today, in other words. The automatic reviewers of `/check-daily`, `/check-features` and `/verify-build` stay with their own agent, as today.
-- **Global `AGENTS.md`:** under *Shared skills* (*Model roles*): roles, the list, that skills and specs name the role, and the Antigravity `inherit` rule (ask once before work starts; yes → `inherit` and record `<model>, via inherit`; without yes or unattended → stop; never `flash` or `pro`).
+- **Global `AGENTS.md`:** under *Shared skills* (*Model roles*): roles, the list, that skills and specs name the role, the general stop rule (*"If a sub-agent cannot be started on the model in the list, stop and say so; never pick another one."*), and one exception: the Antigravity `inherit` rule (ask once before work starts; yes → `inherit` and record `<model>, via inherit`; without yes or unattended → stop; never `flash` or `pro`).
 - **`tools/check-features.mjs`:** besides the names it knows, it takes those in the list. The old names stay, because old records use them.
 - **A test** fails if a model name stands anywhere else in `skills/` or `tools/`. Allowed: the list, the two settings files, `check-features.mjs`, the skill `side`, test data, `skills/synced/`.
 
@@ -105,17 +105,20 @@ From the build's worktree of the agents repo; cases 3 and 4 with a throwaway clo
 | S3 — Unknown effort accepted & multi-word Claude model silent | New | `agents@858b5a1` | `EFFORTS` allowlist rejects unknown effort words; warning printed on multi-word Claude model names (keeps `Gemini Test` valid) |
 | N1 — `set` dropped unknown keys in `models.json` | New | `agents@858b5a1` | `setModel()` mutates raw parsed JSON preserving unknown agents/keys; tested in `tools/models.test.mjs` |
 | N2 — Extra positional CLI args ignored | New | `agents@858b5a1` | `check` and `<role>` reject `pos.length !== 1`; tested in `tools/models.test.mjs` |
+| S5 — General stop rule missing before Antigravity exception in `agents/AGENTS.md` & `DESIGN.md` §2.3 | New | `agents@8d0402c` | Added general stop rule + *"One exception:"* before Antigravity `inherit` rule in both files; `agents` full test suite 491/492 passed (1 skipped) |
+| S6 — `bug-run/references/fix.md` step 1 omitted `--model` under Antigravity `inherit` rule | New | `agents@8d0402c` | Updated step 1 to allow `--model "<model>, via inherit"` under the Antigravity `inherit` rule; `agents` full test suite 491/492 passed (1 skipped) |
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | PASS | 2026-12-28 | Verified by Claude (Opus 5.6) at `agents@858b5a1`: **498/498** passed (also after each of 4 live `set` changes: Antigravity worker and thinker, Claude worker and thinker; empty diff after restore). `DeepForagers@90511cb0`: typecheck and build green, **852/852** passed. (Cloud VM at `agents@858b5a1`: 492 tests, 491 passed, 0 failed, 1 skipped.) |
-| Trial (§4) | Cases 1–5, 7–8 PASS; Case 6 open (Antigravity) | 2026-12-28 | Repeated by Claude (Opus 5.6) at `agents@77ecf67` in throwaway clones (Cases 3–4 in a fixture repo). Case 6: Claude started on Opus 5.6 (effort medium requested, not confirmed); Antigravity cloud harness only exposes `inherit\|flash_lite\|flash\|pro`, so Case 6 (Antigravity) stays open for Vijay's local run. |
+| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | PASS | 2026-12-28 | Verified by Claude (Opus 5.6) at `agents@78f0fe2`: **498/498** passed; `DeepForagers@01cf4a63`: typecheck and build green, **852/852** passed. Cloud VM at `agents@8d0402c`: 492 tests, 491 passed, 0 failed, 1 skipped. |
+| Trial (§4) | Cases 1–5, 7–8 PASS; Case 6 accepted | 2026-12-28 | Repeated by Claude (Opus 5.6) at `agents@77ecf67` in throwaway clones (Cases 3–4 in a fixture repo). Case 6: Claude started on Opus 5.6 (effort medium requested, not confirmed); Vijay accepted Case 6 on 2026-12-28 (Antigravity only exposes `inherit`, `flash`, or `pro`). |
 | Local checkpoint commit (`fix(model-roles): implemented`) | PASS | 2026-12-28 | `DeepForagers@0cb04b8` (base `20261228` `2a4a700`), `agents@33609b2` (base `main` `a2b290d`); clean trees before review. |
 | `/check-code 20261228 plans/fixes/model-roles` | PASS | 2026-12-28 | Earlier cloud sub-agent (`bb9a7ce082cd061cbe5edb66dc65432e`, `--review-only`) ran on `Model: inherit` (exact model unproven; built by Antigravity, model unknown in harness). Reviewed `0cb04b8`, `agents@33609b2`; fixes verified at `agents@77ecf67` (S1, S2, N1+N3, N2). Report: `.reports/fixes/model-roles-check-code.md`. |
 | `/check-code 20261228` | PASS AFTER FIXES | 2026-12-28 | By Claude (Opus 5.6). Reviewed `e7f64e51`, `agents@77ecf67`; standards read: 0 of 7 (process only); Must-Fix: 1; fixed at `agents@858b5a1` (M1, S1–S3, N1, N2) and `90511cb0` (S4); blocked: case 6 (Antigravity). |
 | `/check-code 20261228` | BLOCKED | 2026-12-28 | By Claude (Opus 5.6). Reviewed e7f64e51, agents@77ecf67, re-check 1 at 90511cb0, agents@858b5a1; fixed: M1, S1-S4, N1, N2; listed: N3; still failing: none; blocked: case 6 (Antigravity, local run by Vijay) |
 | `/check-code 20261228` | PASS (Vijay accepted: case 6) | 2026-12-28 | By Claude (Opus 5.6). Reviewed e7f64e51, agents@77ecf67, fixes verified at 90511cb0, agents@858b5a1; fixed: M1, S1-S4, N1, N2; listed: N3; accepted: case 6, Antigravity cannot name the model (only inherit, flash or pro) |
+| `/check-code 20261228` | PASS (Vijay accepted: case 6) | 2026-12-28 | By Claude (Opus 5.6). Reviewed 01cf4a63, agents@78f0fe2 (inherit rule); Must-Fix: 0; open: S5, S6 (wording, fixed in the next commit); listed: N3; agents 498/498, DeepForagers 852/852 |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-28 | Process/tooling only. |
 
 ## 6. Decision Log
