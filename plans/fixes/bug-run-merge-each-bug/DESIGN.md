@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-27 | *"Spec approved"* → `Implementation Ready` + commit `spec(bug-run-merge-each-bug): approved` |
+| Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the bug-run-merge-each-bug spec approved?"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-merge-each-bug): implemented`): |
 | Archived | Pending | | |
@@ -142,11 +142,11 @@ From `taken-out-card-loses-notes`: `night revert-fix` puts back the card's curre
 Tracks A and B: `N/A — tool only`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** `agents` repo, into its `main`; the DeepForagers files into the day branch.
-- [ ] **Who runs it:** Claude and Antigravity, by hand: `bug-run` and `/check-daily`. No new timer.
-- [ ] **What it can change:** new is that `--fix` merges into `<day>-feature` by itself. It deletes only branches that are merged. It writes cards and findings rows into the day branch, as `--prepare` does today. Never `main`, a push, or a forced deletion.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** revert the commits in the `agents` repo, while no run is open. Fixes that were merged stay; each has a merge commit of its own.
+- [x] **Where it lives:** `agents` repo, into its `main`; the DeepForagers files into the day branch.
+- [x] **Who runs it:** Claude and Antigravity, by hand: `bug-run` and `/check-daily`. No new timer.
+- [x] **What it can change:** new is that `--fix` merges into `<day>-feature` by itself. It deletes only branches that are merged. It writes cards and findings rows into the day branch, as `--prepare` does today. Never `main`, a push, or a forced deletion.
+- [x] **Trial:** §4.
+- [x] **Undo:** revert the commits in the `agents` repo, while no run is open. Fixes that were merged stay; each has a merge commit of its own.
 
 ## 4. Trial
 With the scripts and skills from the build's worktree, in a throwaway clone of DeepForagers in `$AGENT_HOME/scratch/`, never the real one. Cases 1 to 3 are one real run with sub-agents. The others use made-up commits, and are tests in `bug-run.test.mjs` and `night.test.mjs` too.
@@ -193,7 +193,7 @@ With the scripts and skills from the build's worktree, in a throwaway clone of D
 - Nothing is taken out automatically. Leftovers become new bugs; a critical one holds `<day>-feature` and leaves a card for `--prepare`.
 - Normally 5 bugs, about 15 on a critical night, most important first. Failure logs are kept.
 
-**Claude's proposals, to be confirmed with the approval:**
+**Claude's proposals, confirmed with *"Spec approved"*, 2026-12-27:**
 - Two tries by the same builder, not a new one for the second try.
 - `--qualify` only names the kind of proof, `--prepare` writes it: a bug that is dropped then costs no test.
 - What counts as critical (2.7), and that *not sure* counts as critical.
