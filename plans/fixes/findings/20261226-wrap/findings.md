@@ -20,7 +20,7 @@
 
 ![F3: a label covers the splash](F3-landscape.webp) *844×390 · 7 s into chapter 2*
 
-- **F4:** `wrap` /wrap-daily test 9, caused by this change (`mobile-panels`: the panel is new)
+- **F4:** `wrap` /wrap-daily test 9, caused by this change (`mobile-panels`: the panel is new) → brinicle-panel-above-animals
 
 ![F4: a penguin over the panel](F4-landscape.webp) *844×390 · 3 s into chapter 2*
 

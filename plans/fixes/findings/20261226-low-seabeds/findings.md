@@ -11,7 +11,7 @@
 
 ![F1: only the whale's back is left in the picture](F1-landscape.webp) *844×390 · chapter 1, while it sinks*
 
-- **F2:** `low-seabeds` /check-ui N1, was there before
+- **F2:** `low-seabeds` /check-ui N1, was there before → later: "we can leave 27 for later."
 
 ![F2: the two labels on the same place](F2-desktop.webp) *1280×800 · 4 s into chapter 4*
 
@@ -19,6 +19,6 @@
 
 ![F3: the tail at the left edge](F3-phone.jpg) *390×844 · 5 s into chapter 1*
 
-- **F4:** `low-seabeds` /check-feature, was there before
+- **F4:** `low-seabeds` /check-feature, was there before → mantis-rewind-pill-fit
 
 ![F4: the line in the side card](F4-landscape.jpg) *844×390 · 7 s into chapter 3*
