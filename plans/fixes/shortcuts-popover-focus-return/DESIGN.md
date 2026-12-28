@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | `--qualify S`: *"0k 14,23,24"* (clear-cut fix) |
-| 2a — Build & Polish | Pending | | Trigger: `bug-run --ready` |
+| 2a — Build & Polish | Done | 2026-12-28 | Trigger: `bug-run --ready` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(shortcuts-popover-focus-return): implemented`): |
 | Archived | Pending | | |
 
@@ -49,8 +49,8 @@ N/A — focus hygiene only.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800`) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-28 | 860/860 tests pass (incl. `tests/view-shortcuts.test.ts`) |
+| Live browser check (`1280×800`) | PASS | 2026-12-28 | Antigravity server `:44121`; desktop `1280×800`, phone `390×844`, landscape `844×390` + `viewShortcutsContract` |
 | Local checkpoint commit (`fix(shortcuts-popover-focus-return): implemented`) | | | |
 | `/check-code <base-branch> plans/fixes/shortcuts-popover-focus-return` | | | |
 | `/check-ui plans/fixes/shortcuts-popover-focus-return <base-branch> <url>` | | | |

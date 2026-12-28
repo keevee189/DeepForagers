@@ -6,6 +6,7 @@ import type { AtlasViewMode } from '../ts/ui/controllers/expeditionAtlas.js';
 interface FakeElement {
   id: string;
   closest: (selector: string) => FakeElement | null;
+  matches?: (selector: string) => boolean;
   focus: () => void;
 }
 
@@ -14,8 +15,8 @@ interface Options {
   /** Whatever is open in front of the landing page. */
   open?: 'quickTour' | 'reel' | 'passport' | 'quiz' | 'guide' | 'gemini' | 'settings' | 'shortcuts' | 'menu';
   live?: boolean;
-  /** What the switch does to the focus: its element ends up hidden, or removed. */
-  focusAfterSwitch?: 'visible' | 'hidden' | 'body';
+  /** What the switch does to the focus: its element ends up hidden, inside a closed native popover, or removed. */
+  focusAfterSwitch?: 'visible' | 'hidden' | 'closedPopover' | 'body';
 }
 
 const body = { id: 'body', closest: () => null, focus: () => {} } as FakeElement;
@@ -32,7 +33,20 @@ function press(event: Partial<KeyboardEvent> | string, options: Options = {}) {
   const calls: string[] = [];
   let prevented = false;
   let view: AtlasViewMode = options.view ?? 'atlas';
-  if (options.focusAfterSwitch) fakeDocument.activeElement = element('focused-before');
+  let shortcutsOpen = open === 'shortcuts';
+  const shortcutsPopover: FakeElement = {
+    id: 'shortcuts-popover',
+    closest: (sel) => (sel === '[popover]' || (sel === '[popover]:not(:popover-open)' && !shortcutsOpen) ? shortcutsPopover : null),
+    matches: (sel) => sel === ':popover-open' && shortcutsOpen,
+    focus: () => void (fakeDocument.activeElement = shortcutsPopover),
+  };
+  const closeShortcutsBtn: FakeElement = {
+    id: 'btn-close-shortcuts',
+    closest: (sel) => shortcutsPopover.closest(sel),
+    focus: () => void (fakeDocument.activeElement = closeShortcutsBtn),
+  };
+  if (options.focusAfterSwitch === 'closedPopover') fakeDocument.activeElement = closeShortcutsBtn;
+  else if (options.focusAfterSwitch) fakeDocument.activeElement = element('focused-before');
   const host = {
     started: Boolean(options.live),
     speeds: [1],
@@ -40,8 +54,11 @@ function press(event: Partial<KeyboardEvent> | string, options: Options = {}) {
     screensaverActive: open === 'reel',
     isQuickTourOpen: () => open === 'quickTour',
     isSettingsOpen: () => open === 'settings',
-    isShortcutsOpen: () => open === 'shortcuts',
-    setShortcutsOpen: (value: boolean) => void calls.push(`shortcuts:${value}`),
+    isShortcutsOpen: () => shortcutsOpen,
+    setShortcutsOpen: (value: boolean) => {
+      shortcutsOpen = value;
+      calls.push(`shortcuts:${value}`);
+    },
     isCompleteOpen: () => false,
     passportWiring: {
       // Like the real one: a quiz takes every key, the Passport lets letters through.
@@ -134,6 +151,7 @@ describe('A, D and I on the landing page', () => {
 
   it('moves the focus to the new view button only when its own place is gone', () => {
     assert.equal(press('d', { focusAfterSwitch: 'hidden' }).focus, 'btn-view-depth');
+    assert.equal(press('d', { open: 'shortcuts', focusAfterSwitch: 'closedPopover' }).focus, 'btn-view-depth');
     assert.equal(press('i', { focusAfterSwitch: 'body' }).focus, 'btn-view-list');
     assert.equal(press('d', { focusAfterSwitch: 'visible' }).focus, 'focused-before');
     fakeDocument.activeElement = body;

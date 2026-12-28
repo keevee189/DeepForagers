@@ -73,6 +73,14 @@ export async function assertViewShortcutsContract(
     await pressAndCheck('i', { view: 'list', shortcuts: true }, 'the open view keeps Shortcuts');
     await pressAndCheck('a', { view: 'atlas', shortcuts: false }, 'a switch closes Shortcuts');
 
+    // Focus inside the native `?` popover (with nothing previously focused) must return to the new view button.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('?');
+    await page.locator('#shortcuts-popover:popover-open').waitFor({ state: 'visible' });
+    await page.locator('#btn-close-shortcuts').focus();
+    await pressAndCheck('d', { view: 'depth', shortcuts: false, focus: 'btn-view-depth' }, 'closing Shortcuts from its close button returns focus');
+    await pressAndCheck('a', { view: 'atlas' }, 'back to Atlas');
+
     // Typing goes into the search, and the search survives a switch.
     await page.locator('#atlas-search-input').click();
     await page.keyboard.type('diadi');

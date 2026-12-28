@@ -61,6 +61,17 @@ const VIEW_KEYS: ReadonlyMap<string, AtlasViewMode> = new Map([
   ['i', 'list'],
 ]);
 
+/** True when `el` sits inside a native `[popover]` that is no longer `:popover-open`. */
+function isInsideClosedPopover(el: Element): boolean {
+  const popover = el.closest('[popover]');
+  if (!popover || typeof popover.matches !== 'function') return false;
+  try {
+    return !popover.matches(':popover-open');
+  } catch {
+    return false;
+  }
+}
+
 /** Switches the landing view like its toolbar button, and closes the small popups. The view already open stays untouched. */
 function switchLandingView(host: KeyboardHost, e: KeyboardEvent, mode: AtlasViewMode): void {
   // An open Passport lets most keys through, so it is asked here.
@@ -73,7 +84,7 @@ function switchLandingView(host: KeyboardHost, e: KeyboardEvent, mode: AtlasView
 
   // Focus must not stay in a panel or popup that is now hidden (moving the preview card drops it to the body).
   const active = document.activeElement;
-  if (hadFocus && (!active || active === document.body || active.closest('.hidden'))) {
+  if (hadFocus && (!active || active === document.body || active.closest('.hidden') || isInsideClosedPopover(active))) {
     const button = { atlas: host.dom.btnViewAtlas, depth: host.dom.btnViewDepth, list: host.dom.btnViewList }[mode];
     button.focus({ preventScroll: true });
   }
