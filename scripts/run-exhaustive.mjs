@@ -2,14 +2,20 @@
 // Runs the exhaustive test suite (essential tests + tests/exhaustive/), or a single exhaustive test file when named.
 // Exhaustive tests are compiled with tsconfig.exhaustive.json into dist-exhaustive/ so an outdated test never breaks
 // `npm run build` or `npm test`.
+//
+// If one exhaustive test fails to compile, the other exhaustive tests still compile and run:
+// - single named test: exits red only if the named test fails to compile or fails to run
+// - full run: runs every compilable test, lists every file that failed to compile, and exits red
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 const root = process.cwd();
 const arg = process.argv.slice(2).find((a) => a !== '--') ?? '';
 const exhaustiveDir = path.join(root, 'tests/exhaustive');
 const outDir = path.join(root, 'dist-exhaustive');
+const baseConfig = JSON.parse(fs.readFileSync(path.join(root, 'tsconfig.exhaustive.json'), 'utf8'));
 
 function findTests(dir, suffix) {
   if (!fs.existsSync(dir)) return [];
@@ -27,54 +33,107 @@ function run(cmd, args) {
   return r.status ?? 1;
 }
 
-function toBuiltPath(file) {
-  const rel = file
+function relFromRoot(file) {
+  return path.relative(root, file).replace(/\\/g, '/');
+}
+
+function normalizeArg(raw) {
+  const stripped = raw
     .replace(/^dist-exhaustive\//, '')
-    .replace(/^tests\/exhaustive\//, '')
-    .replace(/\.ts$/, '.js');
-  return path.join(outDir, 'tests/exhaustive', rel);
+    .replace(/\.js$/, '.ts');
+  if (stripped.startsWith('tests/exhaustive/')) return path.join(root, stripped);
+  return path.join(exhaustiveDir, stripped);
+}
+
+function toBuiltPath(srcAbs) {
+  const rel = path.relative(root, srcAbs).replace(/\.ts$/, '.js');
+  return path.join(outDir, rel);
+}
+
+// Compile one exhaustive test file in isolation using a temporary tsconfig in os.tmpdir().
+function compileOne(srcAbs) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'exh-tsc-'));
+  const tmpCfg = path.join(tmpDir, 'tsconfig.json');
+  try {
+    const cfg = {
+      compilerOptions: {
+        ...baseConfig.compilerOptions,
+        rootDir: root,
+        outDir,
+        typeRoots: [path.join(root, 'node_modules/@types')],
+      },
+      files: [srcAbs],
+    };
+    fs.writeFileSync(tmpCfg, JSON.stringify(cfg, null, 2));
+    const r = spawnSync('npx', ['tsc', '-p', tmpCfg], { cwd: root, encoding: 'utf8' });
+    return { ok: r.status === 0, output: `${r.stdout ?? ''}${r.stderr ?? ''}`.trim() };
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 }
 
 let failed = false;
 
 if (arg) {
-  const srcFiles = [...findTests(exhaustiveDir, '.test.ts'), ...findTests(exhaustiveDir, '.ui.ts')];
-  if (!srcFiles.length) {
-    console.error('No tests found in tests/exhaustive/.');
+  const srcAbs = normalizeArg(arg);
+  if (!fs.existsSync(srcAbs)) {
+    console.error(`Exhaustive test not found: ${relFromRoot(srcAbs)}`);
     process.exit(1);
   }
   fs.rmSync(outDir, { recursive: true, force: true });
-  const buildStatus = run('npx', ['tsc', '-p', 'tsconfig.exhaustive.json']);
-  if (buildStatus !== 0) process.exit(buildStatus);
-  const built = toBuiltPath(arg);
-  if (!fs.existsSync(built)) {
-    console.error(`Exhaustive test not found: ${built}`);
+  const c = compileOne(srcAbs);
+  if (!c.ok) {
+    console.error(`Exhaustive compile failed for ${relFromRoot(srcAbs)}:\n${c.output}`);
     process.exit(1);
   }
+  const built = toBuiltPath(srcAbs);
   process.exit(run('node', ['--test', built]));
 }
 
-// No argument: run essential tests first, then exhaustive unit + ui tests.
+// Full run: essential tests first, then each exhaustive test file independently.
 if (run('npm', ['test']) !== 0) failed = true;
 
 const unitSrc = findTests(exhaustiveDir, '.test.ts');
 const uiSrc = findTests(path.join(exhaustiveDir, 'ui'), '.ui.ts');
-if (!unitSrc.length && !uiSrc.length) {
+const allSrc = [...unitSrc, ...uiSrc];
+if (!allSrc.length) {
   console.log('\nExhaustive: no additional tests in tests/exhaustive/ yet.');
   process.exit(failed ? 1 : 0);
 }
 
 console.log(`\nExhaustive: compiling ${unitSrc.length} unit and ${uiSrc.length} UI test file(s)...`);
 fs.rmSync(outDir, { recursive: true, force: true });
-const buildStatus = run('npx', ['tsc', '-p', 'tsconfig.exhaustive.json']);
-if (buildStatus !== 0) {
-  console.error('Exhaustive compile failed (see errors above). Essential tests are unaffected.');
-  process.exit(1);
+
+const broken = [];
+const builtUnit = [];
+const builtUi = [];
+
+for (const src of unitSrc) {
+  const c = compileOne(src);
+  if (!c.ok) {
+    broken.push({ file: relFromRoot(src), output: c.output });
+  } else {
+    builtUnit.push(toBuiltPath(src));
+  }
+}
+for (const src of uiSrc) {
+  const c = compileOne(src);
+  if (!c.ok) {
+    broken.push({ file: relFromRoot(src), output: c.output });
+  } else {
+    builtUi.push(toBuiltPath(src));
+  }
 }
 
-const builtUnit = findTests(path.join(outDir, 'tests/exhaustive'), '.test.js');
-const builtUi = findTests(path.join(outDir, 'tests/exhaustive/ui'), '.ui.js');
 if (builtUnit.length && run('node', ['--test', ...builtUnit]) !== 0) failed = true;
 if (builtUi.length && run('node', ['--test', '--test-concurrency=2', ...builtUi]) !== 0) failed = true;
+
+if (broken.length) {
+  failed = true;
+  console.error(`\nExhaustive: ${broken.length} file(s) failed to compile:`);
+  for (const b of broken) {
+    console.error(`- ${b.file}\n${b.output}`);
+  }
+}
 
 process.exit(failed ? 1 : 0);
