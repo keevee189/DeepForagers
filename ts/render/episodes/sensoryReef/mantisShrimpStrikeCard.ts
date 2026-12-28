@@ -153,13 +153,22 @@ export function drawMantisTelemetryCard(
     : isHot
       ? 'rgba(251, 191, 36, 0.72)'
       : 'rgba(56, 232, 255, 0.35)';
-  rctx.roundRect(ctx, bx + 10, badgeY, boxW - 20, 22, 8);
+  const badgeX = bx + 8;
+  const badgeW = boxW - 16;
+  const innerMaxW = badgeW - 12;
+  rctx.roundRect(ctx, badgeX, badgeY, badgeW, 22, 8);
   ctx.fill();
   ctx.stroke();
   ctx.textAlign = 'center';
   ctx.fillStyle = isFlash ? '#fefce8' : isHot ? '#fef3c7' : '#cffafe';
+  const badgeText = ep.phaseLabel.toUpperCase();
   ctx.font = '800 9.5px Nunito, sans-serif';
-  ctx.fillText(ep.phaseLabel.toUpperCase(), bx + boxW * 0.5, badgeY + 14);
+  const measuredW = ctx.measureText(badgeText).width;
+  if (measuredW > innerMaxW && measuredW > 0) {
+    const fitPx = Math.max(7.5, Math.floor((9.5 * innerMaxW / measuredW) * 2) / 2);
+    ctx.font = `800 ${fitPx}px Nunito, sans-serif`;
+  }
+  ctx.fillText(badgeText, bx + boxW * 0.5, badgeY + 14, innerMaxW);
 
   ctx.restore();
 }
