@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | `--qualify S`: *"It briefly happned over the panel. not under"* / *"Yes. you should add it as a bug. it should be under"* |
-| 2a — Build & Polish | Pending | | Trigger: `bug-run --ready` |
+| 2a — Build & Polish | Done | 2026-12-28 | Trigger: `bug-run --ready` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(dvm-echo-over-status-card): implemented`): |
 | Archived | Pending | | |
 
@@ -51,8 +51,8 @@ N/A — canvas label exclusion only.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`390×844`) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-28 | 860/860 tests pass (incl. `tests/dvm-echo-callout.test.ts`) |
+| Live browser check (`390×844`) | PASS | 2026-12-28 | Antigravity server `:42185`; phone `390×844`, landscape `844×390`, desktop `1280×800` across Ch 3–4 (5–52 s) |
 | Local checkpoint commit (`fix(dvm-echo-over-status-card): implemented`) | | | |
 | `/check-code <base-branch> plans/fixes/dvm-echo-over-status-card` | | | |
 | `/check-ui plans/fixes/dvm-echo-over-status-card <base-branch> <url>` | | | |
