@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(tool-review-before-live): approved` |
+| Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the tool-review-before-live spec approved?"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(tool-review-before-live): implemented`): |
 | Archived | Pending | | |
@@ -107,4 +107,4 @@ With the skills from the build's worktree, on throwaway clones of both repos in 
 - 2026-12-27 · Ideation · Tools do not go through `<YYYYMMDD>-feature` · Vijay: *"lets not take through the route of daily-feature. It does make sense, as these tools we might want to use them immediately"* · rejected: `/check-daily` for tools (§2.4)
 - 2026-12-27 · Ideation · The review is done by a sub-agent of the same agent, on its strongest model, and only for tools · Vijay: *"an independent review, by a subagent, typically of higher reasoning skill (opus(medium) or Neon(medium)) will do the review. This is only for the tools"* · rejected: a review that Vijay starts by hand for each tool
 - 2026-12-27 · Ideation · No fixed second review by the other agent, also not for risky tools (Claude had proposed it) · Vijay: *"it is kinda painful to move between opus and neon"*, *"if i think the tool change is complicated , i can always go the painful route of manually copying records across AG and Claude for an adversarial review"* · known weak point: in `bug-sizes` a Neon review passed, and Claude then found two Must-Fixes
-- 2026-12-27 · Draft · `/check-code --review-only` and not `/check-feature`, which adds a report, answers and a sign-off; the two exceptions in §2.3; at least two of six in trial case 1 · Claude's proposals, to be confirmed with *"Spec approved"*
+- 2026-12-27 · Draft · `/check-code --review-only` and not `/check-feature`, which adds a report, answers and a sign-off; the two exceptions in §2.3; at least two of six in trial case 1 · Claude's proposals, confirmed by Vijay with *"Spec approved"*
