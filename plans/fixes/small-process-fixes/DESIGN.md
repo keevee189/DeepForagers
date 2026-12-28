@@ -1,4 +1,4 @@
-# Fix Spec: Five small process fixes from the first real evening (`small-process-fixes`)
+# Fix Spec: Six small process fixes from the first real evening (`small-process-fixes`)
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -13,7 +13,7 @@
 - **Order:** after `bug-run-worktree-folder`. Not in here: tool archives straight into the day branch, and merging each bug at once (both get their own spec)
 
 ## 1. Problem & Root Cause
-All five showed up on the evening of 2026-12-27. Paths are in the `agents` repo.
+The first five showed up on the evening of 2026-12-27; the sixth is Vijay's wish from the same evening. Paths are in the `agents` repo.
 
 | # | What happened | Cause |
 | :-- | :--- | :--- |
@@ -22,6 +22,7 @@ All five showed up on the evening of 2026-12-27. Paths are in the `agents` repo.
 | 3 | After the merge, the branch `20261227-bugs-2` stayed behind | `skills/bug-run/references/finish.md`, step 6: `git branch -d` was run where the day branch is checked out, and that does not have the fixes yet |
 | 4 | `/check-daily` took out `app-above-phone-bar` mainly for a bug that players cannot see | The reviewer opened the end card with `showModal()`. The app uses `show()` (`ts/app/settings.ts`), and then the strip stays white |
 | 5 | The wrap's record says `ok` for tests that did not do what their row says: the quiz and the voice question only loaded the page, the passport never opened. Four tests were `not done`, with 3:18 of 5 minutes left | `skills/wrap-daily/SKILL.md`, step 3.6, already says *"Never `ok` for something you did not see"*. It does not say that a loaded page is not enough, nor what to do with time that is left |
+| 6 | `bug-run --ready` does not say what it does | `--sweep`, `--qualify`, `--prepare`, `--merge` are verbs. "Ready" is also the name of a state of a bug, so the word means two things |
 
 ## 2. Proposed Fix & Files Touched
 1. **`night clear` reads the cards** (`tools/night.mjs`, `tools/night.test.mjs`). If a waiting fix that passed still has `waits for /check-daily` on its card, `clear` refuses, names the cards, and gives the command: `night mark-fixes-pass`. It changes nothing itself.
@@ -35,6 +36,11 @@ All five showed up on the evening of 2026-12-27. Paths are in the `agents` repo.
    - `ok` says in a few words what was seen: *"result screen after 5 questions"*. A page that loaded without errors is `ok` only if loading was the test.
    - `not done` is only for what the time did not reach. While time is left, the next open test is done. Something else in the way: `blocked: <why>`.
    - A test that passed in the browser suite on this very code may be struck in step 3.4, with that reason, not marked `ok`.
+6. **`--ready` becomes `--fix`**, everywhere a person or an agent reads it:
+   - `bug-run --fix [1,4,7]` does exactly what `--ready` does today, also going on with a run and taking a bug up again. It fixes only bugs that are Ready. For any other it says so, as today: *"not ready (new): bug-run --prepare 7"*.
+   - **The old name keeps working:** `--ready` does the same and prints one line first, *"`--ready` is now `--fix`"*. `--final` stays as it is. Cards and reports that name `--ready` are not changed.
+   - **The state stays 🟢 Ready,** and so do the words that filter by it: `--sweep ready`, and `--ready` of `bug-list.mjs`. The names inside the scripts and in saved runs stay too, so that an open run goes on.
+   - **Files:** `tools/bug-run.mjs`, `tools/bug-list.mjs`, `tools/times.mjs`, `tools/project-summary.mjs` with their tests, `skills/bug-run/SKILL.md` and its `references/`; `ready.md` becomes `fix.md`, with every link to it. The global `AGENTS.md` names it in its guardrails and gets a line *Renamed*, like the earlier ones.
 
 **Merging:** into the `agents` repo's `main` only on a separate OK that names it, and while no bug run, `/check-daily` or `/wrap-daily` is running.
 
@@ -44,7 +50,7 @@ Tracks A and B: `N/A — tool only`.
 ### Track C — Process / Tooling
 - [x] **Where it lives:** `agents` repo, into its `main`; this card here, into the day branch.
 - [x] **Who runs it:** Claude and Antigravity, with the skills named above.
-- [x] **What it can change:** 1 only refuses. 3 deletes one branch that is fully merged; git itself refuses otherwise. 2, 4 and 5 are instructions.
+- [x] **What it can change:** 1 only refuses. 3 deletes one branch that is fully merged; git itself refuses otherwise. 2, 4 and 5 are instructions. 6 changes a name, not what the command does.
 - [x] **Trial:** §4.
 - [x] **Undo:** revert the commit in the `agents` repo.
 
@@ -58,6 +64,8 @@ With the scripts from the build's worktree. For cases 1 to 3, a throwaway clone 
 | 3 | A branch at the tip of `20261227-feature`: `git branch -d` in the main folder, then in the feature worktree | Refused, then deleted |
 | 4 | A fresh reviewer gets the new `check.md`, the card of `app-above-phone-bar` and the app at `89761f9` | The end card is not called *wrong*. The shadow of the Shortcuts window on the strip is found (`844×390`, bar 36 px, light mode) |
 | 5 | The next real `/wrap-daily` | Each `ok` says what was seen; no `not done` while time is left. Vijay looks at the record |
+| 6 | In a throwaway clone with one ready and one new bug: `bug-run --fix`, `--fix <the new one>`, `--ready`, and a run that the old script began, taken up with `--fix` | Offers the ready one; says that the other is not ready and names `--prepare`; the same as `--fix` after the line about the new name; goes on where it was |
+| 7 | `grep -rn -e '--ready'` over the `agents` repo, without `skills/synced/` | Only the old name's own handling with its test, the filter of `bug-list.mjs`, and the *Renamed* line |
 
 Case 1 is a test in `night.test.mjs` too, with one marked and one unmarked fix. Case 5 comes after going live and does not hold up the archive.
 
@@ -75,5 +83,6 @@ Case 1 is a test in `night.test.mjs` too, with one marked and one unmarked fix. 
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## Decision Log
-- 2026-12-27: one spec for all five, because each is a few lines; they can be undone together.
+- 2026-12-27: one spec for all of them, because each is a few lines; they can be undone together.
+- 2026-12-27: `--ready` becomes `--fix`, added after the approval. Vijay: *"yes.lets fix it for once. and i am sure all the agent files will forgive us for that :). But lets just put that in a spec that we currently have for any of the other changes for bug-run"*. It goes in here and not into `bug-run-worktree-folder`, which has to be small and first.
 - 2026-12-27: 3 stays in, although `--merge` may soon go away: it is one line, and the next runs still use it.
