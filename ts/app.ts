@@ -270,6 +270,7 @@ export class DeepForagersApp {
   private readonly preserveMockVoice =
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('mockVoice') : null;
   private autoplayUnlockArmed = false;
+  private testClockTick: ((nowMs: number) => void) | null = null;
   private rafWindowStartMs = 0;
   private rafLastPublishMs = 0;
   private rafTotalMs = 0;
@@ -1005,6 +1006,7 @@ export class DeepForagersApp {
       restartReelPromptTimer: () => restartReelPromptTimer(ss),
       hitTestCanvas: (cx, cy) => this._hitTestCanvas(cx, cy),
       handleCanvasClick: (cx, cy) => this._handleCanvasClick(cx, cy),
+      registerTestClockTick: (tick) => { this.testClockTick = tick; },
       cycleEpisode: (delta) => this._cycleEpisode(delta),
       cycleDiver: (delta) => this._cycleDiver(delta),
     };
@@ -2013,9 +2015,8 @@ export class DeepForagersApp {
   /** `requestAnimationFrame` driver that advances physics when unpaused and sleeps when paused and settled. */
   private _loop(now: number): void {
     const frameMs = now - this.lastFrame;
-    if (this.preserveTestQuery && frameMs > 0 && frameMs < 5000) {
-      this._recordTestRafSample(now, frameMs);
-    }
+    if (this.preserveTestQuery && frameMs > 0 && frameMs < 5000) this._recordTestRafSample(now, frameMs);
+    this.testClockTick?.(now);
     const rawDt = Math.min(0.05, frameMs / 1000);
     this.lastFrame = now;
 
@@ -2380,6 +2381,7 @@ export class DeepForagersApp {
       showAutoplayUnlockPill: (needsAudio, needsCommentary) => this._showAutoplayUnlockPill(needsAudio, needsCommentary),
       dismissAutoplayUnlockPill: () => this._dismissAutoplayUnlockPill(),
       seekExperienceStep: (idx) => this._seekExperienceStep(idx),
+      spawnEpisodeWildlife: (epId, ax) => this._spawnEpisodeWildlife(epId, ax),
       startNewTrip: (mode) => this.startNewTrip(mode),
       resetHudPanelsOnAtlas: () => { this.hudPanels = resetHudPanelsOnAtlas(this.hudPanels); syncHudPanelClasses(this.dom.appRoot, this.hudPanels, false); },
       markDirty: (hud) => this._markDirty(hud),

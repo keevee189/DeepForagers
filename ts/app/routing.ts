@@ -1,4 +1,19 @@
-import { BASE_PX_PER_METER } from '../simEngine.js';
+import {
+  BASE_PX_PER_METER,
+  EPISODE_SPOTLIGHT_BEATS,
+  episodeAnchorX,
+  getDiverPhaseStepIndex,
+  resetSimRuntime,
+  seekEpisodeToSec,
+  stepSimulation,
+  stepSpotlight,
+  type SimEnv,
+  type SimEvent,
+  type SimRuntime,
+} from '../simEngine.js';
+import { EPISODE_CATALOG } from '../episodeData.js';
+import { getEpisodeChapterStartSec } from '../episodes.js';
+import type { CreatureInstance } from '../types.js';
 import type { OceanAudio } from '../audio.js';
 import type { PlaybackSpeed } from '../chatContext.js';
 import { getDiverSpec } from '../divers.js';
@@ -14,7 +29,6 @@ import {
   type HeroRouteMode,
   type RouteChapter,
 } from '../routing.js';
-import { getDiverPhaseStepIndex, resetSimRuntime, type SimRuntime } from '../simEngine.js';
 import type {
   DiveMode,
   DiverSpecies,
@@ -83,6 +97,7 @@ export interface RoutingHost {
   showAutoplayUnlockPill(needsAudio: boolean, needsCommentary: boolean): void;
   dismissAutoplayUnlockPill(): void;
   seekExperienceStep(stepIndex: 0 | 1 | 2 | 3): void;
+  spawnEpisodeWildlife?(episodeId: RareEpisodeId, anchorX: number): CreatureInstance[];
   startNewTrip(mode?: DiveMode): void;
   resetHudPanelsOnAtlas(): void;
   markDirty(hud?: boolean): void;
@@ -487,6 +502,133 @@ export function syncLiveRouteUrl(host: RoutingHost): void {
   syncUrl(host, 'replace');
 }
 
+/**
+ * Deterministically seeks an episode to `chapterOffsetSec` past the start of `chapterIndex`
+ * (clamped to the chapter's end). Coarse-seeks to ~5 s before the target with `seekEpisodeToSec()`,
+ * then steps forward at normal 60 Hz ticks (`1/60 s`) including `stepSpotlight()` so splash words,
+ * labels, and spotlights match live playback. Returns collected `SimEvent[]` so callers can apply
+ * the latest story banner without playing audio or narration.
+ */
+export function seekEpisodeToMoment(
+  state: SimulationState,
+  chapterIndex: 0 | 1 | 2 | 3,
+  chapterOffsetSec: number,
+  env: SimEnv,
+  runtime: SimRuntime,
+  options: {
+    creatures?: CreatureInstance[];
+  } = {}
+): SimEvent[] {
+  const prevEp = state.episode;
+  if (!prevEp) return [];
+
+  const episodeId = prevEp.kind;
+  const spec = EPISODE_CATALOG[episodeId];
+  const chapterStart = getEpisodeChapterStartSec(episodeId, chapterIndex);
+  const chapterEnd =
+    chapterIndex === 0
+      ? spec.chapterBoundariesSec[0]
+      : chapterIndex === 1
+        ? spec.chapterBoundariesSec[1]
+        : chapterIndex === 2
+          ? spec.chapterBoundariesSec[2]
+          : prevEp.duration;
+  const clampedOffset = Math.max(0, Math.min(chapterEnd - chapterStart, chapterOffsetSec));
+  const targetSec = chapterStart + clampedOffset;
+
+  const preservedOutcome = prevEp.kind === 'orca_wave_wash' ? prevEp.outcome : null;
+  const preservedSpotted = new Set(state.spottedThisTrip);
+
+  const PRE_PLAY_SEC = 5.0;
+  const coarseSec = Math.max(0, targetSec - PRE_PLAY_SEC);
+
+  seekEpisodeToSec(state, episodeId, coarseSec, env, runtime, {
+    xray: state.xrayMode,
+    creatures: options.creatures,
+    preservedOutcome,
+    preservedSpotted,
+  });
+
+  if (state.episode) {
+    state.episode.lastChapterAnnounced = chapterIndex - 1;
+  }
+
+  for (const beat of EPISODE_SPOTLIGHT_BEATS) {
+    if (beat.episode === episodeId && beat.chapter >= chapterIndex) {
+      state.triggeredMilestones.delete(beat.featureKey);
+    }
+  }
+
+  const events: SimEvent[] = [];
+  const SMALL_DT = 1 / 60;
+  let remaining = Math.max(0, targetSec - coarseSec);
+  while (remaining > 1e-6) {
+    const dt = Math.min(SMALL_DT, remaining);
+    events.push(...stepSimulation(state, dt, env, runtime));
+    events.push(...stepSpotlight(state, dt, runtime, env));
+    remaining -= dt;
+  }
+
+  if (state.episode) {
+    state.episode.chapter = chapterIndex;
+  }
+  return events;
+}
+
+function applyEpisodeMomentSeek(
+  host: RoutingHost,
+  stepIndex: 0 | 1 | 2 | 3,
+  offsetSec: number
+): void {
+  const ep = host.state.episode;
+  if (!ep) return;
+  host.voiceDock.cancelActiveTurn();
+  host.narrator.stop();
+  host.narrator.resetTrip();
+  host.hud.clearNarrationCaption();
+  host.episodeBoundaryHoldSec = 0;
+  host.storyRevertTimer = 0;
+  clearBrandCompleteGlow(host);
+  host.hud.resetTripProgress();
+  if (host.overlays.isFactOpen()) host.overlays.closeFactPopup();
+  host.heroInspectLatched = false;
+  host.state.heroInspectZoom = 1;
+  host.state.heroInspectPivot = null;
+  host.lastHeroHoverPt = null;
+
+  const w = host.renderer.width;
+  const h = host.renderer.height;
+  const creatures = host.spawnEpisodeWildlife?.(ep.kind, episodeAnchorX(w, ep.kind));
+  const events = seekEpisodeToMoment(
+    host.state,
+    stepIndex,
+    offsetSec,
+    { viewportWidth: w, viewportHeight: h, pxPerMeter: host.state.pxPerMeter },
+    host.simRuntime,
+    { creatures }
+  );
+
+  let lastStory: Extract<SimEvent, { kind: 'story' }> | null = null;
+  for (const ev of events) {
+    if (ev.kind === 'story') lastStory = ev;
+  }
+  if (lastStory) {
+    host.lastMainStory = {
+      icon: lastStory.icon,
+      phase: lastStory.phase,
+      title: lastStory.title,
+      text: lastStory.text,
+    };
+    host.hud.setStory(lastStory.icon, lastStory.phase, lastStory.title, lastStory.text);
+  }
+  host.hud.syncSpotlightUI(host.state);
+  host.hud.syncMissionHUD(host.state, host.tripNumber);
+  host.hud.updateHUD(host.state, host.started);
+  host.setPaused(true);
+  syncLiveRouteUrl(host);
+  host.markDirty(true);
+}
+
 /** Applies a parsed `AppRoute` (from initial load or `popstate`) cleanly in-place. */
 export function applyRoute(host: RoutingHost, route: AppRoute, isInitial: boolean): void {
   host.isApplyingRoute = true;
@@ -541,7 +683,9 @@ export function applyRoute(host: RoutingHost, route: AppRoute, isInitial: boolea
       if (route.speed !== null) {
         host.setSpeed(route.speed, true);
       }
-      if (route.chapter !== null) {
+      if (route.kind === 'episode' && route.t != null && !sameExperience) {
+        applyEpisodeMomentSeek(host, ((route.chapter ?? 1) - 1) as 0 | 1 | 2 | 3, route.t);
+      } else if (route.chapter !== null) {
         host.seekExperienceStep((route.chapter - 1) as 0 | 1 | 2 | 3);
       }
       const needsAudio = route.audio === true;
