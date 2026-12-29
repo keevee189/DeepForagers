@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-26 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Ready for review | 2026-12-29 | `live.mjs show`/`hide`, tests, 3 skill docs, `AGENTS.md` updated; trial matched at `agents@51b0375` |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(feature-link): implemented`): |
+| 2b — Checkpoint & Review | Awaiting adversary review | 2026-12-29 | Commit (`fix(feature-link): implemented`): `ced98e91`, `agents@51b0375` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
