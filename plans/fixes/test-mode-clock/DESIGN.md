@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-29 | Vijay: *"in test mode add the seconds at the bottom. so that it is easy to quickly go there or to see what you report in your bug report […] we should have it to the first decimal, so that both of us can report to each other the exact place where something happens"*; to the proposal in section 2: *"sure. very good ideas. precise time may not work on random forages, but is still helpful in other episodes for precise debugging"*. *"Spec approved"* → `Implementation Ready` + commit `spec(test-mode-clock): approved` |
+| Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"in test mode add the seconds at the bottom. so that it is easy to quickly go there or to see what you report in your bug report […] we should have it to the first decimal, so that both of us can report to each other the exact place where something happens"*; to the proposal in section 2: *"sure. very good ideas. precise time may not work on random forages, but is still helpful in other episodes for precise debugging"*. Approved 2026-12-29: *"Spec approved, both"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(test-mode-clock): implemented`): |
 | Archived | Pending | | |
