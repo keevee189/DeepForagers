@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(review-and-report): approved` |
+| Fix Spec | Implementation Ready | 2026-12-28 | Vijay: *"Yes. Like it. So easy to take messages back and forth:)"*, to *"If that's what you want, say Spec approved and I'll merge it into the day branch"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | |
 | Archived | Pending | | |
@@ -173,3 +173,4 @@ In a throwaway clone of the agents repo with one small finished change that has 
 - 2026-12-28 · Rules · Facts and no advertising, an end after three rounds, approvals never travel in the block · proposed by Claude in the chat, to be approved with the spec
 - 2026-12-28 · Claude's additions while writing, new to Vijay, to be approved with the spec: the block begins with `/review-and-report`, so that the other side uses the skill by itself; without a pasted text it only writes the block; it stays on for the rest of the chat
 - 2026-12-28 · Start · `/verify-build --for-adversary` prints the first prompt, for a `/check-code` without fixes · Vijay: *"Verify build --for-adversary will start with the prompt for adversary"*, *"Which essentially is a check-code with no fixes"* · Claude's reading, to be approved with the spec: the adversary replaces the automatic reviewer, and `/check-ui` stays with the builder
+- 2026-12-28 · Sign-off · Spec approved, with Claude's additions and readings above · Vijay: *"Yes. Like it."*
