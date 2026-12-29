@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Complete | 2026-12-29 | Implemented in `agents` worktree `20261229-query-daily` (`5e7a296`); trials 1–5 matched |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(query-daily): implemented`): |
+| 2b — Checkpoint & Review | Pending | 2026-12-29 | Commit (`fix(query-daily): implemented`): `9afb56ea`, `agents@5e7a296` (built by Gemini Helium (Medium)) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
