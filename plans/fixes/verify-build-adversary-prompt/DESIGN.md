@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-29 | Vijay: *"pls build a quick tool spec for the change to the verify-build to have this output enabled by deafult."* — *"Spec approved"* → `Implementation Ready` + commit `spec(verify-build-adversary-prompt): approved` |
+| Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(verify-build-adversary-prompt): implemented`): |
 | Archived | Pending | | |
