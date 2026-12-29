@@ -278,4 +278,27 @@ describe('seekEpisodeToMoment', () => {
     );
     assert.ok(storyCalls.length >= 1);
   });
+
+  it('triggers Beat 2 (t=15.0) and Beat 3 (t=25.0) spotlights without re-firing Beat 1', () => {
+    for (const [offsetSec, expectedBadge] of [
+      [15.0, '5 Gill Slits Clamped Shut!'],
+      [25.0, 'Core 25.3°C (+20.5°C ΔT!)'],
+    ] as const) {
+      const env = { viewportWidth: 1280, viewportHeight: 800, pxPerMeter: 4.5, rng: makeSeededRng(7) };
+      const rt = createSimRuntime(0, env.rng);
+      const st = createEpisodeTripState('hammerhead_breath_hold', 'whale', {
+        viewportWidth: 1280,
+        viewportHeight: 800,
+        pxPerMeter: 4.5,
+        xrayMode: true,
+        rng: env.rng,
+      });
+      seekEpisodeToMoment(st, 1, offsetSec, env, rt);
+      assert.equal(
+        st.activeSpotlight?.badgeText ?? null,
+        expectedBadge,
+        `ch2 t=${offsetSec}: expected spotlight "${expectedBadge}", got "${st.activeSpotlight?.badgeText ?? null}"`
+      );
+    }
+  });
 });

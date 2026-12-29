@@ -12,7 +12,7 @@ import {
   type SimRuntime,
 } from '../simEngine.js';
 import { EPISODE_CATALOG } from '../episodeData.js';
-import { getEpisodeChapterStartSec } from '../episodes.js';
+import { getEpisodeChapterStartSec, getEpisodeStoryTime } from '../episodes.js';
 import type { CreatureInstance } from '../types.js';
 import type { OceanAudio } from '../audio.js';
 import { announceEpisodeChapter, type ChapterStoryHost } from '../ui/episodeChapterStory.js';
@@ -554,8 +554,15 @@ export function seekEpisodeToMoment(
     state.episode.lastChapterAnnounced = chapterIndex - 1;
   }
 
+  const coarseStoryT = state.episode ? getEpisodeStoryTime(state.episode) : 0;
   for (const beat of EPISODE_SPOTLIGHT_BEATS) {
-    if (beat.episode === episodeId && beat.chapter >= chapterIndex) {
+    if (beat.episode !== episodeId) continue;
+    if (
+      beat.chapter < chapterIndex ||
+      (beat.chapter === chapterIndex && beat.minElapsedSec < coarseStoryT)
+    ) {
+      state.triggeredMilestones.add(beat.featureKey);
+    } else {
       state.triggeredMilestones.delete(beat.featureKey);
     }
   }

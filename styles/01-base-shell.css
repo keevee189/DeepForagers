@@ -104,7 +104,7 @@ body::after {
 
 .sys-bar-test-readout {
   position: fixed;
-  bottom: calc(var(--sys-bar, 0px) + 8px);
+  bottom: 8px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 95;
@@ -134,10 +134,19 @@ body::after {
   border-color: rgba(134, 239, 172, 0.5);
 }
 
-/* When the bottom Story Panel is open, dock the test clock at top-center so it never covers .story-card. */
-#app:not(.story-panel-off) .sys-bar-test-readout.is-active {
-  bottom: auto;
-  top: 2px;
+/* When the bottom Story Panel is open, keep the test clock clear of .story-card and top controls. */
+@media (min-width: 700px) and (min-height: 501px) {
+  #app:not(.story-panel-off) .sys-bar-test-readout.is-active {
+    bottom: auto;
+    top: 2px;
+  }
+}
+
+@media (max-width: 699px) and (orientation: portrait) {
+  #app:not(.story-panel-off) .sys-bar-test-readout.is-active {
+    bottom: auto;
+    top: 112px;
+  }
 }
 
 #ocean-canvas {
