@@ -100,8 +100,8 @@ Nobody fixes these on their own. When the feature is built, each is checked in t
 | :--- | :--- | :--- |
 | Orca: too little water, orcas on land, camera stands still | card [`wave-scene-orcas`](../../fixes/wave-scene-orcas/DESIGN.md) | §2.6, phase 2 |
 | Turning the phone while zoomed in loses the animal | card [`zoom-loses-animal-when-turning`](../../fixes/zoom-loses-animal-when-turning/DESIGN.md) | §2.7, phase 3 |
-| The sinking whale almost leaves the screen | findings `20261226-low-seabeds`, F1 | §2.7, phase 2 |
-| The Mantis Shrimp's tail is cut off | findings `20261226-low-seabeds`, F3 | §2.4, phase 3 |
+| The sinking whale almost leaves the screen | findings `20261226-low-seabeds`, `C.261226171006` | §2.7, phase 2 |
+| The Mantis Shrimp's tail is cut off | findings `20261226-low-seabeds`, `C.261226171008` | §2.4, phase 3 |
 | Wide labels are cut off on upright phones | findings `20261226-text-labels`, F3 (M9) | §2.5, with each story; all by phase 3 |
 
 ### 2.9 Not here

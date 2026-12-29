@@ -133,6 +133,20 @@ function bugIdProblems(fixesDir: string): { problems: string[]; cards: number; r
     if (cardIds.length > 1) problems.push(`duplicate Bug ID ${bugId} on cards: ${cardIds.join(', ')}`);
   }
 
+  // Open cards must not reuse the Bug ID of a shipped or abandoned card.
+  for (const closedDir of ['shipped', 'abandoned', 'micro/shipped', 'micro/abandoned']) {
+    const base = path.join(fixesDir, closedDir);
+    if (!fs.existsSync(base)) continue;
+    for (const id of fs.readdirSync(base).sort()) {
+      const file = path.join(base, id, 'DESIGN.md');
+      if (!fs.existsSync(file)) continue;
+      const closedBugId = fs.readFileSync(file, 'utf8').match(/^\s*-\s*\*\*Bug ID:\*\*[ \t]*(.*)$/m)?.[1]?.replace(/`/g, '').trim() ?? '';
+      if (closedBugId && cardByBugId.has(closedBugId)) {
+        problems.push(`Bug ID ${closedBugId} on open card ${cardByBugId.get(closedBugId)!.join(', ')} duplicates closed card ${closedDir}/${id}`);
+      }
+    }
+  }
+
   const findingsRoot = path.join(fixesDir, 'findings');
   if (fs.existsSync(findingsRoot)) {
     for (const dir of fs.readdirSync(findingsRoot).sort()) {
@@ -145,6 +159,15 @@ function bugIdProblems(fixesDir: string): { problems: string[]; cards: number; r
         const ans = plain(m[2]).match(ANSWER)?.[1] ?? '';
         srcAnswers.set(m[1], ans);
       }
+      // Check picture links exist beside findings.md (ignoring fenced code blocks and inline code).
+      const noCode = text.replace(/^[ \t]*```[\s\S]*?^[ \t]*```/gm, '').replace(/`[^`\n]*`/g, '');
+      for (const pm of noCode.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)) {
+        const rel = pm[1];
+        if (/^https?:\/\//i.test(rel)) continue;
+        if (!fs.existsSync(path.join(findingsRoot, dir, rel))) {
+          problems.push(`${dir}: picture "${rel}" shown in findings.md is missing`);
+        }
+      }
       let inTable = false;
       for (const line of lines) {
         if (/^\s*(```|~~~)/.test(line)) { inTable = false; continue; }
@@ -156,7 +179,10 @@ function bugIdProblems(fixesDir: string): { problems: string[]; cards: number; r
         }
         if (cells.every((c) => /^:?-+:?$/.test(c))) continue;
         const rowId = cells[0];
-        if (!rowId) continue;
+        if (!rowId) {
+          if (cells.some((c) => c.length > 0)) problems.push(`${dir}: finding row has an empty "#" cell`);
+          continue;
+        }
         const answer = srcAnswers.get(rowId) ?? '';
         const isOpenOrLater = !answer || /^later\b/i.test(answer);
         rows += 1;
@@ -164,6 +190,9 @@ function bugIdProblems(fixesDir: string): { problems: string[]; cards: number; r
           problems.push(`${dir} ${rowId}: open finding row must have a permanent Bug ID ([CGOB].<12 digits>)`);
         }
         if (BUG_ID_RE.test(rowId)) {
+          if (!srcAnswers.has(rowId)) {
+            problems.push(`${dir} ${rowId}: missing "- **${rowId}:**" source line`);
+          }
           const list = rowByBugId.get(rowId) ?? [];
           list.push({ label: `${dir} ${rowId}`, answer });
           rowByBugId.set(rowId, list);
