@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Complete | 2026-12-29 | Implemented in `agents` worktree `20261229-query-daily` (`5e7a296`); trials 1–5 matched |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(query-daily): implemented`): |
 | Archived | Pending | | |
 
@@ -87,7 +87,7 @@ Builds that are not finished, what is still to do (`/project-summary`), and whet
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `node --test $AGENT_HOME/agents/tools/daily.test.mjs`, and the home repo's `npm test` | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-29 | `agents@5e7a296` (same code as `babb5cc`); throwaway clone of DeepForagers: (1) `did 20261228` (6 fixes, 6 tools, 1 without a spec, all `in main`) & `did 20261227` (7 fixes, 5 tools, `app-above-phone-bar` revert+impl under Without a spec, all `in main`); (2) `did 20261229` (`514cb383` / `d9781472`: 1 feature + 6 fixes `waits for /check-daily`, 4 tools `in the day branch` incl. `verify-build-adversary-prompt`); (3) after merging collecting into day branch: same list, all `in the day branch`, header shows `20261229`; (4) `did 20261220`: cannot tell, first usable `20261226`; (5) `daily.mjs list` identical before/after. Leave `PASS` to `/verify-build` |
 | Local checkpoint commit (`fix(query-daily): implemented`) | | | Clean git tree in both repos before review |
 | `/check-code <base-branch> plans/fixes/query-daily` | | | By the adversary; reviewed `<sha>`, `agents@<sha>` |
 | `/check-ui` | N/A — nothing shipped changed | | A skill and an agent script only |
