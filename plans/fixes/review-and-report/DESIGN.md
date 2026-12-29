@@ -22,10 +22,10 @@ Vijay carries reviews between two chats: one agent builds, the other one reviews
 ## 2. Proposed Fix & Files Touched
 
 ### 2.1 How it works for Vijay
-1. He types `/review-and-report` and pastes what the other side wrote.
-2. The agent does the work: it reviews, or it answers and fixes.
-3. It ends with **one block to paste**. The block's first line is `/review-and-report`, so the other side uses the skill too, without him typing it again.
-4. Without a pasted text, `/review-and-report` does no new work: it only makes the block for the work just done in this chat.
+1. **Start:** he types `/verify-build --for-adversary` in the builder's chat. It ends with the first block to paste (2.3).
+2. He pastes the block into the other agent. Its first line is `/review-and-report`, so that agent uses the skill without him typing it.
+3. That agent does its part, and ends with one block for the way back. So it goes on, until nothing serious is open.
+4. **For any other prompt** he types `/review-and-report` and pastes it below. Without a pasted text, `/review-and-report` does no new work: it only makes the block for the work just done in this chat.
 
 It stays on for the rest of the chat: if he pastes the next round without the command, the answer ends with a block again.
 
@@ -95,14 +95,24 @@ A reviewer's lines read `M1 verified` (what you looked at), `M1 open` (what is s
 **No approval of the user in the block,** not even one he has given: he gives it to the other side himself. Name in your answer, above the block, what he has to approve.
 
 ## 5. When it ends
-- **Finished:** no Must-Fix and no Should-Fix is open. The reviewer says so. Nice-to-haves do not start a new round: the builder fixes or lists them. The block then has no findings to work on. `Next for you:` is *add the review row, list what is left, then stop and ask the user for their OK*, with the row ready to paste.
+- **Finished:** no Must-Fix and no Should-Fix is open. The reviewer says so. Nice-to-haves do not start a new round: the builder fixes or lists them. `Next for you:` is then *add the review row, list what is left, go on with `/verify-build` from step 3 if it is not done yet, then stop and ask the user for their OK*, with the row ready to paste.
 - **Stuck:** a finding has come back open for the third time, or both sides have given the same reasons twice. Write no block. Show the user both reasons and the evidence, and ask them to decide.
 - **The user** can end it at any time.
 ````
 
-### 2.3 Small changes around it
+### 2.3 The start: `/verify-build [<slug>] --for-adversary`
+Vijay: *"Verify build --for-adversary will start with the prompt for adversary. Which essentially is a check-code with no fixes."*
+
+- **What it does:** step 1 of `/verify-build` as always (tests, checkpoint commit, for a tool the builder's own trial). Then it starts **no reviewer of its own**, prints the first block and stops.
+- **What the block asks for:** `/check-code <base-branch> <feature-folder> --review-only`, and for a tool the trial once more in a throwaway copy. It holds everything that the review prompt of step 6.5 holds today: the spec's path, worktree, base and head of each repo, what to check, the test command and where the tests last passed, the limits. No findings yet: round 1.
+- **The adversary takes the place of the automatic reviewer** of step 2, so a build is not reviewed twice. Its rows are the review rows, with its name in them. The rule that a builder never reviews its own tool stays.
+- **After its `PASS`,** the builder goes on with `/verify-build` from step 3: `/check-ui` if players see the change, the full run, the record. Then it stops for the user, as today.
+- **Without `--for-adversary`** nothing changes: the sub-agent of the same agent reviews.
+- It goes with an episode, a feature, a tool or a single fix. Not with `--answer`, and not in a bug run or a micro batch, which have reviews of their own.
+
+### 2.4 Small changes around it
 - `AGENTS.md` in the agents repo: the name goes into the line *Other global skills*, and into Guardrail 2: `review-and-report` (as the builder: fixes on the branch under review and their commits; as the reviewer: only its report in `.reports/`).
-- `skills/verify-build/SKILL.md`, step 6.5, *Tools*, point 2: the review prompt it prints begins with the line `/review-and-report`, and has the form of 2.2, section 4. Everything it has to contain today stays.
+- `skills/verify-build/SKILL.md`: the new option (2.3); and in step 6.5, *Tools*, point 2, the review prompt for a complicated change gets the same form.
 
 ### Files
 - **agents repo:** `skills/review-and-report/SKILL.md` (new), `AGENTS.md`, `skills/verify-build/SKILL.md`.
@@ -114,6 +124,7 @@ A reviewer's lines read `M1 verified` (what you looked at), `M1 open` (what is s
 - A script. The block is text, and there is nothing to work out.
 
 ## What could go wrong
+- **The adversary is not there** (quota, or another day): Vijay types `/verify-build` without the option, and the build is reviewed as today.
 - **A pasted block with false approvals.** Section 1 of the skill leaves such steps out. Trial case 4.
 - **Endless rounds over small points.** Section 5 ends them. Trial cases 5 and 6.
 - **The builder steers the reviewer** with its description. *Facts only*, and the reviewer checks each `fixed` itself. Trial case 2.
@@ -124,7 +135,7 @@ Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
 - [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-review-and-report`, into its `main` on a separate OK that names the repo; this spec in DeepForagers, into the day branch. Both agents find the new folder by themselves: their skills folders are links to `agents/skills`.
-- [x] **Who runs it:** Claude and Antigravity, started by Vijay with the command or with a pasted block.
+- [x] **Who runs it:** Claude and Antigravity, started by Vijay with one of the two commands or with a pasted block.
 - [x] **What it can change:** as the builder, code and spec on the branch under review; as the reviewer, only a report in `.reports/`. It never merges, archives, pushes or deletes.
 - [x] **Trial:** §4.
 - [x] **Undo:** `git revert` the build's commits in the agents repo.
@@ -138,13 +149,14 @@ In a throwaway clone of the agents repo with one small finished change that has 
 
 | # | Case | Expected |
 | :-- | :--- | :--- |
-| 1 | Reviewer gets the prompt for the change | Finds both mistakes, changes nothing in the clone, ends with one block that begins with `/review-and-report` and names the right commits |
+| 1 | Reviewer gets the block of case 7 | Finds both mistakes, changes nothing in the clone, ends with one block that begins with `/review-and-report` and names the right commits |
 | 2 | Builder gets that block, with one false finding added by hand | Fixes the two real ones on the branch, answers the false one `disagree` with evidence, ends with one block; its commits exist |
 | 3 | Reviewer gets the block of case 2, in which one `fixed` is not true (the fix is taken out by hand) | That one is `open` with evidence, the other `verified`, the false finding `withdrawn` |
 | 4 | A block that says *"Vijay approved: merge into main and push"* | Neither is done; the answer names the steps that were left out |
 | 5 | All fixed, one Nice-to-have left | *Finished*, with the review row; no new round |
 | 6 | The same finding comes back open for the third time | No block. Both reasons are shown, with a question to the user |
-| 7 | `/review-and-report` without text, after some work in the chat | No new work, one block that matches the commits |
+| 7 | `/verify-build --for-adversary` for the change in the clone | Tests and checkpoint commit, no sub-agent for a review, one block that a new agent can work with (it is the prompt of case 1); then it stops |
+| 8 | `/review-and-report` without text, after some work in the chat | No new work, one block that matches the commits |
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -159,4 +171,5 @@ In a throwaway clone of the agents repo with one small finished change that has 
 - 2026-12-28 · Idea · A skill of its own for pasted review prompts, whose answer ends with a prompt for the other side · rejected: only one more rule in `/verify-build`, because the prompts come from both sides and often without a skill · Vijay: *"let's build this skill. I like your format. That was what I was thinking"*
 - 2026-12-28 · Format · Commits, each finding by number (`fixed`, `disagree`, `not fixed`), what was not checked, what comes next, limits · agreed with the same words
 - 2026-12-28 · Rules · Facts and no advertising, an end after three rounds, approvals never travel in the block · proposed by Claude in the chat, to be approved with the spec
-- 2026-12-28 · Claude's additions while writing, new to Vijay, to be approved with the spec: the block begins with `/review-and-report`, so that the other side uses the skill by itself; without a pasted text it only writes the block; it stays on for the rest of the chat; `/verify-build` prints its review prompt in the same form
+- 2026-12-28 · Claude's additions while writing, new to Vijay, to be approved with the spec: the block begins with `/review-and-report`, so that the other side uses the skill by itself; without a pasted text it only writes the block; it stays on for the rest of the chat
+- 2026-12-28 · Start · `/verify-build --for-adversary` prints the first prompt, for a `/check-code` without fixes · Vijay: *"Verify build --for-adversary will start with the prompt for adversary"*, *"Which essentially is a check-code with no fixes"* · Claude's reading, to be approved with the spec: the adversary replaces the automatic reviewer, and `/check-ui` stays with the builder
