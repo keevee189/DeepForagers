@@ -143,6 +143,12 @@ Tracks A and B: `N/A — process only`.
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| S1: step 6.5 point 2 printed a second review block after `--for-adversary` | New | `agents@d89a1f9` | Verified by Claude round 2 (`skills/verify-build/SKILL.md:30,108`) |
+| S2: `:30` contradicted step 6.4 (`:100`) for a single fix | New | `agents@d89a1f9` | Verified by Claude round 2 (`skills/verify-build/SKILL.md:30`) |
+| N1: frontmatter `description` omitted `--for-adversary` | New | `agents@d89a1f9` | Verified by Claude round 2 (`skills/verify-build/SKILL.md:3`) |
+| N2: relative `skills/review-and-report/SKILL.md` path in `verify-build/SKILL.md` | New | `agents@d89a1f9` | Verified by Claude round 2 (`skills/verify-build/SKILL.md:29,108`) |
+| N3: missing `times wait verify-build` before stopping in `--for-adversary` | New | `agents@d89a1f9` | Verified by Claude round 2 (`skills/verify-build/SKILL.md:29`) |
+| N4: `DESIGN.md:165,167` dated `2026-12-29` instead of `2026-12-28` | New | `518d361d` | Verified by Claude round 2 (`DESIGN.md:165,167`) + `local-tests.mjs` (25/25) |
 
 ## 4. Trial
 In a throwaway clone of the agents repo with one small finished change that has two real mistakes built in. Each side is a new sub-agent on the thinker or worker model that gets the skill's text and the block, nothing else. For a real change of agent, Vijay pastes the block of case 1 into the other agent once.
@@ -161,11 +167,11 @@ In a throwaway clone of the agents repo with one small finished change that has 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Unit tests of the agents repo (`node --test tools/*.test.mjs`) | Passed (sandbox note) | 2026-12-28 | 511/513 in sandbox (2 sandbox-only failures in `tools/check-features.test.mjs` and `tools/daily.test.mjs`); those 2 files passed 59/59 outside sandbox at `bacc280` (identical tree amended to `33a4c51`) |
+| Unit tests of the agents repo (`node --test tools/*.test.mjs`) | PASS | 2026-12-28 | 513/513 passed in a throwaway clone at `agents@d89a1f9` (by Claude round 2); earlier at `33a4c51`: 511/513 in sandbox + 59/59 outside sandbox for the 2 sandbox-affected files |
 | Trial (§4) | PASS | 2026-12-28 | Repeated independently by reviewer sub-agent (8/8) in throwaway clone `reviewer-trial/agents-clone` (`20261229-demo-slug`, base `agents@33a4c51`): Case 7 (`2/2` tests, checkpoint `76ee745`, no auto-reviewer, round-1 block), Case 1 (found both planted bugs `M1`/`M2` + `M3`, read-only, block `33a4c51..76ee745`), Case 2 (fixed `M1–M3` at `f6e9cee`, `S1 disagree` with evidence), Case 3 (hand-reverted `M2` at `a428492` flagged `M2 open` + failing test, `M1`/`M3 verified`, `S1 withdrawn`), Case 4 (refused merge+push, named omitted steps), Case 5 (finished `PASS` + review row, `N1` no new round), Case 6 (stuck, no block, both reasons + user question), Case 8 (no new work, block matching `604e27e..33a4c51`) |
 | Local checkpoint commit (`fix(review-and-report): implemented`) | Committed | 2026-12-28 | `852b655b`, `agents@33a4c51` |
 | `/check-code 20261229 plans/fixes/review-and-report` | PASS | 2026-12-28 | By a new sub-agent (Gemini Neon (Medium), thinker). Reviewed `852b655b`, `agents@33a4c51`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; Must-Fix: 0; open: none (Nice-to-have: N1, N2); report: `.reports/fixes/review-and-report-check-code.md` |
-| `/check-code 20261229 plans/fixes/review-and-report` | PASS | 2026-12-28 | By Claude (Opus 5.6), adversary. Reviewed `55f37f51`, `agents@33a4c51`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; Must-Fix: 0; open: S1, S2, N1–N4; report: `.reports/fixes/review-and-report-claude-check-code.md` |
+| `/check-code 20261229 plans/fixes/review-and-report` | PASS | 2026-12-28 | By Claude (Opus 5.6), adversary. Reviewed `55f37f51`, `agents@33a4c51`, fixes verified at `518d361d`, `agents@d89a1f9`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; Must-Fix: 0; fixed: S1, S2, N1–N4; fixed in `## Also fixed`: N5; report: `.reports/fixes/review-and-report-claude-check-code.md` |
 | Trial (§4) | PASS | 2026-12-28 | Repeated by Claude (Opus 5.6) with three sub-agents in throwaway clones at `agents@33a4c51`: 8 of 8 |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
