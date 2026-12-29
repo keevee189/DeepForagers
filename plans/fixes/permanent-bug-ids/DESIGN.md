@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(permanent-bug-ids): approved` |
+| Fix Spec | Implementation Ready | 2026-12-28 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | |
 | Archived | Pending | | |
@@ -139,3 +139,4 @@ All cases except 8 in throwaway clones of DeepForagers; those that write end wit
 - 2026-12-28 · Branches · Vijay: *"separate branches are fine. We create 100s of them every day"* · one for each run and not for each bug, because every merge into a day branch that has moved runs the tests again
 - 2026-12-28 · Claude's additions, told to Vijay in the chat, to be approved with the spec: the year in the ID (else the order breaks on January 1), a script that gives out the ID, typing only the last digits, `B` for old bugs of unknown origin, the check for doubles
 - 2026-12-28 · Claude's choices while writing, new to Vijay, to be approved with the spec: branches and folders keep the bug's name instead of the ID; `→ later` rows get an ID too; `--sweep` and `--qualify` stay one at a time
+- 2026-12-28 · Sign-off · Spec approved, with Claude's additions and choices above · Vijay: *"Spec approved"*
