@@ -89,6 +89,10 @@ _None._
   - Later: nickname profiles with chats synced across devices, then Apple sign-in.
 - **Caveat / Sparring Note**: Any Google account can sign in and use Gemini on the project's key, limited only by the per-family cap.
 
+### 12. Splash Words for Stories Without Any · `[Backlog]`
+- **Goal**: Give dramatic moments a brief `Chewy` splash cue in the seven stories that currently showed none in a single passive playthrough (no taps): **Brinicle**, **Bubble Net**, **Vertical Migration (`dvm`)**, **Hydrothermal Vents**, **Manta**, **Orca**, and **Whale Fall**.
+- **Caveat / Sparring Note**: A splash word should mark a real dramatic beat, not filler. **Orca** and **Bubble Net** clearly have one; **Whale Fall** may be better left quiet and contemplative.
+
 ---
 
 ## 2. Product Infrastructure (Speed, Reliability & Safe Iteration)
