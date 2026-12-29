@@ -583,6 +583,8 @@ describe('Process & technical standards stay in sync', () => {
       card('card-missing', '');
       card('card-bad', '- **Bug ID:** 1342');
       card('card-match', '- **Bug ID:** C.261228100001');
+      card('card-reuses-shipped', '- **Bug ID:** C.261228100099');
+      card('shipped/old-shipped', '- **Bug ID:** C.261228100099');
       card('tool-card', '', '`Process / Tooling`');
       const fDir = path.join(dir, 'findings', '20261228-test');
       fs.mkdirSync(fDir, { recursive: true });
@@ -593,8 +595,10 @@ describe('Process & technical standards stay in sync', () => {
         '| :-- | :--- | :--- | :--- | :--- | :--- |',
         '| F1 | Open old | Home | Broken | Open | css |',
         '| F2 | Later old | Home | Broken | Open | css |',
+        '| | Empty id | Home | Broken | Open | css |',
         '| C.261228100001 | Linked ok | Home | Broken | Open | css |',
         '| C.261228100001 | Dup row | Home | Broken | Open | css |',
+        '| C.261228100002 | No source line | Home | Broken | Open | css |',
         '| G.261228201342 | Bad card share | Home | Broken | Open | css |',
         '',
         '- **F1:** test /check-ui S1, was there before',
@@ -602,11 +606,17 @@ describe('Process & technical standards stay in sync', () => {
         '- **C.261228100001:** test /check-ui S3, was there before → card-match',
         '- **G.261228201342:** test /check-ui S4, was there before → wrong-card',
         '',
+        '![C.261228100001: dead](missing-pic.webp)',
+        '',
       ].join('\n'));
       const res = bugIdProblems(dir);
       assert.deepEqual(res.problems.sort(), [
+        '20261228-test C.261228100002: missing "- **C.261228100002:**" source line',
         '20261228-test F1: open finding row must have a permanent Bug ID ([CGOB].<12 digits>)',
         '20261228-test F2: open finding row must have a permanent Bug ID ([CGOB].<12 digits>)',
+        '20261228-test: finding row has an empty "#" cell',
+        '20261228-test: picture "missing-pic.webp" shown in findings.md is missing',
+        'Bug ID C.261228100099 on open card card-reuses-shipped duplicates closed card shipped/old-shipped',
         'Bug ID G.261228201342 shared by card card-a, card-b and finding row 20261228-test G.261228201342 (row must end with "→ <that card>")',
         'card-bad: invalid Bug ID "1342" (expected [CGOB].<12 digits>)',
         'card-missing: no "Bug ID:" line',

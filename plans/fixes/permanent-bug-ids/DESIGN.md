@@ -114,14 +114,15 @@ Tracks A and B: `N/A — process only`.
 | `/check-code S3`: `--leave` keys not validated against selected rows | New | `agents@d4639ec` | New unit test in `bug-run.test.mjs`, re-checked to `PASS` |
 | `/check-code S4`: `otherSpecBranches` checked today only | New | `agents@d4639ec` | New unit test in `bug-run.test.mjs`, re-checked to `PASS` |
 | `/check-code N1`: `commitInfoForFile` joined multiple commit bodies | New | `agents@d4639ec` | Re-checked by thinker to `PASS` |
-| Claude `/check-code M1`: `--discard` could not name a bug of a finished run | New | *(this commit in `agents`)* | Unit test in `bug-run.test.mjs` (old number, 4 digits, full ID); `bug-run.test.mjs` 56/56 |
-| Claude `/check-code M2`: attached cards only matched if no open card matched | New | *(this commit in `agents`)* | Unit test in `bug-run.test.mjs` (open+attached, 2 attached); `bug-run.test.mjs` 56/56 |
-| Claude `/check-code S1`: `prepare.md` did not re-run for `Same code files` after merge | New | *(this commit in `agents`)* | Updated `prepare.md` |
-| Claude `/check-code S2`: `excludeSpecBranch` had no CLI flag for resuming a cut-short chat | New | *(this commit in `agents`)* | Wired `--on-branch` in `bug-run.mjs` and documented in `prepare.md` |
-| Claude `/check-code S3`: `check-daily/SKILL.md` wrote cards without `Bug ID:` | New | *(this commit in `agents`)* | Updated `check-daily/SKILL.md:52` |
-| Claude `/check-code S4`: `story-camera/DESIGN.md` pointed to old F1/F3 | New | *(this commit in `DeepForagers`)* | Updated lines 103–104 to `C.261226171006`/`C.261226171008`; `npm test` 863/863 |
-| Claude `/check-code S5`: `cardsChangedOnBranches` missed renamed/abandoned cards | New | *(this commit in `agents`)* | Added `--no-renames` + unit test in `bug-run.test.mjs` |
-| Claude `/check-code N1–N6`: repo-top check, `specFolder` retry, finding hint, fallback rating, guard test checks, old wording | New | *(this commit in both repos)* | Unit tests + full suites (`DeepForagers` 863/863, `agents` 511/513) |
+| Claude `/check-code M1`: `--discard` could not name a bug of a finished run | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code M2`: attached cards only matched if no open card matched | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code S1`: `prepare.md` did not re-run for `Same code files` after merge | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code S2`: `excludeSpecBranch` had no CLI flag for resuming a cut-short chat | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code S3`: `check-daily/SKILL.md` wrote cards without `Bug ID:` | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code S4`: `story-camera/DESIGN.md` pointed to old F1/F3 | New | `38bb0b29` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code S5`: `cardsChangedOnBranches` missed renamed/abandoned cards | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code N1, N3–N6`: repo-top check, finding hint, fallback rating, guard checks, old wording | New | `agents@d57285a`, `38bb0b29` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code N2, N7, N8`: `already exists` retry match, `--on-branch` validation + resume wording, unit tests for new `bugIdProblems()` checks | New | *(follow-up commits in both repos)* | `bug-run.test.mjs`, `standards-sync.test.ts` |
 
 ## 4. Trial
 All cases except 8 in throwaway clones of DeepForagers; those that write end with its unit tests. Nothing in the real repos, and never `/check-daily` or `/wrap-daily`.
@@ -146,6 +147,7 @@ All cases except 8 in throwaway clones of DeepForagers; those that write end wit
 | Local checkpoint commit (`fix(permanent-bug-ids): implemented`) | PASS | 2026-12-28 | `655f4785` (fixes `4114e1da`), `agents@a9d57e6` (fixes `d4639ec`) |
 | `/check-code 20261229` | PASS | 2026-12-28 | By Antigravity (thinker, --review-only). Reviewed `655f4785`, `agents@a9d57e6`, fixes verified at `4114e1da`, `agents@d4639ec`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; fixed: M1, M2, S1, S2, S3, S4, N1; listed: none |
 | `/check-code 20261229` (second review) | PASS AFTER FIXES | 2026-12-28 | By Claude (Opus 5.6), --review-only. Reviewed `33aa2c55`, `agents@d4639ec`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; Must-Fix: 2; fixed in follow-up commits: M1, M2, S1, S2, S3, S4, S5, N1–N6 (awaits Claude re-check of fixes) |
+| `/check-code 20261229` | PASS | 2026-12-28 | By Claude (Opus 5.6), --review-only re-check. Reviewed `33aa2c55`, `agents@d4639ec`, fixes verified at `38bb0b29`, `agents@d57285a`; fixed: M1, M2, S1, S2, S3, S4, S5, N1, N3, N4, N5, N6; open: N2 (partly fixed), N7, N8 (fixed in follow-up commits) |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## Decision Log
