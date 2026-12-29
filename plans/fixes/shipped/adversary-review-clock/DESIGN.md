@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Complete | 2026-12-29 | Checkpoint in agents worktree (`agents@521aa06`). |
 | 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit `eacf9c2e`, `agents@c4f1893`; built by Gemini Helium (Medium); reviewed by Antigravity (Gemini Neon (High)), adversary. |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-29 | `agents` `main` fast-forwarded to `c4f1893`; archived to `plans/fixes/shipped/adversary-review-clock` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-29: *"we should also include the total time spent in the adversarial review. It can be from when the prompt was printed and to the final ship-it transition. I think it can be a big time sink and it would be nice to track it"*
