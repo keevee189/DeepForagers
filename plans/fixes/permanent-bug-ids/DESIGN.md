@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-28 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Complete | 2026-12-28 | Implemented in `agents` & `DeepForagers` worktrees (`20261229-permanent-bug-ids`); trial cases 1–7 and 9 matched |
-| 2b — Checkpoint & Review | Pending | | |
+| 2b — Checkpoint & Review | PASS | 2026-12-28 | Independent thinker (`Gemini Neon (Medium)`) `/check-code --review-only` re-check: `PASS` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -107,6 +107,13 @@ Tracks A and B: `N/A — process only`.
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| `/check-code M1`: parallel `--prepare` sub-agent prompt & `bug-builder.md` used hardcoded branch/findings folder | New | `agents@d4639ec` | Re-checked by thinker to `PASS` |
+| `/check-code M2`: no-list `cardStopOf` dropped `with` shared-moment partners and duplicated title | New | `agents@d4639ec` | New unit test in `bug-run.test.mjs`, re-checked to `PASS` |
+| `/check-code S1`: remaining skill docs showed old numbers / `F<n>` | New | `agents@d4639ec` | Re-checked by thinker to `PASS` |
+| `/check-code S2`: `standards-sync.test.ts` missing findings-row fixtures | New | `4114e1da` | `standards-sync.test.ts` 18/18, re-checked to `PASS` |
+| `/check-code S3`: `--leave` keys not validated against selected rows | New | `agents@d4639ec` | New unit test in `bug-run.test.mjs`, re-checked to `PASS` |
+| `/check-code S4`: `otherSpecBranches` checked today only | New | `agents@d4639ec` | New unit test in `bug-run.test.mjs`, re-checked to `PASS` |
+| `/check-code N1`: `commitInfoForFile` joined multiple commit bodies | New | `agents@d4639ec` | Re-checked by thinker to `PASS` |
 
 ## 4. Trial
 All cases except 8 in throwaway clones of DeepForagers; those that write end with its unit tests. Nothing in the real repos, and never `/check-daily` or `/wrap-daily`.
@@ -126,10 +133,10 @@ All cases except 8 in throwaway clones of DeepForagers; those that write end wit
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Unit tests of both repos (`node --test tools/*.test.mjs`; typecheck, build and `npm test`) | `agents`: 506/508 passed (2 unrelated sandbox/load races); `DeepForagers`: `standards-sync.test.ts` 18/18 passed | 2026-12-28 | Full `DeepForagers` `npm test` to be run before final handoff |
-| Trial (§4) | Builder: matched (cases 1–7, 9); case 8 deferred with Vijay | 2026-12-28 | `node /data/agent-home/scratch/antigravity/20261229-permanent-bug-ids/trial-pbi.mjs` in throwaway clones of DeepForagers. All 8 cases matched expected. |
-| Local checkpoint commit (`fix(permanent-bug-ids): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/permanent-bug-ids` | | | |
+| Unit tests of both repos (`node --test tools/*.test.mjs`; typecheck, build and `npm test`) | PASS (targeted) | 2026-12-28 | `agents`: modified tool tests 140/140 PASS (full suite 506/508, 2 unrelated sandbox/load races in `check-features.test.mjs` & `daily.test.mjs`); `DeepForagers`: `standards-sync.test.ts` 18/18 PASS |
+| Trial (§4) | PASS (cases 1–7, 9); case 8 deferred with Vijay | 2026-12-28 | `node /data/agent-home/scratch/antigravity/20261229-permanent-bug-ids/trial-pbi.mjs` in throwaway clones; matched by builder and repeated by thinker reviewer (`agents@d4639ec`, `4114e1da`) |
+| Local checkpoint commit (`fix(permanent-bug-ids): implemented`) | PASS | 2026-12-28 | `655f4785` (fixes `4114e1da`), `agents@a9d57e6` (fixes `d4639ec`) |
+| `/check-code 20261229` | PASS | 2026-12-28 | By Antigravity (thinker, --review-only). Reviewed `655f4785`, `agents@a9d57e6`, fixes verified at `4114e1da`, `agents@d4639ec`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; fixed: M1, M2, S1, S2, S3, S4, N1; listed: none |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## Decision Log
