@@ -4,9 +4,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"spec approved"*, to *"Is the spec approved, with both trial reviews?"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*, for each phase |
-| 2b — Checkpoint & Review | Pending | | |
-| Archived | Pending | | |
+| 2a — Build & Polish | PASS (Phase 1) | 2026-12-28 | Phase 1 implemented and trialed in worktrees (`faster-check-daily`); Case 2 failed round 1, tightened pill-by-pill clearance rule in `check-feature/SKILL.md`, Case 2 round 2 passed (5:40, caught M2 + M1) |
+| 2b — Checkpoint & Review | PASS (Phase 1) | 2026-12-28 | Checkpoints `db382ead`, `agents@2e7ef35`; review fixes verified at `agents@300afc7` · built by Gemini Helium (Medium) · reviewed by Antigravity (Gemini Neon (Medium)) |
+| Archived | Implemented (Phase 1) | 2026-12-28 | Vijay: *"Ok for both. Go ahead."* |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27, after the first real `/check-daily`: *"this took about 12% of the weekly compute budget. too high in my opinion."*, *"why did the small feature take more time?"*, *"write the whole thing as s spec check-daily performance improvements"*
@@ -56,7 +56,7 @@ Two phases, each built, tried out and made live by itself. **Phase 2 starts only
 **2.4 Surface area** (`/check-feature`)
 - Before its test list, the reviewer writes 3 to 6 lines: **what this change can affect** (screens, stories, controls), and what it can't. It starts from the spec's *What this change can break* and the list of changed files, and may add to it.
 - It tests only there. *Try to break it* (Back, turning, fast taps) too: only what this change can affect.
-- **Screens:** desktop and phone. Others only if the layout there can change.
+- **Screens:** desktop and phone. Others only if the layout there can change. A screen whose layout the change touches is taken for **every** affected story, or named as `unchecked`.
 - **Other stories:** two, one picture each, only if shared drawing or story code was changed.
 - The limit of 40 pictures stays. If something looks wrong, the reviewer may go further there.
 
@@ -77,13 +77,14 @@ At the end of its last message, and in the night report, one block for each feat
 A failed test gets a block too: which test, what players can't do, and which agent repairs it. Everything good: no block.
 
 **2.6b No second round after a sign-off** (`/check-daily`, *In the morning, if a feature was wrong*)
-Step 3 there says *"`/check-daily` again"*. Instead, once the reviewer has signed off, the builder's agent finishes it, without a new review:
-1. It merges the `-fixes` branch into the collecting branch, as today.
-2. All tests there: typecheck, build, all unit tests and the whole browser suite. A failure stops it.
-3. `night clear`. If it refuses, for example because another feature is not checked yet, nothing is merged and `/check-daily` is still needed.
-4. The day branch by fast-forward to exactly that commit, `worktree remove` of the collecting branch, and `night report` with the line ``All tests passed at `<sha>` ``.
+Step 3 there says *"`/check-daily` again"*. Instead, once the reviewer has signed off, the builder's agent asks the user **whether to finish `/check-daily` for this feature** (all tests, then the merge into the day branch). Without the user's yes to that exact question, nothing is merged. With it, the builder's agent obtains a merge-only `user-starts-daily` permit (`night start --only merge --agent <claude|antigravity> --words "<the user's yes>"`) and finishes without a new review:
+1. Merge the `-fixes` branch into the collecting branch, then run `worktree collect` so any newer day-branch commits are taken in before testing. On a conflict, stop (`night end`).
+2. All tests there: typecheck, build, all unit tests and the whole browser suite. A failure stops it (and `night end` closes the permit).
+3. If waiting bug fixes passed in the day's report, run `night mark-fixes-pass --report plans/code_reviews/<YYYYMMDD>_fixes_check/report.md` before `night clear`.
+4. `night clear`. If it refuses, for example because another feature is not checked yet, nothing is merged (`night end` closes the permit) and `/check-daily` is still needed.
+5. The day branch by fast-forward to exactly that commit, `worktree remove` of the collecting branch, and `night report` (keeping any earlier report text for the same date below; this also ends the permit) with the line ``All tests passed at `<sha>` ``.
 
-The user's *"it's signed off"* or *"merge it"* is the yes for this. It never covers `main` or a push. The block of 2.6 says it in one line: *"After the sign-off, Claude merges. No second `/check-daily`."*
+The user's yes to that exact question is what goes into `--words` (never an earlier *"it's signed off"* alone). It never covers `main` or a push. The block of 2.6 says it in one line: *"After the sign-off, ask to finish `/check-daily` for this feature (no second review)."*
 
 ### Phase 2: less to read
 **2.7 One short page for the reviewer:** `skills/check-feature/references/reviewer.md`, at most 2,500 words, with everything a reviewer started by `/check-features` or `/check-daily` needs. It replaces, for that reviewer, `check-feature/SKILL.md` and the parts of `check-ui` and `check-code` that it points to: about 11,000 words today. The prompt names this page instead.
@@ -95,11 +96,11 @@ The user's *"it's signed off"* or *"merge it"* is the yes for this. It never cov
 ### 2.9 Files (agents repo)
 | Phase | File | What |
 | :-- | :--- | :--- |
-| 1 | `skills/check-feature/SKILL.md` | 2.1, 2.2, 2.4, 2.5 |
+| 1 | `skills/check-feature/SKILL.md` | 2.1, 2.2, 2.4, 2.5, M1 sign-off line |
 | 1 | `skills/check-features/SKILL.md` | the prompt: names of the feature's own tests; limits as in 2.4 |
-| 1 | `skills/check-ui/SKILL.md`, `skills/verify-build/SKILL.md` | 2.3, 2.5 |
-| 1 | `skills/check-daily/SKILL.md` | 2.6, 2.6b |
-| 1 | `tools/shots.mjs` with tests | 2.5 |
+| 1 | `skills/check-ui/SKILL.md`, `skills/verify-build/SKILL.md` | 2.3, 2.5, M1 collecting-branch handoff (`verify-build`), N1 example |
+| 1 | `skills/check-daily/SKILL.md`, `skills/prepare-daily/SKILL.md` | 2.6, 2.6b (`--only merge`, `worktree collect`, `mark-fixes-pass`), M1 (`prepare-daily`), N3, N4 |
+| 1 | `tools/shots.mjs` with tests | 2.5, N2 (reject bare `expect [not] css\|url`) |
 | 2 | `skills/check-feature/references/reviewer.md`, `skills/check-feature/SKILL.md`, `skills/check-features/SKILL.md` | 2.7 |
 | 2 | `tools/check-features.mjs` with tests | 2.8, if needed |
 
@@ -146,10 +147,14 @@ Tracks A and B: `N/A — process only`.
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; cases 4 to 7 repeated by the reviewer, 1 to 3 checked from the reports and files |
-| Local checkpoint commit (`fix(faster-check-daily): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/faster-check-daily` | | | |
+| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | PASS (notes) | 2026-12-28 | DeepForagers `local-tests.mjs --base 20261229`: **23/23 pass** (3 of 74 files, docs-only change). Agents repo `tools/shots.test.mjs`: **24/24 pass** at `300afc7`. Full agents suite at `2e7ef35`: **497/499 pass** (2 sandbox failures in untouched `check-features.test.mjs:55` and `daily.test.mjs:204`; Claude verified **499/499** at `300afc7`). |
+| Trial (§4) | FAIL (case 2 half, case 3 not tried) | 2026-12-28 | By Claude (Opus 5.6). 1: PASS; 2: M2 found on desktop, not looked at on a sideways phone; 3: BLOCKED, the test was not weak; 4 and 6: PASS (read, not run); 5: PASS (repeated live); 7: PASS in the simple case, stops with a waiting bug fix or a moved day branch (S1) |
+| Trial (§4) — re-runs after Claude review | Builder: matched | 2026-12-28 | **M2** (`m2-shrimp-scratch`, Mantis Shrimp only, unhinted `Gemini Neon (Medium)`): caught **M2 on both desktop (Story Panel open & closed) and sideways phone (`844×390`, all 4 chapters + post-rotation)** plus Ch 1 upright-phone tail clip (`S1`). **M3** (`m3-scratch`, unhinted `Gemini Neon (Medium)`, every `d`→Depth check removed): flagged `F1` (`d` never tested switching to Depth), `F2` (hover-pin test clicks `#btn-view-depth`), `F3` (modal `'d'` checks unfalsifiable), and chose a 10% hand-sample (R3 + R5). **S1** (`s1-case7`): `night start --only merge` → `night clear` refused until `mark-fixes-pass` → merged moved day branch + `mark-fixes-pass` → `night clear` exited `0` → `night end`. **S3:** 10% sampling was **not** seen in Cases 1 & 2 (every app row was `tried`); only demonstrated in the standalone M3 check. |
+| Local checkpoint commit (`fix(faster-check-daily): implemented`) | PASS | 2026-12-28 | DeepForagers `db382ead` (base `20261229`), `agents@2e7ef35` (base `8d0402c`), review fixes `agents@300afc7`. Clean git trees in both worktrees. |
+| `/check-code 20261229 plans/fixes/faster-check-daily` | PASS | 2026-12-28 | By Antigravity (Gemini Neon (Medium)). Reviewed `db382ead`, `agents@2e7ef35`, fixes verified at `agents@300afc7`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; Must-Fix: 0; fixed: S1, S2, N1, N2; listed: S3 (disclosed in Trial row) |
+| `/check-code 20261229 plans/fixes/faster-check-daily` | PASS AFTER FIXES | 2026-12-28 | By Claude (Opus 5.6). Reviewed `947ad3b6`, `agents@300afc7`; standards read: 0 of 7, not touched: all; Must-Fix: 3; open: M1, M2, M3, S1, S2, S3, N1–N5 |
+| `/check-code 20261229 plans/fixes/faster-check-daily` | PASS | 2026-12-28 | By Claude (Opus 5.6). Reviewed `947ad3b6`, `agents@300afc7`, fixes verified at `85ec85d1`, `agents@6664f82`; agents tests 499/499; fixed: M1, M2, M3, S1, S2, S3, N1–N5; listed: N6 (fixed in follow-up commit), N7 (moved to `plans/fixes/findings/20261228-faster-check-daily/findings.md`) |
+| Trial (§4) | PASS | 2026-12-28 | By Claude (Opus 5.6), after the re-runs. 1: PASS; 2: PASS, M2 found on desktop and on a sideways phone (sideways in the re-run, Mantis Shrimp only); 3: PASS (re-run, the reviewer noticed that `D` is not tested); 4 and 6: PASS (read, not run); 5: PASS; 7: PASS, also with a waiting bug fix and a moved day branch (repeated with the real `worktree collect`). The 10 % sample was named, never carried out: look at it in the first real `/check-daily` |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## 6. Decision Log
@@ -161,3 +166,6 @@ Tracks A and B: `N/A — process only`.
 - 2026-12-27 · Ideation · Everything in one spec, in two phases, so that the second one is built only if the measurement shows that it is needed (the phases are Claude's proposal) · Vijay: *"write the whole thing as s spec"*
 - 2026-12-27 · Sign-off · Spec approved, with both trial reviews (`low-seabeds` and the shortcuts) · Vijay: *"spec approved"*
 - 2026-12-27 · Change after sign-off · Three points from another session's look at this spec: no second `/check-daily` after a sign-off (2.6b, trial case 7), a builder's `PASS` in the copy of trial case 2, and both trial reviews in Antigravity · before, trial case 2 did not try rule 2.2 where there is a real bug · Vijay: *"question why another round trip. you have the sign off, you should merge now."*, and *"Yes, add them"* to *"Shall I add these three points to the approved spec?"*
+- 2026-12-28 · Change after sign-off (Phase 1 build) · 2.6b needs the `user-starts-daily` permit (`night start --agent <claude|antigravity> --words "<the user's yes>"`); after sign-off, the builder's agent asks whether to finish `/check-daily` for this feature (all tests, then merge into the day branch), and only the user's yes goes into `--words` · Vijay: *"2.6b needs the permit of user-starts-daily. After the sign-off, the builder's agent asks me exactly whether to finish /check-daily for this feature (all tests, then the merge into the day branch). My yes to that question is what goes into --words. Without it, nothing is merged."*
+- 2026-12-28 · Change during Phase 1 trial · Trial Case 2 round 1 missed M2 in its own `shrimp_desk` & `shrimp_land` sheets; tightened `skills/check-feature/SKILL.md` Phase 1 with a general pill-by-pill label-clearance check (never marking label clearance `PASS` globally from `results.md`) and re-ran Case 2 (round 2 caught M2 and M1 in 5:40) · Vijay: *"Option a"*
+- 2026-12-28 · Change after Claude review · Updated 2.4 (extra screen whose layout the change touches is taken for every affected story, or named `unchecked`), 2.6b (`night start --only merge`, `worktree collect` before tests, `night mark-fixes-pass` before `night clear`, keep earlier report text for same date), and 2.9 (added `verify-build/SKILL.md`, `check-feature/SKILL.md`, `prepare-daily/SKILL.md`; listed `tools/project-summary.mjs:852` in `## Also fixed`) · Vijay: *"Ok. Go ahead."*
