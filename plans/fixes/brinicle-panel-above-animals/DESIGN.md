@@ -19,11 +19,8 @@
 - **Suggestion:** drop, the bug is already fixed: since `785a90b2` (`low-seabeds`, 2026-12-26) the panel is drawn after the passing animals
 - **Proof:** none, because the bug can no longer be shown. Pictures at `3835580f` show the animals behind the panel
 
-![Penguin swimming over the Brine panel on sideways phone](shots/brinicle-panel-above-animals-landscape.webp)
-*844×390 · `/?episode=brinicle&chapter=2&xray=1` · 3 s · before the fix: this is the picture of the wrap of 2026-12-26 (`9c22f3b4`)*
-
-![Today: the penguin is behind the Brine panel, and both rows can be read](shots/brinicle-panel-above-animals-gone.webp)
-*844×390 · `/?episode=brinicle&chapter=2&xray=1` · 20 s · `3835580f` · 2026-12-28*
+![Left, before: a penguin over the Brine panel. Right, today: it is behind the panel, and both rows can be read](shots/brinicle-panel-above-animals-landscape.webp)
+*844×390 · `/?episode=brinicle&chapter=2&xray=1` · left: 3 s, the picture of the wrap of 2026-12-26 (`9c22f3b4`), before the fix · right: 20 s, `3835580f`, 2026-12-28*
 
 ## 1. Problem & Root Cause
 **It no longer happens.** On 2026-12-26 a passing penguin covered part of the small `"Brine"` panel for a moment, on `844×390`, about 3 s into chapter 2.
