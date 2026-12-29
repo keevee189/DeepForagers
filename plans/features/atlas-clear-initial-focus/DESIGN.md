@@ -48,6 +48,7 @@ When focus moves away to another marker, the overlap goes away and **"Beaked Wha
 - **2026-12-29 (Spec draft):** Pick the closest-to-center marker whose focused footprint clears all neighboring resting footprints, walking outward to the periphery, with a sparsest-clearance fallback (rejected: always picking the globally sparsest marker, because that tends to select an edge outlier even on uncrowded maps).
 - **2026-12-29 (Spec draft):** Reuse `atlasWideMarkerFootprint()` / `atlasNarrowMarkerFootprint()` inflated by the actual CSS focus scales (`1.22` pin, `1.14` orb) rather than introducing a separate distance heuristic.
 - **2026-12-29 (Spec draft):** Keep `returnClusterFocusId` and active-search filtering unchanged.
+- **2026-12-29 (Adversarial review round 2, S1 & S3):** Pass optional `narrowLabel` on `AtlasNavTarget` (used when `viewWidth < 700`) and include `5 px` focus-ring padding (`styles/07-atlas.css:550-554`, `:682-686`) in the clearance check. Vijay: *"fix now"*.
 
 ## What this change can break
 - **Stories:** none (Atlas only).

@@ -73,19 +73,42 @@ test('pickCenterAtlasTarget uses cluster orb (1.14x) vs pin (1.22x) focus scale 
   assert.equal(pickCenterAtlasTarget(pinFocusOnlyOverlap, 1000, 600), 'pin_clear');
 });
 
-test('pickCenterAtlasTarget uses narrow (< 700 px) footprints', () => {
-  // Empty narrow pin: rest top=-18, bottom=42 (1.22x -> top=-21.96, bottom=51.24).
-  // Empty wide pin: rest top=-34, bottom=34 (1.22x -> ±41.48).
-  // With neighbor at y=370 (narrow restTop=352, wide restTop=336):
-  //   narrow clears (352 >= 351.24 -> center wins)
-  //   wide overlaps (336 < 341.48 -> skips to clear_west).
+test('pickCenterAtlasTarget uses narrow (< 700 px) footprints, narrowLabel, and 5 px ring padding', () => {
+  // Empty narrow pin: rest top=-18, bottom=42 (1.22x + 5px ring -> top=-26.96, bottom=56.24).
+  // Empty wide pin: rest top=-34, bottom=34 (1.22x + 5px ring -> top=-46.48, bottom=46.48).
+  // With neighbor at y=375 (narrow restTop=357 >= 356.24 clears; wide restTop=341 < 346.48 overlaps).
   const targets: readonly AtlasNavTarget[] = [
     { id: 'center', x: 200, y: 300, kind: 'pin', label: '' },
-    { id: 'below', x: 200, y: 370, kind: 'pin', label: '' },
+    { id: 'below', x: 200, y: 375, kind: 'pin', label: '' },
     { id: 'clear_west', x: 40, y: 300, kind: 'pin', label: '' },
   ];
   assert.equal(pickCenterAtlasTarget(targets, 400, 600), 'center');
   assert.equal(pickCenterAtlasTarget(targets, 1000, 600), 'clear_west');
+
+  // 5 px focus ring pad (S3): at y=370 narrow scaled box alone clears (352 >= 351.24)
+  // but with the +5 px outer ring (356.24 > 352) center skips to below_graze (focusedTop=343.04 >= 342).
+  const ringGraze: readonly AtlasNavTarget[] = [
+    { id: 'center', x: 200, y: 300, kind: 'pin', label: '' },
+    { id: 'below_graze', x: 200, y: 370, kind: 'pin', label: '' },
+    { id: 'clear_west', x: 40, y: 300, kind: 'pin', label: '' },
+  ];
+  assert.equal(pickCenterAtlasTarget(ringGraze, 400, 600), 'below_graze');
+
+  // S1: narrow orb uses narrowLabel below 700 px instead of wider shortLabel.
+  const narrowOrbTargets: readonly AtlasNavTarget[] = [
+    {
+      id: 'cluster:peninsula_scotia',
+      x: 200,
+      y: 300,
+      kind: 'orb',
+      label: 'Antarctic Peninsula & Scotia',
+      narrowLabel: 'Scotia Sea',
+    },
+    // Positioned right outside "Scotia Sea" focused+ring box, inside "Antarctic Peninsula & Scotia".
+    { id: 'side_pin', x: 280, y: 300, kind: 'pin', label: '' },
+    { id: 'far_west', x: 40, y: 300, kind: 'pin', label: '' },
+  ];
+  assert.equal(pickCenterAtlasTarget(narrowOrbTargets, 400, 600), 'cluster:peninsula_scotia');
 });
 
 test('pickCenterAtlasTarget falls back to largest minimum clearance when all targets overlap', () => {
@@ -154,6 +177,7 @@ test('collectAtlasNavTargets includes both standalone pins and cluster orbs', ()
   assert.ok(gulf);
   assert.equal(gulf.kind, 'orb');
   assert.equal(gulf.label, ATLAS_CLUSTERS.gulf_florida.shortLabel);
+  assert.equal(gulf.narrowLabel, ATLAS_CLUSTERS.gulf_florida.narrowLabel);
 
   const def = ATLAS_CLUSTERS.gulf_florida;
   const cluster = computeAtlasClusterLayout(

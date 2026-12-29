@@ -1315,20 +1315,22 @@ export interface AtlasNavTarget {
   readonly y: number;
   readonly kind?: 'pin' | 'orb';
   readonly label?: string;
+  readonly narrowLabel?: string;
 }
 
 const ATLAS_PIN_FOCUS_SCALE = 1.22;
 const ATLAS_ORB_FOCUS_SCALE = 1.14;
+const ATLAS_FOCUS_RING_PAD_PX = 5;
 
 /** Collects all currently visible pins and cluster orbs into one uniform navigation target list. */
 export function collectAtlasNavTargets(layout: AtlasLayoutResult): AtlasNavTarget[] {
   return [
     ...layout.pins.map((p) => ({ id: p.id, x: p.x, y: p.y, kind: 'pin' as const, label: p.label ?? '' })),
-    ...layout.clusters.map((c) => ({ id: `cluster:${c.id}`, x: c.x, y: c.y, kind: 'orb' as const, label: c.def.shortLabel })),
+    ...layout.clusters.map((c) => ({ id: `cluster:${c.id}`, x: c.x, y: c.y, kind: 'orb' as const, label: c.def.shortLabel, narrowLabel: c.def.narrowLabel })),
   ];
 }
 
-/** Picks the closest-to-center target whose focused footprint clears all neighbors (ties: id); else largest min clearance. */
+/** Picks the closest-to-center target whose focused footprint (+5px ring) clears all neighbors (ties: id); else largest min clearance. */
 export function pickCenterAtlasTarget(targets: readonly AtlasNavTarget[], viewWidth: number, viewHeight: number): string | null {
   if (targets.length === 0) return null;
   if (targets.length === 1) return targets[0].id;
@@ -1338,11 +1340,13 @@ export function pickCenterAtlasTarget(targets: readonly AtlasNavTarget[], viewWi
   const items = targets
     .map((t) => {
       const kind = t.kind ?? 'pin';
-      const fp = isWide ? atlasWideMarkerFootprint(kind, t.label ?? '') : atlasNarrowMarkerFootprint(kind, t.label ?? '');
+      const lbl = isWide ? (t.label ?? '') : (t.narrowLabel ?? t.label ?? '');
+      const fp = isWide ? atlasWideMarkerFootprint(kind, lbl) : atlasNarrowMarkerFootprint(kind, lbl);
       const s = kind === 'orb' ? ATLAS_ORB_FOCUS_SCALE : ATLAS_PIN_FOCUS_SCALE;
       return { id: t.id, x: t.x, y: t.y, d2: (t.x - cx) ** 2 + (t.y - cy) ** 2, fp, s };
     })
     .sort((a, b) => a.d2 - b.d2 || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const r = ATLAS_FOCUS_RING_PAD_PX;
   let best = items[0];
   let bestClear = Number.NEGATIVE_INFINITY;
   for (let i = 0; i < items.length; i++) {
@@ -1351,8 +1355,8 @@ export function pickCenterAtlasTarget(targets: readonly AtlasNavTarget[], viewWi
     for (let j = 0; j < items.length; j++) {
       if (i === j) continue;
       const b = items[j];
-      const gx = Math.max(b.x + b.fp.left - (a.x + a.fp.right * a.s), a.x + a.fp.left * a.s - (b.x + b.fp.right));
-      const gy = Math.max(b.y + b.fp.top - (a.y + a.fp.bottom * a.s), a.y + a.fp.top * a.s - (b.y + b.fp.bottom));
+      const gx = Math.max(b.x + b.fp.left - (a.x + a.fp.right * a.s + r), a.x + a.fp.left * a.s - r - (b.x + b.fp.right));
+      const gy = Math.max(b.y + b.fp.top - (a.y + a.fp.bottom * a.s + r), a.y + a.fp.top * a.s - r - (b.y + b.fp.bottom));
       minClear = Math.min(minClear, Math.max(gx, gy));
     }
     if (minClear >= -1e-9) return a.id;
