@@ -4,9 +4,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-28 | Vijay (`--qualify S`, 2026-12-27): *"option 1"* (fix properly: nudge pin/label placement). Approved after `bug-run --prepare`, together with dropping `brinicle-panel-above-animals`: *"ok. both are approved"* |
-| 2a — Build & Polish | Pending | | Trigger: `bug-run --fix` |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(atlas-indo-pacific-pin-overlap): implemented`): |
-| Archived | Pending | | |
+| 2a — Build & Polish | Implemented | 2026-12-29 | `bug-run --fix` (`20261229-bugs-1`) |
+| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-29 | Commit (`fix(atlas-indo-pacific-pin-overlap): implemented`): `f552c5fb` |
+| Archived | Archived (waits for /check-daily) | 2026-12-29 | Merged directly into `20261229-feature` by `bug-run --fix` |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `20261227-bugs-1-check` F2
@@ -82,8 +82,8 @@ N/A — atlas map pin layout only.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`390×844`, `844×390`, `1280×800`) | | | |
-| Local checkpoint commit (`fix(atlas-indo-pacific-pin-overlap): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/atlas-indo-pacific-pin-overlap` | | | |
-| `/check-ui plans/fixes/atlas-indo-pacific-pin-overlap <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-29 | Proof & 862/862 unit tests pass |
+| Live browser check (`390×844`, `844×390`, `1280×800`) | waits for /check-daily | 2026-12-29 | After-fix shots captured by bug-builder |
+| Local checkpoint commit (`fix(atlas-indo-pacific-pin-overlap): implemented`) | DONE | 2026-12-29 | `f552c5fb` |
+| `/check-code 20261229-feature plans/fixes/shipped/atlas-indo-pacific-pin-overlap` | waits for /check-daily | 2026-12-29 | Merged directly into `20261229-feature` |
+| `/check-ui plans/fixes/shipped/atlas-indo-pacific-pin-overlap 20261229-feature <url>` | waits for /check-daily | 2026-12-29 | Merged directly into `20261229-feature` |
