@@ -72,8 +72,8 @@ N/A — Atlas marker initial focus selection only; no episode rendering, X-Ray, 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-29 | Full run at `c1a2a070`: 870/870 unit tests pass (`0 of 64` browser tests; whole suite runs in `/check-daily`) |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-29 | Full run at `6b825af5`: 871/871 unit tests pass (`0 of 64` browser tests; whole suite runs in `/check-daily`) |
 | Live browser check (`1280×800`, `390×844`, `852×393`; Atlas `americas_hawaii`, `peninsula_scotia` & World View; arrow keys & Esc from cluster) | PASS | 2026-12-29 | 0 overlaps, 0 console/page errors; own temp port `37729` (stopped after run); results: `.reports/atlas-clear-initial-focus/results.md` |
-| Local checkpoint commit (`feat(atlas-clear-initial-focus): implemented`) | DONE | 2026-12-29 | `c1a2a070` |
-| `/check-code 20261229-feature plans/features/atlas-clear-initial-focus` | PASS | 2026-12-29 | Reviewed `c1a2a070`; standards read: 0 of 7 (Atlas-only); Must-Fix: 0; fixed: none; listed: N1 (narrow cluster uses `shortLabel` vs `narrowLabel`, conservative) |
-| `/check-ui plans/features/atlas-clear-initial-focus 20261229-feature http://127.0.0.1:37729` | PASS | 2026-12-29 | Reviewed `c1a2a070`; own temp port `37729`, headless Chromium; `.reports/atlas-clear-initial-focus/results.md`; 0 overlaps, 0 errors |
+| Local checkpoint commit (`feat(atlas-clear-initial-focus): implemented`) | DONE | 2026-12-29 | `c1a2a070` (review fixes: `ecea5eb4`, `6b825af5`) |
+| `/check-code 20261229-feature` | PASS | 2026-12-29 | By Antigravity (Gemini Neon High). Reviewed c5f76696, fixes verified at 6b825af5; standards read: 1 of 7, not x-ray, canvas-callouts, episode-pacing-and-continuity, high-speed-replay, dimensional-rendering, episode-soundscape; fixed: M1, S1, S2, S3; listed: N2 |
+| `/check-ui plans/features/atlas-clear-initial-focus 20261229-feature http://127.0.0.1:32879` | PASS | 2026-12-29 | By Antigravity (Gemini Neon High). Reviewed c5f76696, fixes verified at 6b825af5; fixed: S1, S3; listed: none; results: .reports/shots/20261229-atlas-clear-initial-focus-check-ui-r3 |
