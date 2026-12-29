@@ -1,4 +1,5 @@
-import { refitEpisodeToScreen, type SimRuntime } from '../simEngine.js';
+import { getDiverPhaseStepIndex, refitEpisodeToScreen, type SimRuntime } from '../simEngine.js';
+import { getEpisodeChapterStartSec } from '../episodes.js';
 import type { OceanAudio } from '../audio.js';
 import { isInspectHeroTarget } from '../data.js';
 import {
@@ -20,6 +21,7 @@ import type {
   EpisodeFeatureId,
   GuideTab,
   HoveredTarget,
+  SimulationState,
 } from '../types.js';
 import { bindChatHistoryDomEvents } from '../ui/chatHistoryUi.js';
 import type { AtlasViewMode, FactPopupData, HudController } from '../ui/controllers.js';
@@ -79,6 +81,67 @@ export interface BindingsHost extends KeyboardHost {
   restartReelPromptTimer(): void;
   hitTestCanvas(cx: number, cy: number): HoveredTarget | null;
   handleCanvasClick(cx: number, cy: number): void;
+  registerTestClockTick?(tick: (nowMs: number) => void): void;
+}
+
+/** Formats the test-mode clock label to one decimal place (e.g. `ch 2 · 17.3 s` or `step 2 · 4.1 s`). */
+export function formatTestClockLabel(
+  kind: 'episode' | 'diver',
+  index1Based: number,
+  offsetSec: number
+): string {
+  const clamped = Math.max(0, offsetSec);
+  const rounded = clamped.toFixed(1);
+  return kind === 'episode'
+    ? `ch ${index1Based} · ${rounded} s`
+    : `step ${index1Based} · ${rounded} s`;
+}
+
+/** Builds a `?test=true` URL for the current test-mode clock moment (no `t` for dives). */
+export function buildTestClockCopyUrl(
+  origin: string,
+  state: Pick<SimulationState, 'episode' | 'diver' | 'phase' | 'xrayMode'>,
+  offsetSec: number,
+  selectedMode: DiveMode
+): string {
+  const params = new URLSearchParams();
+  if (state.episode) {
+    const ch = Math.min(4, Math.max(1, state.episode.chapter + 1));
+    params.set('episode', state.episode.kind);
+    params.set('chapter', String(ch));
+    params.set('xray', state.xrayMode ? '1' : '0');
+    params.set('test', 'true');
+    params.set('t', Math.max(0, offsetSec).toFixed(1));
+  } else {
+    const step = Math.min(4, Math.max(1, getDiverPhaseStepIndex(state.phase) + 1));
+    params.set('diver', state.diver);
+    const mode = selectedMode === 'deep' || selectedMode === 'sleep' ? selectedMode : 'typical';
+    if (mode !== 'typical') params.set('mode', mode);
+    params.set('chapter', String(step));
+    params.set('xray', state.xrayMode ? '1' : '0');
+    params.set('test', 'true');
+  }
+  return `${origin}/?${params.toString()}`;
+}
+
+function copyTestClockTextFallback(text: string): boolean {
+  let ta: HTMLTextAreaElement | null = null;
+  try {
+    ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    if (ta && ta.parentNode) {
+      ta.parentNode.removeChild(ta);
+    }
+  }
 }
 
 /** Inspect Zoom pivot for a hero hit: the point plus the hero feature, so two-hero episodes zoom the right one. */
@@ -107,13 +170,125 @@ export function bindAppEvents(host: BindingsHost): void {
   const isTestQuery =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('test') === 'true';
-  let sysBarReadout: HTMLDivElement | null = null;
+  let sysBarReadout: HTMLSpanElement | null = null;
+  let testClockBtn: HTMLButtonElement | null = null;
+  let testClockTime: HTMLSpanElement | null = null;
+  let testClockSep: HTMLSpanElement | null = null;
+  let lastClockUpdateMs = -Infinity;
+  let lastClockText = '';
+  let lastClockActive = false;
+  let clockCopiedUntilMs = 0;
+  let lastDiveStepKey = '';
+  let lastDiveStateTime = 0;
+  let diveStepStartTime = 0;
+  let currentOffsetSec = 0;
+
   if (isTestQuery && appEl) {
-    sysBarReadout = document.createElement('div');
+    testClockBtn = document.createElement('button');
+    testClockBtn.type = 'button';
+    testClockBtn.id = 'test-mode-clock';
+    testClockBtn.className = 'sys-bar-test-readout';
+    testClockBtn.setAttribute('aria-label', 'Copy test link to this moment');
+    testClockTime = document.createElement('span');
+    testClockTime.id = 'test-mode-clock-time';
+    testClockTime.className = 'test-mode-clock-time';
+    testClockTime.hidden = true;
+    testClockSep = document.createElement('span');
+    testClockSep.id = 'test-mode-clock-sep';
+    testClockSep.className = 'test-mode-clock-sep';
+    testClockSep.setAttribute('aria-hidden', 'true');
+    testClockSep.textContent = ' · ';
+    testClockSep.hidden = true;
+    sysBarReadout = document.createElement('span');
     sysBarReadout.id = 'sys-bar-test-readout';
-    sysBarReadout.className = 'sys-bar-test-readout';
-    sysBarReadout.setAttribute('aria-hidden', 'true');
-    appEl.appendChild(sysBarReadout);
+    testClockBtn.append(testClockTime, testClockSep, sysBarReadout);
+    appEl.appendChild(testClockBtn);
+
+    const stopBubble = (e: Event): void => {
+      e.stopPropagation();
+    };
+    testClockBtn.addEventListener('pointerdown', stopBubble);
+    testClockBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!lastClockActive) return;
+      const url = buildTestClockCopyUrl(
+        window.location.origin,
+        host.state,
+        currentOffsetSec,
+        host.selectedMode
+      );
+      const showCopied = (): void => {
+        clockCopiedUntilMs = performance.now() + 1200;
+        if (testClockTime) {
+          testClockTime.textContent = 'Copied';
+          lastClockText = 'Copied';
+        }
+        testClockBtn?.classList.add('is-copied');
+      };
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        void navigator.clipboard.writeText(url).then(showCopied, () => {
+          if (copyTestClockTextFallback(url)) showCopied();
+        });
+      } else if (copyTestClockTextFallback(url)) {
+        showCopied();
+      }
+    });
+
+    const tickTestClock = (nowMs: number): void => {
+      if (!testClockBtn || !testClockTime || !testClockSep) return;
+      const active =
+        host.started &&
+        !host.screensaverActive &&
+        host.dom.welcomeOverlay.classList.contains('hidden');
+      if (active !== lastClockActive) {
+        lastClockActive = active;
+        testClockTime.hidden = !active;
+        testClockSep.hidden = !active;
+        testClockBtn.classList.toggle('is-active', active);
+        if (!active) {
+          testClockBtn.classList.remove('is-copied');
+          clockCopiedUntilMs = 0;
+          lastClockText = '';
+          lastDiveStepKey = '';
+          return;
+        }
+        lastClockUpdateMs = -Infinity;
+      }
+      if (!active) return;
+      if (nowMs < clockCopiedUntilMs) return;
+      if (testClockBtn.classList.contains('is-copied')) {
+        testClockBtn.classList.remove('is-copied');
+        lastClockUpdateMs = -Infinity;
+      }
+      if (nowMs - lastClockUpdateMs < 100) return;
+      lastClockUpdateMs = nowMs;
+
+      let nextText = '';
+      const ep = host.state.episode;
+      if (ep) {
+        const chIdx = Math.min(3, Math.max(0, ep.chapter)) as 0 | 1 | 2 | 3;
+        const chStart = getEpisodeChapterStartSec(ep.kind, chIdx);
+        currentOffsetSec = Math.max(0, ep.elapsed - chStart);
+        nextText = formatTestClockLabel('episode', chIdx + 1, currentOffsetSec);
+        lastDiveStepKey = '';
+      } else {
+        const stepIdx = getDiverPhaseStepIndex(host.state.phase);
+        const stepKey = `${host.state.diver}:${stepIdx}`;
+        if (stepKey !== lastDiveStepKey || host.state.time < lastDiveStateTime) {
+          lastDiveStepKey = stepKey;
+          diveStepStartTime = host.state.time;
+        }
+        lastDiveStateTime = host.state.time;
+        currentOffsetSec = Math.max(0, host.state.time - diveStepStartTime);
+        nextText = formatTestClockLabel('diver', stepIdx + 1, currentOffsetSec);
+      }
+
+      if (nextText !== lastClockText) {
+        testClockTime.textContent = nextText;
+        lastClockText = nextText;
+      }
+    };
+    host.registerTestClockTick?.(tickTestClock);
   }
   const syncAppHeightVar = (): void => {
     const h = appEl?.getBoundingClientRect().height ?? 0;

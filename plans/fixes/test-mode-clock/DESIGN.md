@@ -66,7 +66,7 @@ Vijay and the agents cannot name the same moment. The reports say "17 s", counte
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check (`1280×800`, `390×844` & `844×390`; Back) | | | |
-| Trial | | | |
+| Trial | Builder: matched | 2026-12-29 | `node /data/agent-home/scratch/antigravity/20261229-test-mode-clock-trial/trial.mjs` at `30ed1a93`: expected `ch 2 · 7.0 s · bar 0px`, paused, click copies `?episode=hammerhead_breath_hold&chapter=2&xray=1&test=true&t=7.0`, tab 2 matches picture (`GILLS SHUT!`) and time, address bar drops `t`, resume advances clock, pause holds it, clear of rail/Kame/circle at `390×844` & `844×390`, hidden without `test=true` — actual: matched on all checks, zero console/page errors. |
 | Local checkpoint commit (`fix(test-mode-clock): implemented`) | | | |
 | `/check-code <base-branch> plans/fixes/test-mode-clock` | | | |
 | `/check-ui plans/fixes/test-mode-clock <base-branch> <url>` | | | |

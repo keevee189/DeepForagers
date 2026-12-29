@@ -104,13 +104,15 @@ body::after {
 
 .sys-bar-test-readout {
   position: fixed;
-  top: 2px;
+  bottom: calc(var(--sys-bar, 0px) + 8px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 95;
-  padding: 1px 6px;
+  margin: 0;
+  border: 1px solid rgba(158, 232, 255, 0.25);
+  padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(2, 8, 20, 0.78);
+  background: rgba(2, 8, 20, 0.82);
   color: #9ee8ff;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10px;
@@ -119,6 +121,17 @@ body::after {
   letter-spacing: 0.02em;
   pointer-events: none;
   white-space: nowrap;
+  appearance: none;
+}
+
+.sys-bar-test-readout.is-active {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.sys-bar-test-readout.is-copied {
+  color: #86efac;
+  border-color: rgba(134, 239, 172, 0.5);
 }
 
 #ocean-canvas {
