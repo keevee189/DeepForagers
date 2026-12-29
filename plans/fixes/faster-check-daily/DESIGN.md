@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"spec approved"*, to *"Is the spec approved, with both trial reviews?"* |
 | 2a — Build & Polish | PASS (Phase 1) | 2026-12-28 | Phase 1 implemented and trialed in worktrees (`faster-check-daily`); Case 2 failed round 1, tightened pill-by-pill clearance rule in `check-feature/SKILL.md`, Case 2 round 2 passed (5:40, caught M2 + M1) |
-| 2b — Checkpoint & Review | Pending | | |
+| 2b — Checkpoint & Review | PASS (Phase 1) | 2026-12-28 | Checkpoints `db382ead`, `agents@2e7ef35`; review fixes verified at `agents@300afc7` · built by Gemini Helium (Medium) · reviewed by Antigravity (Gemini Neon (Medium)) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -146,10 +146,10 @@ Tracks A and B: `N/A — process only`.
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
-| Trial (§4) | Builder: matched (after Option A) | 2026-12-28 | Case 1 (`atlas-view-shortcuts`): 4:28 (was 20:23), 0 custom scripts, PASS. Case 2 (`low-seabeds`): round 1 missed M2 (7:03) → Option A tightened `check-feature/SKILL.md` pill-by-pill check → round 2 **5:40** (was 17:36), 0 custom scripts, caught **M2** (`Bouligand Armor Club` + `Meral Saddle Spring` overlap on desktop w/ Story Panel open, `sideCards.ts:294-296`) and **M1** (shrimp tail clipped ch 1 upright phone). Case 3: reviewer tried `D` by hand and flagged unstaged edit in `viewShortcutsContract.ts` (though `d` stayed asserted at lines 54, 59). Case 4: confirmed `verify-build/SKILL.md` step 6.1 rule. Case 5: `shots.mjs` Atlas 4/4 right + `WRONG` with picture (`1 s`). Case 7: `night.mjs` refused without permit, refused w/ 3rd unchecked feature, passed when both signed off. Case 6: 2.6 wording updated (not run as live `/check-daily`). |
-| Local checkpoint commit (`fix(faster-check-daily): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/faster-check-daily` | | | |
+| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | PASS (notes) | 2026-12-28 | DeepForagers `local-tests.mjs --base 20261229`: **23/23 pass** (3 of 74 files, docs-only change). Agents repo `tools/shots.test.mjs`: **24/24 pass** at `300afc7`. Full agents suite at `2e7ef35`: **497/499 pass** (2 sandbox failures in untouched `check-features.test.mjs:55` and `daily.test.mjs:204`). |
+| Trial (§4) | PASS (verified) | 2026-12-29 | Cases 1–3 checked from saved reports/artifacts (`case1-scratch/report.md`: **4:28**, 0 custom scripts, PASS; `case2-scratch-2/report.md`: **5:40**, 0 custom scripts, visually verified **M2** in `shots/M2-shrimp-desktop-xray.jpg` + **M1** despite `results.md` T2 PASS; Case 3 partial setup — `d` stayed asserted at lines 54, 59, logged as S3; Case 2 round 2 did not shoot shrimp sideways phone, logged as S3). Cases 4–7 repeated directly by reviewer: Case 4 (`verify-build/SKILL.md:89`), Case 5 (`shots.mjs` on `case1-shortcuts` port 35123: 4/4 right + `WRONG` w/ `wrong-1-desktop-001s.jpg`), Case 6 (`check-daily/SKILL.md:77-84` syntax), Case 7 (`trials/verify-case7`: `night clear` refused w/o permit, passed w/ permit on signed-off features, refused w/ 3rd unchecked feature, `night end` closed permit). |
+| Local checkpoint commit (`fix(faster-check-daily): implemented`) | PASS | 2026-12-28 | DeepForagers `db382ead` (base `20261229`), `agents@2e7ef35` (base `8d0402c`), review fixes `agents@300afc7`. Clean git trees in both worktrees. |
+| `/check-code 20261229 plans/fixes/faster-check-daily` | PASS | 2026-12-29 | By Antigravity (Gemini Neon (Medium)). Reviewed `db382ead`, `agents@2e7ef35`, fixes verified at `agents@300afc7`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; Must-Fix: 0; fixed: S1, S2, N1, N2; listed: S3 (disclosed in Trial row) |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## 6. Decision Log
