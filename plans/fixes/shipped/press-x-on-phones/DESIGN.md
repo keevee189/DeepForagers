@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay (`--qualify`): *"yes.. the fix was to replace Press X by the <replacement text>. Ok. here you are saying it is 'Tap X-Ray'. that is fine. Lets write the fix for it."* |
 | 2a — Build & Polish | Complete | 2026-12-29 | Local tests passed (`378/378` local, `3/3` exhaustive). Proceeding straight to `/verify-build`. |
 | 2b — Checkpoint & Review | Complete (waits for /check-daily) | 2026-12-29 | Commit (`fix(press-x-on-phones): implemented`): `73adc6fc` (built by Gemini Helium (Medium)). `Branch: daily_feature` — `/check-code` and `/check-ui` wait for `/check-daily`. |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-29 | Archived to `plans/fixes/shipped/press-x-on-phones/`. Merged into `20261229-feature` (`waits for /check-daily`). |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `20261229-prepare` `C.261229010741`
