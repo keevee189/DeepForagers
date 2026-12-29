@@ -686,7 +686,8 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       gulf_florida: 'episode:brine_pool@497,222.5 episode:swordfish_bullet_time@677.9,294.8 episode:sailfish_invisible_sword@551.8,313.8 episode:dolphin_mud_ring@616.5,227.7',
       americas_hawaii: 'diver:narwhal@807,59.1 diver:leatherback@798.3,178.7 diver:beaked_whale@719.6,236.9 episode:iguana_cold_dive@595.9,420 episode:hammerhead_breath_hold@286.4,332.7 california_current@457.5,216 gulf_florida@648,298.9',
       euro_africa: 'episode:gannet_plunge_dive@611.4,420 episode:electric_ray_battery@535.2,48',
-      indo_pacific: 'diver:bluefin_tuna@672.2,48 episode:thresher_whip@636.3,80 episode:cuttlefish_hypnosis@663.5,417.7 episode:mantis_shrimp_strike@803.8,339.3 episode:manta_ricochet@340.7,118 episode:coral_spawning@720.8,274.7',
+      // Indo-Pacific re-snapshotted 2026-12-29: wide-map clamp re-runs spacing (`atlas-indo-pacific-pin-overlap`)
+      indo_pacific: 'diver:bluefin_tuna@697.6,48 episode:thresher_whip@611,101 episode:cuttlefish_hypnosis@663.5,417.7 episode:mantis_shrimp_strike@803.8,339.3 episode:manta_ricochet@340.7,118 episode:coral_spawning@720.8,274.7',
     };
     const allPins = buildAllAtlasPins();
     const W = 1162;

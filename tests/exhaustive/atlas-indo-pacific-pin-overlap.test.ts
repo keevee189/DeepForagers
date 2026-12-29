@@ -1,4 +1,3 @@
-tests/exhaustive/atlas-indo-pacific-pin-overlap.test.ts
 import { it } from 'node:test';
 import assert from 'node:assert/strict';
 import { ATLAS_CLUSTERS, atlasMinClearancePx, atlasRegionZoom, atlasWideMarkerFootprint, computeAtlasClusterLayout } from '../../ts/atlasMap.js';

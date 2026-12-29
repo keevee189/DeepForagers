@@ -984,8 +984,13 @@ export function computeAtlasClusterLayout(
         }
       }
       for (const item of raw) {
-        item.x = Math.max(minX, Math.min(maxX, item.x));
-        item.y = Math.max(minY, Math.min(maxY, item.y));
+        const clampedX = Math.max(minX, Math.min(maxX, item.x));
+        const clampedY = Math.max(minY, Math.min(maxY, item.y));
+        if (clampedX !== item.x || clampedY !== item.y) {
+          item.x = clampedX;
+          item.y = clampedY;
+          moved = true;
+        }
       }
       if (!moved) break;
     }
