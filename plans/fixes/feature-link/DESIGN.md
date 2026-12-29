@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-26 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Ready for review | 2026-12-29 | `live.mjs show`/`hide`, tests, 3 skill docs, `AGENTS.md` updated; trial matched at `agents@51b0375` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(feature-link): implemented`): |
 | Archived | Pending | | |
 
@@ -76,7 +76,7 @@ With a throwaway worktree of DeepForagers.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial (§4) | Builder: matched | 2026-12-29 | `node /data/agent-home/scratch/antigravity/20261229-feature-link/trial.mjs` at `agents@51b0375` (squashed from identical `6a7ebf2`) on 2 throwaway DeepForagers worktrees — all 8 cases matched (1: `34521` `TRIAL_V1`; 2: same port `TRIAL_V2`; 3: same port `NEW_SERVER_CODE`; 4: still answered after CLI exit; 5: moved `34521 -> 36077`, foreign untouched; 6: `wt1=36077` & `wt2=46801`; 7: `Stopped:` then `Nothing to stop.`; 8: `8124`/`8129` unchanged, `8123` unused) |
 | Local checkpoint commit (`fix(feature-link): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/feature-link` | | | |
 | `/check-ui` | | | `N/A — nothing shipped changed` |
