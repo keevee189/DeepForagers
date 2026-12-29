@@ -16,7 +16,7 @@
 
 ![F2: both boxes are cut off](F2-landscape.webp) *844×390 · 4 s into chapter 2*
 
-- **C.261226140334:** `wrap` /wrap-daily tests 6 and 23, was there before (`main` has it with the older, smaller banner)
+- **C.261226140334:** `wrap` /wrap-daily tests 6 and 23, was there before (`main` has it with the older, smaller banner) → splash-word-free-corner
 
 ![C.261226140334: a label covers the splash](C.261226140334-landscape.webp) *844×390 · 7 s into chapter 2*
 
