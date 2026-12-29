@@ -107,13 +107,13 @@ Tracks A and B: `N/A — process only`.
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code M1`: parallel `--prepare` sub-agent prompt & `bug-builder.md` used hardcoded branch/findings folder | New | `agents@d4639ec` | Re-checked by thinker to `PASS` |
-| `/check-code M2`: no-list `cardStopOf` dropped `with` shared-moment partners and duplicated title | New | `agents@d4639ec` | New unit test in `bug-run.test.mjs`, re-checked to `PASS` |
-| `/check-code S1`: remaining skill docs showed old numbers / `F<n>` | New | `agents@d4639ec` | Re-checked by thinker to `PASS` |
-| `/check-code S2`: `standards-sync.test.ts` missing findings-row fixtures | New | `4114e1da` | `standards-sync.test.ts` 18/18, re-checked to `PASS` |
-| `/check-code S3`: `--leave` keys not validated against selected rows | New | `agents@d4639ec` | New unit test in `bug-run.test.mjs`, re-checked to `PASS` |
-| `/check-code S4`: `otherSpecBranches` checked today only | New | `agents@d4639ec` | New unit test in `bug-run.test.mjs`, re-checked to `PASS` |
-| `/check-code N1`: `commitInfoForFile` joined multiple commit bodies | New | `agents@d4639ec` | Re-checked by thinker to `PASS` |
+| `check-code M1`: parallel `--prepare` sub-agent prompt & `bug-builder.md` used hardcoded branch/findings folder | New | `agents@d4639ec` | Re-checked by thinker to `PASS` |
+| `check-code M2`: no-list `cardStopOf` dropped `with` shared-moment partners and duplicated title | New | `agents@d4639ec` | New unit test in `bug-run.test.mjs`, re-checked to `PASS` |
+| `check-code S1`: remaining skill docs showed old numbers / `F<n>` | New | `agents@d4639ec` | Re-checked by thinker to `PASS` |
+| `check-code S2`: `standards-sync.test.ts` missing findings-row fixtures | New | `4114e1da` | `standards-sync.test.ts` 18/18, re-checked to `PASS` |
+| `check-code S3`: `--leave` keys not validated against selected rows | New | `agents@d4639ec` | New unit test in `bug-run.test.mjs`, re-checked to `PASS` |
+| `check-code S4`: `otherSpecBranches` checked today only | New | `agents@d4639ec` | New unit test in `bug-run.test.mjs`, re-checked to `PASS` |
+| `check-code N1`: `commitInfoForFile` joined multiple commit bodies | New | `agents@d4639ec` | Re-checked by thinker to `PASS` |
 | Claude `/check-code M1`: `--discard` could not name a bug of a finished run | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
 | Claude `/check-code M2`: attached cards only matched if no open card matched | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
 | Claude `/check-code S1`: `prepare.md` did not re-run for `Same code files` after merge | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
