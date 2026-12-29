@@ -370,7 +370,7 @@ describe('Feature check: nothing covers anything on phones', () => {
       for (const [w, h] of [[1280, 800], [768, 1024], [390, 844]] as const) {
         assert.deepEqual([mudBank(w, h, 1), mudBank(w, h, 0)], [false, true], `${w}x${h}`);
       }
-      assert.equal(mudBank(844, 390, 1), true, 'sideways it stands in the sand, clear of the labels');
+      assert.equal(mudBank(844, 390, 1), false, 'sideways phones leave it out; the card shows the depth');
     } finally {
       [page.document, page.window, page.Path2D] = before;
     }

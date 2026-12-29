@@ -1,4 +1,3 @@
-tests/exhaustive/dolphin-mud-bank-sign-covered.test.ts
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEpisodeTripState } from '../../ts/simEngine.js';
