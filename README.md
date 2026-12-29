@@ -158,22 +158,21 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to **D
 | **`N`** | Toggle **Documentary Voiceover Narrator** (`Voice` / `Off`) |
 | **`H`** | Toggle **Cinema Mode** (hide/show all HUD panels for an unobstructed ocean view) |
 | **`B`** | Show / Hide the **Story Panel** (off by default on all screens; leaves the chapter circle bottom-left and Kame bottom-right) |
-| **`F`** | Open / Close the **Polar Field Guide** (from the far-right Explorer menu) |
-| **`P`** | Open / Close **Kame’s Ocean Field Passport** |
+| **`F`** | Open the **Polar Field Guide** (from the far-right Explorer menu) |
+| **`P`** | Open **Kame’s Ocean Field Passport** |
 | **`K`** | **Ask Kame** · tap to chat, hold to start talking (when voice is unlocked in Settings) |
 | **`Shift+K`** | Start / Stop **talking to Kame** right away, no holding (shows a short reminder if voice is not turned on in Settings) |
-| **`T`** | Expand / Restore the **Gemini** drawer window (when open) |
 | **`Tab`** | Focus the **Gemini** prompt and cycle **`input` ↔ `Send`** (when open) |
 | **`R`** | Replay active episode or launch a fresh dive |
 | **`1`**–**`4`** | Jump directly to **Chapter 1–4** (Rare Episodes) or **Surface / Descent / Hunt\|Sleep / Ascent** (Hero Divers) |
 | **`[`** / **`]`** | Step backward / forward one chapter or dive phase |
-| **`,`** | Open / Close **Settings & Controls** (use **`↑`** / **`↓`** to move between settings, **`Tab`** within a row) |
-| **`?`** | Open / Close the **Keyboard Shortcuts** popover |
+| **`,`** | Open **Settings & Controls** |
+| **`?`** | Open the **Keyboard Shortcuts** popover |
 | **`←`** **`→`** **`↑`** **`↓`** / **`Enter`** | Move the focus halo between **Expedition Atlas** markers (wrapping horizontally) or **Depth** icons (`←` `→` along a row, `↑` `↓` shallower or deeper) / open the focused cluster or launch the focused expedition |
 | **`A`** / **`D`** / **`I`** | Switch to the **Atlas**, **Depth** or **Index** view (landing page) |
 | **`V`** | Start **Episode Highlights** (Atlas landing page) |
-| **`Q`** | Open **Quick Tour** (Atlas & live expeditions; does nothing while the Passport is open). Inside it, `Tab` to the video, then `Space` or `Enter` pauses and resumes |
-| **`Esc`** | Step back one layer: close any open menu/modal/drawer/fact card/Atlas preview card, shrink an open side card or close-up on a phone, stop an active voice Q&A answer, exit Cinema Mode, return from a live dive/episode to the **Global Expedition Atlas**, or zoom out from a regional Atlas cluster to **World View** |
+| **`Q`** | Open **Quick Tour** (Atlas & live expeditions). Inside it, `Tab` to the video, then `Space` or `Enter` pauses and resumes |
+| **`Esc`** | Close a small panel (**Settings**, **Shortcuts**, fact card, **Ask Kame** chat), shrink an open side card or close-up on a phone, stop an active voice Q&A answer, exit Cinema Mode, return from a live dive/episode to the **Global Expedition Atlas**, or unwind Atlas preview / cluster / search. While any modal is open, all app shortcuts do nothing; full-screen modals (**Passport**, **Field Guide**, **Episode Complete**, quiz, **Quick Tour**) also ignore `Esc` |
 
 ### Mouse / Touch Interactions
 - **Click the hero diver, prey, or any sea creature** swimming on screen (highlighted on hover with a glowing aqua halo!) to open a **Fun Fact Card** (pausing automatically while you read, then resuming when closed) and log wildlife/prey in your Field Guide!

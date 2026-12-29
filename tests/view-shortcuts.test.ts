@@ -70,6 +70,7 @@ function press(event: Partial<KeyboardEvent> | string, options: Options = {}) {
     overlays: {
       isGuideOpen: () => open === 'guide',
       isGeminiOpen: () => open === 'gemini',
+      isFactOpen: () => false,
       experienceCard: { close: () => {} },
     },
     atlas: {
@@ -118,7 +119,7 @@ describe('A, D and I on the landing page', () => {
         }
       }
     }
-    assert.deepEqual(press('d', { open: 'shortcuts' }).calls, ['shortcuts:false', 'menu:false', 'view:depth']);
+    assert.deepEqual(press('d', { open: 'shortcuts' }).calls, []);
   });
 
   it('does nothing at all for the view already open, whatever popup is open', () => {
@@ -131,7 +132,7 @@ describe('A, D and I on the landing page', () => {
   });
 
   it('leaves blocking windows alone', () => {
-    for (const open of ['quickTour', 'reel', 'passport', 'quiz', 'guide', 'gemini', 'settings'] as const) {
+    for (const open of ['quickTour', 'reel', 'passport', 'quiz', 'guide', 'settings', 'shortcuts'] as const) {
       for (const [key, target] of keys) {
         const view = target === 'atlas' ? 'depth' : 'atlas';
         assert.deepEqual(press(key, { view, open }).calls, [], `${key} during ${open}`);
@@ -151,7 +152,6 @@ describe('A, D and I on the landing page', () => {
 
   it('moves the focus to the new view button only when its own place is gone', () => {
     assert.equal(press('d', { focusAfterSwitch: 'hidden' }).focus, 'btn-view-depth');
-    assert.equal(press('d', { open: 'shortcuts', focusAfterSwitch: 'closedPopover' }).focus, 'btn-view-depth');
     assert.equal(press('i', { focusAfterSwitch: 'body' }).focus, 'btn-view-list');
     assert.equal(press('d', { focusAfterSwitch: 'visible' }).focus, 'focused-before');
     fakeDocument.activeElement = body;

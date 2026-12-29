@@ -37,8 +37,13 @@ export async function assertLiveCaptionsContract(
     assert.equal(await ccNote.isVisible(), true, '"Needs Story Panel" note shows while panel is OFF');
     assert.equal((await ccNote.textContent())?.trim(), 'Needs Story Panel');
 
-    // Turning Story Panel ON (top-bar button or B) enables CC with the default ON choice.
+    // Turning Story Panel ON (top-bar button or B after closing Settings) enables CC with the default ON choice.
+    await page.keyboard.press('Escape');
+    await page.locator('#settings-popover').waitFor({ state: 'hidden' });
+    await page.waitForTimeout(420);
     await page.keyboard.press('b');
+    await page.keyboard.press(',');
+    await ccBtn.waitFor({ state: 'visible' });
     assert.equal(await ccBtn.isDisabled(), false, 'CC must be enabled while Story Panel is ON');
     assert.equal(await ccBtn.getAttribute('aria-checked'), 'true', 'CC must default to ON when panel opens');
     assert.equal(await ccNote.isVisible(), false, '"Needs Story Panel" note stays hidden while panel is ON');
@@ -46,14 +51,24 @@ export async function assertLiveCaptionsContract(
     assert.equal(await page.locator('#caption-indicator').isVisible(), true, 'Glowing CC pill shows when CC is ON');
 
     // Turning Story Panel OFF disables CC and shows the note without losing the saved ON choice.
+    await page.keyboard.press('Escape');
+    await page.locator('#settings-popover').waitFor({ state: 'hidden' });
+    await page.waitForTimeout(420);
     await page.keyboard.press('b');
+    await page.keyboard.press(',');
+    await ccBtn.waitFor({ state: 'visible' });
     assert.equal(await ccBtn.isDisabled(), true, 'CC must be disabled when Story Panel is OFF');
     assert.equal(await ccBtn.getAttribute('aria-checked'), 'false', 'Effective CC must be false when panel is OFF');
     assert.equal(await ccNote.isVisible(), true, '"Needs Story Panel" note must show when panel is OFF');
     assert.equal((await ccNote.textContent())?.trim(), 'Needs Story Panel');
 
     // Turning Story Panel back ON restores the saved CC=true choice.
+    await page.keyboard.press('Escape');
+    await page.locator('#settings-popover').waitFor({ state: 'hidden' });
+    await page.waitForTimeout(420);
     await page.keyboard.press('b');
+    await page.keyboard.press(',');
+    await ccBtn.waitFor({ state: 'visible' });
     assert.equal(await ccBtn.isDisabled(), false, 'CC must re-enable when Story Panel is ON');
     assert.equal(await ccBtn.getAttribute('aria-checked'), 'true', 'Saved CC=true must return with Story Panel');
     assert.equal(await ccNote.isVisible(), false);

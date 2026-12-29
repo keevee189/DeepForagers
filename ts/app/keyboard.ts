@@ -36,9 +36,6 @@ export interface KeyboardHost {
   startScreensaver(): void;
   openQuickTour(triggerEl?: HTMLElement | null): void;
   isQuickTourOpen(): boolean;
-  closeQuickTour(): void;
-  prevQuickTourSlide(): void;
-  nextQuickTourSlide(): void;
   setProfileDropdownOpen(open: boolean): void;
   isCompleteOpen(): boolean;
   closeExperienceModals(): void;
@@ -46,7 +43,6 @@ export interface KeyboardHost {
   returnToLandingHome(): void;
   /** Shrinks a panel the player opened in the scene; `false` when none is open. */
   shrinkScenePanel(): boolean;
-  moveSettingsRowFocus(delta: 1 | -1): void;
   setSpeed(speed: number, persist?: boolean): void;
   replayCurrentExperience(): void;
   seekExperienceStep(stepIndex: 0 | 1 | 2 | 3): void;
@@ -61,24 +57,25 @@ const VIEW_KEYS: ReadonlyMap<string, AtlasViewMode> = new Map([
   ['i', 'list'],
 ]);
 
-/** True when `el` sits inside a native `[popover]` that is no longer `:popover-open`. */
-function isInsideClosedPopover(el: Element): boolean {
-  const popover = el.closest('[popover]');
-  if (!popover || typeof popover.matches !== 'function') return false;
-  try {
-    return !popover.matches(':popover-open');
-  } catch {
-    return false;
+/** True when a modal is open that blocks app shortcuts (full-screen modals block `Esc` too). */
+function isModalOpen(host: KeyboardHost, inAtlas: boolean): boolean {
+  if (
+    host.passportWiring.passportModal.isOpen() ||
+    host.overlays.isGuideOpen() ||
+    host.isSettingsOpen() ||
+    host.isShortcutsOpen()
+  ) {
+    return true;
   }
+  if (inAtlas) return false;
+  return host.isCompleteOpen() || host.overlays.isFactOpen() || host.overlays.isGeminiOpen();
 }
 
 /** Switches the landing view like its toolbar button, and closes the small popups. The view already open stays untouched. */
 function switchLandingView(host: KeyboardHost, e: KeyboardEvent, mode: AtlasViewMode): void {
-  // An open Passport lets most keys through, so it is asked here.
-  if (e.repeat || host.passportWiring.passportModal.isOpen() || host.atlas.getViewMode() === mode) return;
+  if (e.repeat || host.atlas.getViewMode() === mode) return;
   e.preventDefault();
   const hadFocus = document.activeElement !== document.body;
-  if (host.isShortcutsOpen()) host.setShortcutsOpen(false);
   host.passportWiring.setLandingMenuOpen(false);
   host.atlas.switchView(mode);
 
@@ -90,23 +87,21 @@ function switchLandingView(host: KeyboardHost, e: KeyboardEvent, mode: AtlasView
   }
 }
 
+/** True when `el` sits inside a native `[popover]` that is no longer `:popover-open`. */
+function isInsideClosedPopover(el: Element): boolean {
+  const popover = el.closest('[popover]');
+  if (!popover || typeof popover.matches !== 'function') return false;
+  try {
+    return !popover.matches(':popover-open');
+  } catch {
+    return false;
+  }
+}
+
 /** Handles global `keydown` shortcuts across Quick Tour, Ocean Reel, Expedition Atlas, and live expeditions. */
 export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void {
   if (host.isQuickTourOpen()) {
-    if (e.key === 'Escape') {
-      if (e.repeat || performance.now() < host.escLockUntilMs) return;
-      host.escLockUntilMs = performance.now() + 380;
-      e.preventDefault();
-      host.closeQuickTour();
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      host.prevQuickTourSlide();
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      host.nextQuickTourSlide();
-    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key.startsWith('Arrow'))) {
-      e.preventDefault();
-    }
+    // Full-screen modal: no app shortcuts and no Esc; Tab and browser defaults stay untouched.
     return;
   }
   if (host.screensaverActive) {
@@ -137,12 +132,25 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
     return;
   }
   if (!host.dom.welcomeOverlay.classList.contains('hidden')) {
+    if (isModalOpen(host, true)) {
+      if (e.key === 'Escape' && !e.repeat && performance.now() >= host.escLockUntilMs) {
+        if (host.isShortcutsOpen()) {
+          e.preventDefault();
+          host.escLockUntilMs = performance.now() + 380;
+          host.setShortcutsOpen(false);
+        } else if (host.isSettingsOpen()) {
+          host.escLockUntilMs = performance.now() + 380;
+          host.setSettingsOpen(false, { restoreFocus: true });
+        }
+      }
+      return;
+    }
     if (host.passportWiring.handleGlobalKey(e, true)) return;
     if (e.key === 'Escape') {
       if (e.repeat || performance.now() < host.escLockUntilMs) return;
       const escAction = resolveAtlasEscAction({
-        shortcutsOpen: host.isShortcutsOpen(),
-        guideOpen: host.overlays.isGuideOpen(),
+        shortcutsOpen: false,
+        guideOpen: false,
         previewOpen: host.atlas.hasOpenPreview(),
         zoomedIn: host.atlas.isZoomedIn() && host.atlas.getViewMode() !== 'depth',
         hasSearchQuery: host.atlas.hasActiveSearch(),
@@ -151,13 +159,7 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
       if (escAction !== 'none') {
         e.preventDefault();
       }
-      if (escAction === 'close-shortcuts') {
-        host.escLockUntilMs = performance.now() + 380;
-        host.setShortcutsOpen(false);
-      } else if (escAction === 'close-guide') {
-        host.escLockUntilMs = performance.now() + 380;
-        host.dom.btnCloseGuide.click();
-      } else if (escAction === 'dismiss-preview') {
+      if (escAction === 'dismiss-preview') {
         host.escLockUntilMs = performance.now() + 380;
         host.atlas.dismissPreview();
       } else if (escAction === 'step-out-cluster') {
@@ -169,61 +171,107 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
       } else if (escAction === 'blur-search') {
         host.atlas.blurSearch();
       }
-    } else if (
-      !e.ctrlKey &&
-      !e.metaKey &&
-      !e.altKey &&
-      !host.overlays.isGuideOpen() &&
-      !host.overlays.isGeminiOpen() &&
-      !host.isSettingsOpen()
-    ) {
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
       const target = e.target as HTMLElement | null;
       const inInput = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
       const viewMode = VIEW_KEYS.get(e.key.toLowerCase());
       if (e.key === '?' && !inInput) {
         e.preventDefault();
-        host.setShortcutsOpen(!host.isShortcutsOpen());
+        host.setShortcutsOpen(true);
       } else if (viewMode && !inInput) {
         switchLandingView(host, e, viewMode);
-      } else if (!host.isShortcutsOpen()) {
-        if (e.key === 'Enter' && target === host.dom.atlasSearchInput) {
-          if (host.atlas.handleSearchEnter()) {
-            e.preventDefault();
-          }
-        } else if (!inInput) {
-          if (
-            e.key === 'ArrowLeft' ||
-            e.key === 'ArrowRight' ||
-            e.key === 'ArrowUp' ||
-            e.key === 'ArrowDown'
-          ) {
-            if (host.atlas.handleAtlasKey(e.key)) {
-              e.preventDefault();
-            }
-          } else if (e.key === 'Enter') {
-            const activeEl = document.activeElement as HTMLElement | null;
-            const canActivateMap =
-              !activeEl ||
-              activeEl === document.body ||
-              host.dom.atlasMarkerLayer.contains(activeEl);
-            if (canActivateMap && host.atlas.handleAtlasKey('Enter')) {
-              e.preventDefault();
-            }
-          } else if (e.key === '/') {
-            e.preventDefault();
-            host.atlas.focusSearch();
-          } else if (e.key.toLowerCase() === 'v') {
-            if (host.passportWiring.passportModal.isOpen()) return;
-            e.preventDefault();
-            host.startScreensaver();
-          } else if (e.key.toLowerCase() === 'p') {
-            e.preventDefault();
-            host.passportWiring.openPassport();
-          } else if (e.key.toLowerCase() === 'q') {
-            e.preventDefault();
-            host.openQuickTour(host.dom.btnLandingExplorer);
-          }
+      } else if (e.key === 'Enter' && target === host.dom.atlasSearchInput) {
+        if (host.atlas.handleSearchEnter()) {
+          e.preventDefault();
         }
+      } else if (!inInput) {
+        if (
+          e.key === 'ArrowLeft' ||
+          e.key === 'ArrowRight' ||
+          e.key === 'ArrowUp' ||
+          e.key === 'ArrowDown'
+        ) {
+          if (host.atlas.handleAtlasKey(e.key)) {
+            e.preventDefault();
+          }
+        } else if (e.key === 'Enter') {
+          const activeEl = document.activeElement as HTMLElement | null;
+          const canActivateMap =
+            !activeEl ||
+            activeEl === document.body ||
+            host.dom.atlasMarkerLayer.contains(activeEl);
+          if (canActivateMap && host.atlas.handleAtlasKey('Enter')) {
+            e.preventDefault();
+          }
+        } else if (e.key === '/') {
+          e.preventDefault();
+          host.atlas.focusSearch();
+        } else if (e.key.toLowerCase() === 'v') {
+          e.preventDefault();
+          host.startScreensaver();
+        } else if (e.key.toLowerCase() === 'p') {
+          e.preventDefault();
+          host.passportWiring.openPassport();
+        } else if (e.key.toLowerCase() === 'q') {
+          e.preventDefault();
+          host.openQuickTour(host.dom.btnLandingExplorer);
+        }
+      }
+    }
+    return;
+  }
+  if (isModalOpen(host, false)) {
+    if (e.key === 'Escape') {
+      if (e.repeat || performance.now() < host.escLockUntilMs) return;
+      if (host.isShortcutsOpen()) {
+        // Shortcuts opens on top of Settings. The browser also closes a popover on `Esc`: stop it, or both close.
+        e.preventDefault();
+        host.escLockUntilMs = performance.now() + 380;
+        host.setShortcutsOpen(false);
+        if (host.isSettingsOpen()) host.dom.btnShortcuts.focus();
+      } else if (host.isSettingsOpen()) {
+        host.escLockUntilMs = performance.now() + 380;
+        host.setSettingsOpen(false, { restoreFocus: true });
+      } else if (
+        host.passportWiring.passportModal.isOpen() ||
+        host.overlays.isGuideOpen() ||
+        host.isCompleteOpen()
+      ) {
+        // Full-screen modals ignore Esc.
+      } else if (host.overlays.isMeetKameOpen()) {
+        host.escLockUntilMs = performance.now() + 380;
+        host.overlays.closeMeetKameCard({ restoreFocus: true });
+      } else if (host.overlays.isStartOverConfirmOpen()) {
+        host.escLockUntilMs = performance.now() + 380;
+        host.overlays.closeStartOverConfirm(true);
+      } else if (host.overlays.isFactOpen()) {
+        host.escLockUntilMs = performance.now() + 380;
+        host.overlays.closeFactPopup(true);
+      } else if (host.overlays.isGeminiOpen()) {
+        host.escLockUntilMs = performance.now() + 380;
+        host.overlays.closeGeminiDrawer(true);
+      }
+      return;
+    }
+    if (
+      e.key === 'Tab' &&
+      !e.shiftKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      host.overlays.isGeminiOpen() &&
+      !host.isSettingsOpen() &&
+      !host.isShortcutsOpen() &&
+      !host.overlays.isGuideOpen() &&
+      !host.isCompleteOpen() &&
+      !host.passportWiring.passportModal.isOpen() &&
+      !host.dom.geminiChatForm.classList.contains('hidden') &&
+      !host.dom.geminiChatInput.disabled
+    ) {
+      const activeEl = document.activeElement;
+      if (activeEl === host.dom.btnGeminiSend) {
+        e.preventDefault();
+        host.dom.geminiChatInput.focus();
       }
     }
     return;
@@ -242,25 +290,6 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
       host.dom.btnLiveProfileChip?.focus();
     } else if (host.overlays.experienceCard.isOpen()) {
       host.overlays.experienceCard.close(true);
-    } else if (host.isShortcutsOpen()) {
-      // Shortcuts opens on top of Settings. The browser also closes a popover on `Esc`: stop it, or both close.
-      e.preventDefault();
-      host.setShortcutsOpen(false);
-      if (host.isSettingsOpen()) host.dom.btnShortcuts.focus();
-    } else if (host.isSettingsOpen()) {
-      host.setSettingsOpen(false, { restoreFocus: true });
-    } else if (host.overlays.isGuideOpen()) {
-      host.dom.btnCloseGuide.click();
-    } else if (host.isCompleteOpen()) {
-      host.closeExperienceModals();
-    } else if (host.overlays.isMeetKameOpen()) {
-      host.overlays.closeMeetKameCard({ restoreFocus: true });
-    } else if (host.overlays.isStartOverConfirmOpen()) {
-      host.overlays.closeStartOverConfirm(true);
-    } else if (host.overlays.isFactOpen()) {
-      host.overlays.closeFactPopup(true);
-    } else if (host.overlays.isGeminiOpen()) {
-      host.overlays.closeGeminiDrawer(true);
     } else if (host.shrinkScenePanel()) {
       e.preventDefault();
     } else if (host.voiceDock.isActive()) {
@@ -273,73 +302,14 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
     return;
   }
 
-  if (
-    e.key === 'Tab' &&
-    !e.shiftKey &&
-    !e.ctrlKey &&
-    !e.metaKey &&
-    !e.altKey &&
-    host.overlays.isGeminiOpen() &&
-    !host.isSettingsOpen() &&
-    !host.isShortcutsOpen() &&
-    !host.overlays.isGuideOpen() &&
-    !host.isCompleteOpen() &&
-    !host.dom.geminiChatForm.classList.contains('hidden') &&
-    !host.dom.geminiChatInput.disabled
-  ) {
-    const activeEl = document.activeElement;
-    if (activeEl === host.dom.btnGeminiSend) {
-      e.preventDefault();
-      host.dom.geminiChatInput.focus();
-      return;
-    }
-  }
-
-  if (
-    host.isSettingsOpen() &&
-    !e.ctrlKey &&
-    !e.metaKey &&
-    !e.altKey
-  ) {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      host.moveSettingsRowFocus(e.key === 'ArrowDown' ? 1 : -1);
-      return;
-    }
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      const activeEl = document.activeElement as HTMLElement | null;
-      if (activeEl && activeEl.classList.contains('speed-seg-btn')) {
-        const speedBtns = Array.from(host.dom.speedSegBtns);
-        const idx = speedBtns.indexOf(activeEl as HTMLButtonElement);
-        if (idx >= 0) {
-          e.preventDefault();
-          const nextIdx =
-            (idx + (e.key === 'ArrowRight' ? 1 : -1) + speedBtns.length) %
-            speedBtns.length;
-          speedBtns[nextIdx]?.focus();
-          return;
-        }
-      }
-    }
-  }
-
   const target = e.target as HTMLElement | null;
   if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-  if (
-    !host.isSettingsOpen() &&
-    !host.isShortcutsOpen() &&
-    !host.overlays.isGuideOpen() &&
-    !host.isCompleteOpen() &&
-    host.voiceDock.handleKeyDown(e)
-  ) {
+  if (host.voiceDock.handleKeyDown(e)) {
     return;
   }
   const key = e.key.toLowerCase();
 
   if (e.code === 'Space') {
-    if (host.isSettingsOpen() && target && host.dom.settingsPopover.contains(target)) {
-      return;
-    }
     if (target?.closest('.hud-panel-mini, .hud-panel-shrink-btn, .globe-canvas-btn, .globe-zoom-pill, .globe-replay-btn, .scene-panel-btn')) {
       return;
     }
@@ -356,58 +326,26 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
   } else if (key === 'n') {
     host.dom.btnNarrator.click();
   } else if (key === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-    if (host.dom.guideOverlay.classList.contains('hidden')) {
-      host.dom.btnGuide.click();
-    } else {
-      host.dom.btnCloseGuide.click();
-    }
-  } else if (key === 't' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-    if (
-      !host.isSettingsOpen() &&
-      !host.isShortcutsOpen() &&
-      !host.overlays.isGuideOpen() &&
-      !host.isCompleteOpen()
-    ) {
-      if (host.overlays.isGeminiOpen()) {
-        e.preventDefault();
-        host.overlays.setGeminiExpanded(!host.overlays.isGeminiExpanded());
-      } else if (host.overlays.isFactOpen() && host.geminiEnabled && !host.overlays.isGeminiOpen()) {
-        e.preventDefault();
-        host.overlays.openGeminiDrawer();
-        host.overlays.setGeminiExpanded(true);
-      }
-    }
+    host.dom.btnGuide.click();
   } else if (key === 'r') {
     host.replayCurrentExperience();
   } else if (key === 'h') {
     if (!host.started) return;
-    host.setSettingsOpen(false);
-    host.setShortcutsOpen(false);
     host.setCinemaMode(!host.cinemaMode);
   } else if (key === 'b' && !e.ctrlKey && !e.metaKey && !e.altKey) {
     // Story Panel: no visible effect in Cinema Mode or on landscape phones, so never change it unseen.
     if (e.repeat || !host.started || host.cinemaMode || isLandscapePhone(window.innerWidth, window.innerHeight)) return;
     host.dom.btnStoryPanel.click();
   } else if (key === 'q' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-    if (
-      host.overlays.isGuideOpen() ||
-      host.overlays.isGeminiOpen() ||
-      host.isCompleteOpen()
-    ) {
-      return;
-    }
     e.preventDefault();
-    host.setSettingsOpen(false);
-    host.setShortcutsOpen(false);
     host.passportWiring.setExplorerMenuOpen(false);
     host.openQuickTour();
   } else if (e.key === ',' && !e.ctrlKey && !e.metaKey && !e.altKey) {
     if (!host.started || host.cinemaMode) return;
     e.preventDefault();
-    const nextOpen = !host.isSettingsOpen();
-    host.setSettingsOpen(nextOpen, { focusFirst: nextOpen, restoreFocus: !nextOpen });
+    host.setSettingsOpen(true, { focusFirst: true, restoreFocus: false });
   } else if (e.key === '?') {
-    host.setShortcutsOpen(!host.isShortcutsOpen());
+    host.setShortcutsOpen(true);
   } else if (host.started && !e.ctrlKey && !e.metaKey && !e.altKey) {
     const currentIdx = host.state.episode
       ? host.state.episode.chapter
@@ -424,13 +362,7 @@ export function handleGlobalKeyDown(host: KeyboardHost, e: KeyboardEvent): void 
       !e.ctrlKey &&
       !e.metaKey &&
       !e.altKey &&
-      !e.shiftKey &&
-      !host.isSettingsOpen() &&
-      !host.isShortcutsOpen() &&
-      !host.overlays.isGuideOpen() &&
-      !host.isCompleteOpen() &&
-      !host.overlays.isGeminiOpen() &&
-      !host.overlays.isFactOpen()
+      !e.shiftKey
     ) {
       e.preventDefault();
       const delta = e.key === 'ArrowRight' ? 1 : -1;

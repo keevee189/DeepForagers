@@ -149,9 +149,10 @@ test('Quick Tour entry points and Q shortcut badges live in Atlas Explorer menu,
     settingsPopoverHtml.includes('id="btn-quick-tour"'),
     'Expected #btn-quick-tour inside #settings-popover'
   );
-  assert.match(
+  assert.doesNotMatch(
     settingsPopoverHtml,
-    /id="btn-quick-tour"[\s\S]*?<kbd[^>]*>Q<\/kbd>[\s\S]*?<\/button>/
+    /<kbd[^>]*>[^<]*<\/kbd>/,
+    'Settings shows no shortcut letters'
   );
 
   assert.match(

@@ -70,15 +70,11 @@ export async function assertViewShortcutsContract(
     await pressAndCheck('i', { view: 'list', menu: false }, 'a switch closes the menu');
 
     await page.keyboard.press('?');
-    await pressAndCheck('i', { view: 'list', shortcuts: true }, 'the open view keeps Shortcuts');
-    await pressAndCheck('a', { view: 'atlas', shortcuts: false }, 'a switch closes Shortcuts');
-
-    // Focus inside the native `?` popover (with nothing previously focused) must return to the new view button.
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await page.keyboard.press('?');
-    await page.locator('#shortcuts-popover:popover-open').waitFor({ state: 'visible' });
-    await page.locator('#btn-close-shortcuts').focus();
-    await pressAndCheck('d', { view: 'depth', shortcuts: false, focus: 'btn-view-depth' }, 'closing Shortcuts from its close button returns focus');
+    await pressAndCheck('i', { view: 'atlas', shortcuts: true }, 'Shortcuts blocks view switching');
+    await pressAndCheck('a', { view: 'atlas', shortcuts: true }, 'Shortcuts blocks A too');
+    await page.keyboard.press('Escape');
+    await page.locator('#shortcuts-popover').waitFor({ state: 'hidden' });
+    await pressAndCheck('d', { view: 'depth', shortcuts: false }, 'switching works again after closing Shortcuts');
     await pressAndCheck('a', { view: 'atlas' }, 'back to Atlas');
 
     // Typing goes into the search, and the search survives a switch.
@@ -90,14 +86,18 @@ export async function assertViewShortcutsContract(
     assert.equal(await page.locator('#atlas-search-input').inputValue(), 'diadi');
     await pressAndCheck('a', { view: 'atlas' }, 'back');
 
-    for (const [key, modal] of [['p', '#passport-modal'], ['q', '#quick-tour-modal']] as const) {
+    for (const [key, modal, closeBtn] of [
+      ['p', '#passport-modal', '#btn-close-passport'],
+      ['q', '#quick-tour-modal', '#btn-close-quick-tour'],
+    ] as const) {
       await page.keyboard.press(key);
       await page.locator(`${modal}:not(.hidden)`).waitFor({ state: 'visible' });
       await page.keyboard.press('d');
       assert.equal((await state()).view, 'atlas', `${modal} protects the view`);
       await page.keyboard.press('Escape');
+      assert.equal(await page.locator(modal).isVisible(), true, `${modal} ignores Esc`);
+      await page.locator(closeBtn).click();
       await page.locator(modal).waitFor({ state: 'hidden' });
-      await page.waitForTimeout(450); // the app ignores a second Esc for 380 ms
     }
     assert.equal(await page.evaluate(() => history.length), historyLength, 'no history entries');
 
