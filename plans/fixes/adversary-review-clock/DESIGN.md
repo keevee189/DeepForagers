@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-29 | *"Spec approved"* → `Implementation Ready` + commit `spec(adversary-review-clock): approved` |
+| Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*. Only after `verify-build-adversary-prompt` is live (same step of `/verify-build`) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(adversary-review-clock): implemented`): |
 | Archived | Pending | | |
@@ -83,9 +83,9 @@ It is compared with earlier reviews like the other big tasks (*Last time*, *Usua
 | Date | Decision | Why, and what was rejected |
 | :--- | :--- | :--- |
 | 2026-12-29 | From the first prompt to the start of `/ship-build` | Vijay's words |
-| 2026-12-29 (proposed) | One total, split into reviewer, builder and waiting | A bare total also counts the hours in which nobody works, and does not say what to fix |
-| 2026-12-29 (proposed) | Found by slug, not by folder | The two sides work in different chats and folders. Rejected: times inside the pasted block, because a forgotten or changed line would break them |
-| 2026-12-29 (proposed) | A spec of its own, after `verify-build-adversary-prompt` | That one is approved and being built; both change step 6.5 of `/verify-build` |
+| 2026-12-29 | One total, split into reviewer, builder and waiting | A bare total also counts the hours in which nobody works, and does not say what to fix |
+| 2026-12-29 | Found by slug, not by folder | The two sides work in different chats and folders. Rejected: times inside the pasted block, because a forgotten or changed line would break them |
+| 2026-12-29 | A spec of its own, after `verify-build-adversary-prompt` | That one is approved and being built; both change step 6.5 of `/verify-build` |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
