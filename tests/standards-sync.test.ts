@@ -545,7 +545,7 @@ describe('Process & technical standards stay in sync', () => {
   it('catches missing, malformed, and duplicate Bug IDs', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bug-id-sync-'));
     try {
-      const card = (rel: string, line: string, track = 'A (UI / Routing / State)') => {
+      const card = (rel: string, line: string, track = 'A (UI / Routing / State)'): void => {
         fs.mkdirSync(path.join(dir, rel), { recursive: true });
         fs.writeFileSync(path.join(dir, rel, 'DESIGN.md'), `# x\n- **Track:** ${track}\n${line}\n`);
       };
@@ -553,11 +553,35 @@ describe('Process & technical standards stay in sync', () => {
       card('card-b', '- **Bug ID:** G.261228201342');
       card('card-missing', '');
       card('card-bad', '- **Bug ID:** 1342');
+      card('card-match', '- **Bug ID:** C.261228100001');
       card('tool-card', '', '`Process / Tooling`');
+      const fDir = path.join(dir, 'findings', '20261228-test');
+      fs.mkdirSync(fDir, { recursive: true });
+      fs.writeFileSync(path.join(fDir, 'findings.md'), [
+        '# Findings: test',
+        '',
+        '| # | Bug | Where | What\'s wrong | How to see it | Likely cause |',
+        '| :-- | :--- | :--- | :--- | :--- | :--- |',
+        '| F1 | Open old | Home | Broken | Open | css |',
+        '| F2 | Later old | Home | Broken | Open | css |',
+        '| C.261228100001 | Linked ok | Home | Broken | Open | css |',
+        '| C.261228100001 | Dup row | Home | Broken | Open | css |',
+        '| G.261228201342 | Bad card share | Home | Broken | Open | css |',
+        '',
+        '- **F1:** test /check-ui S1, was there before',
+        '- **F2:** test /check-ui S2, was there before → later',
+        '- **C.261228100001:** test /check-ui S3, was there before → card-match',
+        '- **G.261228201342:** test /check-ui S4, was there before → wrong-card',
+        '',
+      ].join('\n'));
       const res = bugIdProblems(dir);
       assert.deepEqual(res.problems.sort(), [
+        '20261228-test F1: open finding row must have a permanent Bug ID ([CGOB].<12 digits>)',
+        '20261228-test F2: open finding row must have a permanent Bug ID ([CGOB].<12 digits>)',
+        'Bug ID G.261228201342 shared by card card-a, card-b and finding row 20261228-test G.261228201342 (row must end with "→ <that card>")',
         'card-bad: invalid Bug ID "1342" (expected [CGOB].<12 digits>)',
         'card-missing: no "Bug ID:" line',
+        'duplicate Bug ID C.261228100001 on finding rows: 20261228-test C.261228100001, 20261228-test C.261228100001',
         'duplicate Bug ID G.261228201342 on cards: card-a, card-b',
       ]);
     } finally {
