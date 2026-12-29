@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*. Only after `verify-build-adversary-prompt` is live (same step of `/verify-build`) |
+| 2a — Build & Polish | Complete | 2026-12-29 | Checkpoint in agents worktree (`agents@521aa06`). |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(adversary-review-clock): implemented`): |
 | Archived | Pending | | |
 
@@ -94,8 +94,8 @@ It is compared with earlier reviews like the other big tasks (*Last time*, *Usua
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test $AGENT_HOME/agents/tools/times.test.mjs`, and the home repo's `npm test` | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(adversary-review-clock): implemented`) | | | Clean git tree in both repos before review |
-| `/check-code <base-branch> plans/fixes/adversary-review-clock` | | | By a new sub-agent (`thinker`); reviewed `<sha>`, `agents@<sha>` |
-| `/check-ui` | N/A — nothing shipped changed | | Skills and an agent script only |
+| `node --test $AGENT_HOME/agents/tools/times.test.mjs`, and the home repo's `npm test` | 25/25 pass (`times.test.mjs`); `local-tests.mjs` — nothing changed in DeepForagers yet | 2026-12-29 | Full run comes at `/verify-build` step 5 |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-29 | `node /data/agent-home/scratch/antigravity/20261229-adversary-review-clock/run-trials.mjs` at `agents@521aa06` (amended from identical `7b7a25f`) in throwaway clone (`trial-clone/df` + `df-wt`). All 7 cases matched expected: (1) 7:03 / 7:00 / 2:00 / 16:03 / 10:13 / 26:16; (2) empty output, nothing saved; (3) 16:03 / 9:10:13 / 9:26:16; (4) separate slugs; (5) no `check-code:` rows, `Adversarial review (own table)` 10:00, `Waiting for you` 0:00; (6) missing-review note; (7) `save 20261229` wrote 1 row. `PASS` left for reviewer. |
+| Local checkpoint commit (`fix(adversary-review-clock): implemented`) | Complete | 2026-12-29 | `agents@521aa06`; home repo commit in git log |
+| `/check-code <base-branch> plans/fixes/adversary-review-clock` | Pending (round 1 sent to adversary) | 2026-12-29 | By adversary (`--for-adversary=true`); reviewed commit TBD |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-29 | Skills and an agent script only |
