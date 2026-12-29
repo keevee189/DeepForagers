@@ -94,6 +94,100 @@ function impactProblems(fixesDir: string): { problems: string[]; cards: number }
   return { problems, cards };
 }
 
+const BUG_ID_RE = /^[CGOB]\.\d{12}$/;
+
+/** Checks permanent Bug IDs on open bug cards and all standard findings lists (format and duplicates). */
+function bugIdProblems(fixesDir: string): { problems: string[]; cards: number; rows: number } {
+  const problems: string[] = [];
+  let cards = 0;
+  let rows = 0;
+  const cardByBugId = new Map<string, string[]>();
+  const rowByBugId = new Map<string, Array<{ label: string; answer: string }>>();
+  const ANSWER = /→\s*((?:dropped|never|later)\b.*|[a-z0-9.]+(?:-[a-z0-9.]+)+\s*(?:[:(].*)?)$/;
+  const plain = (s: string): string => s.replace(/[`]|\*\*/g, '').trim();
+
+  const micro = path.join(fixesDir, 'micro');
+  for (const dir of [fixesDir, micro]) {
+    if (!fs.existsSync(dir)) continue;
+    for (const id of fs.readdirSync(dir).sort()) {
+      if (dir === fixesDir && ['shipped', 'abandoned', 'micro', 'ui-issues', 'findings'].includes(id)) continue;
+      const file = path.join(dir, id, 'DESIGN.md');
+      if (!fs.existsSync(file)) continue;
+      const text = fs.readFileSync(file, 'utf8');
+      if (dir !== micro && /^[ \t>*-]*\*{0,2}Track:\*{0,2}[ \t]*[`*]*(?:Process\s*\/\s*)?Tooling\b/im.test(text)) continue;
+      cards += 1;
+      const bugId = text.match(/^\s*-\s*\*\*Bug ID:\*\*[ \t]*(.*)$/m)?.[1]?.replace(/`/g, '').trim() ?? '';
+      if (!bugId) {
+        problems.push(`${id}: no "Bug ID:" line`);
+      } else if (!BUG_ID_RE.test(bugId)) {
+        problems.push(`${id}: invalid Bug ID "${bugId}" (expected [CGOB].<12 digits>)`);
+      } else {
+        const list = cardByBugId.get(bugId) ?? [];
+        list.push(id);
+        cardByBugId.set(bugId, list);
+      }
+    }
+  }
+
+  for (const [bugId, cardIds] of cardByBugId) {
+    if (cardIds.length > 1) problems.push(`duplicate Bug ID ${bugId} on cards: ${cardIds.join(', ')}`);
+  }
+
+  const findingsRoot = path.join(fixesDir, 'findings');
+  if (fs.existsSync(findingsRoot)) {
+    for (const dir of fs.readdirSync(findingsRoot).sort()) {
+      const file = path.join(findingsRoot, dir, 'findings.md');
+      if (!fs.existsSync(file)) continue;
+      const text = fs.readFileSync(file, 'utf8');
+      const lines = text.split('\n');
+      const srcAnswers = new Map<string, string>();
+      for (const m of text.matchAll(/^- \*\*((?:[CGOB]\.\d{12}|F\d+)):\*\*[ \t]*(.+)$/gm)) {
+        const ans = plain(m[2]).match(ANSWER)?.[1] ?? '';
+        srcAnswers.set(m[1], ans);
+      }
+      let inTable = false;
+      for (const line of lines) {
+        if (/^\s*(```|~~~)/.test(line)) { inTable = false; continue; }
+        if (!line.trim().startsWith('|')) { inTable = false; continue; }
+        const cells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => plain(c));
+        if (!inTable) {
+          if (cells[0] === '#' && cells.some((c) => /^Bug$/i.test(c))) inTable = true;
+          continue;
+        }
+        if (cells.every((c) => /^:?-+:?$/.test(c))) continue;
+        const rowId = cells[0];
+        if (!rowId) continue;
+        const answer = srcAnswers.get(rowId) ?? '';
+        const isOpenOrLater = !answer || /^later\b/i.test(answer);
+        rows += 1;
+        if (isOpenOrLater && !BUG_ID_RE.test(rowId)) {
+          problems.push(`${dir} ${rowId}: open finding row must have a permanent Bug ID ([CGOB].<12 digits>)`);
+        }
+        if (BUG_ID_RE.test(rowId)) {
+          const list = rowByBugId.get(rowId) ?? [];
+          list.push({ label: `${dir} ${rowId}`, answer });
+          rowByBugId.set(rowId, list);
+        }
+      }
+    }
+  }
+
+  for (const [bugId, entries] of rowByBugId) {
+    if (entries.length > 1) problems.push(`duplicate Bug ID ${bugId} on finding rows: ${entries.map((e) => e.label).join(', ')}`);
+    const cardIds = cardByBugId.get(bugId) ?? [];
+    for (const entry of entries) {
+      if (cardIds.length) {
+        const target = entry.answer.match(/^[a-z0-9.]+(?:-[a-z0-9.]+)*/)?.[0] ?? '';
+        if (!cardIds.includes(target)) {
+          problems.push(`Bug ID ${bugId} shared by card ${cardIds.join(', ')} and finding row ${entry.label} (row must end with "→ <that card>")`);
+        }
+      }
+    }
+  }
+
+  return { problems, cards, rows };
+}
+
 // Micro cards reviewed before 2026-12-22 say /check-fixes.
 const REVIEW_ROW = /^\|\s*`\/check-(code|(?:micro-)?fixes)\b/;
 
@@ -437,6 +531,35 @@ describe('Process & technical standards stay in sync', () => {
         'tool-card: no "Player impact:" line',
         'typo: Player impact "bloked" must be one of: blocked, looks wrong, no visible effect',
       ] });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('has a valid unique Bug ID on every open bug card and open finding row', () => {
+    const res = bugIdProblems(path.join(REPO_ROOT, 'plans', 'fixes'));
+    assert.deepEqual(res.problems, []);
+    assert.ok(res.cards > 0, 'expected at least one open bug card');
+  });
+
+  it('catches missing, malformed, and duplicate Bug IDs', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bug-id-sync-'));
+    try {
+      const card = (rel: string, line: string, track = 'A (UI / Routing / State)') => {
+        fs.mkdirSync(path.join(dir, rel), { recursive: true });
+        fs.writeFileSync(path.join(dir, rel, 'DESIGN.md'), `# x\n- **Track:** ${track}\n${line}\n`);
+      };
+      card('card-a', '- **Bug ID:** G.261228201342');
+      card('card-b', '- **Bug ID:** G.261228201342');
+      card('card-missing', '');
+      card('card-bad', '- **Bug ID:** 1342');
+      card('tool-card', '', '`Process / Tooling`');
+      const res = bugIdProblems(dir);
+      assert.deepEqual(res.problems.sort(), [
+        'card-bad: invalid Bug ID "1342" (expected [CGOB].<12 digits>)',
+        'card-missing: no "Bug ID:" line',
+        'duplicate Bug ID G.261228201342 on cards: card-a, card-b',
+      ]);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

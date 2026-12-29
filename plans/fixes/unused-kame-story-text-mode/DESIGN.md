@@ -10,6 +10,7 @@
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `20261224-quick-fixes-20261224` F6
+- **Bug ID:** C.261225012036
 - **Player impact:** not a bug
 - **Prepared:** 2026-12-25, claude, at b1fd979
 

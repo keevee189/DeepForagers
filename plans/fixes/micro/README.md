@@ -28,6 +28,7 @@ Local-ok cards are built overnight (about 8–10 pm to 8 am) and reviewed in Vij
 - **Suitability:** local-ok | needs bigger model — <one-line reason>
 - **Track:** A (UI / Routing / State) | B (Visual / Simulation) | Test-only
 - **Source:** where the finding came from (report path + item, e.g. `Should-Fix S1`)
+- **Bug ID:** `<L>.<YYMMDDHHMMSS>` *(from `node $AGENT_HOME/agents/tools/bug-id.mjs new --agent <claude|antigravity|opencode>`; takes over the finding's ID if made from one)*
 - **Player impact:** blocked | looks wrong | no visible effect · on opening | using a feature | unusual steps · stays | clears itself · everyone | some players
 - **Size:** S | M | L | XL · <few-word reason>
 
@@ -82,7 +83,7 @@ Situations the card does not cover. Stop and report instead of guessing.
 
 **Attached to (only if a bigger open spec will solve this bug):** `- **Attached to:** <spec id>`, under *Player impact*. No batch, sweep or bug run takes such a card while that spec is open. When it is archived, `/ship-build` closes the card with it, or takes the line away if the bug is still there.
 
-**Review-born cards:** reviews write what they could not fix as rows in `plans/fixes/findings/`, not as cards. Vijay turns a row into a card by number (*"card F1"*); it starts as `Status: Exploring` and carries a `Source:` line (`<spec> /check-ui <date> (Should-Fix S1)`). `/check-app-health` lists `Exploring` cards older than 7 days for a fix-or-abandon call.
+**Review-born cards:** reviews write what they could not fix as rows in `plans/fixes/findings/`, not as cards. Vijay turns a row into a card by its permanent ID (*"card 1342"*); it starts as `Status: Exploring`, keeps the finding's `Bug ID:`, and carries a `Source:` line (`<spec> /check-ui <date> (Should-Fix S1)`). `/check-app-health` lists `Exploring` cards older than 7 days for a fix-or-abandon call.
 
 When a card is archived, move it to `plans/fixes/shipped/<id>/` (not a `micro/shipped/` folder): `tests/standards-sync.test.ts` checks every folder there for a final-`PASS` `/check-micro-fixes` or `/check-code` row, so the Review record must be filled in first.
 

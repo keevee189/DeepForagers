@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-28 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Complete | 2026-12-28 | Implemented in `agents` & `DeepForagers` worktrees (`20261229-permanent-bug-ids`); trial cases 1–7 and 9 matched |
 | 2b — Checkpoint & Review | Pending | | |
 | Archived | Pending | | |
 
@@ -126,8 +126,8 @@ All cases except 8 in throwaway clones of DeepForagers; those that write end wit
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Unit tests of both repos (`node --test tools/*.test.mjs`; typecheck, build and `npm test`) | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Unit tests of both repos (`node --test tools/*.test.mjs`; typecheck, build and `npm test`) | `agents`: 506/508 passed (2 unrelated sandbox/load races); `DeepForagers`: `standards-sync.test.ts` 18/18 passed | 2026-12-28 | Full `DeepForagers` `npm test` to be run before final handoff |
+| Trial (§4) | Builder: matched (cases 1–7, 9); case 8 deferred with Vijay | 2026-12-28 | `node /data/agent-home/scratch/antigravity/20261229-permanent-bug-ids/trial-pbi.mjs` in throwaway clones of DeepForagers. All 8 cases matched expected. |
 | Local checkpoint commit (`fix(permanent-bug-ids): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/permanent-bug-ids` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | |

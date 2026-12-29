@@ -11,6 +11,7 @@
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards (if Track B):** [`canvas-callouts-spec.md`](../../rules/standards/canvas-callouts-spec.md)
 - **Source:** `20261227-bugs-2` F1
+- **Bug ID:** G.261227203156
 - **Player impact:** `blocked · on opening · clears itself · some players`
 - **Stuck:** 2026-12-27, 20261228-bugs-1: 852×393 and 874×402 already render unclipped compact OCEAN/BRINE cards (only small-screen spotlight overlap remains); see report for the one question before changing card layout. (.reports/bug-run/20261228-bugs-1/brine-pool-small-screen-labels-fix.md)
 - **Size:** `S · brinePool.ts card left-shift clamp + small-screen spotlight exclusion`
