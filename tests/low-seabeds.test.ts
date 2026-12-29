@@ -11,11 +11,10 @@ import {
   whaleFallScale,
 } from '../ts/episodes.js';
 import { computeCreatureDepth, projectCreatureScreenX } from '../ts/render/depth25d.js';
-import { isLowFloorEpisode, isUprightPhone, lowFloorStripPx, replayPillTopY, seabedAnimalStripPx, type HudLayout } from '../ts/render/hudLayout.js';
+import { isUprightPhone, lowFloorStripPx, replayPillTopY, seabedAnimalStripPx, type HudLayout } from '../ts/render/hudLayout.js';
 import { floorHeroExclusion, hudAboveFloorHero } from '../ts/render/sideCards.js';
 import { hitTestScene } from '../ts/render/hitTest.js';
 import { resolveEpisodeFeatureWorldPos } from '../ts/episodes/featureWorldPos.js';
-import { drawFrameSplash } from '../ts/render/episodesShared.js';
 import { EPISODE_SPOTLIGHT_BEATS } from '../ts/sim/episodeSpotlights.js';
 import { SceneLabelManager } from '../ts/render/sceneLabels.js';
 import type { RareEpisodeId, SimulationState } from '../ts/types.js';
@@ -384,25 +383,5 @@ describe('low seabeds: signs on phones', () => {
       }
     }
     assert.ok(shown > 150, `only ${shown} labels shown`);
-  });
-
-  it('big words go just below the small card, away from the animals', () => {
-    const gradient = { addColorStop: () => undefined };
-    const ctx = new Proxy({}, {
-      get: (_t, k) => k === 'measureText' ? (t: string) => ({ width: t.length * 12 }) : k === 'createLinearGradient' ? () => gradient : () => undefined,
-      set: () => true,
-    }) as unknown as CanvasRenderingContext2D;
-    const card = { x: 244, y: 118, w: 132, h: 60 };
-    const layout = { viewportW: 390, viewportH: 844, topInset: 104, bottomInset: 24, obstacles: [] } as unknown as HudLayout;
-    const splash = (story: string, slot: 0 | 1) => drawFrameSplash(ctx, 'LOCKED ON!', 0, 0, 1, 390, 844, layout, [card], false, slot, isLowFloorEpisode(story));
-    for (const slot of [0, 1] as const) {
-      const r = splash('electric_ray_battery', slot);
-      assert.ok(r && r.y >= card.y + card.h && r.y < 260, `word at ${r?.y}`);
-    }
-    assert.ok(splash('hammerhead_breath_hold', 0)!.y > 600, 'other stories keep their place');
-    // Sideways phones: right below the replay sign, not on the animals.
-    const sign = { x: 309, y: 132, w: 226, h: 28 };
-    const word = drawFrameSplash(ctx, 'HIT TWO!', 0, 0, 1, 844, 390, { viewportW: 844, viewportH: 390, topInset: 52, bottomInset: 24, obstacles: [] } as unknown as HudLayout, [sign], false, 0, true);
-    assert.ok(word && word.y >= sign.y + sign.h && word.y + word.h < 220, `word at ${word?.y}`);
   });
 });

@@ -28,6 +28,7 @@ import type { HeroInspectTransform } from './data.js';
 export { depthToScreenY } from './data.js';
 import { DIVER_SPECS } from './divers.js';
 import { divePhonePanel, drawDivePhonePanel } from './render/divePanels.js';
+import { PhoneSplashes } from './render/phoneSplash.js';
 import { drawPhoneOnlySmallCard, drawSmallCard, shownCanvasExclusions } from './render/sideCards.js';
 import { dvmBellyGlowLabel, dvmCardRect, parseDvmTimeLabel } from './episodes/dvm.js';
 import {
@@ -202,6 +203,8 @@ export class OceanRenderer {
   private _pendingSceneExclusions: HudRect[] = [];
   private _activeSpeciesKey: string | null = null;
   private _activeSceneCtxKey = '';
+  private _splashEpisode: SimulationState['episode'] = null;
+  private readonly _phoneSplashes = new PhoneSplashes();
   private _activeSceneTimeSec = 0;
   /** This frame's episode-hero 2× Inspect Zoom transform (`null` at 1× or outside zoomable episodes). */
   private _episodeInspect: HeroInspectTransform | null = null;
@@ -291,6 +294,7 @@ export class OceanRenderer {
         self._enqueueSceneLabel(req, alpha, exclusions);
       },
       addSceneExclusion: (r) => self._pendingSceneExclusions.push(r),
+      deferSplash: (text, life, obstacles) => self._phoneSplashes.queue({ text, life, obstacles }, self.width, self.height),
       get speciesKey(): string | null {
         return self._activeSpeciesKey;
       },
@@ -662,6 +666,7 @@ export class OceanRenderer {
     this._lastSpotlightRect = null;
     this._activeSpeciesKey = state.episode ? state.episode.kind : state.diver;
     this._activeSceneTimeSec = state.time;
+    this._splashEpisode = state.episode;
     const diverChapter = state.phase === 'IDLE' || state.phase === 'BREACHING' || state.phase === 'BREATHING' ? 0 : state.phase === 'FLUKING' || state.phase === 'DESCENDING' ? 1 : state.phase === 'FORAGING' || state.phase === 'SLEEPING' || state.phase === 'HUNTING' || state.phase === 'REPOSITIONING' ? 2 : 3;
     this._activeSceneCtxKey = state.episode
       ? `ep:${state.episode.kind}:ch${state.episode.chapter}|${width}x${height}|xray:${state.xrayMode ? 1 : 0}`
@@ -1752,7 +1757,6 @@ export class OceanRenderer {
     const visible = (isCompactCanvas(this.width, this.height) ? allPopups.filter((pop) => !pop.hideOnPhones) : allPopups)
       .filter((pop) => pop.active !== false && pop.life > 0)
       .slice(0, 2);
-    if (visible.length === 0) return;
     const avoidRects: readonly HudRect[] = !avoidRectOrList
       ? []
       : Array.isArray(avoidRectOrList)
@@ -1763,6 +1767,8 @@ export class OceanRenderer {
       ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
       ...this._placedXrayPillRects,
     ];
+    if (this._phoneSplashes?.draw(ctx, visible, this.width, this.height, this._hudLayout, obstacles, this._splashEpisode, this.xrayAlpha, this._activeSceneTimeSec, this.prefersReducedMotion)) return;
+    if (visible.length === 0) return;
     visible.forEach((pop, idx) => {
       const locked = this._splashLockedSlots?.get(pop);
       const slot: 0 | 1 = locked ?? pop.slot ?? (idx === 0 ? 0 : 1);
@@ -1777,8 +1783,7 @@ export class OceanRenderer {
         this._hudLayout,
         obstacles,
         this.prefersReducedMotion,
-        slot,
-        isLowFloorEpisode(this._activeSpeciesKey)
+        slot
       );
       if (rect && locked === undefined && this._splashLockedSlots) this._splashLockedSlots.set(pop, rect.y < this.height * 0.5 ? 0 : 1);
       if (rect) {

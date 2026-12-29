@@ -4,9 +4,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-28 | Vijay, after `bug-run --prepare`, with the pictures of the trial fix: *"Approve 0334"*. Places agreed in `--qualify` the same day (section 2) |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(splash-word-free-corner): implemented`): |
-| Archived | Pending | | |
+| 2a — Build & Polish | Implemented | 2026-12-29 | `bug-run --fix` (`20261229-bugs-1`) |
+| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-29 | Commit (`fix(splash-word-free-corner): implemented`): `407b8325` |
+| Archived | Archived (waits for /check-daily) | 2026-12-29 | Merged directly into `20261229-feature` by `bug-run --fix` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
@@ -129,8 +129,8 @@ N/A — nothing but the place of a drawn word.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`) | | | |
-| Local checkpoint commit (`fix(splash-word-free-corner): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/splash-word-free-corner` | | | |
-| `/check-ui plans/fixes/splash-word-free-corner <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-29 | 7/7 proof, 861/861 unit tests pass |
+| Live browser check (`1280×800` & `390×844`) | waits for /check-daily | 2026-12-29 | After-fix shots captured by bug-builder |
+| Local checkpoint commit (`fix(splash-word-free-corner): implemented`) | DONE | 2026-12-29 | `407b8325` |
+| `/check-code 20261229-feature plans/fixes/shipped/splash-word-free-corner` | waits for /check-daily | 2026-12-29 | Merged directly into `20261229-feature` |
+| `/check-ui plans/fixes/shipped/splash-word-free-corner 20261229-feature <url>` | waits for /check-daily | 2026-12-29 | Merged directly into `20261229-feature` |
