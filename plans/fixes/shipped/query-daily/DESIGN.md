@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Complete | 2026-12-29 | Implemented in `agents` worktree `20261229-query-daily` (`5e7a296`); trials 1–5 matched |
 | 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit (`fix(query-daily): implemented`): `9afb56ea`, `agents@5e7a296` (fixes `agents@09f3b40`, built by Gemini Helium (Medium)) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-29 | Vijay: *"/ship-build"* + *"yes"* (merged into `agents` `main` at `09f3b40`, archived to `plans/fixes/shipped/query-daily/`) |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-29: *"i want a new skill query-daily, that will look at the daiy-feature branch and say what all have changed on that day (in the branch)"*
