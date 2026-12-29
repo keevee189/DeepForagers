@@ -15,6 +15,7 @@ import { EPISODE_CATALOG } from '../episodeData.js';
 import { getEpisodeChapterStartSec } from '../episodes.js';
 import type { CreatureInstance } from '../types.js';
 import type { OceanAudio } from '../audio.js';
+import { announceEpisodeChapter, type ChapterStoryHost } from '../ui/episodeChapterStory.js';
 import type { PlaybackSpeed } from '../chatContext.js';
 import { getDiverSpec } from '../divers.js';
 import { resetGeoGlobeToNeutralHome, type GeoGlobeState } from '../geoMap.js';
@@ -608,24 +609,56 @@ function applyEpisodeMomentSeek(
     { creatures }
   );
 
-  let lastStory: Extract<SimEvent, { kind: 'story' }> | null = null;
-  for (const ev of events) {
-    if (ev.kind === 'story') lastStory = ev;
+  if (host.state.episode) {
+    host.state.episode.lastChapterAnnounced = -1;
   }
-  if (lastStory) {
-    host.lastMainStory = {
-      icon: lastStory.icon,
-      phase: lastStory.phase,
-      title: lastStory.title,
-      text: lastStory.text,
-    };
-    host.hud.setStory(lastStory.icon, lastStory.phase, lastStory.title, lastStory.text);
+  const silentAudio = { playCue: () => {} } as unknown as OceanAudio;
+  const silentHud = new Proxy(host.hud, {
+    get(target, prop) {
+      if (prop === 'setStory') {
+        return (
+          icon: string,
+          phase: string,
+          title: string,
+          text: string,
+          opts?: { isRestore?: boolean }
+        ): void => {
+          host.lastMainStory = { icon, phase, title, text };
+          target.setStory(icon, phase, title, text, opts);
+        };
+      }
+      const val = Reflect.get(target, prop);
+      return typeof val === 'function' ? val.bind(target) : val;
+    },
+  });
+  const silentChapterHost: ChapterStoryHost = {
+    state: host.state,
+    hud: silentHud,
+    audio: silentAudio,
+    narrate: () => {},
+    addPopup: () => {},
+    emitSparkles: () => {},
+  };
+  announceEpisodeChapter(silentChapterHost, stepIndex);
+
+  if (host.state.activeSpotlight) {
+    let lastSpotlightStory: Extract<SimEvent, { kind: 'story' }> | null = null;
+    for (const ev of events) {
+      if (ev.kind === 'story' && ev.spotlightAccent) lastSpotlightStory = ev;
+    }
+    if (lastSpotlightStory) {
+      host.hud.setStory(
+        lastSpotlightStory.icon,
+        lastSpotlightStory.phase,
+        lastSpotlightStory.title,
+        lastSpotlightStory.text
+      );
+    }
   }
   host.hud.syncSpotlightUI(host.state);
   host.hud.syncMissionHUD(host.state, host.tripNumber);
   host.hud.updateHUD(host.state, host.started);
   host.setPaused(true);
-  syncLiveRouteUrl(host);
   host.markDirty(true);
 }
 
