@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"spec approved"*, to *"Is the spec approved, with both trial reviews?"* |
 | 2a — Build & Polish | PASS (Phase 1) | 2026-12-28 | Phase 1 implemented and trialed in worktrees (`faster-check-daily`); Case 2 failed round 1, tightened pill-by-pill clearance rule in `check-feature/SKILL.md`, Case 2 round 2 passed (5:40, caught M2 + M1) |
 | 2b — Checkpoint & Review | PASS (Phase 1) | 2026-12-28 | Checkpoints `db382ead`, `agents@2e7ef35`; review fixes verified at `agents@300afc7` · built by Gemini Helium (Medium) · reviewed by Antigravity (Gemini Neon (Medium)) |
-| Archived | Pending | | |
+| Archived | Implemented (Phase 1) | 2026-12-28 | Vijay: *"Ok for both. Go ahead."* |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27, after the first real `/check-daily`: *"this took about 12% of the weekly compute budget. too high in my opinion."*, *"why did the small feature take more time?"*, *"write the whole thing as s spec check-daily performance improvements"*
