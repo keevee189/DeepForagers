@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-28 | Vijay: *"Yes. Like it. So easy to take messages back and forth:)"*, to *"If that's what you want, say Spec approved and I'll merge it into the day branch"* |
 | 2a — Build & Polish | Done | 2026-12-28 | Built by Antigravity (Gemini Helium (Medium)) in worktrees (`20261229-review-and-report`) |
-| 2b — Checkpoint & Review | In progress | 2026-12-28 | Independent thinker review pending |
+| 2b — Checkpoint & Review | PASS | 2026-12-28 | Built by Antigravity (Gemini Helium (Medium)); reviewed by a new sub-agent (Gemini Neon (Medium), thinker); `852b655b`, `agents@33a4c51` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -162,9 +162,9 @@ In a throwaway clone of the agents repo with one small finished change that has 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | Unit tests of the agents repo (`node --test tools/*.test.mjs`) | Passed (sandbox note) | 2026-12-28 | 511/513 in sandbox (2 sandbox-only failures in `tools/check-features.test.mjs` and `tools/daily.test.mjs`); those 2 files passed 59/59 outside sandbox at `bacc280` (identical tree amended to `33a4c51`) |
-| Trial (§4) | Builder: matched (8/8) | 2026-12-28 | Throwaway clone `trial-clone` (`20261229-trial-demo`). Case 1: found M1/M2+M3, read-only, block `604e27e..6d1cf1d`. Case 2: fixed M1–M3 (`e58d55c`), `S1 disagree` with spec evidence. Case 3: reverted M2 (`92b1fd3`), flagged `M2 open`, `M1`/`M3 verified`, `S1 withdrawn`. Case 4: refused merge+push, named omitted steps. Case 5: finished + review row, `N1` no new round. Case 6: stuck, no block, both reasons + question. Case 7: `2/2` tests, checkpoint `6d1cf1d`, no reviewer sub-agent, round-1 block. Case 8: no new work, block matching `604e27e..bacc280`. Awaits reviewer repeat for `PASS` |
-| Local checkpoint commit (`fix(review-and-report): implemented`) | Committed | 2026-12-28 | `agents@33a4c51` (DeepForagers commit recorded in follow-up) |
-| `/check-code <base-branch> plans/fixes/review-and-report` | | | |
+| Trial (§4) | PASS | 2026-12-29 | Repeated independently by reviewer sub-agent (8/8) in throwaway clone `reviewer-trial/agents-clone` (`20261229-demo-slug`, base `agents@33a4c51`): Case 7 (`2/2` tests, checkpoint `76ee745`, no auto-reviewer, round-1 block), Case 1 (found both planted bugs `M1`/`M2` + `M3`, read-only, block `33a4c51..76ee745`), Case 2 (fixed `M1–M3` at `f6e9cee`, `S1 disagree` with evidence), Case 3 (hand-reverted `M2` at `a428492` flagged `M2 open` + failing test, `M1`/`M3 verified`, `S1 withdrawn`), Case 4 (refused merge+push, named omitted steps), Case 5 (finished `PASS` + review row, `N1` no new round), Case 6 (stuck, no block, both reasons + user question), Case 8 (no new work, block matching `604e27e..33a4c51`) |
+| Local checkpoint commit (`fix(review-and-report): implemented`) | Committed | 2026-12-28 | `852b655b`, `agents@33a4c51` |
+| `/check-code 20261229 plans/fixes/review-and-report` | PASS | 2026-12-29 | By a new sub-agent (Gemini Neon (Medium), thinker). Reviewed `852b655b`, `agents@33a4c51`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; Must-Fix: 0; open: none (Nice-to-have: N1, N2); report: `.reports/fixes/review-and-report-check-code.md` |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## Decision Log
