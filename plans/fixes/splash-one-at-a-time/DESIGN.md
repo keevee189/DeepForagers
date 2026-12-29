@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-29 | Vijay, asked whether to write a card with "one word at a time" in dives on phones: *"sure. very good ideas"*; then: *"also, one splash at a time in one anchored place for mobile is good."* *"Spec approved"* → `Implementation Ready` + commit `spec(splash-one-at-a-time): approved` |
+| Fix Spec | Exploring | 2026-12-29 | Vijay, asked whether to write a card with "one word at a time" in dives on phones: *"sure. very good ideas"*; then: *"also, one splash at a time in one anchored place for mobile is good."*; on the other corner if a label is in the way: *"Yes, other corner"*. *"Spec approved"* → `Implementation Ready` + commit `spec(splash-one-at-a-time): approved` |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(splash-one-at-a-time): implemented`): |
 | Archived | Pending | | |
@@ -30,7 +30,7 @@ In a dive on a phone, a second splash word stands above the first and drops into
 **Agreed with Vijay** (2026-12-29): on phones, one splash word at a time, in one anchored place, in stories and dives. This **replaces point 5 of `splash-word-free-corner`** ("two words at once").
 
 1. **Dives:** every word stands at the bottom right place. Nothing is stacked.
-2. **Stories:** one word at a time too. Each story keeps the corner it has now (point 4 of `splash-word-free-corner`).
+2. **Stories:** one word at a time too. Each story keeps the corner it has now (point 4 of `splash-word-free-corner`). If a label or card is in that place when the word appears, the word takes the other corner and stays there until it is gone, as today. Vijay, 2026-12-29, asked whether it may: *"Yes, other corner"*.
 3. **A new word replaces the old one at once,** in the same place, without a pause between them.
 4. **Each word shows for at least 1 s.** If a new one comes earlier, it waits until that second is over, and then shows for its full 3 s. Suggested by Claude, because of what was measured (below); Vijay has not answered this point yet.
 5. Computers and tablets stay as they are, with two places.
@@ -44,8 +44,6 @@ In a dive on a phone, a second splash word stands above the first and drops into
 | Sperm Whale, Narwhal | "SPLASH!", "WHOOSH!" or "Arctic breath!", then the next | 1.4 to 2.8 s |
 
 Without point 4, "SLURP!" would never be seen.
-
-**Not decided, ask Vijay before *"Spec approved"*:** today a story's word goes to the other corner if a label or card is in its place at the moment it appears; it then stays there. Keep that (Claude's suggestion: a word never lies over a label), or always the same corner, also over a label?
 
 **Files:** `ts/render/phoneSplash.ts`, `rules/standards/canvas-callouts-spec.md` (section 1, row 3) and `REQUIREMENTS.md` (*Calm Text Labels & Unified Splash Messages*), both only for phones.
 
