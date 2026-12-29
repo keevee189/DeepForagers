@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-26 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Ready for review | 2026-12-29 | `live.mjs show`/`hide`, tests, 3 skill docs, `AGENTS.md` updated; trial matched at `agents@51b0375` |
-| 2b — Checkpoint & Review | Awaiting adversary review | 2026-12-29 | Commit (`fix(feature-link): implemented`): `ced98e91`, `agents@51b0375` |
+| 2a — Build & Polish | Complete | 2026-12-29 | `live.mjs show`/`hide`, tests, 3 skill docs, `AGENTS.md` updated; trial matched at `agents@51b0375` |
+| 2b — Checkpoint & Review | PASS | 2026-12-29 | Built by Antigravity (Gemini Helium). Checkpoints: `ced98e91` (`1dadf5da`), `agents@51b0375`. Adversary review by Antigravity (Gemini Neon): `PASS` (0 Must-Fix, 0 Should-Fix, Nice-to-have N1 & N2 to list at archive). Full run at `1dadf5da`: 863/863 unit tests passed (no browser tests — nothing shipped changed). |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -48,11 +48,11 @@ It does not build: the skills have just done that. It starts the server with `li
 Tracks A and B: `N/A — process only`.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** agents repo, branch `<YYYYMMDD>-feature-link`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
-- [ ] **Who runs it:** Claude and Antigravity, through the three skills.
-- [ ] **What it can change:** a small note for each feature in `$AGENT_HOME/scratch/live/`, with its port, and only the server that it started for that feature. Never a branch.
-- [ ] **Trial:** §4.
-- [ ] **Undo:** `hide` for each running feature, then `git revert` the commits in the agents repo and in DeepForagers.
+- [x] **Where it lives:** agents repo, branch `<YYYYMMDD>-feature-link`, into its `main` on a separate OK that names the repo; DeepForagers, the same name, into the day branch.
+- [x] **Who runs it:** Claude and Antigravity, through the three skills.
+- [x] **What it can change:** a small note for each feature in `$AGENT_HOME/scratch/live/`, with its port, and only the server that it started for that feature. Never a branch.
+- [x] **Trial:** §4.
+- [x] **Undo:** `hide` for each running feature, then `git revert` the commits in the agents repo and in DeepForagers.
 
 ## 4. Trial
 With a throwaway worktree of DeepForagers.
@@ -75,11 +75,11 @@ With a throwaway worktree of DeepForagers.
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
-| Trial (§4) | Builder: matched | 2026-12-29 | `node /data/agent-home/scratch/antigravity/20261229-feature-link/trial.mjs` at `agents@51b0375` (squashed from identical `6a7ebf2`) on 2 throwaway DeepForagers worktrees — all 8 cases matched (1: `34521` `TRIAL_V1`; 2: same port `TRIAL_V2`; 3: same port `NEW_SERVER_CODE`; 4: still answered after CLI exit; 5: moved `34521 -> 36077`, foreign untouched; 6: `wt1=36077` & `wt2=46801`; 7: `Stopped:` then `Nothing to stop.`; 8: `8124`/`8129` unchanged, `8123` unused) |
-| Local checkpoint commit (`fix(feature-link): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/feature-link` | | | |
-| `/check-ui` | | | `N/A — nothing shipped changed` |
+| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | PASS | 2026-12-29 | DeepForagers at `1dadf5da`: 863/863 unit tests (144 suites, 0 failed, 0 skipped; browser tests: none — nothing shipped changed). Agents at `51b0375`: `node --test tools/live.test.mjs` 16/16 passed. |
+| Trial (§4) | PASS | 2026-12-29 | Builder (Antigravity, Gemini Helium) matched 8/8 at `agents@51b0375` (`34521` → `36077`, `wt2=46801`, `8124`/`8129` unchanged, `8123` unused). Reviewer (Antigravity, Gemini Neon) independently matched 8/8 at `agents@51b0375` in throwaway DeepForagers worktrees (`44049` → `46511`, `wt2=33979`). |
+| Local checkpoint commit (`fix(feature-link): implemented`) | PASS | 2026-12-29 | Clean git trees: DeepForagers `ced98e91` (+ `1dadf5da`), `agents@51b0375` |
+| `/check-code 20261229` | PASS | 2026-12-29 | By Antigravity (Gemini Neon). Reviewed `1dadf5da`, `agents@51b0375`; standards read: 0 of 7, not x-ray-spec.md, canvas-callouts-spec.md, episode-pacing-and-continuity-spec.md, episode-platform-and-ux-spec.md, high-speed-replay-spec.md, dimensional-rendering-spec.md, episode-soundscape-spec.md; Must-Fix: 0; open: none (Nice-to-have: N1, N2 — to be listed on archive) |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-29 | Tool / docs only |
 
 ## 6. Decision Log
 - 2026-12-26 · Ideation · The agent starts the feature and prints its link after the build; the link stays the same until archiving · rejected: a command for Vijay to start it himself, as today · Vijay: *"yes pleae"*, asked whether to write this spec
