@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-28 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Complete | 2026-12-28 | Implemented in `agents` & `DeepForagers` worktrees (`20261229-permanent-bug-ids`); trial cases 1–7 and 9 matched |
 | 2b — Checkpoint & Review | PASS | 2026-12-28 | Independent thinker (`Gemini Neon (Medium)`) `/check-code --review-only` re-check: `PASS` |
-| Archived | Pending | | |
+| Archived | Archived | 2026-12-28 | Vijay: *"my sign off : verified, please archive"* (branch ready; awaiting separate OK to merge `agents` into `main` first, then `DeepForagers` into `20261229`) |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-28: *"I want to be able to prepare multiple bugs in parallel. One in Claude and one in AG to start."*, *"Can we id the bug based in the id it gets when it is first added to the bug record. We will use that I'd for it's entire lifetime."*, *"We can do G.MmDDHHmmss"*
@@ -122,7 +122,7 @@ Tracks A and B: `N/A — process only`.
 | Claude `/check-code S4`: `story-camera/DESIGN.md` pointed to old F1/F3 | New | `38bb0b29` | Verified by Claude re-check (`PASS`) |
 | Claude `/check-code S5`: `cardsChangedOnBranches` missed renamed/abandoned cards | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
 | Claude `/check-code N1, N3–N6`: repo-top check, finding hint, fallback rating, guard checks, old wording | New | `agents@d57285a`, `38bb0b29` | Verified by Claude re-check (`PASS`) |
-| Claude `/check-code N2, N7, N8`: `already exists` retry match, `--on-branch` validation + resume wording, unit tests for new `bugIdProblems()` checks | New | *(follow-up commits in both repos)* | `bug-run.test.mjs`, `standards-sync.test.ts` |
+| Claude `/check-code N2, N7, N8`: `already exists` retry match, `--on-branch` validation + resume wording, unit tests for new `bugIdProblems()` checks | New | `agents@604e27e`, `c8bf70f1` | Verified by Claude second re-check (`PASS`, nothing open) |
 
 ## 4. Trial
 All cases except 8 in throwaway clones of DeepForagers; those that write end with its unit tests. Nothing in the real repos, and never `/check-daily` or `/wrap-daily`.
@@ -148,6 +148,7 @@ All cases except 8 in throwaway clones of DeepForagers; those that write end wit
 | `/check-code 20261229` | PASS | 2026-12-28 | By Antigravity (thinker, --review-only). Reviewed `655f4785`, `agents@a9d57e6`, fixes verified at `4114e1da`, `agents@d4639ec`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; fixed: M1, M2, S1, S2, S3, S4, N1; listed: none |
 | `/check-code 20261229` (second review) | PASS AFTER FIXES | 2026-12-28 | By Claude (Opus 5.6), --review-only. Reviewed `33aa2c55`, `agents@d4639ec`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; Must-Fix: 2; fixed in follow-up commits: M1, M2, S1, S2, S3, S4, S5, N1–N6 (awaits Claude re-check of fixes) |
 | `/check-code 20261229` | PASS | 2026-12-28 | By Claude (Opus 5.6), --review-only re-check. Reviewed `33aa2c55`, `agents@d4639ec`, fixes verified at `38bb0b29`, `agents@d57285a`; fixed: M1, M2, S1, S2, S3, S4, S5, N1, N3, N4, N5, N6; open: N2 (partly fixed), N7, N8 (fixed in follow-up commits) |
+| `/check-code 20261229` (second re-check) | PASS | 2026-12-28 | By Claude (Opus 5.6), --review-only second re-check. Reviewed `38bb0b29`, `agents@d57285a`, fixes verified at `c8bf70f1`, `agents@604e27e`; fixed: N2, N7, N8; open: none |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## Decision Log
