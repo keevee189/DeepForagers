@@ -26,6 +26,66 @@ const SAMPLE_TARGETS: readonly AtlasNavTarget[] = [
 test('pickCenterAtlasTarget selects the target closest to viewport center', () => {
   assert.equal(pickCenterAtlasTarget(SAMPLE_TARGETS, 1000, 600), 'center');
   assert.equal(pickCenterAtlasTarget([], 1000, 600), null);
+  assert.equal(pickCenterAtlasTarget([{ id: 'only', x: 100, y: 100 }], 1000, 600), 'only');
+});
+
+test('pickCenterAtlasTarget skips crowded center target for next outward clear target', () => {
+  // Center pin overlaps neighbor horizontally when focused; outward pin has plenty of room
+  const crowded: readonly AtlasNavTarget[] = [
+    { id: 'center_crowded', x: 500, y: 300, kind: 'pin', label: 'Center Pin' },
+    { id: 'neighbor', x: 560, y: 300, kind: 'pin', label: 'Neighbor' },
+    { id: 'outward_clear', x: 250, y: 300, kind: 'pin', label: 'Clear Pin' },
+  ];
+  assert.equal(pickCenterAtlasTarget(crowded, 1000, 600), 'outward_clear');
+
+  // Same check when all targets are clear: closest to center still wins
+  const spacious: readonly AtlasNavTarget[] = [
+    { id: 'center_clear', x: 500, y: 300, kind: 'pin', label: 'Center Pin' },
+    { id: 'neighbor_far', x: 720, y: 300, kind: 'pin', label: 'Neighbor' },
+    { id: 'outward_clear', x: 200, y: 300, kind: 'pin', label: 'Clear Pin' },
+  ];
+  assert.equal(pickCenterAtlasTarget(spacious, 1000, 600), 'center_clear');
+});
+
+test('pickCenterAtlasTarget uses cluster orb (1.14x) vs pin (1.22x) focus scale footprints', () => {
+  // Place a target right where an orb's 1.14x top/bottom (-57..+52) overlaps its neighbor
+  // while a pin's footprint (-41.5..+41.5) stays completely clear of the same neighbor.
+  // With wide empty label: orb rest is top=-50, bottom=46 (1.14x -> -57, +52.44);
+  // pin rest is top=-34, bottom=34 (1.22x -> -41.48, +41.48).
+  const orbCenter: readonly AtlasNavTarget[] = [
+    { id: 'orb_mid', x: 500, y: 300, kind: 'orb', label: '' },
+    { id: 'below_neighbor', x: 500, y: 382, kind: 'pin', label: '' }, // restTop = 348 < 352.44 -> orb overlaps
+    { id: 'clear_west', x: 200, y: 300, kind: 'pin', label: '' },
+  ];
+  assert.equal(pickCenterAtlasTarget(orbCenter, 1000, 600), 'clear_west');
+
+  const pinCenter: readonly AtlasNavTarget[] = [
+    { id: 'pin_mid', x: 500, y: 300, kind: 'pin', label: '' },
+    { id: 'below_neighbor', x: 500, y: 382, kind: 'pin', label: '' }, // restTop = 348 >= 341.48 -> pin clears
+    { id: 'clear_west', x: 200, y: 300, kind: 'pin', label: '' },
+  ];
+  assert.equal(pickCenterAtlasTarget(pinCenter, 1000, 600), 'pin_mid');
+});
+
+test('pickCenterAtlasTarget falls back to largest minimum clearance when all targets overlap', () => {
+  // Pair a+b sit very close (5px apart); target c is slightly further from pair (10px overlap)
+  // Using empty wide pins: rest width=44 (-22..22), focused width=53.68 (-26.84..26.84)
+  // Distance 40 -> gapX = -8.84; Distance 20 -> gapX = -28.84
+  const allOverlap: readonly AtlasNavTarget[] = [
+    { id: 'a_center', x: 500, y: 300, kind: 'pin', label: '' },
+    { id: 'b_tight', x: 505, y: 300, kind: 'pin', label: '' },
+    { id: 'c_least_bad', x: 545, y: 300, kind: 'pin', label: '' },
+  ];
+  // a_center overlaps b_tight heavily (dx=5 -> -43.84); b_tight overlaps both;
+  // c_least_bad is 40px from b_tight (dx=40 -> -8.84) -> largest min clearance
+  assert.equal(pickCenterAtlasTarget(allOverlap, 1000, 600), 'c_least_bad');
+
+  // Exact tie in clearance & distance breaks deterministically by id
+  const tiedOverlap: readonly AtlasNavTarget[] = [
+    { id: 'z_tie', x: 510, y: 300, kind: 'pin', label: '' },
+    { id: 'a_tie', x: 490, y: 300, kind: 'pin', label: '' },
+  ];
+  assert.equal(pickCenterAtlasTarget(tiedOverlap, 1000, 600), 'a_tie');
 });
 
 test('findNextAtlasTarget prefers directional cone over steep off-axis targets', () => {

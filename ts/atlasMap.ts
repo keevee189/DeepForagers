@@ -1313,38 +1313,50 @@ export interface AtlasNavTarget {
   readonly id: string;
   readonly x: number;
   readonly y: number;
+  readonly kind?: 'pin' | 'orb';
+  readonly label?: string;
 }
+
+const ATLAS_PIN_FOCUS_SCALE = 1.22;
+const ATLAS_ORB_FOCUS_SCALE = 1.14;
 
 /** Collects all currently visible pins and cluster orbs into one uniform navigation target list. */
 export function collectAtlasNavTargets(layout: AtlasLayoutResult): AtlasNavTarget[] {
-  const targets: AtlasNavTarget[] = [];
-  for (const pin of layout.pins) {
-    targets.push({ id: pin.id, x: pin.x, y: pin.y });
-  }
-  for (const cluster of layout.clusters) {
-    targets.push({ id: `cluster:${cluster.id}`, x: cluster.x, y: cluster.y });
-  }
-  return targets;
+  return [
+    ...layout.pins.map((p) => ({ id: p.id, x: p.x, y: p.y, kind: 'pin' as const, label: p.label ?? '' })),
+    ...layout.clusters.map((c) => ({ id: `cluster:${c.id}`, x: c.x, y: c.y, kind: 'orb' as const, label: c.def.shortLabel })),
+  ];
 }
 
-/** Picks the visible target closest to the viewport center (deterministic tie-break by id). */
-export function pickCenterAtlasTarget(
-  targets: readonly AtlasNavTarget[],
-  viewWidth: number,
-  viewHeight: number
-): string | null {
+/** Picks the closest-to-center target whose focused footprint clears all neighbors (ties: id); else largest min clearance. */
+export function pickCenterAtlasTarget(targets: readonly AtlasNavTarget[], viewWidth: number, viewHeight: number): string | null {
   if (targets.length === 0) return null;
+  if (targets.length === 1) return targets[0].id;
   const cx = viewWidth / 2;
   const cy = viewHeight / 2;
-  let best = targets[0];
-  let bestDist2 = (best.x - cx) ** 2 + (best.y - cy) ** 2;
-  for (let i = 1; i < targets.length; i++) {
-    const t = targets[i];
-    const d2 = (t.x - cx) ** 2 + (t.y - cy) ** 2;
-    if (d2 < bestDist2 || (d2 === bestDist2 && t.id < best.id)) {
-      best = t;
-      bestDist2 = d2;
+  const isWide = viewWidth >= NARROW_ATLAS_WIDTH_PX;
+  const items = targets
+    .map((t) => {
+      const kind = t.kind ?? 'pin';
+      const fp = isWide ? atlasWideMarkerFootprint(kind, t.label ?? '') : atlasNarrowMarkerFootprint(kind, t.label ?? '');
+      const s = kind === 'orb' ? ATLAS_ORB_FOCUS_SCALE : ATLAS_PIN_FOCUS_SCALE;
+      return { id: t.id, x: t.x, y: t.y, d2: (t.x - cx) ** 2 + (t.y - cy) ** 2, fp, s };
+    })
+    .sort((a, b) => a.d2 - b.d2 || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  let best = items[0];
+  let bestClear = Number.NEGATIVE_INFINITY;
+  for (let i = 0; i < items.length; i++) {
+    const a = items[i];
+    let minClear = Number.POSITIVE_INFINITY;
+    for (let j = 0; j < items.length; j++) {
+      if (i === j) continue;
+      const b = items[j];
+      const gx = Math.max(b.x + b.fp.left - (a.x + a.fp.right * a.s), a.x + a.fp.left * a.s - (b.x + b.fp.right));
+      const gy = Math.max(b.y + b.fp.top - (a.y + a.fp.bottom * a.s), a.y + a.fp.top * a.s - (b.y + b.fp.bottom));
+      minClear = Math.min(minClear, Math.max(gx, gy));
     }
+    if (minClear >= -1e-9) return a.id;
+    if (minClear > bestClear + 1e-9) { bestClear = minClear; best = a; }
   }
   return best.id;
 }
