@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"spec approved"*, to *"Is the spec approved, with both trial reviews?"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"*, for each phase |
+| 2a — Build & Polish | PASS (Phase 1) | 2026-12-28 | Phase 1 implemented and trialed in worktrees (`faster-check-daily`); Case 2 failed round 1, tightened pill-by-pill clearance rule in `check-feature/SKILL.md`, Case 2 round 2 passed (5:40, caught M2 + M1) |
 | 2b — Checkpoint & Review | Pending | | |
 | Archived | Pending | | |
 
@@ -77,13 +77,13 @@ At the end of its last message, and in the night report, one block for each feat
 A failed test gets a block too: which test, what players can't do, and which agent repairs it. Everything good: no block.
 
 **2.6b No second round after a sign-off** (`/check-daily`, *In the morning, if a feature was wrong*)
-Step 3 there says *"`/check-daily` again"*. Instead, once the reviewer has signed off, the builder's agent finishes it, without a new review:
+Step 3 there says *"`/check-daily` again"*. Instead, once the reviewer has signed off, the builder's agent asks the user **whether to finish `/check-daily` for this feature** (all tests, then the merge into the day branch). Without the user's yes to that exact question, nothing is merged. With it, the builder's agent obtains the `user-starts-daily` permit (`night start --agent <claude|antigravity> --words "<the user's yes>"`) and finishes without a new review:
 1. It merges the `-fixes` branch into the collecting branch, as today.
-2. All tests there: typecheck, build, all unit tests and the whole browser suite. A failure stops it.
-3. `night clear`. If it refuses, for example because another feature is not checked yet, nothing is merged and `/check-daily` is still needed.
-4. The day branch by fast-forward to exactly that commit, `worktree remove` of the collecting branch, and `night report` with the line ``All tests passed at `<sha>` ``.
+2. All tests there: typecheck, build, all unit tests and the whole browser suite. A failure stops it (and `night end` closes the permit).
+3. `night clear`. If it refuses, for example because another feature is not checked yet, nothing is merged (`night end` closes the permit) and `/check-daily` is still needed.
+4. The day branch by fast-forward to exactly that commit, `worktree remove` of the collecting branch, and `night report` (which also ends the permit) with the line ``All tests passed at `<sha>` ``.
 
-The user's *"it's signed off"* or *"merge it"* is the yes for this. It never covers `main` or a push. The block of 2.6 says it in one line: *"After the sign-off, Claude merges. No second `/check-daily`."*
+The user's yes to that exact question is what goes into `--words` (never an earlier *"it's signed off"* alone). It never covers `main` or a push. The block of 2.6 says it in one line: *"After the sign-off, ask to finish `/check-daily` for this feature (no second review)."*
 
 ### Phase 2: less to read
 **2.7 One short page for the reviewer:** `skills/check-feature/references/reviewer.md`, at most 2,500 words, with everything a reviewer started by `/check-features` or `/check-daily` needs. It replaces, for that reviewer, `check-feature/SKILL.md` and the parts of `check-ui` and `check-code` that it points to: about 11,000 words today. The prompt names this page instead.
@@ -147,7 +147,7 @@ Tracks A and B: `N/A — process only`.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; cases 4 to 7 repeated by the reviewer, 1 to 3 checked from the reports and files |
+| Trial (§4) | Builder: matched (after Option A) | 2026-12-28 | Case 1 (`atlas-view-shortcuts`): 4:28 (was 20:23), 0 custom scripts, PASS. Case 2 (`low-seabeds`): round 1 missed M2 (7:03) → Option A tightened `check-feature/SKILL.md` pill-by-pill check → round 2 **5:40** (was 17:36), 0 custom scripts, caught **M2** (`Bouligand Armor Club` + `Meral Saddle Spring` overlap on desktop w/ Story Panel open, `sideCards.ts:294-296`) and **M1** (shrimp tail clipped ch 1 upright phone). Case 3: reviewer tried `D` by hand and flagged unstaged edit in `viewShortcutsContract.ts` (though `d` stayed asserted at lines 54, 59). Case 4: confirmed `verify-build/SKILL.md` step 6.1 rule. Case 5: `shots.mjs` Atlas 4/4 right + `WRONG` with picture (`1 s`). Case 7: `night.mjs` refused without permit, refused w/ 3rd unchecked feature, passed when both signed off. Case 6: 2.6 wording updated (not run as live `/check-daily`). |
 | Local checkpoint commit (`fix(faster-check-daily): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/faster-check-daily` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | |
@@ -161,3 +161,5 @@ Tracks A and B: `N/A — process only`.
 - 2026-12-27 · Ideation · Everything in one spec, in two phases, so that the second one is built only if the measurement shows that it is needed (the phases are Claude's proposal) · Vijay: *"write the whole thing as s spec"*
 - 2026-12-27 · Sign-off · Spec approved, with both trial reviews (`low-seabeds` and the shortcuts) · Vijay: *"spec approved"*
 - 2026-12-27 · Change after sign-off · Three points from another session's look at this spec: no second `/check-daily` after a sign-off (2.6b, trial case 7), a builder's `PASS` in the copy of trial case 2, and both trial reviews in Antigravity · before, trial case 2 did not try rule 2.2 where there is a real bug · Vijay: *"question why another round trip. you have the sign off, you should merge now."*, and *"Yes, add them"* to *"Shall I add these three points to the approved spec?"*
+- 2026-12-28 · Change after sign-off (Phase 1 build) · 2.6b needs the `user-starts-daily` permit (`night start --agent <claude|antigravity> --words "<the user's yes>"`); after sign-off, the builder's agent asks whether to finish `/check-daily` for this feature (all tests, then merge into the day branch), and only the user's yes goes into `--words` · Vijay: *"2.6b needs the permit of user-starts-daily. After the sign-off, the builder's agent asks me exactly whether to finish /check-daily for this feature (all tests, then the merge into the day branch). My yes to that question is what goes into --words. Without it, nothing is merged."*
+- 2026-12-28 · Change during Phase 1 trial · Trial Case 2 round 1 missed M2 in its own `shrimp_desk` & `shrimp_land` sheets; tightened `skills/check-feature/SKILL.md` Phase 1 with a general pill-by-pill label-clearance check (never marking label clearance `PASS` globally from `results.md`) and re-ran Case 2 (round 2 caught M2 and M1 in 5:40) · Vijay: *"Option a"*
