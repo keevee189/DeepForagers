@@ -15,7 +15,7 @@
 - **C.261228223300:** seen by Claude in the pictures for `bug-run --qualify`, 2026-12-28, was there before → later: "Only A and B"
 - **C.261228223757:** `brinicle-panel-above-animals` seen by Claude while preparing it, 2026-12-28, was there before
 - **C.261228224221:** `atlas-indo-pacific-pin-overlap` seen by Claude while preparing it, 2026-12-28, was there before
-- **C.261229010740:** `splash-word-free-corner` seen by Claude after the bug run, 2026-12-29, caused by the fix. Vijay, 2026-12-29, on listing it: "yes..". After his video: "the splash messages are all over. ready comes goes, away , comes back down a bit later"
+- **C.261229010740:** `splash-word-free-corner` seen by Claude after the bug run, 2026-12-29, caused by the fix. Vijay, 2026-12-29, on listing it: "yes..". After his video: "the splash messages are all over. ready comes goes, away , comes back down a bit later" → splash-one-at-a-time
 - **C.261229010741:** seen by Vijay, 2026-12-29, was there before. Vijay: "we should change that to press X if we detect keyboard or x-ray icon if there is no keyboard". Note by Claude: a browser cannot say for certain whether a keyboard is there; the app already asks `(hover: none)` to tell touch screens apart
 
 ![C.261228223300: one sign covers the other](C.261228223300-desktop.webp) *1280×800 · 17 s*
