@@ -4,9 +4,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-28 | Vijay (`bug-run --qualify`), asked whether to write cards and tests for three bugs with the fixes shown: *"Only A and B"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(dolphin-ring-size-touches): implemented`): |
-| Archived | Pending | | |
+| 2a — Build & Polish | Implemented | 2026-12-29 | `bug-run --fix` (`20261229-bugs-1`) |
+| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-29 | Commit (`fix(dolphin-ring-size-touches): implemented`): `4750f232` |
+| Archived | Archived (waits for /check-daily) | 2026-12-29 | Merged directly into `20261229-feature` by `bug-run --fix` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
@@ -57,8 +57,8 @@ N/A — nothing but what is drawn.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`) | | | |
-| Local checkpoint commit (`fix(dolphin-ring-size-touches): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/dolphin-ring-size-touches` | | | |
-| `/check-ui plans/fixes/dolphin-ring-size-touches <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-29 | Proof & full unit suite green |
+| Live browser check (`1280×800` & `390×844`) | waits for /check-daily | 2026-12-29 | After-fix shots captured by bug-builder |
+| Local checkpoint commit (`fix(dolphin-ring-size-touches): implemented`) | DONE | 2026-12-29 | `4750f232` |
+| `/check-code 20261229-feature plans/fixes/shipped/dolphin-ring-size-touches` | waits for /check-daily | 2026-12-29 | Merged directly into `20261229-feature` |
+| `/check-ui plans/fixes/shipped/dolphin-ring-size-touches 20261229-feature <url>` | waits for /check-daily | 2026-12-29 | Merged directly into `20261229-feature` |
