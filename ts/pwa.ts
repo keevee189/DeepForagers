@@ -118,6 +118,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/render/divers.js',
   '/dist/render/episodes.js',
   '/dist/render/episodesShared.js',
+  '/dist/render/phoneSplash.js',
   '/dist/render/episodes/polarAbyssal.js',
   '/dist/render/episodes/polarAbyssal/brinePool.js',
   '/dist/render/episodes/polarAbyssal/brinicle.js',

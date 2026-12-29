@@ -1,4 +1,3 @@
-tests/exhaustive/splash-word-free-corner.test.ts
 import { it } from 'node:test';
 import assert from 'node:assert/strict';
 import { ensureEpisodeChunk } from '../../ts/render/episodes.js';
