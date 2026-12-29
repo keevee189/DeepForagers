@@ -784,12 +784,11 @@ export function drawDolphinMudRingEpisode(
     ctx.restore();
   };
 
-  if (ep.chapter <= 1 && (xa <= 0.25 || (short && !layout.mob))) {
+  if (ep.chapter <= 1 && xa <= 0.25 && !short) {
     const sx = ringX - ringRx * 0.45;
     const lx = Math.max(108, sx);
-    // Sideways phones: in the sand, because the water there is only as high as the pod.
-    const ly = short ? seafloorY + 20 : seafloorY - 24;
-    drawDottedCalloutLeader(ctx, lx, short ? ly - 9 : ly + 9, sx, seafloorY - 4, 'rgba(243, 235, 217, 0.72)', '#f3ebd9');
+    const ly = seafloorY - 24;
+    drawDottedCalloutLeader(ctx, lx, ly + 9, sx, seafloorY - 4, 'rgba(243, 235, 217, 0.72)', '#f3ebd9');
     drawTier2Pill(lx, ly, 'CARBONATE MUD BANK · 0.6 M', '#f3ebd9', 0.92);
   }
   if (ep.chapter === 1 && ep.siltWall > 0.2) {
