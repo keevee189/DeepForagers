@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-29 | *"Spec approved"* → `Implementation Ready` + commit `spec(query-daily): approved` |
+| Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(query-daily): implemented`): |
 | Archived | Pending | | |
@@ -76,8 +76,8 @@ Builds that are not finished, what is still to do (`/project-summary`), and whet
 | Date | Decision | Why, and what was rejected |
 | :--- | :--- | :--- |
 | 2026-12-29 | A skill of its own, `query-daily` | Vijay's words. Rejected: a part of `/project-summary`, which is to show only what still needs doing |
-| 2026-12-29 (proposed) | From wrap to wrap | The day branches work this way: what is built after Monday's wrap goes into Tuesday's branch, also before midnight |
-| 2026-12-29 (proposed) | Reuses the list of `/wrap-daily` | It is tested, and both then always name the same changes |
+| 2026-12-29 | From wrap to wrap | The day branches work this way: what is built after Monday's wrap goes into Tuesday's branch, also before midnight |
+| 2026-12-29 | Reuses the list of `/wrap-daily` | It is tested, and both then always name the same changes |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
