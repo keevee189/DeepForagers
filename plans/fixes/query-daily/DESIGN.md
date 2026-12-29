@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Complete | 2026-12-29 | Implemented in `agents` worktree `20261229-query-daily` (`5e7a296`); trials 1–5 matched |
-| 2b — Checkpoint & Review | Pending | 2026-12-29 | Commit (`fix(query-daily): implemented`): `9afb56ea`, `agents@5e7a296` (built by Gemini Helium (Medium)) |
+| 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit (`fix(query-daily): implemented`): `9afb56ea`, `agents@5e7a296` (fixes `agents@09f3b40`, built by Gemini Helium (Medium)) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -82,12 +82,17 @@ Builds that are not finished, what is still to do (`/project-summary`), and whet
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| M1 (round 1) | new (`tools/daily.mjs`) | `09f3b40` | Verified by reviewer: `wrapsByDay(root, main)` scans only `main`; unit test + throwaway clone NO-wrap |
+| S1 (round 1) | new (`tools/daily.mjs`) | `09f3b40` | Verified by reviewer: `firstUsable` returns `null` when `< 2` wrapped days; unit test |
+| S2 (round 1) | new (`tools/daily.mjs`) | `09f3b40` | Verified by reviewer: `firstParagraph()` tracks `inFence`; unit test + `did 20261226` `skill-time-tables` |
+| N1 (round 1) | new (`tools/daily.mjs`) | `09f3b40` | Verified by reviewer: wrapped header uses `main` + short SHA; unit test + `did 20261228` |
+| N2 (round 1) | new (`tools/daily.mjs`) | `09f3b40` | Verified by reviewer: `did()` validates `/^\d{8}$/`; unit test + `did main` |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test $AGENT_HOME/agents/tools/daily.test.mjs`, and the home repo's `npm test` | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-29 | `agents@5e7a296` (same code as `babb5cc`); throwaway clone of DeepForagers: (1) `did 20261228` (6 fixes, 6 tools, 1 without a spec, all `in main`) & `did 20261227` (7 fixes, 5 tools, `app-above-phone-bar` revert+impl under Without a spec, all `in main`); (2) `did 20261229` (`514cb383` / `d9781472`: 1 feature + 6 fixes `waits for /check-daily`, 4 tools `in the day branch` incl. `verify-build-adversary-prompt`); (3) after merging collecting into day branch: same list, all `in the day branch`, header shows `20261229`; (4) `did 20261220`: cannot tell, first usable `20261226`; (5) `daily.mjs list` identical before/after. Leave `PASS` to `/verify-build` |
-| Local checkpoint commit (`fix(query-daily): implemented`) | | | Clean git tree in both repos before review |
-| `/check-code <base-branch> plans/fixes/query-daily` | | | By the adversary; reviewed `<sha>`, `agents@<sha>` |
+| `node --test $AGENT_HOME/agents/tools/daily.test.mjs`, and the home repo's `npm test` | PASS | 2026-12-29 | `daily.test.mjs`: 45/45 pass (outside sandbox, at `agents@09f3b40`); DeepForagers `npm run typecheck && npm run build && npm test`: 863/863 pass (at `16c53204`). All tests passed at `16c53204` |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | PASS (steps 1–5; step 6 live & step 7 full `npm test` verified) | 2026-12-29 | Repeated by reviewer (Antigravity, Gemini Neon (High)) in throwaway clone at `agents@09f3b40`: steps 1–5 matched (`did 20261228`/`20261227`, `did 20261229` open & merged, `did 20261220`, `daily.mjs list` identical), NO-wrap + `did 20261226` + `did main` verified, `git status` clean; `daily.test.mjs` 45/45 pass outside sandbox; step 7 DeepForagers `npm test` 863/863 pass; step 6 live `/query-daily` waits until merged |
+| Local checkpoint commit (`fix(query-daily): implemented`) | PASS | 2026-12-29 | `9afb56ea` / `16c53204`, `agents@5e7a296` (fixes `agents@09f3b40`); clean git tree in both repos |
+| `/check-code 20261229 plans/fixes/query-daily` | PASS | 2026-12-29 | By Antigravity (Gemini Neon (High)). Reviewed 16c53204, agents@5e7a296, fixes verified at agents@09f3b40; standards read: 0 of 7, not canvas-callouts, dimensional-rendering, episode-pacing-and-continuity, episode-platform-and-ux, episode-soundscape, high-speed-replay, x-ray; fixed: M1, S1, S2, N1, N2; listed: none |
 | `/check-ui` | N/A — nothing shipped changed | | A skill and an agent script only |
