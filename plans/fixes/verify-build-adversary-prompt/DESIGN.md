@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"spec approved"* |
-| 2a — Build & Polish | In progress | 2026-12-29 | Updated during live polish per Vijay's direction (Decision Log) to default `--for-adversary=true` for episodes, features, and tools (`--for-adversary=false` to opt out) and `false` for single fixes. |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(verify-build-adversary-prompt): implemented`): |
+| 2a — Build & Polish | DONE | 2026-12-29 | Updated during live polish per Vijay's direction (Decision Log) to default `--for-adversary=true` for episodes, features, and tools (`--for-adversary=false` to opt out) and `false` for single fixes. |
+| 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit `5d634fa0`, `agents@32af3c0` (`fix(verify-build-adversary-prompt): implemented`); built by Antigravity (Gemini Neon (High)) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -49,14 +49,14 @@ Update `$AGENT_HOME/agents/skills/verify-build/SKILL.md` so `--for-adversary[=tr
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| S1: `skills/verify-build/SKILL.md:73-74` (`### Tools`) described only the sub-agent re-check loop and review row | New | `agents@453abf3` | Verified lines 73–74 cover both `--for-adversary=true` (`/review-and-report` rounds, `By <agent> (<model>), adversary.`) and `--for-adversary=false` sub-agent path + 20/20 dry-run assertions |
-| N1: `skills/verify-build/SKILL.md:71` (`What the sub-agent gets`) pointed to `## --for-adversary[=true\|false]` without excluding `/review-and-report` wrapper and `times wait` stop | New | `agents@453abf3` | Verified line 71 explicitly scopes to `--for-adversary=false` prompt fields without wrapper or `times wait` stop + 20/20 dry-run assertions |
+| S1: `skills/verify-build/SKILL.md:73-74` (`### Tools`) described only the sub-agent re-check loop and review row | New | `agents@32af3c0` (squashed from `453abf3`) | Verified lines 73–74 cover both `--for-adversary=true` (`/review-and-report` rounds, `By <agent> (<model>), adversary.`) and `--for-adversary=false` sub-agent path + 20/20 dry-run assertions |
+| N1: `skills/verify-build/SKILL.md:71` (`What the sub-agent gets`) pointed to `## --for-adversary[=true\|false]` without excluding `/review-and-report` wrapper and `times wait` stop | New | `agents@32af3c0` (squashed from `453abf3`) | Verified line 71 explicitly scopes to `--for-adversary=false` prompt fields without wrapper or `times wait` stop + 20/20 dry-run assertions |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-29 | `agents@453abf3`; read edited `## --for-adversary[=true\|false]`, Step 2, `### Tools`, and Step 6.5 from worktree copy and dry-ran both scenarios on `atlas-clear-initial-focus` (`e5ba3654..c1a2a070`, saved in `$AGENT_HOME/scratch/antigravity/20261229-verify-build-adversary-prompt/trial-dry-run.md`). Expected vs. actual: (1) default `/verify-build` (`--for-adversary=true`) stops after Step 1 without local Step 2 review, emits 1 trailing `/review-and-report` block (11 lines ≤ 40, facts only, `Not checked:`, read-only limits, no user approval inside); (2) `--for-adversary=false` and default single fix run local Step 2 and emit 0 trailing blocks at Step 6.5 (all 20 assertions passed). |
-| Local checkpoint commit (`fix(verify-build-adversary-prompt): implemented`) | | | Clean git tree in both repos before review |
-| `/check-code <base-branch> plans/fixes/verify-build-adversary-prompt` | | | By a new sub-agent (`thinker`); reviewed `<sha>`, `agents@<sha>` |
-| `/check-ui` | N/A — nothing shipped changed | | Skill wording change only |
+| `npm run typecheck && npm run build && npm test` (+ `agents` unit tests) | PASS | 2026-12-29 | Full run at `5d634fa0`, `agents@32af3c0`: DeepForagers `863/863` unit tests pass (`0` browser tests — nothing shipped changed); `$AGENT_HOME/agents` `513/513` tool tests pass (`node --test tools/*.test.mjs`) |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | PASS | 2026-12-29 | By Antigravity (Gemini Neon (High)), adversary, `agents@32af3c0` (identical tree `f0acdd82` to reviewed `agents@453abf3`); independently dry-ran both scenarios from `## --for-adversary[=true\|false]`, Step 2, `### Tools`, and Step 6.5 on `atlas-clear-initial-focus` (`e5ba3654..c1a2a070`): (1) default `/verify-build` (`--for-adversary=true`) stops after Step 1 without local Step 2 review, runs `times wait verify-build`, emits 1 trailing round-1 `/review-and-report` block matching §4 (13 lines ≤ 40, facts only, `Not checked:`, read-only limits, no user approval), and resumes at Step 3 with 0 blocks at Step 6.5; (2) `--for-adversary=false` and default single fix run local Step 2 and emit 0 trailing blocks; `### Tools` re-check loop, sub-agent prompt scoping, and review-row attribution match both modes. |
+| Local checkpoint commit (`fix(verify-build-adversary-prompt): implemented`) | DONE | 2026-12-29 | `5d634fa0`, `agents@32af3c0` (clean git tree in both repos; identical trees to pre-squash `536ce665` / `agents@453abf3`) |
+| `/check-code 20261229 plans/fixes/verify-build-adversary-prompt` | PASS | 2026-12-29 | By Antigravity (Gemini Neon (High)), adversary. Reviewed `21788330`, `agents@cd092d8`; fixes verified at `536ce665`, `agents@453abf3` (squashed with identical trees to `5d634fa0`, `agents@32af3c0`); standards read: 0 of 7, not canvas-callouts-spec.md, dimensional-rendering-spec.md, episode-pacing-and-continuity-spec.md, episode-platform-and-ux-spec.md, episode-soundscape-spec.md, high-speed-replay-spec.md, x-ray-spec.md; Must-Fix: 0; fixed: S1, N1; listed: none |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-29 | Skill behavior/wording change only (`$AGENT_HOME/agents/skills/verify-build/SKILL.md`) |
