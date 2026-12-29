@@ -1,4 +1,3 @@
-tests/exhaustive/dolphin-ring-size-touches.test.ts
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateDolphinMudRingState, DOLPHIN_MUD_RING_DURATION_SEC } from '../../ts/episodes/dolphinMudRing.js';

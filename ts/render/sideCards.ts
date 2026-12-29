@@ -156,7 +156,7 @@ export function smallSideCard(ep: SideCardEpisode): SmallCard {
     case 'coral_spawning':
       return { name: 'Spawning numbers', w: 172, rows: [row('Lunar window', 'Nights 1–6'), row('', ep.phaseLabel)] };
     case 'dolphin_mud_ring':
-      return { name: 'Hunt numbers', w: 178, rows: [row('Mullet Caught', `${ep.mulletCaught}`), row('Ring Size', ep.ringStageLabel)] };
+      return { name: 'Hunt numbers', w: 190, rows: [row('Mullet Caught', `${ep.mulletCaught}`), row('Ring Size', ep.ringStageLabel)] };
     case 'hammerhead_breath_hold':
       return {
         name: 'Thermal thermos',
