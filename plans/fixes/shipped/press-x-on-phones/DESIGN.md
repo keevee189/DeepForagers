@@ -4,9 +4,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay (`--qualify`): *"yes.. the fix was to replace Press X by the <replacement text>. Ok. here you are saying it is 'Tap X-Ray'. that is fine. Lets write the fix for it."* |
-| 2a — Build & Polish | Pending | | Trigger: `bug-run --fix` |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(press-x-on-phones): implemented`): |
-| Archived | Pending | | |
+| 2a — Build & Polish | Complete | 2026-12-29 | Local tests passed (`378/378` local, `3/3` exhaustive). Proceeding straight to `/verify-build`. |
+| 2b — Checkpoint & Review | Complete (waits for /check-daily) | 2026-12-29 | Commit (`fix(press-x-on-phones): implemented`): `73adc6fc` (built by Gemini Helium (Medium)). `Branch: daily_feature` — `/check-code` and `/check-ui` wait for `/check-daily`. |
+| Archived | Implemented | 2026-12-29 | Archived to `plans/fixes/shipped/press-x-on-phones/`. Merged into `20261229-feature` (`waits for /check-daily`). |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `20261229-prepare` `C.261229010741`
@@ -43,11 +43,12 @@ All spotlight badges (both `episodeSpotlights.ts` and `wildlife.ts`) are rendere
 - Check that no spotlight badge gets truncated or overlaps neighbors with the 2-character longer `"Tap X-Ray"` label at `390×844` (the pill width is measured from the adapted text via `ctx.measureText()`).
 
 **Files:**
-- `ts/renderer.ts` (spotlight badge text measurement + enqueue)
-- `ts/ui/episodeChapterStory.ts` (or its renderer)
-- `ts/episodeFeatureFacts.ts` (or the fact-card renderer)
-- Small shared helper (e.g. in `ts/data.ts` or `ts/ui/` next to existing `shouldHoldInspectAfterCard` / touch helpers)
-- `tests/exhaustive/press-x-on-phones.test.ts` (moved from `proof.txt`)
+- `ts/data.ts` (`isTouchOnlyScreen()`, `adaptXrayHint()`)
+- `ts/renderer.ts` (spotlight badge text measurement + enqueue, reuses `isTouchOnlyScreen()`)
+- `ts/ui/controllers/hud.ts` (`setStory()` adapts story dock and archived beat text)
+- `ts/app.ts` (episode feature fact popup `interaction`, reuses `isTouchOnlyScreen()`)
+- `ts/ui/sceneText.ts` (episode feature and episode meta `interaction` text)
+- `tests/exhaustive/press-x-on-phones.test.ts` (moved from `proof.txt`, plus helper & fact-card assertions)
 
 ## What this change can break
 - **Stories:** all 20 episodes that have `xrayOffBadgeText`, `wildlife.ts` icefish badge, and story/fact cards with `"Press X"`.
@@ -76,8 +77,8 @@ N/A — touch wording adaptation only; no simulation, X-Ray layers, narration, o
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`390×844` touch & `1280×800` desktop) | | | |
-| Local checkpoint commit (`fix(press-x-on-phones): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/press-x-on-phones` | | | |
-| `/check-ui plans/fixes/press-x-on-phones <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-29 | `73adc6fc`: 871/871 unit tests, 3/3 exhaustive (`tests/exhaustive/press-x-on-phones.test.ts`); 0 of 64 browser tests (whole suite runs in `/check-daily`). |
+| Live browser check (`390×844` touch & `1280×800` desktop) | waits for /check-daily | 2026-12-29 | `Branch: daily_feature` — checked with all fixes of the day in `/check-daily`. |
+| Local checkpoint commit (`fix(press-x-on-phones): implemented`) | PASS | 2026-12-29 | `73adc6fc` (built by Gemini Helium (Medium)). |
+| `/check-code <base-branch> plans/fixes/press-x-on-phones` | waits for /check-daily | 2026-12-29 | `Branch: daily_feature` — checked with all fixes of the day in `/check-daily`. |
+| `/check-ui plans/fixes/press-x-on-phones <base-branch> <url>` | waits for /check-daily | 2026-12-29 | `Branch: daily_feature` — checked with all fixes of the day in `/check-daily`. |

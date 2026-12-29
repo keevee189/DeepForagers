@@ -8,9 +8,11 @@
 
 import {
   PREY_CATALOG,
+  adaptXrayHint,
   computeForagingDuration,
   computeHeroInspectTargetZoom,
   isInspectHeroTarget,
+  isTouchOnlyScreen,
   sameInspectHeroGroup,
   shouldHoldInspectAfterCard,
   computeHuntDuration,
@@ -409,9 +411,7 @@ export class DeepForagersApp {
         this.heroInspectLatched = latched;
       },
       holdHeroInspectAfterCard: () => {
-        const touchOnly =
-          typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches;
-        if (!shouldHoldInspectAfterCard(touchOnly, this.heroInspectLatched, this.state.xrayMode, this.paused)) {
+        if (!shouldHoldInspectAfterCard(isTouchOnlyScreen(), this.heroInspectLatched, this.state.xrayMode, this.paused)) {
           return false;
         }
         this.inspectHeldAfterCard = true;
@@ -1943,7 +1943,7 @@ export class DeepForagersApp {
         name: feat.name,
         depthLabel: feat.depthLabel,
         desc: feat.desc,
-        interaction: feat.interaction,
+        interaction: adaptXrayHint(feat.interaction, isTouchOnlyScreen()),
         portraitTarget: { kind: 'episode_feature', featureId: hit.featureId },
         inspectHero: isInspectHeroTarget(s.episode.kind, hit),
         anchorX: cx,

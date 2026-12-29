@@ -1736,6 +1736,23 @@ export function shouldHoldInspectAfterCard(
   return touchOnly && inspectLatched && xrayMode && paused;
 }
 
+/** True on touch-only screens (no hover pointer, e.g. phones and tablets). */
+export function isTouchOnlyScreen(): boolean {
+  const matchMedia = (
+    globalThis as { window?: { matchMedia?: (query: string) => { matches: boolean } } }
+  ).window?.matchMedia;
+  return typeof matchMedia === 'function' ? matchMedia('(hover: none)').matches : false;
+}
+
+/**
+ * Replaces keyboard `"Press X"` / `"press X"` hints with `"Tap X-Ray"` / `"tap X-Ray"`
+ * on touch-only screens, leaving desktop wording unchanged.
+ */
+export function adaptXrayHint(text: string, touchOnly: boolean): string {
+  if (!touchOnly) return text;
+  return text.replace(/\bPress X\b/g, 'Tap X-Ray').replace(/\bpress X\b/g, 'tap X-Ray');
+}
+
 /**
  * True when a fact card latches the 2× Inspect Zoom: a Hero Diver card, or an episode hero card opened from the
  * hero itself. A pod member that only shares the hero's card (`groupMember` hit) never latches, because no
