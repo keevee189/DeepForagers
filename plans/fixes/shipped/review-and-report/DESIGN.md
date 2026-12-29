@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-28 | Vijay: *"Yes. Like it. So easy to take messages back and forth:)"*, to *"If that's what you want, say Spec approved and I'll merge it into the day branch"* |
 | 2a — Build & Polish | Done | 2026-12-28 | Built by Antigravity (Gemini Helium (Medium)) in worktrees (`20261229-review-and-report`) |
 | 2b — Checkpoint & Review | PASS | 2026-12-28 | Built by Antigravity (Gemini Helium (Medium)); reviewed by a new sub-agent (Gemini Neon (Medium), thinker); `852b655b`, `agents@33a4c51` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-28 | Archived to `plans/fixes/shipped/review-and-report/`; `agents` merged to `main` (`d89a1f9`) |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-28: *"It does not report back a prompt for an adversary to review it's work or fixes. So I want a review-and-report skill"*, *"It is annoying everytime to ask it to rephrase it's work and output in a prompt"*
