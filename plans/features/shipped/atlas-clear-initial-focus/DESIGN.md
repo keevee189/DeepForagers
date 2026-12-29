@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Feature Spec | Implementation Ready | 2026-12-29 | Vijay: *"yes. go ahead"* (approves `DESIGN.md` as drafted) |
+| Feature Spec | Implemented | 2026-12-29 | Vijay: *"yes. go ahead"* (approves `DESIGN.md` as drafted) |
 | 2a — Build & Polish | DONE | 2026-12-29 | Vijay: *"sure. it is ok. i approve."* |
 | 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit `c1a2a070` (`feat(atlas-clear-initial-focus): implemented`), built by Gemini Helium (Medium) |
-| Archived | Pending | | |
+| Archived | DONE | 2026-12-29 | Archived to `plans/features/shipped/atlas-clear-initial-focus/` via `/ship-build` |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** Vijay during `bug-run --qualify` discussion of `C.261228224221` (2026-12-29) — deliberate UX improvement to avoid initial focus scaling over a neighbor in crowded Atlas views
