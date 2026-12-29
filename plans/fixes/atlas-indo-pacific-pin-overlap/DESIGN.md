@@ -3,8 +3,8 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-27 | `--qualify S`: *"option 1"* (fix properly: nudge pin/label placement) |
-| 2a — Build & Polish | Pending | | Trigger: `bug-run --prepare` then `bug-run --ready` |
+| Fix Spec | Implementation Ready | 2026-12-28 | Vijay (`--qualify S`, 2026-12-27): *"option 1"* (fix properly: nudge pin/label placement). Approved after `bug-run --prepare`, together with dropping `brinicle-panel-above-animals`: *"ok. both are approved"* |
+| 2a — Build & Polish | Pending | | Trigger: `bug-run --fix` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(atlas-indo-pacific-pin-overlap): implemented`): |
 | Archived | Pending | | |
 
