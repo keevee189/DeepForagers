@@ -10,6 +10,7 @@
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `20261227-bugs-1-check` F2
+- **Bug ID:** G.261227203209
 - **Player impact:** `blocked · on opening · stays · some players`
 - **Size:** `S · adjust Indo-Pacific pin offset in atlas map`
 - **Branch:** `daily_feature`

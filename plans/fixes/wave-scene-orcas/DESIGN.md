@@ -13,6 +13,7 @@ More water between the seal's ice and the coast, orcas that stay off the land, a
 - **Track:** `Both`
 - **Governing standards:** [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md) §3.5, [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
 - **Source:** Vijay's phone log, 2026-12-24: bugs 4 and 5, idea 3. The first half of bug 4, too much land after turning, is solved by `phone-view`
+- **Bug ID:** C.261224173302
 - **Player impact:** looks wrong · on opening · stays · some players
 - **Attached to:** `story-camera`
 - **Build after:** nothing left. `phone-view` is merged (`15fcf95`), and every point below was checked against it

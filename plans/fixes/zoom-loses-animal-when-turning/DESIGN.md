@@ -10,6 +10,7 @@
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `phone-view` /check-code 2026-12-24 (Should-Fix S5), talked through in its /check-ui consultation (stop 4)
+- **Bug ID:** C.261224204849
 - **Player impact:** looks wrong · unusual steps · clears itself · some players
 - **Attached to:** `story-camera`
 

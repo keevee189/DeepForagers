@@ -11,6 +11,7 @@
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards (if Track B):** [`dimensional-rendering-spec.md`](../../rules/standards/dimensional-rendering-spec.md)
 - **Source:** `20261226-wrap` F4
+- **Bug ID:** G.261227203210
 - **Player impact:** `looks wrong · on opening · clears itself · some players`
 - **Size:** `S · panel draw order over passing animal in brinicle`
 - **Branch:** `daily_feature`

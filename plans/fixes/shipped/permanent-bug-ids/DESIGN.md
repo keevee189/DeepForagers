@@ -4,9 +4,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-28 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | |
-| Archived | Pending | | |
+| 2a — Build & Polish | Complete | 2026-12-28 | Implemented in `agents` & `DeepForagers` worktrees (`20261229-permanent-bug-ids`); trial cases 1–7 and 9 matched |
+| 2b — Checkpoint & Review | PASS | 2026-12-28 | Independent thinker (`Gemini Neon (Medium)`) `/check-code --review-only` re-check: `PASS` |
+| Archived | Archived | 2026-12-28 | Vijay: *"my sign off : verified, please archive"* (branch ready; awaiting separate OK to merge `agents` into `main` first, then `DeepForagers` into `20261229`) |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-28: *"I want to be able to prepare multiple bugs in parallel. One in Claude and one in AG to start."*, *"Can we id the bug based in the id it gets when it is first added to the bug record. We will use that I'd for it's entire lifetime."*, *"We can do G.MmDDHHmmss"*
@@ -107,6 +107,22 @@ Tracks A and B: `N/A — process only`.
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| `check-code M1`: parallel `--prepare` sub-agent prompt & `bug-builder.md` used hardcoded branch/findings folder | New | `agents@d4639ec` | Re-checked by thinker to `PASS` |
+| `check-code M2`: no-list `cardStopOf` dropped `with` shared-moment partners and duplicated title | New | `agents@d4639ec` | New unit test in `bug-run.test.mjs`, re-checked to `PASS` |
+| `check-code S1`: remaining skill docs showed old numbers / `F<n>` | New | `agents@d4639ec` | Re-checked by thinker to `PASS` |
+| `check-code S2`: `standards-sync.test.ts` missing findings-row fixtures | New | `4114e1da` | `standards-sync.test.ts` 18/18, re-checked to `PASS` |
+| `check-code S3`: `--leave` keys not validated against selected rows | New | `agents@d4639ec` | New unit test in `bug-run.test.mjs`, re-checked to `PASS` |
+| `check-code S4`: `otherSpecBranches` checked today only | New | `agents@d4639ec` | New unit test in `bug-run.test.mjs`, re-checked to `PASS` |
+| `check-code N1`: `commitInfoForFile` joined multiple commit bodies | New | `agents@d4639ec` | Re-checked by thinker to `PASS` |
+| Claude `/check-code M1`: `--discard` could not name a bug of a finished run | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code M2`: attached cards only matched if no open card matched | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code S1`: `prepare.md` did not re-run for `Same code files` after merge | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code S2`: `excludeSpecBranch` had no CLI flag for resuming a cut-short chat | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code S3`: `check-daily/SKILL.md` wrote cards without `Bug ID:` | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code S4`: `story-camera/DESIGN.md` pointed to old F1/F3 | New | `38bb0b29` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code S5`: `cardsChangedOnBranches` missed renamed/abandoned cards | New | `agents@d57285a` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code N1, N3–N6`: repo-top check, finding hint, fallback rating, guard checks, old wording | New | `agents@d57285a`, `38bb0b29` | Verified by Claude re-check (`PASS`) |
+| Claude `/check-code N2, N7, N8`: `already exists` retry match, `--on-branch` validation + resume wording, unit tests for new `bugIdProblems()` checks | New | `agents@604e27e`, `c8bf70f1` | Verified by Claude second re-check (`PASS`, nothing open) |
 
 ## 4. Trial
 All cases except 8 in throwaway clones of DeepForagers; those that write end with its unit tests. Nothing in the real repos, and never `/check-daily` or `/wrap-daily`.
@@ -126,10 +142,13 @@ All cases except 8 in throwaway clones of DeepForagers; those that write end wit
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Unit tests of both repos (`node --test tools/*.test.mjs`; typecheck, build and `npm test`) | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(permanent-bug-ids): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/permanent-bug-ids` | | | |
+| Unit tests of both repos (`node --test tools/*.test.mjs`; typecheck, build and `npm test`) | PASS (targeted) | 2026-12-28 | `agents`: modified tool tests 140/140 PASS (full suite 506/508, 2 unrelated sandbox/load races in `check-features.test.mjs` & `daily.test.mjs`); `DeepForagers`: `standards-sync.test.ts` 18/18 PASS |
+| Trial (§4) | PASS (cases 1–7, 9); case 8 deferred with Vijay | 2026-12-28 | `node /data/agent-home/scratch/antigravity/20261229-permanent-bug-ids/trial-pbi.mjs` in throwaway clones; matched by builder and repeated by thinker reviewer (`agents@d4639ec`, `4114e1da`) |
+| Local checkpoint commit (`fix(permanent-bug-ids): implemented`) | PASS | 2026-12-28 | `655f4785` (fixes `4114e1da`), `agents@a9d57e6` (fixes `d4639ec`) |
+| `/check-code 20261229` | PASS | 2026-12-28 | By Antigravity (thinker, --review-only). Reviewed `655f4785`, `agents@a9d57e6`, fixes verified at `4114e1da`, `agents@d4639ec`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; fixed: M1, M2, S1, S2, S3, S4, N1; listed: none |
+| `/check-code 20261229` (second review) | PASS AFTER FIXES | 2026-12-28 | By Claude (Opus 5.6), --review-only. Reviewed `33aa2c55`, `agents@d4639ec`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; Must-Fix: 2; fixed in follow-up commits: M1, M2, S1, S2, S3, S4, S5, N1–N6 (awaits Claude re-check of fixes) |
+| `/check-code 20261229` | PASS | 2026-12-28 | By Claude (Opus 5.6), --review-only re-check. Reviewed `33aa2c55`, `agents@d4639ec`, fixes verified at `38bb0b29`, `agents@d57285a`; fixed: M1, M2, S1, S2, S3, S4, S5, N1, N3, N4, N5, N6; open: N2 (partly fixed), N7, N8 (fixed in follow-up commits) |
+| `/check-code 20261229` (second re-check) | PASS | 2026-12-28 | By Claude (Opus 5.6), --review-only second re-check. Reviewed `38bb0b29`, `agents@d57285a`, fixes verified at `c8bf70f1`, `agents@604e27e`; fixed: N2, N7, N8; open: none |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## Decision Log

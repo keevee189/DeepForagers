@@ -94,6 +94,129 @@ function impactProblems(fixesDir: string): { problems: string[]; cards: number }
   return { problems, cards };
 }
 
+const BUG_ID_RE = /^[CGOB]\.\d{12}$/;
+
+/** Checks permanent Bug IDs on open bug cards and all standard findings lists (format and duplicates). */
+function bugIdProblems(fixesDir: string): { problems: string[]; cards: number; rows: number } {
+  const problems: string[] = [];
+  let cards = 0;
+  let rows = 0;
+  const cardByBugId = new Map<string, string[]>();
+  const rowByBugId = new Map<string, Array<{ label: string; answer: string }>>();
+  const ANSWER = /→\s*((?:dropped|never|later)\b.*|[a-z0-9.]+(?:-[a-z0-9.]+)+\s*(?:[:(].*)?)$/;
+  const plain = (s: string): string => s.replace(/[`]|\*\*/g, '').trim();
+
+  const micro = path.join(fixesDir, 'micro');
+  for (const dir of [fixesDir, micro]) {
+    if (!fs.existsSync(dir)) continue;
+    for (const id of fs.readdirSync(dir).sort()) {
+      if (dir === fixesDir && ['shipped', 'abandoned', 'micro', 'ui-issues', 'findings'].includes(id)) continue;
+      const file = path.join(dir, id, 'DESIGN.md');
+      if (!fs.existsSync(file)) continue;
+      const text = fs.readFileSync(file, 'utf8');
+      if (dir !== micro && /^[ \t>*-]*\*{0,2}Track:\*{0,2}[ \t]*[`*]*(?:Process\s*\/\s*)?Tooling\b/im.test(text)) continue;
+      cards += 1;
+      const bugId = text.match(/^\s*-\s*\*\*Bug ID:\*\*[ \t]*(.*)$/m)?.[1]?.replace(/`/g, '').trim() ?? '';
+      if (!bugId) {
+        problems.push(`${id}: no "Bug ID:" line`);
+      } else if (!BUG_ID_RE.test(bugId)) {
+        problems.push(`${id}: invalid Bug ID "${bugId}" (expected [CGOB].<12 digits>)`);
+      } else {
+        const list = cardByBugId.get(bugId) ?? [];
+        list.push(id);
+        cardByBugId.set(bugId, list);
+      }
+    }
+  }
+
+  for (const [bugId, cardIds] of cardByBugId) {
+    if (cardIds.length > 1) problems.push(`duplicate Bug ID ${bugId} on cards: ${cardIds.join(', ')}`);
+  }
+
+  // Open cards must not reuse the Bug ID of a shipped or abandoned card.
+  for (const closedDir of ['shipped', 'abandoned', 'micro/shipped', 'micro/abandoned']) {
+    const base = path.join(fixesDir, closedDir);
+    if (!fs.existsSync(base)) continue;
+    for (const id of fs.readdirSync(base).sort()) {
+      const file = path.join(base, id, 'DESIGN.md');
+      if (!fs.existsSync(file)) continue;
+      const closedBugId = fs.readFileSync(file, 'utf8').match(/^\s*-\s*\*\*Bug ID:\*\*[ \t]*(.*)$/m)?.[1]?.replace(/`/g, '').trim() ?? '';
+      if (closedBugId && cardByBugId.has(closedBugId)) {
+        problems.push(`Bug ID ${closedBugId} on open card ${cardByBugId.get(closedBugId)!.join(', ')} duplicates closed card ${closedDir}/${id}`);
+      }
+    }
+  }
+
+  const findingsRoot = path.join(fixesDir, 'findings');
+  if (fs.existsSync(findingsRoot)) {
+    for (const dir of fs.readdirSync(findingsRoot).sort()) {
+      const file = path.join(findingsRoot, dir, 'findings.md');
+      if (!fs.existsSync(file)) continue;
+      const text = fs.readFileSync(file, 'utf8');
+      const lines = text.split('\n');
+      const srcAnswers = new Map<string, string>();
+      for (const m of text.matchAll(/^- \*\*((?:[CGOB]\.\d{12}|F\d+)):\*\*[ \t]*(.+)$/gm)) {
+        const ans = plain(m[2]).match(ANSWER)?.[1] ?? '';
+        srcAnswers.set(m[1], ans);
+      }
+      // Check picture links exist beside findings.md (ignoring fenced code blocks and inline code).
+      const noCode = text.replace(/^[ \t]*```[\s\S]*?^[ \t]*```/gm, '').replace(/`[^`\n]*`/g, '');
+      for (const pm of noCode.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)) {
+        const rel = pm[1];
+        if (/^https?:\/\//i.test(rel)) continue;
+        if (!fs.existsSync(path.join(findingsRoot, dir, rel))) {
+          problems.push(`${dir}: picture "${rel}" shown in findings.md is missing`);
+        }
+      }
+      let inTable = false;
+      for (const line of lines) {
+        if (/^\s*(```|~~~)/.test(line)) { inTable = false; continue; }
+        if (!line.trim().startsWith('|')) { inTable = false; continue; }
+        const cells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => plain(c));
+        if (!inTable) {
+          if (cells[0] === '#' && cells.some((c) => /^Bug$/i.test(c))) inTable = true;
+          continue;
+        }
+        if (cells.every((c) => /^:?-+:?$/.test(c))) continue;
+        const rowId = cells[0];
+        if (!rowId) {
+          if (cells.some((c) => c.length > 0)) problems.push(`${dir}: finding row has an empty "#" cell`);
+          continue;
+        }
+        const answer = srcAnswers.get(rowId) ?? '';
+        const isOpenOrLater = !answer || /^later\b/i.test(answer);
+        rows += 1;
+        if (isOpenOrLater && !BUG_ID_RE.test(rowId)) {
+          problems.push(`${dir} ${rowId}: open finding row must have a permanent Bug ID ([CGOB].<12 digits>)`);
+        }
+        if (BUG_ID_RE.test(rowId)) {
+          if (!srcAnswers.has(rowId)) {
+            problems.push(`${dir} ${rowId}: missing "- **${rowId}:**" source line`);
+          }
+          const list = rowByBugId.get(rowId) ?? [];
+          list.push({ label: `${dir} ${rowId}`, answer });
+          rowByBugId.set(rowId, list);
+        }
+      }
+    }
+  }
+
+  for (const [bugId, entries] of rowByBugId) {
+    if (entries.length > 1) problems.push(`duplicate Bug ID ${bugId} on finding rows: ${entries.map((e) => e.label).join(', ')}`);
+    const cardIds = cardByBugId.get(bugId) ?? [];
+    for (const entry of entries) {
+      if (cardIds.length) {
+        const target = entry.answer.match(/^[a-z0-9.]+(?:-[a-z0-9.]+)*/)?.[0] ?? '';
+        if (!cardIds.includes(target)) {
+          problems.push(`Bug ID ${bugId} shared by card ${cardIds.join(', ')} and finding row ${entry.label} (row must end with "→ <that card>")`);
+        }
+      }
+    }
+  }
+
+  return { problems, cards, rows };
+}
+
 // Micro cards reviewed before 2026-12-22 say /check-fixes.
 const REVIEW_ROW = /^\|\s*`\/check-(code|(?:micro-)?fixes)\b/;
 
@@ -437,6 +560,69 @@ describe('Process & technical standards stay in sync', () => {
         'tool-card: no "Player impact:" line',
         'typo: Player impact "bloked" must be one of: blocked, looks wrong, no visible effect',
       ] });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('has a valid unique Bug ID on every open bug card and open finding row', () => {
+    const res = bugIdProblems(path.join(REPO_ROOT, 'plans', 'fixes'));
+    assert.deepEqual(res.problems, []);
+    assert.ok(res.cards > 0, 'expected at least one open bug card');
+  });
+
+  it('catches missing, malformed, and duplicate Bug IDs', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bug-id-sync-'));
+    try {
+      const card = (rel: string, line: string, track = 'A (UI / Routing / State)'): void => {
+        fs.mkdirSync(path.join(dir, rel), { recursive: true });
+        fs.writeFileSync(path.join(dir, rel, 'DESIGN.md'), `# x\n- **Track:** ${track}\n${line}\n`);
+      };
+      card('card-a', '- **Bug ID:** G.261228201342');
+      card('card-b', '- **Bug ID:** G.261228201342');
+      card('card-missing', '');
+      card('card-bad', '- **Bug ID:** 1342');
+      card('card-match', '- **Bug ID:** C.261228100001');
+      card('card-reuses-shipped', '- **Bug ID:** C.261228100099');
+      card('shipped/old-shipped', '- **Bug ID:** C.261228100099');
+      card('tool-card', '', '`Process / Tooling`');
+      const fDir = path.join(dir, 'findings', '20261228-test');
+      fs.mkdirSync(fDir, { recursive: true });
+      fs.writeFileSync(path.join(fDir, 'findings.md'), [
+        '# Findings: test',
+        '',
+        '| # | Bug | Where | What\'s wrong | How to see it | Likely cause |',
+        '| :-- | :--- | :--- | :--- | :--- | :--- |',
+        '| F1 | Open old | Home | Broken | Open | css |',
+        '| F2 | Later old | Home | Broken | Open | css |',
+        '| | Empty id | Home | Broken | Open | css |',
+        '| C.261228100001 | Linked ok | Home | Broken | Open | css |',
+        '| C.261228100001 | Dup row | Home | Broken | Open | css |',
+        '| C.261228100002 | No source line | Home | Broken | Open | css |',
+        '| G.261228201342 | Bad card share | Home | Broken | Open | css |',
+        '',
+        '- **F1:** test /check-ui S1, was there before',
+        '- **F2:** test /check-ui S2, was there before → later',
+        '- **C.261228100001:** test /check-ui S3, was there before → card-match',
+        '- **G.261228201342:** test /check-ui S4, was there before → wrong-card',
+        '',
+        '![C.261228100001: dead](missing-pic.webp)',
+        '',
+      ].join('\n'));
+      const res = bugIdProblems(dir);
+      assert.deepEqual(res.problems.sort(), [
+        '20261228-test C.261228100002: missing "- **C.261228100002:**" source line',
+        '20261228-test F1: open finding row must have a permanent Bug ID ([CGOB].<12 digits>)',
+        '20261228-test F2: open finding row must have a permanent Bug ID ([CGOB].<12 digits>)',
+        '20261228-test: finding row has an empty "#" cell',
+        '20261228-test: picture "missing-pic.webp" shown in findings.md is missing',
+        'Bug ID C.261228100099 on open card card-reuses-shipped duplicates closed card shipped/old-shipped',
+        'Bug ID G.261228201342 shared by card card-a, card-b and finding row 20261228-test G.261228201342 (row must end with "→ <that card>")',
+        'card-bad: invalid Bug ID "1342" (expected [CGOB].<12 digits>)',
+        'card-missing: no "Bug ID:" line',
+        'duplicate Bug ID C.261228100001 on finding rows: 20261228-test C.261228100001, 20261228-test C.261228100001',
+        'duplicate Bug ID G.261228201342 on cards: card-a, card-b',
+      ]);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
