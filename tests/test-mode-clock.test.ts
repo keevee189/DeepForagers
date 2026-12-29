@@ -10,7 +10,7 @@ import {
   stepSimulation,
   stepSpotlight,
 } from '../ts/simEngine.js';
-import { seekEpisodeToMoment } from '../ts/app/routing.js';
+import { applyRoute, seekEpisodeToMoment, type RoutingHost } from '../ts/app/routing.js';
 import { buildTestClockCopyUrl, formatTestClockLabel } from '../ts/app/bindings.js';
 
 function makeSeededRng(seed = 42): () => number {
@@ -159,5 +159,123 @@ describe('seekEpisodeToMoment', () => {
     const seekTexts = stSeek.popups.map((p) => p.text).sort();
     const playTexts = stPlay.popups.map((p) => p.text).sort();
     assert.deepEqual(seekTexts, playTexts);
+  });
+
+  it('announces the target chapter silently without clobbering lastMainStory', () => {
+    const env = { viewportWidth: 1280, viewportHeight: 800, pxPerMeter: 4.5, rng: makeSeededRng(7) };
+    const runtime = createSimRuntime(0, env.rng);
+    const state = createEpisodeTripState('hammerhead_breath_hold', 'whale', {
+      viewportWidth: 1280,
+      viewportHeight: 800,
+      pxPerMeter: 4.5,
+      xrayMode: true,
+      rng: env.rng,
+    });
+    const storyCalls: Array<{ phase: string; title: string }> = [];
+    let audioCalls = 0;
+    let narrateCalls = 0;
+    const host = {
+      dom: {
+        welcomeOverlay: { classList: { contains: () => true, add: () => {}, remove: () => {} } },
+        appRoot: { classList: { remove: () => {}, add: () => {} } },
+        btnBrand: { classList: { remove: () => {} }, setAttribute: () => {}, title: '' },
+        autoplayUnlockPill: { classList: { add: () => {}, remove: () => {} } },
+      },
+      renderer: { width: 1280, height: 800 },
+      audio: {
+        enabled: true,
+        isLocked: () => false,
+        init: () => {},
+        setBedMuted: () => {},
+        playCue: () => { audioCalls += 1; },
+      },
+      narrator: {
+        enabled: true,
+        stop: () => {},
+        resetTrip: () => {},
+        narrate: () => { narrateCalls += 1; },
+      },
+      voiceDock: { cancelActiveTurn: () => {} },
+      hud: {
+        clearNarrationCaption: () => {},
+        resetTripProgress: () => {},
+        setStory: (_icon: string, phase: string, title: string) => {
+          storyCalls.push({ phase, title });
+        },
+        syncSpotlightUI: () => {},
+        syncMissionHUD: () => {},
+        updateHUD: () => {},
+      },
+      overlays: {
+        experienceCard: { close: () => {} },
+        isFactOpen: () => false,
+        closeFactPopup: () => {},
+        isGuideOpen: () => false,
+      },
+      atlas: { getActiveClusterId: () => null },
+      simRuntime: runtime,
+      state,
+      started: false,
+      tripNumber: 0,
+      speedMultiplier: 1,
+      cinemaMode: false,
+      completeChimePending: false,
+      completeChimeQuietSec: 0,
+      episodeBoundaryHoldSec: 0,
+      heroInspectLatched: false,
+      storyRevertTimer: 0,
+      lastMainStory: null as { icon: string; phase: string; title: string; text: string } | null,
+      lastHeroHoverPt: null,
+      isApplyingRoute: false,
+      isCompleteOpen: () => false,
+      setCompleteOpen: () => {},
+      startNewTrip: () => {},
+      setPaused: () => {},
+      syncXrayButton: () => {},
+      persistUserSettings: () => {},
+      dismissAutoplayUnlockPill: () => {},
+      markDirty: () => {},
+      spawnEpisodeWildlife: () => [],
+    } as unknown as RoutingHost;
+
+    const prevDoc = (globalThis as { document?: unknown }).document;
+    const prevHtml = (globalThis as { HTMLElement?: unknown }).HTMLElement;
+    (globalThis as { document?: unknown }).document = {
+      activeElement: null,
+      body: null,
+      querySelectorAll: () => [],
+    };
+    (globalThis as { HTMLElement?: unknown }).HTMLElement = class {};
+    try {
+      applyRoute(
+        host,
+        {
+          kind: 'episode',
+          episode: 'hammerhead_breath_hold',
+          guideTab: null,
+          xray: true,
+          chapter: 2,
+          hud: null,
+          commentary: null,
+          audio: null,
+          speed: null,
+          t: 7.0,
+        },
+        true
+      );
+    } finally {
+      (globalThis as { document?: unknown }).document = prevDoc;
+      (globalThis as { HTMLElement?: unknown }).HTMLElement = prevHtml;
+    }
+
+    assert.equal(audioCalls, 0);
+    assert.equal(narrateCalls, 0);
+    assert.ok(host.lastMainStory, 'expected lastMainStory to be populated');
+    assert.ok(
+      host.lastMainStory.phase.includes('LIVING THERMOS') ||
+        host.lastMainStory.phase.includes('CH 2/4'),
+      `expected chapter 2 phase, got ${host.lastMainStory.phase}`
+    );
+    assert.ok(storyCalls.length >= 1);
   });
 });

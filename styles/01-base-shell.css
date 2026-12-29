@@ -134,6 +134,12 @@ body::after {
   border-color: rgba(134, 239, 172, 0.5);
 }
 
+/* When the bottom Story Panel is open, dock the test clock at top-center so it never covers .story-card. */
+#app:not(.story-panel-off) .sys-bar-test-readout.is-active {
+  bottom: auto;
+  top: 2px;
+}
+
 #ocean-canvas {
   position: absolute;
   inset: 0;
