@@ -44,6 +44,7 @@ export type AppRoute =
       readonly commentary: boolean | null;
       readonly audio: boolean | null;
       readonly speed: PlaybackSpeed | null;
+      readonly t?: number | null;
     };
 
 const VALID_DIVERS: Readonly<Record<DiverSpecies, true>> = {
@@ -144,6 +145,19 @@ export function parseSpeedFlag(raw: string | null): PlaybackSpeed | null {
   return null;
 }
 
+/**
+ * Parses a non-negative time offset URL flag (`t=17.3`).
+ * Returns `null` for empty, negative, `NaN`, or non-finite values.
+ */
+export function parseTimeOffsetSec(raw: string | null): number | null {
+  if (raw === null) return null;
+  const trimmed = raw.trim();
+  if (trimmed === '') return null;
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num < 0) return null;
+  return num;
+}
+
 function parseGuideTab(params: URLSearchParams): GuideTab | null {
   if (params.get('view') !== 'guide') {
     return null;
@@ -165,6 +179,8 @@ export function parseAppRoute(search: string): AppRoute {
   const commentary = parseBinaryFlag(params.get('commentary'));
   const audio = parseBinaryFlag(params.get('audio'));
   const speed = parseSpeedFlag(params.get('speed'));
+  const isTestMode = params.get('test') === 'true';
+  const t = isTestMode ? parseTimeOffsetSec(params.get('t')) : null;
 
   const episodeParam = params.get('episode');
   if (isValidKey(VALID_EPISODES, episodeParam)) {
@@ -178,6 +194,7 @@ export function parseAppRoute(search: string): AppRoute {
       commentary,
       audio,
       speed,
+      ...(t !== null ? { t } : {}),
     };
   }
 

@@ -4,9 +4,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"in test mode add the seconds at the bottom. so that it is easy to quickly go there or to see what you report in your bug report […] we should have it to the first decimal, so that both of us can report to each other the exact place where something happens"*; to the proposal in section 2: *"sure. very good ideas. precise time may not work on random forages, but is still helpful in other episodes for precise debugging"*. Approved 2026-12-29: *"Spec approved, both"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(test-mode-clock): implemented`): |
-| Archived | Pending | | |
+| 2a — Build & Polish | Complete | 2026-12-29 | Built on `20261229-test-mode-clock` (from `20261229-feature`) |
+| 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit (`fix(test-mode-clock): implemented`): `371ce8a6` (round 1 fixes `5b43ff96`, round 2 fixes `bcdad70c`); built by Gemini Helium (Medium) |
+| Archived | Implemented | 2026-12-29 | Merged into `20261229-feature` via `/ship-build` |
 
 - **Track:** `Process / Tooling`; it changes app files, but only what shows with `?test=true`
 - **Source:** Vijay, 2026-12-29
@@ -60,13 +60,20 @@ Vijay and the agents cannot name the same moment. The reports say "17 s", counte
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| `M1` — `applyEpisodeMomentSeek()` left Chapter 1 Story Dock text on `&chapter=2..4&t=` and let spotlight overwrite `lastMainStory` | new | `5b43ff96` | Unit test in `tests/test-mode-clock.test.ts` + live reviewer Trial (`THE LIVING THERMOS` on `chapter=2&t=7.0`, `t=0`, `t=999`) |
+| `S1` — `.sys-bar-test-readout` overlapped `.story-card` bottom edge when Story Panel was ON | new | `5b43ff96` | Live reviewer Trial on `1280×800` & `390×844` (`top: 2px`, `overlapsStoryCard: false`) |
+| `S2` — dead `syncLiveRouteUrl(host)` call inside `applyEpisodeMomentSeek()` | new | `5b43ff96` | Code diff & live Trial (`t=` stripped by initial `_syncUrl('replace')`) |
+| `M2` — `seekEpisodeToMoment()` cleared `triggeredMilestones` for passed beats in `chapterIndex`, suppressing Beat 2/3 spotlights | new | `bcdad70c` | Beat 2/3 unit tests in `tests/test-mode-clock.test.ts` + reviewer `probe.mjs` (`27/27`) and live Trial |
+| `S3` — Story-Panel-ON `top: 2px` overlapped `.top-bar` buttons on `390×844` and stayed at top when rotated to `844×390` | new | `bcdad70c` | Live reviewer Trial on `1280×800`, `768×1024`, `390×844`, `844×390` |
+| `S4` — `bottom: calc(var(--sys-bar, 0px) + 8px)` double-counted `--sys-bar` inside `#app` | new | `bcdad70c` | Reviewer CDP `safe-area-inset-bottom=48` check (`gapAboveAppBottom=8px`, `gapAboveRailTop=3px`) |
+| `N1` — dive `stepKey` lacked `simRuntime.tripNumber`, so Replay (`R`) on step 1 did not reset the timer | new | `bcdad70c` | Live reviewer whale dive Replay (`1.5 s → 0.1 s`) |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800`, `390×844` & `844×390`; Back) | | | |
-| Trial | | | |
-| Local checkpoint commit (`fix(test-mode-clock): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/test-mode-clock` | | | |
-| `/check-ui plans/fixes/test-mode-clock <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS (`867/867`) | 2026-12-29 | At `bcdad70c` (earlier `npm run test:ui:built` at `5b43ff96`: `62/64` pass; 2 pre-existing on `20261229-feature` unrelated to `test-mode-clock`: `view-shortcuts` and `quick-tour-and-highlights-contract`, both tied to `modals-block-shortcuts`) |
+| Live browser check (`1280×800`, `390×844` & `844×390`; Back) | PASS | 2026-12-29 | Verified inside independent reviewer Trial (`1280×800`, `768×1024`, `390×844`, `844×390`; zero console/page errors) |
+| Trial | PASS (Reviewer: matched) | 2026-12-29 | Round 1 matched at `5b43ff96` (`127.0.0.1:43403`); Round 2 matched at `bcdad70c` (`M2` `27/27`, `S3` clear across 4 viewports, `S4` CDP `safe-area-inset-bottom=48` → `8px` above `#app` bottom, `N1` Replay resets step 1 timer). Minor `N2` listed: on `390×844` with Story Panel ON, `top: 112px` touches top-left `28×10 px` corner of `#btn-scene-card` (`y=120..167.5`). |
+| Local checkpoint commit (`fix(test-mode-clock): implemented`) | `371ce8a6` | 2026-12-29 | Round 1 fixes `5b43ff96`, round 2 fixes `bcdad70c` |
+| `/check-code 20261229-feature plans/fixes/test-mode-clock` | PASS | 2026-12-29 | By Antigravity (`Gemini Neon (High)`). Reviewed `ce0de2b7` (`5b43ff96`), fixes verified at `bcdad70c`; standards read: 4 of 7, not `x-ray-spec.md`, `high-speed-replay-spec.md`, `dimensional-rendering-spec.md`; fixed: `M2`, `S3`, `S4`, `N1`; listed: `N2` (`G.261229112144`, `20261229-test-mode-clock`) |
+| `/check-ui plans/fixes/test-mode-clock 20261229-feature` | N/A — nothing shipped changed | 2026-12-29 | `Track: Process / Tooling` (`?test=true` only); live checks ran in independent Trial above |
