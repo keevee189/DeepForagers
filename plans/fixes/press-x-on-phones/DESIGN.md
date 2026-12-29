@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay (`--qualify`): *"yes.. the fix was to replace Press X by the <replacement text>. Ok. here you are saying it is 'Tap X-Ray'. that is fine. Lets write the fix for it."* |
-| 2a — Build & Polish | Pending | | Trigger: `bug-run --fix` |
+| 2a — Build & Polish | Complete | 2026-12-29 | Local tests passed (`378/378` local, `3/3` exhaustive). Proceeding straight to `/verify-build`. |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(press-x-on-phones): implemented`): |
 | Archived | Pending | | |
 
@@ -43,11 +43,12 @@ All spotlight badges (both `episodeSpotlights.ts` and `wildlife.ts`) are rendere
 - Check that no spotlight badge gets truncated or overlaps neighbors with the 2-character longer `"Tap X-Ray"` label at `390×844` (the pill width is measured from the adapted text via `ctx.measureText()`).
 
 **Files:**
-- `ts/renderer.ts` (spotlight badge text measurement + enqueue)
-- `ts/ui/episodeChapterStory.ts` (or its renderer)
-- `ts/episodeFeatureFacts.ts` (or the fact-card renderer)
-- Small shared helper (e.g. in `ts/data.ts` or `ts/ui/` next to existing `shouldHoldInspectAfterCard` / touch helpers)
-- `tests/exhaustive/press-x-on-phones.test.ts` (moved from `proof.txt`)
+- `ts/data.ts` (`isTouchOnlyScreen()`, `adaptXrayHint()`)
+- `ts/renderer.ts` (spotlight badge text measurement + enqueue, reuses `isTouchOnlyScreen()`)
+- `ts/ui/controllers/hud.ts` (`setStory()` adapts story dock and archived beat text)
+- `ts/app.ts` (episode feature fact popup `interaction`, reuses `isTouchOnlyScreen()`)
+- `ts/ui/sceneText.ts` (episode feature and episode meta `interaction` text)
+- `tests/exhaustive/press-x-on-phones.test.ts` (moved from `proof.txt`, plus helper & fact-card assertions)
 
 ## What this change can break
 - **Stories:** all 20 episodes that have `xrayOffBadgeText`, `wildlife.ts` icefish badge, and story/fact cards with `"Press X"`.

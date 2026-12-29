@@ -6,10 +6,12 @@
  */
 import { mapOceanZoneIdToDrawerTheme, type ChatEntityKind, type ChatEntitySnapshot, type GeminiZoneTheme } from '../chatContext.js';
 import {
+  adaptXrayHint,
   computeHydrostaticPressure,
   computeOceanTemperature,
   getDiverInteraction,
   getZoneForDepth,
+  isTouchOnlyScreen,
   PREY_CATALOG,
   WILDLIFE_CATALOG,
 } from '../data.js';
@@ -163,7 +165,7 @@ export function resolveSubjectFactData(
           name: feat.name,
           depthLabel: feat.depthLabel,
           desc: feat.desc,
-          interaction: feat.interaction,
+          interaction: adaptXrayHint(feat.interaction, isTouchOnlyScreen()),
           portraitTarget: { kind: 'episode_feature', featureId: featureId as EpisodeFeatureId },
         };
       }
@@ -238,7 +240,7 @@ export function buildLiveSceneFactData(s: SimulationState): FactPopupData {
         s.episode.kind === 'octopus_long_watch'
           ? `Right now we're watching ${epMeta.title} (${chTitle}) in a ${epMeta.depthLabel.toLowerCase()} in ${epMeta.location.name}. Ask any question about what's happening on screen!`
           : `Right now we're watching ${epMeta.title} (${chTitle}) at ${epDepthM} m in ${epMeta.location.name} (${epZoneName}). Ask any question about what's happening on screen!`,
-      interaction: epMeta.featureFact.interaction,
+      interaction: adaptXrayHint(epMeta.featureFact.interaction, isTouchOnlyScreen()),
       portraitTarget: { kind: 'episode_feature', featureId },
     };
   }

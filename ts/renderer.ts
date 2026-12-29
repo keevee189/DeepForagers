@@ -20,9 +20,11 @@ import {
 } from './render/sceneLabels.js';
 import {
   THERMOCLINE_CENTER_DEPTH_M,
+  adaptXrayHint,
   computeBathymetryBaseDepthAtX,
   computeSpotlightEnvelope,
   depthToScreenY,
+  isTouchOnlyScreen,
 } from './data.js';
 import type { HeroInspectTransform } from './data.js';
 export { depthToScreenY } from './data.js';
@@ -237,10 +239,7 @@ export class OceanRenderer {
       typeof window !== 'undefined' && typeof window.matchMedia === 'function'
         ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
         : false;
-    this.touchOnly =
-      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-        ? window.matchMedia('(hover: none)').matches
-        : false;
+    this.touchOnly = isTouchOnlyScreen();
 
     const self = this;
     // Getter-backed render contexts avoid allocating closure objects every frame at 60 FPS
@@ -1683,9 +1682,10 @@ export class OceanRenderer {
     }
 
     // 5. Route spotlight badge through the centralized 4-slot SceneLabelManager (`plans/features/text-labels`).
+    const badgeText = adaptXrayHint(sp.badgeText, this.touchOnly);
     const metrics = xrayPillMetrics(width, height);
     ctx.font = metrics.font;
-    const textW = ctx.measureText(sp.badgeText).width;
+    const textW = ctx.measureText(badgeText).width;
     const badgeW = textW + metrics.padX;
     const badgeH = metrics.height;
     const sideCard = sideCardAlpha(state.xrayMode ? 1 : 0, width, height) > 0;
@@ -1699,7 +1699,7 @@ export class OceanRenderer {
     this._enqueueSceneLabel(
       {
         id: `spotlight:${sp.id}`,
-        text: sp.badgeText,
+        text: badgeText,
         color: sp.accent,
         kind: 'spotlight',
         anchor: { x: pos.x, y: pos.y },

@@ -1,5 +1,5 @@
 import { shouldArchiveStoryBeat, type StoryLogEntry } from '../../chatContext.js';
-import { buildDiveProfilePoints, computeSpotlightEnvelope, getDiverMaxDepthScaleM } from '../../data.js';
+import { adaptXrayHint, buildDiveProfilePoints, computeSpotlightEnvelope, getDiverMaxDepthScaleM, isTouchOnlyScreen } from '../../data.js';
 import { getDiverSpec } from '../../divers.js';
 import {
   EPISODE_CATALOG,
@@ -362,10 +362,11 @@ export class HudController {
     options?: { isRestore?: boolean }
   ): void {
     const isRestore = Boolean(options?.isRestore);
+    const adaptedText = adaptXrayHint(text, isTouchOnlyScreen());
 
     if (!isRestore) {
       let beatArchived = false;
-      if (this.currentStoryBeat && shouldArchiveStoryBeat(this.currentStoryBeat, { title, text }, false)) {
+      if (this.currentStoryBeat && shouldArchiveStoryBeat(this.currentStoryBeat, { title, text: adaptedText }, false)) {
         const outgoing = this.currentStoryBeat;
         const lastArchived = this.storyArchive[this.storyArchive.length - 1];
         if (!lastArchived || lastArchived.title !== outgoing.title || lastArchived.text !== outgoing.text) {
@@ -401,7 +402,7 @@ export class HudController {
         icon,
         timeLabel: meta?.timeLabel ?? '0 min',
         title,
-        text,
+        text: adaptedText,
         phase,
       };
       if (meta?.depthMeters !== undefined) {
@@ -426,7 +427,7 @@ export class HudController {
     this.dom.storyIcon.textContent = icon;
     this.dom.storyPhase.textContent = storyCardPhase(phase);
     this.dom.storyTitle.textContent = title;
-    this.chapterSummaryText = text;
+    this.chapterSummaryText = adaptedText;
     this._syncStoryBodyText();
   }
 
