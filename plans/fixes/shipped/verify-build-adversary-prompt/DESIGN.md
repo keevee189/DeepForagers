@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"spec approved"* |
 | 2a — Build & Polish | DONE | 2026-12-29 | Updated during live polish per Vijay's direction (Decision Log) to default `--for-adversary=true` for episodes, features, and tools (`--for-adversary=false` to opt out) and `false` for single fixes. |
 | 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit `5d634fa0`, `agents@32af3c0` (`fix(verify-build-adversary-prompt): implemented`); built by Antigravity (Gemini Neon (High)) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-29 | Archived to `plans/fixes/shipped/verify-build-adversary-prompt/`; `agents` merged to `main` (`32af3c0`) |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-29 (during `atlas-clear-initial-focus` `/verify-build` handoff): *"you should always provide the prompt for adversarial review as part of the verify-build output"*; refined during Phase 2a live polish: *"also there was an input variable to enable this before. can you tell me what that was. If you find it, set it to true by default. If it is not needed, the user can explicitly set it to false when he runs the verify-build"*, *"i think it is --for-adversary"*
