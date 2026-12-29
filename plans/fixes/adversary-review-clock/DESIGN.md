@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Complete | 2026-12-29 | Checkpoint in agents worktree (`agents@521aa06`). |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(adversary-review-clock): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit `eacf9c2e`, `agents@c4f1893`; built by Gemini Helium (Medium); reviewed by Antigravity (Gemini Neon (High)), adversary. |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -90,12 +90,17 @@ It is compared with earlier reviews like the other big tasks (*Last time*, *Usua
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| M1: `stats()` attributed `adversary` rows to run starter instead of step agent | New | `agents@c4f1893` | `times.test.mjs` (29/29 pass), Trial 1 `stats` |
+| M2: `adversaryOverlap()` included `unfinished: true` never-pasted runs | New | `agents@c4f1893` | `times.test.mjs` (29/29 pass), throwaway clone probes |
+| M3: `missingReview()` missed multi-round/fix-before-review gaps & `SKILL.md` omitted `--of` | New | `agents@c4f1893` | `times.test.mjs` (29/29 pass), Trial 6 + multi-round probe |
+| S1: `save()` dropped second agent on `adversary` rows | New | `agents@c4f1893` | `times.test.mjs` (29/29 pass), Trial 7 `plans/times/20261229.md` |
+| S2: Missing tests for `adversary` history columns & missing `--for` CLI error | New | `agents@c4f1893` | `times.test.mjs` (29/29 pass) |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test $AGENT_HOME/agents/tools/times.test.mjs`, and the home repo's `npm test` | 25/25 pass (`times.test.mjs`); `local-tests.mjs` — nothing changed in DeepForagers yet | 2026-12-29 | Full run comes at `/verify-build` step 5 |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-29 | `node /data/agent-home/scratch/antigravity/20261229-adversary-review-clock/run-trials.mjs` at `agents@521aa06` (amended from identical `7b7a25f`) in throwaway clone (`trial-clone/df` + `df-wt`). All 7 cases matched expected: (1) 7:03 / 7:00 / 2:00 / 16:03 / 10:13 / 26:16; (2) empty output, nothing saved; (3) 16:03 / 9:10:13 / 9:26:16; (4) separate slugs; (5) no `check-code:` rows, `Adversarial review (own table)` 10:00, `Waiting for you` 0:00; (6) missing-review note; (7) `save 20261229` wrote 1 row. `PASS` left for reviewer. |
-| Local checkpoint commit (`fix(adversary-review-clock): implemented`) | Complete | 2026-12-29 | `agents@521aa06`; home repo commit in git log |
-| `/check-code <base-branch> plans/fixes/adversary-review-clock` | Pending (round 1 sent to adversary) | 2026-12-29 | By adversary (`--for-adversary=true`); reviewed commit TBD |
+| `node --test $AGENT_HOME/agents/tools/times.test.mjs`, and the home repo's `npm test` | PASS | 2026-12-29 | `times.test.mjs`: 29/29 pass at `agents@c4f1893`; DeepForagers `npm test`: 863/863 pass (no app code changed) |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | PASS | 2026-12-29 | By Antigravity (Gemini Neon (High)), adversary, at eacf9c2e, agents@c4f1893 in throwaway clone. All 7 cases matched: (1) 7:03 / 7:00 / 2:00 / 16:03 / 10:13 / 26:16; (2) empty end & save; (3) 16:03 / 9:10:13 / 9:26:16; (4) isolated slugs; (5) no check-code rows, Adversarial review (own table) 10:00, Waiting 0:00; (6) missing-review note; (7) save wrote 1 row with both sides, clone npm test 863/863 pass. |
+| Local checkpoint commit (`fix(adversary-review-clock): implemented`) | Complete | 2026-12-29 | `eacf9c2e`, `agents@521aa06`; fixes at `agents@c4f1893` |
+| `/check-code main` | PASS | 2026-12-29 | By Antigravity (Gemini Neon (High)), adversary. Reviewed eacf9c2e, agents@521aa06, fixes verified at agents@c4f1893; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; fixed: M1, M2, M3, S1, S2; listed: none |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-29 | Skills and an agent script only |
