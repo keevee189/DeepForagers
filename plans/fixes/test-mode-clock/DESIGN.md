@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"in test mode add the seconds at the bottom. so that it is easy to quickly go there or to see what you report in your bug report […] we should have it to the first decimal, so that both of us can report to each other the exact place where something happens"*; to the proposal in section 2: *"sure. very good ideas. precise time may not work on random forages, but is still helpful in other episodes for precise debugging"*. Approved 2026-12-29: *"Spec approved, both"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(test-mode-clock): implemented`): |
+| 2a — Build & Polish | Complete | 2026-12-29 | Built on `20261229-test-mode-clock` (from `20261229-feature`) |
+| 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit (`fix(test-mode-clock): implemented`): `371ce8a6` (fixes verified at `5b43ff96`); built by Gemini Helium (Medium) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`; it changes app files, but only what shows with `?test=true`
@@ -60,13 +60,16 @@ Vijay and the agents cannot name the same moment. The reports say "17 s", counte
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| `M1` — `applyEpisodeMomentSeek()` left Chapter 1 Story Dock text on `&chapter=2..4&t=` and let spotlight overwrite `lastMainStory` | new | `5b43ff96` | Unit test in `tests/test-mode-clock.test.ts` + live reviewer Trial (`THE LIVING THERMOS` on `chapter=2&t=7.0`, `t=0`, `t=999`) |
+| `S1` — `.sys-bar-test-readout` overlapped `.story-card` bottom edge when Story Panel was ON | new | `5b43ff96` | Live reviewer Trial on `1280×800` & `390×844` (`top: 2px`, `overlapsStoryCard: false`) |
+| `S2` — dead `syncLiveRouteUrl(host)` call inside `applyEpisodeMomentSeek()` | new | `5b43ff96` | Code diff & live Trial (`t=` stripped by initial `_syncUrl('replace')`) |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800`, `390×844` & `844×390`; Back) | | | |
-| Trial | Builder: matched | 2026-12-29 | `node /data/agent-home/scratch/antigravity/20261229-test-mode-clock-trial/trial.mjs` at `30ed1a93`: expected `ch 2 · 7.0 s · bar 0px`, paused, click copies `?episode=hammerhead_breath_hold&chapter=2&xray=1&test=true&t=7.0`, tab 2 matches picture (`GILLS SHUT!`) and time, address bar drops `t`, resume advances clock, pause holds it, clear of rail/Kame/circle at `390×844` & `844×390`, hidden without `test=true` — actual: matched on all checks, zero console/page errors. |
-| Local checkpoint commit (`fix(test-mode-clock): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/test-mode-clock` | | | |
-| `/check-ui plans/fixes/test-mode-clock <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS (`866/866`) | 2026-12-29 | At `5b43ff96`; `npm run test:ui:built`: `62/64` pass (2 pre-existing on `20261229-feature` unrelated to `test-mode-clock`: `view-shortcuts` and `quick-tour-and-highlights-contract`, both tied to `modals-block-shortcuts`) |
+| Live browser check (`1280×800`, `390×844` & `844×390`; Back) | PASS | 2026-12-29 | Verified inside independent reviewer Trial (`127.0.0.1:43403`, Chromium, zero console/page errors) |
+| Trial | Reviewer: matched | 2026-12-29 | `node /data/agent-home/scratch/antigravity/20261229-test-mode-clock-review/trial.mjs` at `5b43ff96` on `127.0.0.1:43403` (Chromium): `ch 2 · 7.0 s · bar 0px`, paused, Story Dock shows Chapter 2 (`THE LIVING THERMOS` / `Clamping All 5 Gill Slits Shut to Hold Warmth at 800 m!`), `GILLS SHUT!` + 10 canvas labels, tap-to-copy → Tab 2 identical picture & time, `"Copied"` restores while paused, pause holds clock (`8.0 → 8.0`), 2× speed runs ~2× (`0.9 s` vs `1.9 s`), Back/Forward holds position, `t` ignored without `test=true` / `abc` / `-1` / dives, clear of rail/circle/Kame (Story Panel off) and `.story-card` (Story Panel on) at `1280×800`, `390×844`, `844×390`, zero console/page errors. |
+| Local checkpoint commit (`fix(test-mode-clock): implemented`) | `371ce8a6` | 2026-12-29 | Fixes in `5b43ff96` |
+| `/check-code 20261229-feature plans/fixes/test-mode-clock` | PASS | 2026-12-29 | By Antigravity (independent reviewer, `Gemini Neon (Medium)`). Reviewed `371ce8a6`, fixes verified at `5b43ff96`; standards read: 3 of 7, not `x-ray-spec.md`, `high-speed-replay-spec.md`, `dimensional-rendering-spec.md`, `episode-soundscape-spec.md`; fixed: `M1`, `S1`, `S2`; listed: none |
+| `/check-ui plans/fixes/test-mode-clock 20261229-feature` | N/A — nothing shipped changed | 2026-12-29 | `Track: Process / Tooling` (`?test=true` only); live checks ran in independent Trial above |
