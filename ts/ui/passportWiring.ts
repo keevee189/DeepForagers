@@ -319,7 +319,6 @@ export function initPassportAndQuizWiring(host: PassportWiringHost): PassportWir
     },
     handleGlobalKey: (e: KeyboardEvent, inAtlas: boolean) => {
       if (quizModal.isOpen()) return true;
-      if (passportModal.handleKeyDown(e)) return true;
       if (e.key === 'Escape' && explorerMenuOpen) {
         e.preventDefault();
         setExplorerMenuOpen(false, true);

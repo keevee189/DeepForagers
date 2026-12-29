@@ -129,35 +129,6 @@ export class PassportModalController {
     this.returnFocusEl = null;
   }
 
-  public handleKeyDown(e: KeyboardEvent): boolean {
-    if (!this.isOpen()) return false;
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      if (this.isTopInfoOpen()) {
-        this.closeTopInfo();
-      } else {
-        this.close();
-      }
-      return true;
-    }
-    if (e.key.toLowerCase() === 'q' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      return true;
-    }
-    if (this.activeTab === 'stamps') {
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        this.goToPage(this.currentPage - 1, 'prev');
-        return true;
-      }
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        this.goToPage(this.currentPage + 1, 'next');
-        return true;
-      }
-    }
-    return false;
-  }
-
   private goToPage(nextPage: number, dir: 'prev' | 'next'): void {
     const summary = passportStore.getPassportSummary();
     const pageSize = getPassportPageSize(window.innerWidth);

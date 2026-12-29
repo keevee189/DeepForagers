@@ -391,9 +391,9 @@ describe('B shortcut', () => {
       isSettingsOpen: no,
       isShortcutsOpen: no,
       isCompleteOpen: no,
-      passportWiring: { handleGlobalKey: no },
+      passportWiring: { handleGlobalKey: no, passportModal: { isOpen: no } },
       voiceDock: { handleKeyDown: no },
-      overlays: { isGuideOpen: no, isGeminiOpen: no, experienceCard: { close: no, isOpen: no } },
+      overlays: { isGuideOpen: no, isGeminiOpen: no, isFactOpen: no, experienceCard: { close: no, isOpen: no } },
       dom: { welcomeOverlay: makeEl({ classList: makeClassList(['hidden']) }), btnStoryPanel: { click: () => void (clicks += 1) } },
       ...host,
     } as unknown as KeyboardHost;

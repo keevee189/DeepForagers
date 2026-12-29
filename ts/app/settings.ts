@@ -120,28 +120,6 @@ function getSettingsRowTargets(host: SettingsHost): HTMLButtonElement[] {
   return targets;
 }
 
-/** Moves keyboard focus vertically between setting rows inside `#settings-popover`. */
-export function moveSettingsRowFocus(host: SettingsHost, delta: 1 | -1): void {
-  const rows = getSettingsRowTargets(host);
-  if (rows.length === 0) return;
-  const activeEl = document.activeElement as HTMLElement | null;
-  let currentIdx = -1;
-  if (activeEl && host.dom.settingsPopover.contains(activeEl)) {
-    if (activeEl.closest('.speed-segmented')) {
-      currentIdx = 0;
-    } else {
-      currentIdx = rows.indexOf(activeEl as HTMLButtonElement);
-    }
-  }
-  const nextIdx =
-    currentIdx === -1
-      ? delta > 0
-        ? 0
-        : rows.length - 1
-      : (currentIdx + delta + rows.length) % rows.length;
-  rows[nextIdx]?.focus();
-}
-
 /** Toggles the Settings & Controls popover (mutually exclusive with `#shortcuts-popover`). */
 export function setSettingsOpen(
   host: SettingsHost,

@@ -387,7 +387,7 @@ async function assertAppAbovePhoneBarContract(page: Page, baseUrl: string): Prom
     await page.keyboard.press('f');
     await page.locator('#guide-overlay:not(.hidden)').waitFor({ state: 'visible' });
     await assertStripColor('Field Guide', 390, 844, 36, 'light');
-    await page.keyboard.press('Escape');
+    await page.locator('#btn-close-guide').click();
 
     // Passport + Quiz
     await page.keyboard.press('p');
@@ -400,7 +400,7 @@ async function assertAppAbovePhoneBarContract(page: Page, baseUrl: string): Prom
       await assertStripColor('Quiz', 390, 844, 36, 'light');
       await page.locator('#btn-close-quiz').click();
     }
-    await page.keyboard.press('Escape');
+    await page.locator('#btn-close-passport').click();
 
     // Settings popover
     await page.keyboard.press(',');

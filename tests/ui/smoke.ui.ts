@@ -425,14 +425,6 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
         await page.waitForFunction(() =>
           !(document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true)
         );
-        await page.keyboard.press('t');
-        await page.waitForFunction(() =>
-          document.getElementById('gemini-drawer')?.classList.contains('is-expanded') ?? false
-        );
-        await page.keyboard.press('t');
-        await page.waitForFunction(() =>
-          !(document.getElementById('gemini-drawer')?.classList.contains('is-expanded') ?? true)
-        );
         // Meet Kame card opens from header trigger, Esc closes card first and restores focus
         await page.click('#btn-meet-kame');
         await page.waitForFunction(() =>
@@ -550,54 +542,32 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
           true,
           'G should stay blocked while Field Guide is open'
         );
-        await page.keyboard.press('Escape');
+        await page.click('#btn-close-guide');
         await page.waitForFunction(() =>
           document.getElementById('guide-overlay')?.classList.contains('hidden') ?? false
         );
-        await page.waitForTimeout(ESC_WAIT_MS);
 
-        // Stacked unwinding: G -> ? -> Esc -> Esc
+        // Chat blocks ? and F while open
         await page.keyboard.press('k');
         await page.waitForFunction(() =>
           !(document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true)
         );
         await page.keyboard.press('?');
-        await page.waitForFunction(() =>
-          document.getElementById('shortcuts-popover')?.matches(':popover-open') ?? false
-        );
-        await page.keyboard.press('Escape');
-        await page.waitForFunction(() => {
-          const shortcutsOpen =
-            document.getElementById('shortcuts-popover')?.matches(':popover-open') ?? false;
-          const geminiHidden =
-            document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true;
-          return !shortcutsOpen && !geminiHidden;
-        });
-        await page.waitForTimeout(ESC_WAIT_MS);
-        await page.keyboard.press('Escape');
-        await page.waitForFunction(() =>
-          document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? false
-        );
-        await page.waitForTimeout(ESC_WAIT_MS);
-
-        // Stacked unwinding: G -> F -> Esc -> Esc
-        await page.keyboard.press('k');
-        await page.waitForFunction(() =>
-          !(document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true)
+        assert.equal(
+          await page.evaluate(() =>
+            document.getElementById('shortcuts-popover')?.matches(':popover-open') ?? false
+          ),
+          false,
+          '? should stay blocked while Kame chat is open'
         );
         await page.keyboard.press('f');
-        await page.waitForFunction(() =>
-          !(document.getElementById('guide-overlay')?.classList.contains('hidden') ?? true)
+        assert.equal(
+          await page.evaluate(() =>
+            document.getElementById('guide-overlay')?.classList.contains('hidden') ?? false
+          ),
+          true,
+          'F should stay blocked while Kame chat is open'
         );
-        await page.keyboard.press('Escape');
-        await page.waitForFunction(() => {
-          const guideHidden =
-            document.getElementById('guide-overlay')?.classList.contains('hidden') ?? false;
-          const geminiHidden =
-            document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true;
-          return guideHidden && !geminiHidden;
-        });
-        await page.waitForTimeout(ESC_WAIT_MS);
         await page.keyboard.press('Escape');
         await page.waitForFunction(() =>
           document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? false
@@ -1403,9 +1373,11 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
       const sampleVisible = await page.isVisible('.passport-sample-stamp');
       assert.equal(sampleVisible, true, 'Empty passport should show 1 sample mockup stamp');
       await page.keyboard.press('Escape');
+      assert.equal(await page.isVisible('#passport-modal'), true, 'Esc should leave Passport open');
+      await page.click('#btn-close-passport');
       await page.waitForSelector('#passport-modal', { state: 'hidden' });
 
-      // 2. Seed 10 earned stamps (8 on Page 1, 2 on Page 2) and verify top info panel + Esc hierarchy
+      // 2. Seed 10 earned stamps (8 on Page 1, 2 on Page 2)
       await page.evaluate(() => {
         const ids = [
           'penguin', 'whale', 'seal', 'weddell', 'narwhal',
@@ -1434,12 +1406,14 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
       const pageLabel1 = await page.textContent('#passport-page-indicator');
       assert.equal(pageLabel1?.trim(), 'Page 1 of 2');
 
-      // Click penguin stamp -> flips coin to light back face; first Esc flips it back
+      // Click penguin stamp -> flips coin to light back face; Esc does nothing; close button flips it back
       await page.click('[data-stamp-flip="penguin"]');
       await page.waitForSelector('[data-stamp-id="penguin"].is-flipped');
       await page.keyboard.press('Escape');
+      assert.equal(await page.isVisible('[data-stamp-id="penguin"].is-flipped'), true, 'Esc should not flip stamp back');
+      await page.click('[data-stamp-dismiss="penguin"]');
       await page.waitForFunction(() => !document.querySelector('[data-stamp-id="penguin"].is-flipped'));
-      assert.equal(await page.isVisible('#passport-modal'), true, 'First Esc should leave Passport open');
+      assert.equal(await page.isVisible('#passport-modal'), true, 'Dismissing stamp should leave Passport open');
 
       // Next page -> 2 stamps on Page 2
       await page.click('#btn-passport-next');
@@ -1705,8 +1679,7 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
           false,
           'Settings popover must close before Quick Tour opens'
         );
-        await page.waitForTimeout(ESC_WAIT_MS);
-        await page.keyboard.press('Escape');
+        await page.locator('#btn-close-quick-tour').click();
         await page.locator('#quick-tour-modal.hidden').waitFor({ state: 'attached' });
         assert.equal(
           await page.evaluate(() => document.activeElement?.id ?? ''),
