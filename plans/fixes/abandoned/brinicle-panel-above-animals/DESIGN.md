@@ -3,13 +3,13 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-27 | `--qualify S`: *"option 1 please"* (fix properly: draw the `"Brine"` panel after passing animals) |
+| Fix Spec | Abandoned | 2026-12-28 | Vijay: *"ok. both are approved"*, agreed: the bug is already fixed. Since 2026-12-26 the panel is drawn on top of the passing animals, and new pictures show the penguin behind it with both rows readable |
 | 2a — Build & Polish | Pending | | Trigger: `bug-run --prepare` then `bug-run --ready` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(brinicle-panel-above-animals): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
-- **Governing standards (if Track B):** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
+- **Governing standards (if Track B):** [`dimensional-rendering-spec.md`](../../../../rules/standards/dimensional-rendering-spec.md)
 - **Source:** `20261226-wrap` F4
 - **Bug ID:** G.261227203210
 - **Player impact:** `looks wrong · on opening · clears itself · some players`

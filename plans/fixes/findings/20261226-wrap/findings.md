@@ -20,7 +20,7 @@
 
 ![C.261226140334: a label covers the splash](C.261226140334-landscape.webp) *844×390 · 7 s into chapter 2*
 
-- **F4:** `wrap` /wrap-daily test 9, caused by this change (`mobile-panels`: the panel is new) → brinicle-panel-above-animals
+- **F4:** `wrap` /wrap-daily test 9, caused by this change (`mobile-panels`: the panel is new) → dropped: "ok. both are approved", already fixed (brinicle-panel-above-animals)
 
 ![F4: a penguin over the panel](F4-landscape.webp) *844×390 · 3 s into chapter 2*
 
