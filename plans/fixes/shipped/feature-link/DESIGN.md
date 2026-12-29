@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-26 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Complete | 2026-12-29 | `live.mjs show`/`hide`, tests, 3 skill docs, `AGENTS.md` updated; trial matched at `agents@51b0375` |
 | 2b — Checkpoint & Review | PASS | 2026-12-29 | Built by Antigravity (Gemini Helium). Checkpoints: `ced98e91` (`1dadf5da`), `agents@51b0375`. Adversary review by Antigravity (Gemini Neon): `PASS` (0 Must-Fix, 0 Should-Fix, Nice-to-have N1 & N2 to list at archive). Full run at `1dadf5da`: 863/863 unit tests passed (no browser tests — nothing shipped changed). |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-29 | Moved to `plans/fixes/shipped/feature-link`; `agents` `main` fast-forwarded to `51b0375` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-26: *"when we now start a server on a random port during the build, verify-build cycle, can we print the port where the feature is on. so that after build, i can go there to play with the feature"*
