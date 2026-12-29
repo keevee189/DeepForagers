@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay (`--qualify`): *"yes.. the fix was to replace Press X by the <replacement text>. Ok. here you are saying it is 'Tap X-Ray'. that is fine. Lets write the fix for it."* |
 | 2a — Build & Polish | Complete | 2026-12-29 | Local tests passed (`378/378` local, `3/3` exhaustive). Proceeding straight to `/verify-build`. |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(press-x-on-phones): implemented`): |
+| 2b — Checkpoint & Review | Complete (waits for /check-daily) | 2026-12-29 | Commit (`fix(press-x-on-phones): implemented`): `73adc6fc` (built by Gemini Helium (Medium)). `Branch: daily_feature` — `/check-code` and `/check-ui` wait for `/check-daily`. |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -77,8 +77,8 @@ N/A — touch wording adaptation only; no simulation, X-Ray layers, narration, o
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`390×844` touch & `1280×800` desktop) | | | |
-| Local checkpoint commit (`fix(press-x-on-phones): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/press-x-on-phones` | | | |
-| `/check-ui plans/fixes/press-x-on-phones <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-29 | `73adc6fc`: 871/871 unit tests, 3/3 exhaustive (`tests/exhaustive/press-x-on-phones.test.ts`); 0 of 64 browser tests (whole suite runs in `/check-daily`). |
+| Live browser check (`390×844` touch & `1280×800` desktop) | waits for /check-daily | 2026-12-29 | `Branch: daily_feature` — checked with all fixes of the day in `/check-daily`. |
+| Local checkpoint commit (`fix(press-x-on-phones): implemented`) | PASS | 2026-12-29 | `73adc6fc` (built by Gemini Helium (Medium)). |
+| `/check-code <base-branch> plans/fixes/press-x-on-phones` | waits for /check-daily | 2026-12-29 | `Branch: daily_feature` — checked with all fixes of the day in `/check-daily`. |
+| `/check-ui plans/fixes/press-x-on-phones <base-branch> <url>` | waits for /check-daily | 2026-12-29 | `Branch: daily_feature` — checked with all fixes of the day in `/check-daily`. |
