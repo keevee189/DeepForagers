@@ -273,7 +273,7 @@ export function bindAppEvents(host: BindingsHost): void {
         lastDiveStepKey = '';
       } else {
         const stepIdx = getDiverPhaseStepIndex(host.state.phase);
-        const stepKey = `${host.state.diver}:${stepIdx}`;
+        const stepKey = `${host.simRuntime.tripNumber}:${host.state.diver}:${stepIdx}`;
         if (stepKey !== lastDiveStepKey || host.state.time < lastDiveStateTime) {
           lastDiveStepKey = stepKey;
           diveStepStartTime = host.state.time;
