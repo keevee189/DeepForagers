@@ -143,7 +143,6 @@ Tracks A and B: `N/A — process only`.
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `tools/project-summary.mjs:852` morning line still says `/check-daily` for waiting features | old (listed) | not changed | Claude M1 allowed listing it; left out of this Phase 1 diff |
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -154,6 +153,8 @@ Tracks A and B: `N/A — process only`.
 | Local checkpoint commit (`fix(faster-check-daily): implemented`) | PASS | 2026-12-28 | DeepForagers `db382ead` (base `20261229`), `agents@2e7ef35` (base `8d0402c`), review fixes `agents@300afc7`. Clean git trees in both worktrees. |
 | `/check-code 20261229 plans/fixes/faster-check-daily` | PASS | 2026-12-28 | By Antigravity (Gemini Neon (Medium)). Reviewed `db382ead`, `agents@2e7ef35`, fixes verified at `agents@300afc7`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; Must-Fix: 0; fixed: S1, S2, N1, N2; listed: S3 (disclosed in Trial row) |
 | `/check-code 20261229 plans/fixes/faster-check-daily` | PASS AFTER FIXES | 2026-12-28 | By Claude (Opus 5.6). Reviewed `947ad3b6`, `agents@300afc7`; standards read: 0 of 7, not touched: all; Must-Fix: 3; open: M1, M2, M3, S1, S2, S3, N1–N5 |
+| `/check-code 20261229 plans/fixes/faster-check-daily` | PASS | 2026-12-28 | By Claude (Opus 5.6). Reviewed `947ad3b6`, `agents@300afc7`, fixes verified at `85ec85d1`, `agents@6664f82`; agents tests 499/499; fixed: M1, M2, M3, S1, S2, S3, N1–N5; listed: N6 (fixed in follow-up commit), N7 (moved to `plans/fixes/findings/20261228-faster-check-daily/findings.md`) |
+| Trial (§4) | PASS | 2026-12-28 | By Claude (Opus 5.6), after the re-runs. 1: PASS; 2: PASS, M2 found on desktop and on a sideways phone (sideways in the re-run, Mantis Shrimp only); 3: PASS (re-run, the reviewer noticed that `D` is not tested); 4 and 6: PASS (read, not run); 5: PASS; 7: PASS, also with a waiting bug fix and a moved day branch (repeated with the real `worktree collect`). The 10 % sample was named, never carried out: look at it in the first real `/check-daily` |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## 6. Decision Log
