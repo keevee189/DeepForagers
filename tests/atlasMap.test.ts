@@ -48,10 +48,8 @@ test('pickCenterAtlasTarget skips crowded center target for next outward clear t
 });
 
 test('pickCenterAtlasTarget uses cluster orb (1.14x) vs pin (1.22x) focus scale footprints', () => {
-  // Place a target right where an orb's 1.14x top/bottom (-57..+52) overlaps its neighbor
-  // while a pin's footprint (-41.5..+41.5) stays completely clear of the same neighbor.
-  // With wide empty label: orb rest is top=-50, bottom=46 (1.14x -> -57, +52.44);
-  // pin rest is top=-34, bottom=34 (1.22x -> -41.48, +41.48).
+  // Wide empty label: orb rest top=-50, bottom=46 (1.14x -> -57, +52.44);
+  // pin rest left=-22, right=22, top=-34, bottom=34 (1.22x -> ±26.84, ±41.48).
   const orbCenter: readonly AtlasNavTarget[] = [
     { id: 'orb_mid', x: 500, y: 300, kind: 'orb', label: '' },
     { id: 'below_neighbor', x: 500, y: 382, kind: 'pin', label: '' }, // restTop = 348 < 352.44 -> orb overlaps
@@ -65,6 +63,29 @@ test('pickCenterAtlasTarget uses cluster orb (1.14x) vs pin (1.22x) focus scale 
     { id: 'clear_west', x: 200, y: 300, kind: 'pin', label: '' },
   ];
   assert.equal(pickCenterAtlasTarget(pinCenter, 1000, 600), 'pin_mid');
+
+  // Pin 1.22x-only overlap: dx = 46 clears at 1.0x (44 < 46, gap +2) but overlaps at 1.22x (48.84 > 46, gap -2.84).
+  const pinFocusOnlyOverlap: readonly AtlasNavTarget[] = [
+    { id: 'pin_center', x: 500, y: 300, kind: 'pin', label: '' },
+    { id: 'pin_neighbor', x: 546, y: 300, kind: 'pin', label: '' },
+    { id: 'pin_clear', x: 200, y: 300, kind: 'pin', label: '' },
+  ];
+  assert.equal(pickCenterAtlasTarget(pinFocusOnlyOverlap, 1000, 600), 'pin_clear');
+});
+
+test('pickCenterAtlasTarget uses narrow (< 700 px) footprints', () => {
+  // Empty narrow pin: rest top=-18, bottom=42 (1.22x -> top=-21.96, bottom=51.24).
+  // Empty wide pin: rest top=-34, bottom=34 (1.22x -> ±41.48).
+  // With neighbor at y=370 (narrow restTop=352, wide restTop=336):
+  //   narrow clears (352 >= 351.24 -> center wins)
+  //   wide overlaps (336 < 341.48 -> skips to clear_west).
+  const targets: readonly AtlasNavTarget[] = [
+    { id: 'center', x: 200, y: 300, kind: 'pin', label: '' },
+    { id: 'below', x: 200, y: 370, kind: 'pin', label: '' },
+    { id: 'clear_west', x: 40, y: 300, kind: 'pin', label: '' },
+  ];
+  assert.equal(pickCenterAtlasTarget(targets, 400, 600), 'center');
+  assert.equal(pickCenterAtlasTarget(targets, 1000, 600), 'clear_west');
 });
 
 test('pickCenterAtlasTarget falls back to largest minimum clearance when all targets overlap', () => {
@@ -79,6 +100,17 @@ test('pickCenterAtlasTarget falls back to largest minimum clearance when all tar
   // a_center overlaps b_tight heavily (dx=5 -> -43.84); b_tight overlaps both;
   // c_least_bad is 40px from b_tight (dx=40 -> -8.84) -> largest min clearance
   assert.equal(pickCenterAtlasTarget(allOverlap, 1000, 600), 'c_least_bad');
+
+  // Same minClearance, different center distances: closer-to-center wins even with larger id.
+  // Tight pair (445, 450) overlaps itself badly (dx=5). a_outer (420, dist=80) and z_closer (475, dist=25)
+  // are each 25px from the nearest pair member -> equal minClearance, z_closer wins on distance.
+  const centerTieBreak: readonly AtlasNavTarget[] = [
+    { id: 'a_outer', x: 420, y: 300, kind: 'pin', label: '' },
+    { id: 'm1_tight', x: 445, y: 300, kind: 'pin', label: '' },
+    { id: 'm2_tight', x: 450, y: 300, kind: 'pin', label: '' },
+    { id: 'z_closer', x: 475, y: 300, kind: 'pin', label: '' },
+  ];
+  assert.equal(pickCenterAtlasTarget(centerTieBreak, 1000, 600), 'z_closer');
 
   // Exact tie in clearance & distance breaks deterministically by id
   const tiedOverlap: readonly AtlasNavTarget[] = [
@@ -114,8 +146,14 @@ test('collectAtlasNavTargets includes both standalone pins and cluster orbs', ()
     null
   );
   const targets = collectAtlasNavTargets(world);
-  assert.ok(targets.some((t) => t.id === 'narwhal'));
-  assert.ok(targets.some((t) => t.id === 'cluster:gulf_florida'));
+  const narwhal = targets.find((t) => t.id === 'narwhal');
+  const gulf = targets.find((t) => t.id === 'cluster:gulf_florida');
+  assert.ok(narwhal);
+  assert.equal(narwhal.kind, 'pin');
+  assert.equal(narwhal.label, 'Narwhal');
+  assert.ok(gulf);
+  assert.equal(gulf.kind, 'orb');
+  assert.equal(gulf.label, ATLAS_CLUSTERS.gulf_florida.shortLabel);
 
   const def = ATLAS_CLUSTERS.gulf_florida;
   const cluster = computeAtlasClusterLayout(
