@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | Places agreed with Vijay 2026-12-28 (section 2). Prepared 2026-12-28 |
+| Fix Spec | Implementation Ready | 2026-12-28 | Vijay, after `bug-run --prepare`, with the pictures of the trial fix: *"Approve 0334"*. Places agreed in `--qualify` the same day (section 2) |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(splash-word-free-corner): implemented`): |
 | Archived | Pending | | |
