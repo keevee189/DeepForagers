@@ -117,3 +117,5 @@ Signed off: Antigravity (Gemini Neon (Medium)), 2026-12-30, at be9436a4
 | Waiting for you | 0:00 |
 
 Night: all good
+
+Night: wrong, G.261230173055: "Vent shrimp!" animal highlight draws over "380°C • 241 atm (No Boil!)" pill in Hydrothermal Vents ch 2 at 844×390 15 s (plans/code_reviews/20261230_fixes_check/G.261230173055-landscape.webp), found with fixes check
