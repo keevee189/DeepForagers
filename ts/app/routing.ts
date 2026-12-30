@@ -669,6 +669,7 @@ function applyEpisodeMomentSeek(
   host.hud.syncSpotlightUI(host.state);
   host.hud.syncMissionHUD(host.state, host.tripNumber);
   host.hud.updateHUD(host.state, host.started);
+  host.renderer.settleMomentSeek?.(host.state);
   host.setPaused(true);
   host.markDirty(true);
 }

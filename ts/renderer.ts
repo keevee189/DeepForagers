@@ -529,6 +529,13 @@ export class OceanRenderer {
     return Math.abs(this.xrayAlpha - xrayTarget) > 0.005;
   }
 
+  /** Snaps X-Ray opacity and settles scene labels so paused `?test=true&t=` frames draw active labels immediately. */
+  public settleMomentSeek(state: SimulationState): void {
+    this.xrayAlpha = state.xrayMode ? 1 : 0;
+    this._sceneLabels.reset();
+    this._sceneLabels.settleAtTime(state.time);
+  }
+
   /** Returns the rendered screen coordinates of the hero diver (accounting for sleep submergence and 2x X-Ray inspect framing). */
   public getHeroScreenPosition(state: SimulationState): {
     x: number;
