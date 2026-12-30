@@ -119,3 +119,10 @@ Signed off: Antigravity (Gemini Neon (Medium)), 2026-12-30, at be9436a4
 Night: all good
 
 Night: wrong, G.261230173055: "Vent shrimp!" animal highlight draws over "380°C • 241 atm (No Boil!)" pill in Hydrothermal Vents ch 2 at 844×390 15 s (plans/code_reviews/20261230_fixes_check/G.261230173055-landscape.webp), found with fixes check
+
+## Answers
+
+| Finding | Builder answer | Builder evidence | Vijay |
+| :--- | :--- | :--- | :--- |
+| G.261230173055: "Vent shrimp!" animal highlight draws over "380°C • 241 atm (No Boil!)" pill in Hydrothermal Vents ch 2 at 844×390 15 s | fixed | `4c3d3951`: two root causes fixed — (1) `ts/renderer.ts:1787` now passes `this._pendingSceneExclusions` (which holds the `"380°C • 241 atm (No Boil!)"` badge from `ts/render/episodes/polarAbyssal/hydrothermal.ts:203`) into `drawAnimalNames()`; (2) `ts/sim/animalNames.ts:229` adds optional `preferredSide` to `pickAnimalNameSide()` and `ts/render/animalNames.ts:214` re-checks active names every frame (flipping to the free side or hiding cleanly if both sides are blocked). Covered by `tests/episode-animal-names.test.ts` test 10. Full tests at `4c3d3951`: `npm run typecheck && npm run build && npm test` **799/799 PASS**, `npm run test:exhaustive -- --unit-only` **158/158 PASS**; live `844×390` `/?episode=hydrothermal&chapter=2&xray=1&test=true` check at `13–17 s` shows zero overlap and 0 app errors. | |
+| N1: Reset `animalNameSpotlightCooldownSec` on dive restart (`ts/app.ts:1308`) | fixed | `4c3d3951`: added `s.animalNameSpotlightCooldownSec = 0;` on `ts/app.ts:1308`. | |
