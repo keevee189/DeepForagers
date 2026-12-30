@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Complete | 2026-12-29 | Implemented in `agents@e3c753c`; all 9 trial cases matched in throwaway clones |
-| 2b — Checkpoint & Review | Awaiting adversary review | 2026-12-29 | Commit (`fix(wrapped-days-closed): implemented`): `92e1757d`, `agents@e3c753c` |
+| 2a — Build & Polish | Complete | 2026-12-29 | Implemented in `agents@e3c753c` (fixes at `agents@29305c5`); built by Gemini Helium (Medium) |
+| 2b — Checkpoint & Review | PASS | 2026-12-29 | Built by Gemini Helium (Medium). Commit (`fix(wrapped-days-closed): implemented`): `92e1757d`, `agents@e3c753c` (fixes `agents@29305c5`) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -89,8 +89,8 @@ Branch protection on GitHub, and a fix that goes straight into `main` without a 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| The tests of the changed tools in `$AGENT_HOME/agents/tools`, and the home repo's `npm test` | 143/143 tool tests; 871/871 DeepForagers tests (in throwaway clone) | 2026-12-29 | `worktree.test.mjs`, `daily.test.mjs`, `bug-run.test.mjs`, `bug-run-merge-each-bug.test.mjs` (143/143); DeepForagers `npm run build && npm test` in throwaway clone with hook linked (871/871) |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-29 | `node /data/agent-home/scratch/antigravity/20261230-wrapped-days-closed/trial.mjs` on `agents@e3c753c` (reworded from `b016926`, identical tree) + Case 9 clone build+test. Cases 1–9 all matched expected: (1) old base/date refused, nothing made; (2) commit & `--no-ff` merge refused on `20261229` & `20261229-feature` via `ORIG_HEAD`, `MERGE_HEAD` absent; (3) commit & merge succeeded on `20261230` & `20261230-feature`; (4) unmerged `20261229` accepts commits, refuses new builds from it; (5) `daily start`/`to-main`/`new --next` (hook auto-installed)/`collect`/`tidy` succeeded and closed `20261230`; (6) recreating `20261229-feature` from `origin` after `tidy` refused; (7) pre-wrap build reopens & open bug-run redirected and merged into `20261230-feature`; (8) `fetch`, 10 commits, `push` in 192 ms; (9) clone `npm run build && npm test` 871/871 pass |
-| Local checkpoint commit (`fix(wrapped-days-closed): implemented`) | Complete | 2026-12-29 | `92e1757d`, `agents@e3c753c` (clean git tree in both repos) |
-| `/check-code <base-branch> plans/fixes/wrapped-days-closed` | | | By the adversary; reviewed `<sha>`, `agents@<sha>` |
+| The tests of the changed tools in `$AGENT_HOME/agents/tools`, and the home repo's `npm test` | PASS (541/541 tool tests; 871/871 DeepForagers tests) | 2026-12-29 | Full run: `cd $AGENT_HOME/agents-wt && node --test tools/*.test.mjs` (541/541 at `agents@29305c5`); DeepForagers `npm run typecheck && npm run build && npm test` (871/871 at `6262cb65`) |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | PASS | 2026-12-29 | Reviewer (Antigravity, Gemini Neon (Medium)) independently repeated Cases 1–9 on `agents@e3c753c` in throwaway DeepForagers clones (`6e664c01`): all 9 matched; round-2 diff at `agents@29305c5` verified via 5 new unit tests. |
+| Local checkpoint commit (`fix(wrapped-days-closed): implemented`) | Complete | 2026-12-29 | `92e1757d`, `agents@e3c753c` (fixes `agents@29305c5`; clean git tree in both repos) |
+| `/check-code 20261230` | PASS | 2026-12-29 | By Antigravity (Gemini Neon (Medium)), adversary. Reviewed `6262cb65`, `agents@e3c753c`, fixes verified at `agents@29305c5`; fixed: M1, S1, S2; listed: none (N1 withdrawn) |
 | `/check-ui` | N/A — nothing shipped changed | | Skills and agent scripts only |
