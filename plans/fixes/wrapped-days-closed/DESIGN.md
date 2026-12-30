@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-29 | *"Spec approved"* → `Implementation Ready` + commit `spec(wrapped-days-closed): approved` |
+| Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(wrapped-days-closed): implemented`): |
 | Archived | Pending | | |
@@ -79,8 +79,8 @@ Branch protection on GitHub, and a fix that goes straight into `main` without a 
 | :--- | :--- | :--- |
 | 2026-12-29 | Wrapped days take no more commits | Vijay's words |
 | 2026-12-29 | No unfreeze, and no `/reopen-daily` | Vijay: *"so may be we would not need to unfreeze at all"*. Late changes go into the next day |
-| 2026-12-29 (proposed) | A check at the start of a build as well | The freeze alone fails only at the merge, after the whole build |
-| 2026-12-29 (proposed) | Worked out from the branches, no list | Rejected: a list that `/wrap-daily` writes. It can be forgotten or go out of date |
+| 2026-12-29 | A check at the start of a build as well | The freeze alone fails only at the merge, after the whole build |
+| 2026-12-29 | Worked out from the branches, no list | Rejected: a list that `/wrap-daily` writes. It can be forgotten or go out of date |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
