@@ -5,8 +5,8 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-28 | Vijay (`bug-run --qualify S`): *"no key support when the modal is on"*, *"or all modals. episode complete too should have the same behavior"*, *"Yes, write the card"*, *"lets make it universal. when these modals are on , no keyboard support, except for settings, where ESC dismisses the modal"*, *"yes no ESC support for those full screen modals"*; asked whether `Esc` closes Shortcuts, the fact card and the Kame chat like Settings: *"yes. thank you"* |
 | 2a — Build & Polish | Implemented | 2026-12-28 | `bug-run --fix` (`20261229-bugs-1`) |
-| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-28 | Commit (`fix(modals-block-shortcuts): implemented`): `d8b29053` |
-| Archived | Archived (waits for /check-daily) | 2026-12-28 | Merged directly into `20261229-feature` by `bug-run --fix` |
+| 2b — Checkpoint & Review | PASS (2026-12-29, plans/code_reviews/20261229_fixes_check/report.md) | 2026-12-28 | Commit (`fix(modals-block-shortcuts): implemented`): `d8b29053` |
+| Archived | Archived (PASS (2026-12-29, plans/code_reviews/20261229_fixes_check/report.md)) | 2026-12-28 | Merged directly into `20261229-feature` by `bug-run --fix` |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `20261228-prepare` C.261228161726
@@ -85,7 +85,7 @@ N/A — keyboard handling only.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-28 | 19/19 proof, 862/862 unit tests pass |
-| Live browser check (`1280×800` & `390×844`; `Esc`/Back) | waits for /check-daily | 2026-12-28 | After-fix shots captured by bug-builder |
+| Live browser check (`1280×800` & `390×844`; `Esc`/Back) | PASS (2026-12-29, plans/code_reviews/20261229_fixes_check/report.md) | 2026-12-28 | After-fix shots captured by bug-builder |
 | Local checkpoint commit (`fix(modals-block-shortcuts): implemented`) | DONE | 2026-12-28 | `d8b29053` |
-| `/check-code 20261229-feature plans/fixes/shipped/modals-block-shortcuts` | waits for /check-daily | 2026-12-28 | Merged directly into `20261229-feature` |
-| `/check-ui plans/fixes/shipped/modals-block-shortcuts 20261229-feature <url>` | waits for /check-daily | 2026-12-28 | Merged directly into `20261229-feature` |
+| `/check-code 20261229-feature plans/fixes/shipped/modals-block-shortcuts` | PASS (2026-12-29, plans/code_reviews/20261229_fixes_check/report.md) | 2026-12-28 | Merged directly into `20261229-feature` |
+| `/check-ui plans/fixes/shipped/modals-block-shortcuts 20261229-feature <url>` | PASS (2026-12-29, plans/code_reviews/20261229_fixes_check/report.md) | 2026-12-28 | Merged directly into `20261229-feature` |

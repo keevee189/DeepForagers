@@ -5,8 +5,8 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-28 | Vijay (`bug-run --qualify`), asked whether to write cards and tests for three bugs with the fixes shown: *"Only A and B"* |
 | 2a — Build & Polish | Implemented | 2026-12-29 | `bug-run --fix` (`20261229-bugs-1`) |
-| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-29 | Commit (`fix(dolphin-mud-bank-sign-covered): implemented`): `165d74a5` |
-| Archived | Archived (waits for /check-daily) | 2026-12-29 | Merged directly into `20261229-feature` by `bug-run --fix` |
+| 2b — Checkpoint & Review | PASS (2026-12-29, plans/code_reviews/20261229_fixes_check/report.md) | 2026-12-29 | Commit (`fix(dolphin-mud-bank-sign-covered): implemented`): `165d74a5` |
+| Archived | Archived (PASS (2026-12-29, plans/code_reviews/20261229_fixes_check/report.md)) | 2026-12-29 | Merged directly into `20261229-feature` by `bug-run --fix` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
@@ -61,7 +61,7 @@ N/A — nothing but what is drawn.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-29 | 3/3 proof, 862/862 unit tests pass |
-| Live browser check (`1280×800` & `390×844`) | waits for /check-daily | 2026-12-29 | After-fix shots captured by bug-builder |
+| Live browser check (`1280×800` & `390×844`) | PASS (2026-12-29, plans/code_reviews/20261229_fixes_check/report.md) | 2026-12-29 | After-fix shots captured by bug-builder |
 | Local checkpoint commit (`fix(dolphin-mud-bank-sign-covered): implemented`) | DONE | 2026-12-29 | `165d74a5` |
-| `/check-code 20261229-feature plans/fixes/shipped/dolphin-mud-bank-sign-covered` | waits for /check-daily | 2026-12-29 | Merged directly into `20261229-feature` |
-| `/check-ui plans/fixes/shipped/dolphin-mud-bank-sign-covered 20261229-feature <url>` | waits for /check-daily | 2026-12-29 | Merged directly into `20261229-feature` |
+| `/check-code 20261229-feature plans/fixes/shipped/dolphin-mud-bank-sign-covered` | PASS (2026-12-29, plans/code_reviews/20261229_fixes_check/report.md) | 2026-12-29 | Merged directly into `20261229-feature` |
+| `/check-ui plans/fixes/shipped/dolphin-mud-bank-sign-covered 20261229-feature <url>` | PASS (2026-12-29, plans/code_reviews/20261229_fixes_check/report.md) | 2026-12-29 | Merged directly into `20261229-feature` |

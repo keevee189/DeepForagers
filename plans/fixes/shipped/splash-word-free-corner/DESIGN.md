@@ -5,8 +5,8 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-28 | Vijay, after `bug-run --prepare`, with the pictures of the trial fix: *"Approve 0334"*. Places agreed in `--qualify` the same day (section 2) |
 | 2a — Build & Polish | Implemented | 2026-12-29 | `bug-run --fix` (`20261229-bugs-1`) |
-| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-29 | Commit (`fix(splash-word-free-corner): implemented`): `407b8325` |
-| Archived | Archived (waits for /check-daily) | 2026-12-29 | Merged directly into `20261229-feature` by `bug-run --fix` |
+| 2b — Checkpoint & Review | PASS (2026-12-29, plans/code_reviews/20261229_fixes_check/report.md) | 2026-12-29 | Commit (`fix(splash-word-free-corner): implemented`): `407b8325` |
+| Archived | Archived (PASS (2026-12-29, plans/code_reviews/20261229_fixes_check/report.md)) | 2026-12-29 | Merged directly into `20261229-feature` by `bug-run --fix` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
@@ -130,7 +130,7 @@ N/A — nothing but the place of a drawn word.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-29 | 7/7 proof, 861/861 unit tests pass |
-| Live browser check (`1280×800` & `390×844`) | waits for /check-daily | 2026-12-29 | After-fix shots captured by bug-builder |
+| Live browser check (`1280×800` & `390×844`) | PASS (2026-12-29, plans/code_reviews/20261229_fixes_check/report.md) | 2026-12-29 | After-fix shots captured by bug-builder |
 | Local checkpoint commit (`fix(splash-word-free-corner): implemented`) | DONE | 2026-12-29 | `407b8325` |
-| `/check-code 20261229-feature plans/fixes/shipped/splash-word-free-corner` | waits for /check-daily | 2026-12-29 | Merged directly into `20261229-feature` |
-| `/check-ui plans/fixes/shipped/splash-word-free-corner 20261229-feature <url>` | waits for /check-daily | 2026-12-29 | Merged directly into `20261229-feature` |
+| `/check-code 20261229-feature plans/fixes/shipped/splash-word-free-corner` | PASS (2026-12-29, plans/code_reviews/20261229_fixes_check/report.md) | 2026-12-29 | Merged directly into `20261229-feature` |
+| `/check-ui plans/fixes/shipped/splash-word-free-corner 20261229-feature <url>` | PASS (2026-12-29, plans/code_reviews/20261229_fixes_check/report.md) | 2026-12-29 | Merged directly into `20261229-feature` |
