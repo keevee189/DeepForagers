@@ -2,7 +2,9 @@
 
 **This file switches the collecting branch on** (Vijay, 2026-12-26: *"Yes, switch it on"*). Finished features, episodes, bug runs and single fixes that can wait go into `<YYYYMMDD>-feature`, and only `/check-daily` (`$AGENT_HOME/agents/skills/check-daily/SKILL.md`) brings them into the day branch. Urgent fixes for bugs in the day branch go into the day branch (and from there into `<YYYYMMDD>-feature`); specs, tools and micro batches go into the day branch as before. Without this file everything goes there.
 
-- **The usual evening:** `/check-daily` by hand, about 4 pm, in either agent (better in the one that `night checker` names); then `/wrap-daily`. The nightly timer is off.
+- **The usual evening:** `/check-daily` by hand, about 20:00, in either agent (better in the one that `night checker` names); then `/wrap-daily` about 22:00. The nightly timer is off.
+- **A quick bug run after the wrap** belongs to the next day: its fixes go into the new `<YYYYMMDD>-feature` and are checked the next evening.
+- **A fix that must go into `main` the same evening** is made before the wrap, and then `/check-daily` runs once more.
 - **At coffee time:** `/check-daily --tests`, only when Vijay types it or says that he is getting coffee and the tests can run. It runs *All tests* below on the day's `<YYYYMMDD>-feature`, about 2 minutes, and changes nothing. The reviews of the features leave the whole essential browser suite out, so this is where a broken test shows up before the evening.
 - **All tests:** `npm run typecheck && npm run build && npm test`, then the essential browser suite, `npm run test:ui:built`, never in parts picked by name, plus any new `tests/exhaustive/` unit or browser tests added by the day's fixes. In the evening always, also if it has passed at coffee time. A red essential test stops `/check-daily` (after running a failed browser test alone three times to rule out *unreliable*).
 - **Nothing is taken out by itself:** a critical problem holds `<YYYYMMDD>-feature` (features included) with a new card on the day branch; a leftover goes in with its own new card. Only Vijay decides `night accept` or `night revert-fix`.
@@ -16,3 +18,5 @@
 - `live_build`: `npm run build`
 - `live_serve`: `node --env-file-if-exists=.env dist-server/server.js` (it must not build: the port is away until it answers)
 - `night_timer`: `off`
+- `remind_check`: `20:00`
+- `remind_wrap`: `22:00`

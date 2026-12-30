@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-30 | Vijay: *"Spec approved"* · committed `spec(skill-endings): approved` |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(skill-endings): implemented`): |
-| Archived | Pending | | |
+| Fix Spec | Implemented | 2026-12-30 | Vijay: *"Spec approved"* · committed `spec(skill-endings): approved` |
+| 2a — Build & Polish | Ready for review | 2026-12-30 | Built on `20261230-skill-endings` (after `sweep-qualify` merged); `agents@152cb9b` |
+| 2b — Checkpoint & Review | PASS | 2026-12-30 | Built by Antigravity (Gemini Helium (Medium)); reviewed by Antigravity (Gemini Neon (Medium)), adversary. Checkpoint: `884ee4be`, `agents@f7d1b96`; fixes at `agents@b1a7ad5` |
+| Archived | Implemented | 2026-12-30 | Vijay: `"1"` (to archive and run ship-build), `"yes"` (to merge `agents` `main` at `b1a7ad5`). Moved to `plans/fixes/shipped/skill-endings/`. |
 
 - **Track:** `Process / Tooling`
 - **Size:** `M` · one new small script with a timer, one new line in `daily.mjs`, wording in seven skills
@@ -154,9 +154,9 @@ Track A and B: N/A — nothing in the app changes.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (`agents`) | | | |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(skill-endings): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/skill-endings` | | | |
-| `/check-ui` | N/A | | Nothing shipped changes |
+| `node --test tools/*.test.mjs` (`agents`) | 566/566 passed | 2026-12-30 | Full suite at `agents@b1a7ad5` (99 suites, 0 failed) |
+| `npm run typecheck && npm run build && npm test` | 780/780 passed | 2026-12-30 | Clean typecheck, build, and unit suite on `884ee4be` (only `DESIGN.md` changed since) |
+| Trial | PASS | 2026-12-30 | Builder + Reviewer: matched. Reviewer (Antigravity, Gemini Neon (Medium)) repeated Trials 1–6, 8–9, 11–12 at `agents@f7d1b96` and re-verified M1 repro + Trial 8 (mode `0644`, `systemd-analyze verify` exit 0, zero warnings) at `agents@b1a7ad5`. Trial 7 (live `notify-send`) awaits user OK. |
+| Local checkpoint commit (`fix(skill-endings): implemented`) | Done | 2026-12-30 | `884ee4be` (`DeepForagers`), `agents@f7d1b96`, fixes at `agents@b1a7ad5` |
+| `/check-code 20261230` | PASS | 2026-12-30 | By Antigravity (Gemini Neon (Medium)), adversary. Reviewed `9f5207d7`, `agents@f7d1b96`, fixes verified at `agents@b1a7ad5`; standards read: 0 of 7, not x-ray, canvas-callouts, episode-pacing-and-continuity, episode-platform-and-ux, high-speed-replay, dimensional-rendering, episode-soundscape; fixed: M1, S1, N1; listed: none |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-30 | Process / Tooling only |
