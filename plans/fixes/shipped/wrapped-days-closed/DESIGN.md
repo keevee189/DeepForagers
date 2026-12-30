@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* |
+| Fix Spec | Implemented | 2026-12-29 | Vijay: *"Spec approved"* |
 | 2a — Build & Polish | Complete | 2026-12-29 | Implemented in `agents@e3c753c` (fixes at `agents@29305c5`); built by Gemini Helium (Medium) |
 | 2b — Checkpoint & Review | PASS | 2026-12-29 | Built by Gemini Helium (Medium). Commit (`fix(wrapped-days-closed): implemented`): `92e1757d`, `agents@e3c753c` (fixes `agents@29305c5`) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-29 | Merged into `agents` `main` (`29305c5`) and archived to `plans/fixes/shipped/wrapped-days-closed/` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-29: *"when we do the wrap-daily, we should freeze the daily and daily-feature branches from taking any more commits. that way steps 5 and 6 would have failed and i could have corrected 5 immediately"*
