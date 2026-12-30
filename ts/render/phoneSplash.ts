@@ -5,6 +5,7 @@
  */
 
 import type { EpisodeState, PopupCallout } from '../types.js';
+import { drawHighlightCircle } from './animalNames.js';
 import { drawSplashText } from './episodesShared.js';
 import {
   isLandscapePhone,
@@ -17,10 +18,17 @@ import {
 } from './hudLayout.js';
 import { shownCanvasExclusions } from './sideCards.js';
 
+export interface SplashTargetCircle {
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+}
+
 export interface DeferredSplash {
   readonly text: string;
   readonly life: number;
   readonly obstacles: ReadonlyArray<HudRect>;
+  readonly targetCircle?: SplashTargetCircle;
 }
 
 type Corner = 'br' | 'tl';
@@ -31,12 +39,14 @@ interface ActiveSplash {
   readonly fromQueue: boolean;
   endsAt: number;
   readonly corner: Corner;
+  targetCircle?: SplashTargetCircle;
 }
 
 interface PendingSplash {
   readonly text: string;
   readonly life: number;
   readonly fromQueue: boolean;
+  readonly targetCircle?: SplashTargetCircle;
 }
 
 const TOP_LEFT_BOTH_SCREENS = new Set<string>([
@@ -126,7 +136,8 @@ export class PhoneSplashes {
   /** Queues a story's splash word on phones so it is drawn after labels and cards. Returns false elsewhere. */
   public queue(item: DeferredSplash, w: number, h: number): boolean {
     if (!isPhoneViewport(w, h)) return false;
-    if (this._queued.some((q) => q.text === item.text)) return true;
+    const existing = this._queued.find((q) => q.text === item.text);
+    if (existing) return true;
     this._queued.push(item);
     return true;
   }
@@ -142,7 +153,8 @@ export class PhoneSplashes {
     episode: EpisodeState | null,
     xrayAlpha: number,
     timeSec: number,
-    reducedMotion: boolean
+    reducedMotion: boolean,
+    popupTargetCircles?: ReadonlyMap<PopupCallout, SplashTargetCircle>
   ): boolean {
     const queued = this._queued.splice(0);
     if (!isPhoneViewport(w, h)) return false;
@@ -167,14 +179,15 @@ export class PhoneSplashes {
     for (const q of queued) {
       if (!seen.has(q.text)) {
         seen.add(q.text);
-        items.push({ text: q.text, life: q.life, fromQueue: true });
+        items.push({ text: q.text, life: q.life, fromQueue: true, ...(q.targetCircle && { targetCircle: q.targetCircle }) });
       }
       for (const r of q.obstacles) allObs.push(r);
     }
     for (const pop of popups) {
       if (!seen.has(pop.text)) {
         seen.add(pop.text);
-        items.push({ text: pop.text, life: pop.life, fromQueue: false });
+        const targetCircle = popupTargetCircles?.get(pop);
+        items.push({ text: pop.text, life: pop.life, fromQueue: false, ...(targetCircle && { targetCircle }) });
       }
     }
 
@@ -196,6 +209,9 @@ export class PhoneSplashes {
       const incoming = incomingByText.get(this._active.text);
       if (this._active.fromQueue && incoming) {
         this._active.endsAt = timeSec + Math.max(0, incoming.life);
+      }
+      if (incoming) {
+        this._active.targetCircle = incoming.targetCircle;
       }
       const expired = timeSec >= this._active.endsAt - 1e-6;
       const canReplace = this._pending.length > 0 && timeSec - this._active.startedAt >= MIN_SHOW_SEC - 1e-6;
@@ -234,6 +250,7 @@ export class PhoneSplashes {
         fromQueue: next.fromQueue,
         endsAt: timeSec + (next.fromQueue ? Math.max(0, next.life) : POPUP_LIFE_SEC),
         corner,
+        ...(next.targetCircle && { targetCircle: next.targetCircle }),
       };
     }
 
@@ -246,6 +263,10 @@ export class PhoneSplashes {
       ? incoming.life
       : Math.max(0, this._active.endsAt - timeSec);
     const fadeOut = Math.min(1, Math.max(0, life) / 0.35);
+    const tc = this._active.targetCircle;
+    if (tc && tc.x >= 0 && tc.x <= w && tc.y >= 0 && tc.y <= h) {
+      drawHighlightCircle(ctx, tc.x, tc.y, tc.r, fadeOut);
+    }
     drawSplashText(ctx, this._active.text, box.cx, box.cy, w, fadeOut, reducedMotion, fontPx);
     return true;
   }

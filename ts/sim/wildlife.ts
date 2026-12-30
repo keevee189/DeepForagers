@@ -16,6 +16,7 @@ import {
 } from './runtime.js';
 import { emitSonar } from './effects.js';
 import { triggerSpotlightOrPopup } from './episodeSpotlights.js';
+import { queueAnimalName, tickAnimalNames } from './animalNames.js';
 
 export function updateEffects(s: SimulationState, dt: number, pxPerMeter: number): void {
   for (let i = s.sonarWaves.length - 1; i >= 0; i--) {
@@ -82,6 +83,9 @@ export function updateEffects(s: SimulationState, dt: number, pxPerMeter: number
       s.popups.splice(i, 1);
     }
   }
+
+  // 4. Age on-animal encounter highlight names (pause/reset with popups).
+  tickAnimalNames(s, dt);
 }
 
 export function updateWildlife(
@@ -112,6 +116,7 @@ export function updateWildlife(
 
   for (const c of s.creatures) {
     if (c.flashTimer > 0) c.flashTimer = Math.max(0, c.flashTimer - dt * 1.4);
+    if (c.clickRingTimer && c.clickRingTimer > 0) c.clickRingTimer = Math.max(0, c.clickRingTimer - dt * 1.4);
     if (c.alarmTimer && c.alarmTimer > 0) c.alarmTimer = Math.max(0, c.alarmTimer - dt);
     if (c.codaGlow && c.codaGlow > 0) c.codaGlow = Math.max(0, c.codaGlow - dt * 2.4);
 
@@ -131,31 +136,33 @@ export function updateWildlife(
 
       if (k === 'penguin') {
         emitSparkles(s, env.pxPerMeter, c.x, c.depth, '#d8f6ff', 10, rng);
-        addPopup(s, c.x, c.depth - 8, 'Penguins!', '#74f2ff');
+        queueAnimalName(s, c, '#74f2ff');
       } else if (k === 'orca') {
         if (s.diver === 'whale') {
           emitSonar(s, env.pxPerMeter, w, false, 0, events);
-          addPopup(s, c.x, c.depth - 10, 'Orca nearby!', '#ffd166');
+          queueAnimalName(s, c, '#ffd166');
         } else if (s.diver === 'bluefin_tuna') {
-          addPopup(s, c.x, c.depth - 10, 'Orca nearby!', '#ffd166');
+          queueAnimalName(s, c, '#ffd166');
         } else {
-          addPopup(s, c.x, c.depth - 10, 'DANGER!', '#fb7185');
+          addPopup(
+            s,
+            c.x,
+            c.depth - 10,
+            'DANGER!',
+            '#fb7185',
+            false,
+            c.uid !== undefined ? { kind: 'creature', uid: c.uid } : undefined
+          );
         }
       } else if (k === 'leopard_seal') {
-        addPopup(
-          s,
-          c.x,
-          c.depth - 10,
-          'Leopard seal!',
-          '#ffd166'
-        );
+        queueAnimalName(s, c, '#ffd166');
       } else if (k === 'crabeater_seal') {
-        addPopup(s, c.x, c.depth - 8, 'Crabeater seals!', '#93c5fd');
+        queueAnimalName(s, c, '#93c5fd');
       } else if (k === 'bottlenose_whale') {
         emitSonar(s, env.pxPerMeter, w, false, 0, events);
-        addPopup(s, c.x, c.depth - 10, 'Bottlenose whale!', '#38e8ff');
+        queueAnimalName(s, c, '#38e8ff');
       } else if (k === 'elephant_seal') {
-        addPopup(s, c.x, c.depth - 10, 'Sleeping seal!', '#a5f3fc');
+        queueAnimalName(s, c, '#a5f3fc');
       } else if (k === 'sperm_whale') {
         const pattern = getSpermWhaleCodaPattern(runtime.tripNumber + Math.round(c.depth));
         if (s.diver === 'whale') {
@@ -175,13 +182,7 @@ export function updateWildlife(
           });
         }
         if (s.episode !== null || s.triggeredMilestones.has('whale_coda')) {
-          addPopup(
-            s,
-            c.x,
-            c.depth - 12,
-            'Click-click!',
-            '#fbbf24'
-          );
+          queueAnimalName(s, c, '#fbbf24');
         } else {
           triggerPhenomenonSpotlight(s, runtime, events, {
             id: 'whale_coda',
@@ -205,11 +206,11 @@ export function updateWildlife(
           });
         }
       } else if (k === 'krill') {
-        addPopup(s, c.x, c.depth - 8, 'Krill swarm', '#ff9aa2');
+        queueAnimalName(s, c, '#ff9aa2');
       } else if (k === 'lanternfish') {
         emitSparkles(s, env.pxPerMeter, c.x, c.depth, '#7ef9ff', 14, rng);
         const allowLanternSpotlight = s.episode === null || s.episode.kind === 'dvm';
-        if (allowLanternSpotlight) {
+        if (allowLanternSpotlight && !s.triggeredMilestones.has('lanternfish_counter_illum')) {
           triggerSpotlightOrPopup(
             s,
             runtime,
@@ -241,19 +242,13 @@ export function updateWildlife(
             '#38e8ff'
           );
         } else {
-          addPopup(s, c.x, c.depth - 8, 'Cyan flash!', '#38e8ff');
+          queueAnimalName(s, c, '#38e8ff');
         }
       } else if (k === 'icefish') {
         emitSparkles(s, env.pxPerMeter, c.x, c.depth, '#bae6fd', 12, rng);
         const allowIcefishSpotlight = s.episode === null || s.episode.kind === 'brinicle';
         if (!allowIcefishSpotlight || s.triggeredMilestones.has('icefish_clear_blood')) {
-          addPopup(
-            s,
-            c.x,
-            c.depth - 10,
-            'Icefish!',
-            '#bae6fd'
-          );
+          queueAnimalName(s, c, '#bae6fd');
         } else {
           const xrayHint = s.xrayMode
             ? 'X-Ray reveals its pale, hemoglobin-free heart pumping clear oxygen-rich plasma!'
@@ -293,16 +288,10 @@ export function updateWildlife(
           );
         }
       } else if (k === 'shark') {
-        addPopup(
-          s,
-          c.x,
-          c.depth - 10,
-          'Sleeper shark!',
-          '#cbd5e1'
-        );
+        queueAnimalName(s, c, '#cbd5e1');
       } else if (k === 'dragonfish') {
         emitSparkles(s, env.pxPerMeter, c.x, c.depth, '#fb7185', 16, rng);
-        if (s.episode === null) {
+        if (s.episode === null && !s.triggeredMilestones.has('dragonfish_sniper')) {
           triggerSpotlightOrPopup(
             s,
             runtime,
@@ -332,9 +321,11 @@ export function updateWildlife(
             'Red sniper-beam Dragonfish! 🔴',
             '#fb7185'
           );
+        } else {
+          queueAnimalName(s, c, '#fb7185');
         }
       } else if (k === 'sea_spider') {
-        addPopup(s, c.x, c.depth - 10, 'Sea spider!', '#fecdd3');
+        queueAnimalName(s, c, '#fecdd3');
       } else if (k === 'jellyfish' || k === 'comb_jelly') {
         c.alarmTimer = 4.2;
         events.push({ kind: 'sound', sound: 'biolum_pulse' });
@@ -342,15 +333,7 @@ export function updateWildlife(
         emitSparkles(s, env.pxPerMeter, c.x, c.depth, '#c084fc', 8, rng);
         const allowAlarmSpotlight = s.episode === null || s.episode.kind === 'dvm';
         if (!allowAlarmSpotlight || s.triggeredMilestones.has('burglar_alarm')) {
-          addPopup(
-            s,
-            c.x,
-            c.depth - 10,
-            k === 'jellyfish'
-              ? 'Burglar alarm!'
-              : 'Comb jelly!',
-            k === 'jellyfish' ? '#38e8ff' : '#e879f9'
-          );
+          queueAnimalName(s, c, k === 'jellyfish' ? '#38e8ff' : '#e879f9');
         } else {
           triggerSpotlightOrPopup(
             s,
@@ -389,10 +372,29 @@ export function updateWildlife(
           );
         }
       } else {
-        const words = c.data.name.trim().split(/\s+/).filter(Boolean);
-        if (words.length <= 2) {
-          addPopup(s, c.x, c.depth - 8, c.data.name, '#5bf5c8');
-        }
+        queueAnimalName(s, c, '#5bf5c8');
+      }
+    }
+
+    // Wider highlight range: queue passing animals further from the hero (once per species per dive),
+    // without triggering encounters (sound, sparkles, startle, log) or pre-empting a pending spotlight.
+    const highlightMaxDx = Math.max(520, env.viewportWidth * 0.55);
+    const highlightMaxDy = Math.max(95, env.viewportHeight ? Math.round(env.viewportHeight / (env.pxPerMeter * 2)) : 95);
+    if (
+      !c.interacted &&
+      dyMeters < highlightMaxDy &&
+      dxPx < highlightMaxDx &&
+      !s.highlightedSpecies?.has(c.data.id)
+    ) {
+      const isDangerOrca = k === 'orca' && s.diver !== 'whale' && s.diver !== 'bluefin_tuna';
+      const pendingSpotlight =
+        (k === 'sperm_whale' && s.episode === null && !s.triggeredMilestones.has('whale_coda')) ||
+        (k === 'lanternfish' && (s.episode === null || s.episode.kind === 'dvm') && !s.triggeredMilestones.has('lanternfish_counter_illum')) ||
+        (k === 'icefish' && (s.episode === null || s.episode.kind === 'brinicle') && !s.triggeredMilestones.has('icefish_clear_blood')) ||
+        (k === 'dragonfish' && s.episode === null && !s.triggeredMilestones.has('dragonfish_sniper')) ||
+        ((k === 'jellyfish' || k === 'comb_jelly') && (s.episode === null || s.episode.kind === 'dvm') && !s.triggeredMilestones.has('burglar_alarm'));
+      if (!isDangerOrca && !pendingSpotlight) {
+        queueAnimalName(s, c, '#5bf5c8');
       }
     }
   }

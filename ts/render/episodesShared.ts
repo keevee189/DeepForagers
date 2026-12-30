@@ -28,6 +28,7 @@ import type {
   EpisodeFeatureId,
   BubbleNetState,
 } from "../types.js";
+import { drawHighlightCircle } from "./animalNames.js";
 import type { DepthSnowParticle } from "./depth25d.js";
 import type { SceneLabelRequest } from "./sceneLabels.js";
 
@@ -70,7 +71,12 @@ export interface EpisodeRenderContext {
   enqueueSceneLabel?(req: SceneLabelRequest, alpha: number, exclusions?: ReadonlyArray<HudRect>): void;
   addSceneExclusion?(rect: HudRect): void;
   /** Phones: keeps a big word until labels and cards are drawn. False elsewhere: draw it now. */
-  deferSplash?(text: string, life: number, obstacles: ReadonlyArray<HudRect>): boolean;
+  deferSplash?(
+    text: string,
+    life: number,
+    obstacles: ReadonlyArray<HudRect>,
+    targetCircle?: { readonly x: number; readonly y: number; readonly r: number }
+  ): boolean;
   /** Active species / episode key for X-Ray label priority ordering. */
   readonly speciesKey?: string | null;
   /** Simulation time in seconds (`state.time`) for pause-safe panel cadence throttling. */
@@ -866,7 +872,8 @@ export function drawCuttlefishKineticBadge(
   w: number,
   h: number,
   extraObstacles: ReadonlyArray<HudRect> = [],
-  signHud: HudLayout | null | undefined = rctx.hudLayout
+  signHud: HudLayout | null | undefined = rctx.hudLayout,
+  targetCircle?: { readonly x: number; readonly y: number; readonly r: number }
 ): void {
   if (!isReplaySignText(text)) {
     const nowSec = rctx.sceneTimeSec ?? 0;
@@ -885,7 +892,10 @@ export function drawCuttlefishKineticBadge(
     const elapsed = nowSec - entry.startedAt;
     if (elapsed >= BANNER_MAX_SEC) return;
     const life = Math.max(0.01, 1 - elapsed / BANNER_MAX_SEC);
-    if (rctx.deferSplash?.(text, life, extraObstacles)) return;
+    if (rctx.deferSplash?.(text, life, extraObstacles, targetCircle)) return;
+    if (targetCircle && targetCircle.x >= 0 && targetCircle.x <= w && targetCircle.y >= 0 && targetCircle.y <= h) {
+      drawHighlightCircle(ctx, targetCircle.x, targetCircle.y, targetCircle.r, Math.min(1, life / 0.35));
+    }
     drawFrameSplash(ctx, text, w * 0.5, 100, life, w, h, rctx.hudLayout, extraObstacles, rctx.reducedMotion ?? false);
     return;
   }

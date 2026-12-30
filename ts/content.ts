@@ -577,6 +577,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'penguin',
     name: 'Emperor Penguin',
+    shortName: 'Penguins!',
+    wellKnown: true,
     emoji: '🐧',
     kind: 'penguin',
     minDepth: 15,
@@ -598,6 +600,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'krill',
     name: 'Antarctic Krill Swarm',
+    shortName: 'Krill swarm',
+    wellKnown: true,
     emoji: '🦐',
     kind: 'krill',
     minDepth: 10,
@@ -619,6 +623,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'seal',
     name: 'Weddell Seal',
+    shortName: 'Weddell seal!',
+    wellKnown: false,
     emoji: '🦭',
     kind: 'seal',
     minDepth: 20,
@@ -640,6 +646,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'crabeater_seal',
     name: 'Crabeater Seal',
+    shortName: 'Crabeater seals!',
+    wellKnown: false,
     emoji: '🫧',
     kind: 'crabeater_seal',
     minDepth: 18,
@@ -659,6 +667,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'leopard_seal',
     name: 'Leopard Seal',
+    shortName: 'Leopard seal!',
+    wellKnown: true,
     emoji: '🐆',
     kind: 'leopard_seal',
     minDepth: 12,
@@ -680,6 +690,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'orca',
     name: 'Antarctic Orca',
+    shortName: 'Orca nearby!',
+    wellKnown: true,
     emoji: '🐋',
     kind: 'orca',
     minDepth: 25,
@@ -701,6 +713,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'comb_jelly',
     name: 'Rainbow Comb Jelly',
+    shortName: 'Comb jelly!',
+    wellKnown: false,
     emoji: '✨',
     kind: 'comb_jelly',
     minDepth: 210,
@@ -720,6 +734,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'lanternfish',
     name: 'Antarctic Lanternfish',
+    shortName: 'Cyan flash!',
+    wellKnown: false,
     emoji: '🔦',
     kind: 'lanternfish',
     minDepth: 260,
@@ -741,6 +757,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'icefish',
     name: 'Antarctic Crocodile Icefish',
+    shortName: 'Icefish!',
+    wellKnown: false,
     emoji: '🧊',
     kind: 'icefish',
     minDepth: 280,
@@ -762,6 +780,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'bottlenose_whale',
     name: 'Southern Bottlenose Whale',
+    shortName: 'Bottlenose whale!',
+    wellKnown: false,
     emoji: '🐬',
     kind: 'bottlenose_whale',
     minDepth: 450,
@@ -781,6 +801,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'sleeper_shark',
     name: 'Southern Sleeper Shark',
+    shortName: 'Sleeper shark!',
+    wellKnown: false,
     emoji: '🦈',
     kind: 'shark',
     minDepth: 500,
@@ -800,6 +822,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'dragonfish',
     name: 'Antarctic Black Dragonfish',
+    shortName: 'Dragonfish!',
+    wellKnown: false,
     emoji: '🐲',
     kind: 'dragonfish',
     minDepth: 1020,
@@ -819,6 +843,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'dumbo',
     name: 'Antarctic Dumbo Octopus',
+    shortName: 'Dumbo octopus!',
+    wellKnown: true,
     emoji: '🐙',
     kind: 'dumbo',
     minDepth: 1150,
@@ -838,6 +864,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'biolum_jelly',
     name: 'Crown Bioluminescent Jelly',
+    shortName: 'Burglar alarm!',
+    wellKnown: false,
     emoji: '🪼',
     kind: 'jellyfish',
     minDepth: 1020,
@@ -857,6 +885,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'sea_spider',
     name: 'Giant Antarctic Sea Spider',
+    shortName: 'Sea spider!',
+    wellKnown: false,
     emoji: '🕷️',
     kind: 'sea_spider',
     minDepth: 1050,
@@ -876,6 +906,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'southern_elephant_seal',
     name: 'Southern Elephant Seal',
+    shortName: 'Sleeping seal!',
+    wellKnown: true,
     emoji: '🦭',
     kind: 'elephant_seal',
     minDepth: 250,
@@ -895,6 +927,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'bull_sperm_whale_neighbor',
     name: 'Bull Sperm Whale',
+    shortName: 'Click-click!',
+    wellKnown: true,
     emoji: '🐋',
     kind: 'sperm_whale',
     minDepth: 450,
@@ -914,6 +948,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'beluga_whale',
     name: 'Beluga Whale',
+    shortName: 'Beluga whale!',
+    wellKnown: true,
     emoji: '🐋',
     kind: 'beluga',
     minDepth: 15,
@@ -934,6 +970,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'greenland_shark',
     name: 'Greenland Shark',
+    shortName: 'Greenland shark!',
+    wellKnown: true,
     emoji: '🦈',
     kind: 'greenland_shark',
     minDepth: 320,
@@ -954,6 +992,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'ringed_seal',
     name: 'Arctic Ringed Seal',
+    shortName: 'Ringed seal!',
+    wellKnown: false,
     emoji: '🦭',
     kind: 'ringed_seal',
     minDepth: 10,
@@ -974,6 +1014,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'antarctic_sea_star',
     name: 'Antarctic Sea Star',
+    shortName: 'Sea star!',
+    wellKnown: true,
     emoji: '⭐',
     kind: 'sea_star',
     minDepth: 15,
@@ -994,6 +1036,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'antarctic_sea_urchin',
     name: 'Antarctic Sea Urchin',
+    shortName: 'Sea urchin!',
+    wellKnown: true,
     emoji: '🟣',
     kind: 'sea_urchin',
     minDepth: 15,
@@ -1014,6 +1058,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'yeti_crab',
     name: 'Antarctic Yeti ("Hoff") Crab',
+    shortName: 'Yeti crab!',
+    wellKnown: false,
     emoji: '🦀',
     kind: 'yeti_crab',
     minDepth: 2340,
@@ -1033,6 +1079,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'vent_octopus',
     name: 'Ghost Vent Octopus',
+    shortName: 'Ghost octopus!',
+    wellKnown: false,
     emoji: '🐙',
     kind: 'vent_octopus',
     minDepth: 2330,
@@ -1052,6 +1100,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'vent_shrimp',
     name: 'Thermal Vent Shrimp',
+    shortName: 'Vent shrimp!',
+    wellKnown: false,
     emoji: '🦐',
     kind: 'vent_shrimp',
     minDepth: 2340,
@@ -1071,6 +1121,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'hagfish',
     name: 'Deep-Sea Hagfish',
+    shortName: 'Hagfish!',
+    wellKnown: false,
     emoji: '🐍',
     kind: 'hagfish',
     minDepth: 2100,
@@ -1090,6 +1142,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'giant_isopod',
     name: 'Giant Deep-Sea Isopod',
+    shortName: 'Giant isopod!',
+    wellKnown: true,
     emoji: '🪲',
     kind: 'giant_isopod',
     minDepth: 2140,
@@ -1109,6 +1163,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'rattail_fish',
     name: 'Abyssal Rattail (Grenadier)',
+    shortName: 'Rattail!',
+    wellKnown: false,
     emoji: '🐟',
     kind: 'rattail_fish',
     minDepth: 2050,
@@ -1128,6 +1184,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
   {
     id: 'osedax_worm',
     name: 'Osedax ("Bone-Eating Worm")',
+    shortName: 'Bone worms!',
+    wellKnown: false,
     emoji: '🌺',
     kind: 'osedax_worm',
     minDepth: 2170,

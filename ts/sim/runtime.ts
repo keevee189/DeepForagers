@@ -13,6 +13,7 @@ import type {
   NarrationCueId,
   PhenomenonSpotlight,
   PhenomenonSpotlightId,
+  PopupTarget,
   SimulationState,
   SpotlightAnchor,
   SpotlightCategory,
@@ -553,7 +554,8 @@ export function addPopup(
   depth: number,
   text: string,
   color = '#38e8ff',
-  hideOnPhones = false
+  hideOnPhones = false,
+  target?: PopupTarget
 ): void {
   if (state.popups.some((p) => p.text === text)) return;
   const activeCount = state.popups.filter((p) => p.active !== false).length;
@@ -567,6 +569,7 @@ export function addPopup(
       active: true,
       slot: pickFreeSplashSlot(state.popups),
       ...(hideOnPhones && { hideOnPhones }),
+      ...(target && { target }),
     });
   } else {
     state.popups.push({
@@ -578,6 +581,7 @@ export function addPopup(
       active: false,
       waitSec: 0,
       ...(hideOnPhones && { hideOnPhones }),
+      ...(target && { target }),
     });
   }
 }

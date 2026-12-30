@@ -126,6 +126,8 @@ export function seekEpisodeToSec(
   }
 
   state.popups = [];
+  state.animalNames = [];
+  state.highlightedSpecies = new Set();
   state.activeSpotlight = null;
   runtime.pendingSpotlight = null;
   runtime.spotlightCooldownSec = 0;
@@ -291,6 +293,8 @@ export function seekDiverToStep(
   }
 
   state.popups = [];
+  state.animalNames = [];
+  state.highlightedSpecies = new Set();
   state.activeSpotlight = null;
   runtime.pendingSpotlight = null;
   runtime.spotlightCooldownSec = 0;

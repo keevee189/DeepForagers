@@ -400,6 +400,10 @@ export type WildlifeKind =
 export interface WildlifeItem {
   id: string;
   name: string;
+  /** Short encounter label shown on the animal's highlight circle (not in the splash). */
+  shortName: string;
+  /** Whether the animal is well known (breaks rarity ties within the same depth zone). */
+  wellKnown: boolean;
   emoji: string;
   kind: WildlifeKind;
   minDepth: number;
@@ -534,6 +538,8 @@ export interface CreatureInstance {
   phase: number;
   interacted: boolean;
   flashTimer: number;
+  /** Countdown for the green discovery ring shown only after a click on the animal. */
+  clickRingTimer?: number;
   baseSpeed?: number;     // Natural cruise speed (px/s) for smooth recovery after yielding or darting
   yieldFactor?: number;   // Smoothed proximity slowdown multiplier (0.42..1.0)
   evadeSide?: -1 | 0 | 1; // Latched orthogonal escape side relative to diver velocity normal
@@ -2149,6 +2155,10 @@ export interface Particle {
   glow: boolean;
 }
 
+export type PopupTarget =
+  | { kind: 'creature'; uid: number }
+  | { kind: 'world'; x: number; depth: number; radiusPx: number };
+
 export interface PopupCallout {
   x: number;
   depth: number;
@@ -2165,6 +2175,28 @@ export interface PopupCallout {
   slot?: 0 | 1;
   /** Guard so a blocked-placement console warning logs at most once per splash. */
   warnedBlocked?: boolean;
+  /** Optional target so the renderer draws a wordless dotted circle while this splash is on screen. */
+  target?: PopupTarget;
+}
+
+export type AnimalNameSide = 'above' | 'below';
+
+export interface AnimalNameHighlight {
+  creatureUid: number;
+  creatureId?: string;
+  text: string;
+  color: string;
+  rarity: 1 | 2 | 3 | 4 | 5 | 6;
+  /** False while waiting for screen visibility, a free slot, or an unobstructed side. */
+  active: boolean;
+  /** Seconds spent waiting before appearing (dropped at 8 s). */
+  waitSec: number;
+  /** Seconds elapsed while showing (3.5 s total). */
+  elapsedSec: number;
+  /** Locked side chosen when the name starts showing so it never jumps. */
+  side?: AnimalNameSide;
+  /** Last known distance to the hero in px (tie-breaker for equal rarity). */
+  distPx: number;
 }
 
 export type SpotlightStoryMode = 'override' | 'chapter_sync';
@@ -2622,6 +2654,9 @@ export interface SimulationState {
   sonarWaves: SonarWave[];
   particles: Particle[];
   popups: PopupCallout[];
+  animalNames?: AnimalNameHighlight[];
+  /** Species IDs already shown as an animal highlight name during the current dive. */
+  highlightedSpecies?: Set<string>;
   activeSpotlight: PhenomenonSpotlight | null;
   penguinLeopardDodge?: PenguinLeopardDodgeState | null;
 }

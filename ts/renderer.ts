@@ -30,6 +30,7 @@ import type { HeroInspectTransform } from './data.js';
 export { depthToScreenY } from './data.js';
 import { DIVER_SPECS } from './divers.js';
 import { divePhonePanel, drawDivePhonePanel } from './render/divePanels.js';
+import { drawAnimalNames, drawHighlightCircle, resolvePopupTargetCircles } from './render/animalNames.js';
 import { PhoneSplashes } from './render/phoneSplash.js';
 import { drawPhoneOnlySmallCard, drawSmallCard, shownCanvasExclusions } from './render/sideCards.js';
 import { dvmBellyGlowLabel, dvmCardRect, parseDvmTimeLabel } from './episodes/dvm.js';
@@ -207,6 +208,8 @@ export class OceanRenderer {
   private _activeSceneCtxKey = '';
   private _splashEpisode: SimulationState['episode'] = null;
   private readonly _phoneSplashes = new PhoneSplashes();
+  private _frameState: SimulationState | null = null;
+  private _frameInspectT = 0;
   private _activeSceneTimeSec = 0;
   /** This frame's episode-hero 2× Inspect Zoom transform (`null` at 1× or outside zoomable episodes). */
   private _episodeInspect: HeroInspectTransform | null = null;
@@ -293,7 +296,12 @@ export class OceanRenderer {
         self._enqueueSceneLabel(req, alpha, exclusions);
       },
       addSceneExclusion: (r) => self._pendingSceneExclusions.push(r),
-      deferSplash: (text, life, obstacles) => self._phoneSplashes.queue({ text, life, obstacles }, self.width, self.height),
+      deferSplash: (text, life, obstacles, targetCircle) =>
+        self._phoneSplashes.queue(
+          { text, life, obstacles, ...(targetCircle && { targetCircle }) },
+          self.width,
+          self.height
+        ),
       get speciesKey(): string | null {
         return self._activeSpeciesKey;
       },
@@ -585,6 +593,7 @@ export class OceanRenderer {
     const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
     this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
     this._flushSceneLabels(ctx, state, heroX, heroY, this._episodeInspect?.s ?? 1);
+    this._frameState = state; this._frameInspectT = this._episodeInspect?.t ?? 0;
     this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter, [
       ...(spec.omitBluefinCard !== true && state.diver === 'bluefin_tuna'
         ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode)
@@ -1210,18 +1219,12 @@ export class OceanRenderer {
     }
 
     // 12. Floating Interaction Callouts
-    this._drawPopups(
-      ctx,
-      popups,
-      cameraX,
-      cameraDepth,
-      pxPerMeter,
-      [
-        ...(state.diver === 'bluefin_tuna' ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode) : []),
-        ...(activeDivePanel ? [activeDivePanel.rect] : []), ...(isLowFloorEpisode(this._activeSpeciesKey) ? depthMarkerExclusions : []),
-        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ]
-    );
+    this._frameState = state; this._frameInspectT = Math.max(zoomT, this._episodeInspect?.t ?? 0);
+    this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter, [
+      ...(state.diver === 'bluefin_tuna' ? bluefinEngineCardRects(width, height, this._hudLayout, state.xrayMode) : []),
+      ...(activeDivePanel ? [activeDivePanel.rect] : []), ...(isLowFloorEpisode(this._activeSpeciesKey) ? depthMarkerExclusions : []),
+      ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+    ]);
   }
 
   // ==================== BACKDROP, SKY, ICE & ATMOSPHERE ====================
@@ -1754,44 +1757,27 @@ export class OceanRenderer {
     avoidRectOrList?: HudRect | readonly HudRect[]
   ): void {
     const visible = (isCompactCanvas(this.width, this.height) ? allPopups.filter((pop) => !pop.hideOnPhones) : allPopups)
-      .filter((pop) => pop.active !== false && pop.life > 0)
-      .slice(0, 2);
-    const avoidRects: readonly HudRect[] = !avoidRectOrList
-      ? []
-      : Array.isArray(avoidRectOrList)
-        ? avoidRectOrList
-        : [avoidRectOrList];
-    const obstacles: HudRect[] = [
-      ...avoidRects,
-      ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
-      ...this._placedXrayPillRects,
-    ];
-    if (this._phoneSplashes?.draw(ctx, visible, this.width, this.height, this._hudLayout, obstacles, this._splashEpisode, this.xrayAlpha, this._activeSceneTimeSec, this.prefersReducedMotion)) return;
-    if (visible.length === 0) return;
-    visible.forEach((pop, idx) => {
-      const locked = this._splashLockedSlots?.get(pop);
-      const slot: 0 | 1 = locked ?? pop.slot ?? (idx === 0 ? 0 : 1);
-      const rect = drawFrameSplash(
-        ctx,
-        pop.text,
-        pop.x - cameraX,
-        this.depthToY(pop.depth, cameraDepth, pxPerMeter),
-        pop.life,
-        this.width,
-        this.height,
-        this._hudLayout,
-        obstacles,
-        this.prefersReducedMotion,
-        slot
-      );
-      if (rect && locked === undefined && this._splashLockedSlots) this._splashLockedSlots.set(pop, rect.y < this.height * 0.5 ? 0 : 1);
-      if (rect) {
-        obstacles.push(rect);
-      } else if (!pop.warnedBlocked) {
-        pop.warnedBlocked = true;
-        console.warn(`[splash] Could not place splash "${pop.text}" (both top and bottom splash spots blocked)`);
-      }
-    });
+      .filter((pop) => pop.active !== false && pop.life > 0).slice(0, 2);
+    const avoidRects: readonly HudRect[] = !avoidRectOrList ? [] : Array.isArray(avoidRectOrList) ? avoidRectOrList : [avoidRectOrList];
+    const obstacles: HudRect[] = [...avoidRects, ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []), ...this._placedXrayPillRects];
+    const popupTargetCircles = resolvePopupTargetCircles(visible, this._frameState, cameraX, cameraDepth, pxPerMeter, this.width, this.height);
+    const handledByPhone = this._phoneSplashes?.draw(ctx, visible, this.width, this.height, this._hudLayout, obstacles, this._splashEpisode, this.xrayAlpha, this._activeSceneTimeSec, this.prefersReducedMotion, popupTargetCircles);
+    if (!handledByPhone) {
+      visible.forEach((pop, idx) => {
+        const tc = popupTargetCircles.get(pop);
+        if (tc && tc.x >= 0 && tc.x <= this.width && tc.y >= 0 && tc.y <= this.height) drawHighlightCircle(ctx, tc.x, tc.y, tc.r, Math.min(1, pop.life / 0.35));
+        const locked = this._splashLockedSlots?.get(pop);
+        const slot: 0 | 1 = locked ?? pop.slot ?? (idx === 0 ? 0 : 1);
+        const rect = drawFrameSplash(ctx, pop.text, pop.x - cameraX, this.depthToY(pop.depth, cameraDepth, pxPerMeter), pop.life, this.width, this.height, this._hudLayout, obstacles, this.prefersReducedMotion, slot);
+        if (rect && locked === undefined && this._splashLockedSlots) this._splashLockedSlots.set(pop, rect.y < this.height * 0.5 ? 0 : 1);
+        if (rect) obstacles.push(rect);
+        else if (!pop.warnedBlocked) {
+          pop.warnedBlocked = true;
+          console.warn(`[splash] Could not place splash "${pop.text}" (both top and bottom splash spots blocked)`);
+        }
+      });
+    }
+    if (this._frameState) drawAnimalNames(ctx, this._frameState, this.width, this.height, this._hudLayout, obstacles, this._frameInspectT);
   }
 
   /** Renders the contiguous continental-slope seabed (or volcanic rift floor) with anchored sponges and brittle stars. */

@@ -764,7 +764,7 @@ export function drawBrinePoolEpisode(
         ctx.arc(0, 0, 42 + (1 - pred.shockFlash) * 24, 0, Math.PI * 2);
         ctx.stroke();
         if (xrayAlpha > 0.1 && (!shockSplash || pred.shockFlash > shockSplash.alpha)) {
-          shockSplash = { text: 'JOLT!', alpha: pred.shockFlash };
+          shockSplash = { text: 'JOLT!', alpha: pred.shockFlash, targetCircle: { x: px, y: py, r: 46 } };
         }
       }
     } else {
@@ -852,21 +852,26 @@ export function drawBrinePoolEpisode(
         ctx.arc(0, 0, 30 + (1 - pred.shockFlash) * 28, 0, Math.PI * 2);
         ctx.stroke();
         if (xrayAlpha > 0.1 && (!shockSplash || pred.shockFlash > shockSplash.alpha)) {
-          shockSplash = { text: 'Salt shock!', alpha: pred.shockFlash };
+          shockSplash = { text: 'Salt shock!', alpha: pred.shockFlash, targetCircle: { x: px, y: py, r: 34 } };
         }
       }
     }
     ctx.restore();
   };
-  let shockSplash: { text: string; alpha: number } | null = null;
-  if (xrayAlpha > 0.1 && ep.eels.some((eel) => eel.shockLevel > 0.25)) {
-    shockSplash = { text: 'Salt shock!', alpha: xrayAlpha };
+  let shockSplash: { text: string; alpha: number; targetCircle?: { x: number; y: number; r: number } } | null = null;
+  const shockedEel = xrayAlpha > 0.1 ? ep.eels.find((eel) => eel.shockLevel > 0.25) : undefined;
+  if (shockedEel) {
+    shockSplash = {
+      text: 'Salt shock!',
+      alpha: xrayAlpha,
+      targetCircle: { x: centerX + shockedEel.x, y: rctx.depthToY(shockedEel.depthM, cameraDepth, pxPerMeter), r: 30 },
+    };
   }
   for (const pred of ep.predators) {
     drawPredator(pred);
   }
   if (shockSplash) {
-    drawCuttlefishKineticBadge(ctx, rctx, viewportWidth * 0.5, 100, shockSplash.text, '#ffd166', viewportWidth, viewportHeight, shownCanvasExclusions(ep, viewportWidth, viewportHeight));
+    drawCuttlefishKineticBadge(ctx, rctx, viewportWidth * 0.5, 100, shockSplash.text, '#ffd166', viewportWidth, viewportHeight, shownCanvasExclusions(ep, viewportWidth, viewportHeight), rctx.hudLayout, shockSplash.targetCircle);
   }
 
   // 10. X-Ray Mode: High-Contrast Margin Callout Cards + Longer Dotted Leaders Clear of Action

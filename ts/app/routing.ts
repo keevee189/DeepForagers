@@ -210,6 +210,8 @@ export function resetToLandingState(host: RoutingHost): void {
     s.sonarWaves = [];
     s.particles = [];
     s.popups = [];
+    s.animalNames = [];
+    s.highlightedSpecies = new Set();
     s.activeSpotlight = null;
     s.hoveredTarget = null;
     s.heroInspectZoom = 1;

@@ -2582,8 +2582,8 @@ export function drawCreature(
 
   const t = time + c.phase;
 
-  if (c.flashTimer > 0) {
-    ctx.strokeStyle = `rgba(91, 245, 200, ${c.flashTimer})`;
+  if (c.clickRingTimer && c.clickRingTimer > 0) {
+    ctx.strokeStyle = `rgba(91, 245, 200, ${c.clickRingTimer})`;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(0, 0, c.data.size + 8, 0, Math.PI * 2);

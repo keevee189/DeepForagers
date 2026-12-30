@@ -181,6 +181,8 @@ export function createDiveTripState(
     sonarWaves: [],
     particles: [],
     popups: [],
+    animalNames: [],
+    highlightedSpecies: new Set(),
     activeSpotlight: null,
   };
 }
@@ -711,6 +713,8 @@ export function createEpisodeTripState(
     sonarWaves: [],
     particles: [],
     popups: [],
+    animalNames: [],
+    highlightedSpecies: new Set(),
     activeSpotlight: null,
   };
 }

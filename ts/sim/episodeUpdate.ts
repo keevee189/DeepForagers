@@ -284,14 +284,24 @@ export function updateEpisode(
       const sq = ep.predators.find((p) => p.kind === 'squid');
       if (sq) {
         emitSparkles(s, pxPerMeter, ep.anchorX + sq.x, ep.haloclineDepthM, '#fde047', 16, rng);
-        addPopup(s, ep.anchorX + sq.x, ep.haloclineDepthM - 5, 'Salt shock!', '#fde047');
+        addPopup(s, ep.anchorX + sq.x, ep.haloclineDepthM - 5, 'Salt shock!', '#fde047', false, {
+          kind: 'world',
+          x: ep.anchorX + sq.x,
+          depth: ep.haloclineDepthM,
+          radiusPx: 34,
+        });
       }
     } else if (res.predatorShockEvent === 'shark') {
       events.push({ kind: 'sound', sound: 'brine_recoil' });
       const sh = ep.predators.find((p) => p.kind === 'shark');
       if (sh) {
         emitSparkles(s, pxPerMeter, ep.anchorX + sh.x - 36, ep.haloclineDepthM, '#6ee7b7', 14, rng);
-        addPopup(s, ep.anchorX + sh.x, ep.haloclineDepthM - 6, 'JOLT!', '#6ee7b7');
+        addPopup(s, ep.anchorX + sh.x, ep.haloclineDepthM - 6, 'JOLT!', '#6ee7b7', false, {
+          kind: 'world',
+          x: ep.anchorX + sh.x,
+          depth: ep.haloclineDepthM,
+          radiusPx: 46,
+        });
       }
     }
 
@@ -326,7 +336,12 @@ export function updateEpisode(
     if (res.snatchEvent) {
       events.push({ kind: 'sound', sound: 'barreleye_snatch' });
       emitSparkles(s, pxPerMeter, ep.preyX, ep.preyDepthM, '#34d399', 16, rng);
-      addPopup(s, ep.preyX, ep.preyDepthM - 4, 'STOLEN COPEPOD! 🔮', '#34d399');
+      addPopup(s, ep.preyX, ep.preyDepthM - 4, 'STOLEN COPEPOD! 🔮', '#34d399', false, {
+        kind: 'world',
+        x: ep.preyX,
+        depth: ep.preyDepthM,
+        radiusPx: 26,
+      });
     }
     if (res.deflectEvent) {
       events.push({ kind: 'sound', sound: 'nematocyst_deflect' });

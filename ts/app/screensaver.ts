@@ -276,6 +276,8 @@ function loadNextScreensaverClip(host: ScreensaverHost): void {
       { creatures }
     );
     s.popups = [];
+    s.animalNames = [];
+    s.highlightedSpecies = new Set();
     s.activeSpotlight = null;
     host.simRuntime.pendingSpotlight = null;
   } else {
