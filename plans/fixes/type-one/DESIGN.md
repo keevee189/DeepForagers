@@ -96,6 +96,6 @@ Track A and B: N/A — nothing in the app changes.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
-| Trial | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial | Builder: matched | 2026-12-30 | `agents@f8be89a` (squashed from `7e0b01c`, identical diff); walkthrough of cases 1–5 against committed `AGENTS.md` + `skills/{ideate,build,verify-build,ship-build}`: (1) every stop from §2.2 has its exact bold *"Type 1 if you want to …"* line and Guardrail 5 specifies logging `"1"` to the prompt; (2) Guardrail 5 specifies anything other than `1` is not approval and re-emits the line after handling; (3) `ship-build` *Tool Repos* step 2 keeps a separate line for `agents` `main`; (4) Guardrail 5 specifies `1` counts only for the last message and no line means no approval; (5) `build` *Handoff* omits *"Type 1"* on unknown-cause test failures. `models.test.mjs`: 10/10 pass. Cases 6–7 stay with Vijay. |
 | Local checkpoint commit (`fix(type-one): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/type-one` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
