@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(wrapped-days-closed): implemented`): |
-| Archived | Pending | | |
+| Fix Spec | Implemented | 2026-12-29 | Vijay: *"Spec approved"* |
+| 2a — Build & Polish | Complete | 2026-12-29 | Implemented in `agents@e3c753c` (fixes at `agents@29305c5`); built by Gemini Helium (Medium) |
+| 2b — Checkpoint & Review | PASS | 2026-12-29 | Built by Gemini Helium (Medium). Commit (`fix(wrapped-days-closed): implemented`): `92e1757d`, `agents@e3c753c` (fixes `agents@29305c5`) |
+| Archived | Implemented | 2026-12-29 | Merged into `agents` `main` (`29305c5`) and archived to `plans/fixes/shipped/wrapped-days-closed/` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-29: *"when we do the wrap-daily, we should freeze the daily and daily-feature branches from taking any more commits. that way steps 5 and 6 would have failed and i could have corrected 5 immediately"*
@@ -89,8 +89,8 @@ Branch protection on GitHub, and a fix that goes straight into `main` without a 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| The tests of the changed tools in `$AGENT_HOME/agents/tools`, and the home repo's `npm test` | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(wrapped-days-closed): implemented`) | | | Clean git tree in both repos before review |
-| `/check-code <base-branch> plans/fixes/wrapped-days-closed` | | | By the adversary; reviewed `<sha>`, `agents@<sha>` |
+| The tests of the changed tools in `$AGENT_HOME/agents/tools`, and the home repo's `npm test` | PASS (541/541 tool tests; 871/871 DeepForagers tests) | 2026-12-29 | Full run: `cd $AGENT_HOME/agents-wt && node --test tools/*.test.mjs` (541/541 at `agents@29305c5`); DeepForagers `npm run typecheck && npm run build && npm test` (871/871 at `6262cb65`) |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | PASS | 2026-12-29 | Reviewer (Antigravity, Gemini Neon (Medium)) independently repeated Cases 1–9 on `agents@e3c753c` in throwaway DeepForagers clones (`6e664c01`): all 9 matched; round-2 diff at `agents@29305c5` verified via 5 new unit tests. |
+| Local checkpoint commit (`fix(wrapped-days-closed): implemented`) | Complete | 2026-12-29 | `92e1757d`, `agents@e3c753c` (fixes `agents@29305c5`; clean git tree in both repos) |
+| `/check-code 20261230` | PASS | 2026-12-29 | By Antigravity (Gemini Neon (Medium)), adversary. Reviewed `6262cb65`, `agents@e3c753c`, fixes verified at `agents@29305c5`; fixed: M1, S1, S2; listed: none (N1 withdrawn) |
 | `/check-ui` | N/A — nothing shipped changed | | Skills and agent scripts only |
