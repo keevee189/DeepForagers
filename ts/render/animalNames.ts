@@ -93,7 +93,7 @@ function drawAnimalNameText(
 }
 
 /**
- * Resolves 2.5D positions, promotes waiting animal names (rarest first, max 2 active),
+ * Resolves 2.5D positions, promotes waiting animal names (rarest first, max 1 active, 3 s cooldown),
  * removes any active name whose animal has left the screen, and draws circles + names.
  */
 export function drawAnimalNames(

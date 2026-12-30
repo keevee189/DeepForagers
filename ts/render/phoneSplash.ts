@@ -210,9 +210,7 @@ export class PhoneSplashes {
       if (this._active.fromQueue && incoming) {
         this._active.endsAt = timeSec + Math.max(0, incoming.life);
       }
-      if (incoming) {
-        this._active.targetCircle = incoming.targetCircle;
-      }
+      this._active.targetCircle = incoming?.targetCircle;
       const expired = timeSec >= this._active.endsAt - 1e-6;
       const canReplace = this._pending.length > 0 && timeSec - this._active.startedAt >= MIN_SHOW_SEC - 1e-6;
       if (expired || canReplace) {
@@ -244,13 +242,14 @@ export class PhoneSplashes {
           }
         }
       }
+      const freshTc = incomingByText.get(next.text)?.targetCircle ?? next.targetCircle;
       this._active = {
         text: next.text,
         startedAt: timeSec,
         fromQueue: next.fromQueue,
         endsAt: timeSec + (next.fromQueue ? Math.max(0, next.life) : POPUP_LIFE_SEC),
         corner,
-        ...(next.targetCircle && { targetCircle: next.targetCircle }),
+        ...(freshTc && { targetCircle: freshTc }),
       };
     }
 

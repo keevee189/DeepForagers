@@ -52,6 +52,9 @@ export function refitEpisodeToScreen(state: SimulationState, runtime: SimRuntime
     for (const list of [state.creatures, state.particles, state.popups, state.sonarWaves]) {
       for (const item of list) item.x += dx;
     }
+    for (const pop of state.popups) {
+      if (pop.target?.kind === 'world') pop.target.x += dx;
+    }
     shiftSpotlight(state.activeSpotlight, dx);
     shiftSpotlight(runtime.pendingSpotlight, dx);
   }

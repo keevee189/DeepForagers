@@ -1764,11 +1764,11 @@ export class OceanRenderer {
     const handledByPhone = this._phoneSplashes?.draw(ctx, visible, this.width, this.height, this._hudLayout, obstacles, this._splashEpisode, this.xrayAlpha, this._activeSceneTimeSec, this.prefersReducedMotion, popupTargetCircles);
     if (!handledByPhone) {
       visible.forEach((pop, idx) => {
-        const tc = popupTargetCircles.get(pop);
-        if (tc && tc.x >= 0 && tc.x <= this.width && tc.y >= 0 && tc.y <= this.height) drawHighlightCircle(ctx, tc.x, tc.y, tc.r, Math.min(1, pop.life / 0.35));
         const locked = this._splashLockedSlots?.get(pop);
         const slot: 0 | 1 = locked ?? pop.slot ?? (idx === 0 ? 0 : 1);
         const rect = drawFrameSplash(ctx, pop.text, pop.x - cameraX, this.depthToY(pop.depth, cameraDepth, pxPerMeter), pop.life, this.width, this.height, this._hudLayout, obstacles, this.prefersReducedMotion, slot);
+        const tc = rect ? popupTargetCircles.get(pop) : undefined;
+        if (tc && tc.x >= 0 && tc.x <= this.width && tc.y >= 0 && tc.y <= this.height) drawHighlightCircle(ctx, tc.x, tc.y, tc.r, Math.min(1, pop.life / 0.35));
         if (rect && locked === undefined && this._splashLockedSlots) this._splashLockedSlots.set(pop, rect.y < this.height * 0.5 ? 0 : 1);
         if (rect) obstacles.push(rect);
         else if (!pop.warnedBlocked) {
