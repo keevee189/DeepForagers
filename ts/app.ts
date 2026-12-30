@@ -372,7 +372,7 @@ export class DeepForagersApp {
       creatures: [],
       sonarWaves: [],
       particles: [],
-      popups: [], animalNames: [], highlightedSpecies: new Set(),
+      popups: [], animalNames: [], highlightedSpecies: new Set(), animalNameCooldownSec: 0,
       activeSpotlight: null,
     };
 
@@ -1305,7 +1305,7 @@ export class DeepForagersApp {
     s.sonarTimer = 0;
     s.sonarWaves = [];
     s.particles = [];
-    s.popups = []; s.animalNames = []; s.highlightedSpecies = new Set();
+    s.popups = []; s.animalNames = []; s.highlightedSpecies = new Set(); s.animalNameCooldownSec = 0;
     s.activeSpotlight = null;
 
     s.whale = {
@@ -2230,7 +2230,7 @@ export class DeepForagersApp {
       this.simRuntime
     );
     if (this.screensaverActive) {
-      this.state.popups = []; this.state.animalNames = []; this.state.highlightedSpecies = new Set();
+      this.state.popups = []; this.state.animalNames = []; this.state.highlightedSpecies = new Set(); this.state.animalNameCooldownSec = 0;
       this.state.activeSpotlight = null;
       this.simRuntime.pendingSpotlight = null;
     }

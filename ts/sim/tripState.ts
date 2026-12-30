@@ -183,6 +183,7 @@ export function createDiveTripState(
     popups: [],
     animalNames: [],
     highlightedSpecies: new Set(),
+    animalNameCooldownSec: 0,
     activeSpotlight: null,
   };
 }
@@ -715,6 +716,7 @@ export function createEpisodeTripState(
     popups: [],
     animalNames: [],
     highlightedSpecies: new Set(),
+    animalNameCooldownSec: 0,
     activeSpotlight: null,
   };
 }

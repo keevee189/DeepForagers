@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WILDLIFE_CATALOG } from '../ts/content.js';
 import {
+  ANIMAL_NAME_COOLDOWN_SEC,
   ANIMAL_NAME_LIFETIME_SEC,
   ANIMAL_NAME_MAX_WAIT_SEC,
   activateWaitingAnimalNames,
@@ -130,17 +131,21 @@ test('2. Three animals at once: single rarest shows; same rarity picks nearer on
     'expected single rarest (dumbo) to show'
   );
 
-  // After dumbo finishes, nearer rarity 3 (lanternfish) goes next
+  // After dumbo finishes, 3 s cooldown prevents immediate start; then nearer rarity 3 (lanternfish) goes next
   tickAnimalNames(s, ANIMAL_NAME_LIFETIME_SEC + 0.05);
-  activateWaitingAnimalNames(s.animalNames!, geom, 1280, 800, 80, 40, []);
+  activateWaitingAnimalNames(s.animalNames!, geom, 1280, 800, 80, 40, [], s.highlightedSpecies, s.animalNameCooldownSec ?? 0);
+  assert.equal(s.animalNames!.filter((e) => e.active).length, 0, 'waits during 3 s cooldown');
+
+  tickAnimalNames(s, ANIMAL_NAME_COOLDOWN_SEC);
+  activateWaitingAnimalNames(s.animalNames!, geom, 1280, 800, 80, 40, [], s.highlightedSpecies, s.animalNameCooldownSec ?? 0);
   assert.deepEqual(
     s.animalNames!.filter((e) => e.active).map((e) => e.creatureUid),
     [3],
-    'expected nearer rarity 3 (lanternfish) next'
+    'expected nearer rarity 3 (lanternfish) next after cooldown'
   );
 });
 
-test('3. A rarer animal arriving later does not cut off an active name, and goes next', () => {
+test('3. A rarer animal arriving later does not cut off an active name, and goes next after cooldown', () => {
   const s = makeState();
   const c1 = makeCreature(1, byId('penguin'), 500, 100); // rarity 6
   const cRare = makeCreature(3, byId('dragonfish'), 520, 100); // rarity 1
@@ -161,12 +166,20 @@ test('3. A rarer animal arriving later does not cut off an active name, and goes
   assert.equal(s.animalNames!.find((e) => e.creatureUid === 1)?.active, true);
   assert.equal(s.animalNames!.find((e) => e.creatureUid === 3)?.active, false);
 
-  // Advance past lifetime so slot frees
+  // Advance past lifetime so slot frees and 3 s cooldown starts
   tickAnimalNames(s, ANIMAL_NAME_LIFETIME_SEC + 0.05);
   assert.equal(s.animalNames!.length, 1);
   assert.equal(s.animalNames![0]!.creatureUid, 3);
+  assert.ok((s.animalNameCooldownSec ?? 0) > 2.9, '3 s cooldown started after active name expired');
 
-  activateWaitingAnimalNames(s.animalNames!, geom, 1280, 800, 80, 40, []);
+  // Wait 2.5 s -> still blocked by cooldown
+  tickAnimalNames(s, 2.5);
+  activateWaitingAnimalNames(s.animalNames!, geom, 1280, 800, 80, 40, [], s.highlightedSpecies, s.animalNameCooldownSec ?? 0);
+  assert.equal(s.animalNames![0]!.active, false, 'still waiting during cooldown');
+
+  // Wait remaining 0.6 s -> now starts with full 3.5 s
+  tickAnimalNames(s, 0.6);
+  activateWaitingAnimalNames(s.animalNames!, geom, 1280, 800, 80, 40, [], s.highlightedSpecies, s.animalNameCooldownSec ?? 0);
   assert.equal(s.animalNames![0]!.active, true);
   assert.equal(s.animalNames![0]!.elapsedSec, 0);
 });
@@ -317,4 +330,34 @@ test('8. Wider highlight range queues distant animals; each species highlights o
   s.creatures.push(cLater);
   updateWildlife(s, 0.016, { viewportWidth: 1280, viewportHeight: 800, pxPerMeter: 4 }, runtime, [], () => 0.5);
   assert.equal(s.animalNames!.length, 1, 'no second penguin highlight in the same dive');
+});
+
+test('9. Removing an active creature starts the 3 s cooldown before the next name shows', () => {
+  const s = makeState();
+  const c1 = makeCreature(1, byId('dumbo'), 500, 100); // rarity 2
+  const c2 = makeCreature(2, byId('penguin'), 520, 100); // rarity 6
+  s.creatures = [c1, c2];
+  queueAnimalName(s, c1, '#5bf5c8');
+  queueAnimalName(s, c2, '#fecdd3');
+
+  const geom = new Map([
+    [1, { sx: 400, sy: 300, radius: 36, textW: 80, textH: 20 }],
+    [2, { sx: 700, sy: 300, radius: 36, textW: 80, textH: 20 }],
+  ]);
+  activateWaitingAnimalNames(s.animalNames!, geom, 1280, 800, 80, 40, [], s.highlightedSpecies, s.animalNameCooldownSec ?? 0);
+  assert.equal(s.animalNames!.find((e) => e.creatureUid === 1)?.active, true);
+
+  // Active animal disappears -> cooldown begins
+  s.creatures = [c2];
+  tickAnimalNames(s, 0.1);
+  assert.equal(s.animalNameCooldownSec, ANIMAL_NAME_COOLDOWN_SEC);
+
+  // Blocked at 2.9 s, allowed after 3.0 s
+  tickAnimalNames(s, 2.9);
+  activateWaitingAnimalNames(s.animalNames!, geom, 1280, 800, 80, 40, [], s.highlightedSpecies, s.animalNameCooldownSec ?? 0);
+  assert.equal(s.animalNames!.filter((e) => e.active).length, 0);
+
+  tickAnimalNames(s, 0.2);
+  activateWaitingAnimalNames(s.animalNames!, geom, 1280, 800, 80, 40, [], s.highlightedSpecies, s.animalNameCooldownSec ?? 0);
+  assert.equal(s.animalNames!.find((e) => e.creatureUid === 2)?.active, true);
 });

@@ -37,6 +37,7 @@ In the code today:
 | 2026-12-29 | **The animals without a name today get a short one** (marked "new" in the table below) | Leave them out | They are the rarest ones, and the two-word limit was only for the splash. Named to Vijay before his *"Spec approved"* |
 | 2026-12-29 | **Wider highlight range, once per species per dive** (Phase 2a live polish) | Encounter-only range; once per individual animal | Vijay, after previewing: *"love it. Now that i am seeing it, i wish we can highlight more of the animals. Only restriction is we can highlight an animal only once"*, then chose: widen trigger range (keep max 2 & spotlight suppression) + once per species per dive |
 | 2026-12-29 | **At most one animal highlighted at a time** (Phase 2a live polish) | Two at a time | Vijay, after previewing: *"lets just highlight one animal at a time. 2 feels an overload and creates anxiety"* |
+| 2026-12-29 | **3-second wait after an animal name disappears** (live polish) | Start next name immediately | Vijay: *"One more polish for splash-animal-highlight: after an animal name disappears, wait 3 seconds before the next one starts"* |
 
 ### The words
 **Small, on the circle.** Zone = zone of the shallowest depth in the animal's range in `WILDLIFE_CATALOG` (`minDepth`), with the app's own borders of 200 m and 1,000 m. "Well known" is a judgement for this list, not a scientific fact, and is never shown.

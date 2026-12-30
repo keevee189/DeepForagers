@@ -5,6 +5,7 @@
 
 import { depthToScreenY } from '../data.js';
 import {
+  ANIMAL_NAME_COOLDOWN_SEC,
   activateWaitingAnimalNames,
   animalNameAlpha,
   computeAnimalCircleRadius,
@@ -130,12 +131,14 @@ export function drawAnimalNames(
     const entry = list[i]!;
     const c = creatureByUid.get(entry.creatureUid);
     if (!c) {
+      if (entry.active) state.animalNameCooldownSec = ANIMAL_NAME_COOLDOWN_SEC;
       list.splice(i, 1);
       continue;
     }
     const { depthInfo, sx } = projectCreature25d(c, state.cameraX, viewportW);
     const sy = depthToScreenY(c.depth, state.cameraDepth, state.pxPerMeter, viewportH);
     if (entry.active && !isAnimalStillOnScreen(sx, sy, viewportW, viewportH)) {
+      state.animalNameCooldownSec = ANIMAL_NAME_COOLDOWN_SEC;
       list.splice(i, 1);
       continue;
     }
@@ -164,7 +167,8 @@ export function drawAnimalNames(
     topInset,
     bottomInset,
     allObstacles,
-    state.highlightedSpecies
+    state.highlightedSpecies,
+    state.animalNameCooldownSec ?? 0
   );
 
   for (const entry of list) {

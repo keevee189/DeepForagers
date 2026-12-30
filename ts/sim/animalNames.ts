@@ -14,6 +14,7 @@ import type {
 
 export const MAX_ACTIVE_ANIMAL_NAMES = 1;
 export const ANIMAL_NAME_LIFETIME_SEC = 3.5;
+export const ANIMAL_NAME_COOLDOWN_SEC = 3.0;
 export const ANIMAL_NAME_FADE_IN_SEC = 0.2;
 export const ANIMAL_NAME_FADE_OUT_SEC = 0.35;
 export const ANIMAL_NAME_MAX_WAIT_SEC = 8.0;
@@ -115,6 +116,9 @@ export function queueAnimalName(
 
 /** Advances timers for active and waiting animal names; drops expired, missing, or timed-out items. */
 export function tickAnimalNames(state: SimulationState, dt: number): void {
+  if (state.animalNameCooldownSec && state.animalNameCooldownSec > 0) {
+    state.animalNameCooldownSec = Math.max(0, state.animalNameCooldownSec - dt);
+  }
   const list = state.animalNames;
   if (!list || list.length === 0) return;
   const creatureByUid = new Map<number, CreatureInstance>();
@@ -125,6 +129,7 @@ export function tickAnimalNames(state: SimulationState, dt: number): void {
     const entry = list[i]!;
     const c = creatureByUid.get(entry.creatureUid);
     if (!c) {
+      if (entry.active) state.animalNameCooldownSec = ANIMAL_NAME_COOLDOWN_SEC;
       list.splice(i, 1);
       continue;
     }
@@ -135,6 +140,7 @@ export function tickAnimalNames(state: SimulationState, dt: number): void {
     if (entry.active) {
       entry.elapsedSec += dt;
       if (entry.elapsedSec >= ANIMAL_NAME_LIFETIME_SEC) {
+        state.animalNameCooldownSec = ANIMAL_NAME_COOLDOWN_SEC;
         list.splice(i, 1);
       }
     } else {
@@ -240,7 +246,8 @@ export function activateWaitingAnimalNames(
   topInset: number,
   bottomInset: number,
   baseObstacles: ReadonlyArray<HudRect>,
-  highlightedSpecies?: Set<string>
+  highlightedSpecies?: Set<string>,
+  cooldownSec = 0
 ): HudRect[] {
   const placedRects: HudRect[] = [];
   const activeTexts = new Set<string>();
@@ -265,7 +272,7 @@ export function activateWaitingAnimalNames(
     }
   }
 
-  if (activeCount >= MAX_ACTIVE_ANIMAL_NAMES) return placedRects;
+  if (activeCount >= MAX_ACTIVE_ANIMAL_NAMES || cooldownSec > 0) return placedRects;
 
   const waiting = list
     .filter((e) => !e.active)

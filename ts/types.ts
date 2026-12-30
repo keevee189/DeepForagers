@@ -2657,6 +2657,8 @@ export interface SimulationState {
   animalNames?: AnimalNameHighlight[];
   /** Species IDs already shown as an animal highlight name during the current dive. */
   highlightedSpecies?: Set<string>;
+  /** Seconds remaining before the next animal highlight name may start (3 s cooldown). */
+  animalNameCooldownSec?: number;
   activeSpotlight: PhenomenonSpotlight | null;
   penguinLeopardDodge?: PenguinLeopardDodgeState | null;
 }
