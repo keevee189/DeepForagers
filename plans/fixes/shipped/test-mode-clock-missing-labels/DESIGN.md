@@ -4,9 +4,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-30 | `"(Recommended) Approve 1440"` via `/bug-run --prepare 1440` (originally filed by `/check-daily` fixes check `d989f134`; goes in with `test-mode-clock`). |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(test-mode-clock-missing-labels): implemented`): |
-| Archived | Pending | | |
+| 2a — Build & Polish | Implemented | 2026-12-30 | Fixed by `bug-run --fix 1440` on `20261230-bugs-2-test-mode-clock-missing-labels`. |
+| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-30 | Commit (`fix(test-mode-clock-missing-labels): implemented`): `e60b4c10`. |
+| Archived | Implemented | 2026-12-30 | Moved to `plans/fixes/shipped/test-mode-clock-missing-labels/`; merges into `20261230-feature`. |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `/check-daily` fixes check 2026-12-29 (`plans/code_reviews/20261229_fixes_check/report.md`, `d989f134`)
@@ -18,7 +18,7 @@
 - **Proof:** unit test (`tests/exhaustive/test-mode-clock-missing-labels.test.ts`), fails at `caa08d9f`: `expected "Tropical Thermocline • 26 → 5°C" on paused frame` (hammerhead `xray=1`, all 4 labels missing) and `expected Eye Heater spotlight badge on paused frame` (swordfish `xray=0`, spotlight missing and 3 ghost X-Ray labels drawn)
 - **Branch:** `daily_feature`
 
-![Paused test-mode-clock missing organ and spotlight labels](../../code_reviews/20261229_fixes_check/test-mode-clock-missing-labels.webp)
+![Paused test-mode-clock missing organ and spotlight labels](../../../code_reviews/20261229_fixes_check/test-mode-clock-missing-labels.webp)
 *1280×800 · `/?episode=hammerhead_breath_hold&chapter=2&xray=1&test=true&t=7.0` · paused initial frame · `f6203d13` · 2026-12-29*
 
 ## 1. Problem & Root Cause
@@ -77,8 +77,8 @@ N/A — no visual/anatomical standard change.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`) | | | |
-| Local checkpoint commit | | | |
-| `/check-code` | | | |
-| `/check-ui` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-30 | Verified in `20261230-bugs-2` after archival (`bug-run --fix 1440`). |
+| Live browser check (`1280×800` & `390×844`) | PASS | 2026-12-30 | Captured 6 post-fix shots (hammerhead `xray=1`, swordfish `xray=0`, desktop/phone/landscape). |
+| Local checkpoint commit | `e60b4c10` | 2026-12-30 | `fix(test-mode-clock-missing-labels): implemented` |
+| `/check-code` | waits for /check-daily | 2026-12-30 | Direct merge to `20261230-feature` via `bug-run --fix 1440`. |
+| `/check-ui` | waits for /check-daily | 2026-12-30 | Direct merge to `20261230-feature` via `bug-run --fix 1440`. |
