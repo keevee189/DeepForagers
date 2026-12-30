@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* · committed `spec(show-ready): approved` |
 | 2a — Build & Polish | Complete | 2026-12-29 | Built in `agents@bf3bb28` and DeepForagers worktree `20261230-show-ready`; ready for `/verify-build` |
 | 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit (`fix(show-ready): implemented`): `eed9422d`, `agents@d8af7b4`; final verified `417069c5`, `agents@621fe4a` |
-| Archived | Pending | | Trigger: *"Verified, archive it"* |
+| Archived | Implemented | 2026-12-29 | Vijay: *"/ship-build"*, *"yes"* (merge `agents@621fe4a` into `main` confirmed) |
 
 - **Track:** `Process / Tooling`
 - **Size:** `M` · one new script and skill, small edits to `/build` and `/ideate`
