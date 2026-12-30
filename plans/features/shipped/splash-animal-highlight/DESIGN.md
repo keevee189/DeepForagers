@@ -7,7 +7,7 @@
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* · committed `spec(splash-animal-highlight): approved`. Rewritten after he looked at the splash and the circle in the app: *"it is very hard to associate them together"* |
 | 2a — Build & Polish | Done | 2026-12-29 | Live polish applied: wider highlight range, once per species per dive, max 1 active, 3 s cooldown |
 | 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit (`feat(splash-animal-highlight): implemented`): `b4ca581f`, cooldown `8404cbd0`, review fixes `ba4e9a5d`; built by Antigravity (Gemini Helium (Medium)) |
-| Archived | Pending | | Trigger: *"Verified, archive it"* |
+| Archived | Implemented | 2026-12-30 | Approved for archival via `/ship-build`; listed: `N1`, `S1` (`plans/fixes/findings/20261230-splash-animal-highlight`) |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
@@ -118,5 +118,5 @@ N/A — nothing about routes, history, focus or saved settings changes.
 | Live browser check (`1280×800`, `390×844`, `844×390`) | PASS | 2026-12-29 | See `/check-ui` row below |
 | Vijay's real phone | Pending | | 16 px Chewy on a bright scene: easy to read? |
 | Local checkpoint commit (`feat(splash-animal-highlight): implemented`) | PASS | 2026-12-29 | `b4ca581f`, `8404cbd0` (3 s cooldown), `ba4e9a5d` (review fixes) |
-| `/check-code 20261230-feature` | PASS | 2026-12-29 | By Antigravity (Gemini Neon (Medium)). Reviewed 8404cbd0, fixes verified at ba4e9a5d; standards read: 3 of 7, not episode-pacing-and-continuity-spec.md, episode-platform-and-ux-spec.md, high-speed-replay-spec.md, episode-soundscape-spec.md; fixed: S1, S2, S3; listed: N1 (unused AnimalNameHighlight.color field) |
-| `/check-ui plans/features/splash-animal-highlight 20261230-feature http://localhost:35745` | PASS | 2026-12-29 | Reviewed `ba4e9a5d` (built from `14e596b9`); Must-Fix: `0`; fixed: none; listed: `S1` (`360×640` `brine_pool` `Salt shock!` overlaps `BRINE` label, clear elsewhere); results: `.reports/shots/20261229-splash-animal-highlight-check-ui` |
+| `/check-code 20261230-feature` | PASS | 2026-12-29 | By Antigravity (Gemini Neon (Medium)). Reviewed 8404cbd0, fixes verified at ba4e9a5d; standards read: 3 of 7, not episode-pacing-and-continuity-spec.md, episode-platform-and-ux-spec.md, high-speed-replay-spec.md, episode-soundscape-spec.md; fixed: S1, S2, S3; listed: N1 (`plans/fixes/findings/20261230-splash-animal-highlight`) |
+| `/check-ui plans/features/splash-animal-highlight 20261230-feature http://localhost:35745` | PASS | 2026-12-29 | Reviewed `ba4e9a5d` (built from `14e596b9`); Must-Fix: `0`; fixed: none; listed: `S1` (`plans/fixes/findings/20261230-splash-animal-highlight`); results: `.reports/shots/20261229-splash-animal-highlight-check-ui` |
