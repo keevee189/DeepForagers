@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(episode-animal-names): approved` |
+| Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* · committed `spec(episode-animal-names): approved` |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(episode-animal-names): implemented`): |
 | Archived | Pending | | Trigger: *"Verified, archive it"* |
@@ -34,7 +34,7 @@
 | 2026-12-29 | **Not on screen, no name** | Point at the edge | Same plan |
 | 2026-12-29 | **Vertical Migration first,** the other 23 stories later, each with its own list for Vijay | All at once | Same plan: he watches this one first |
 
-**Changed while writing, after simulating the story. Open until Vijay approves this spec:**
+**Changed while writing, after simulating the story. Named to Vijay one by one before his *"Spec approved"* (2026-12-29):**
 | Change | Why |
 | :--- | :--- |
 | Between a name and a spotlight at least **0.5 s**, not 1 s | The gap from 17.6 to 22.5 s is too short for 1 s on both sides |
