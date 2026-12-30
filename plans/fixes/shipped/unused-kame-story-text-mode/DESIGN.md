@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-25 | *"if 21 is a small refactor where we will just delete some code, we should take care of it"*, *"Yes, both"* (`bug-run --qualify`) |
 | 2a — Build & Polish | Done | 2026-12-30 | Removed `'kame'`, `kameTalkActive`, and `kameTranscript` from `hud.ts` and `tests/liveCaptions.test.ts` |
 | 2b — Checkpoint & Review | PASS | 2026-12-30 | Commit (`fix(unused-kame-story-text-mode): implemented`): `df1c560f`; built by Gemini Neon (Medium); waits for `/check-daily` |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-30 | Moved to `plans/fixes/shipped/unused-kame-story-text-mode`; merged into `20261230-feature` (waits for `/check-daily`) |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Branch:** `daily_feature`
