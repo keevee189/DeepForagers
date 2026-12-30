@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"if 21 is a small refactor where we will just delete some code, we should take care of it"*, *"Yes, both"* (`bug-run --qualify`) |
 | 2a — Build & Polish | Done | 2026-12-30 | Removed `'kame'`, `kameTalkActive`, and `kameTranscript` from `hud.ts` and `tests/liveCaptions.test.ts` |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(unused-kame-story-text-mode): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-30 | Commit (`fix(unused-kame-story-text-mode): implemented`): `df1c560f`; built by Gemini Neon (Medium); waits for `/check-daily` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -29,12 +29,17 @@
 - `grep -rn "kameTalkActive\|kameTranscript" ts tests` finds nothing.
 - `1280×800`, one story: captions on, captions off, and a talk with Kame (`?test=true&mockVoice=1`) look as before.
 
+## What this change can break
+- **Stories:** none
+- **Elsewhere:** shared code, which every story uses (`ts/ui/controllers/hud.ts`)
+- **Sound and smoothness:** no sound, narration or timing was changed
+
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false`.
-- [ ] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state (chapter, elapsed progress).
-- [ ] **History & Focus Hygiene:** Subsidiary/overlay transitions avoid flooding browser history and move focus out of newly hidden elements.
-- [ ] **Panel-Swap Consistency:** When an action swaps one floating panel for another, align anchor offsets (`bottom`/`right`), surface tone, and width transitions.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** N/A — dead code removal only (no optional input semantics changed).
+- [x] **Idempotency & Re-Entry:** N/A — dead code removal only.
+- [x] **History & Focus Hygiene:** N/A — dead code removal only (verified `Esc` to Atlas on phone & Kame voice dismiss on desktop).
+- [x] **Panel-Swap Consistency:** N/A — dead code removal only (Kame conversation overlay covers Story Dock identically).
 
 ### Track B — Visual, Simulation & Standards Retrofit
 N/A — nothing drawn changes
@@ -50,9 +55,9 @@ N/A — app code
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(<id>): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/<id>` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/<id> <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-30 | Full unit run at `df1c560f`: 798/798 essential + 156/156 exhaustive unit tests passed; 0 of 56 browser tests; the whole essential suite runs in `/check-daily` |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-30 | Desktop `1280×800` (brinicle ch 1: CC on, CC off, Kame talk `?test=true&mockVoice=1` + `Esc` restore) & phone `390×844` (CC on + `Esc` to Atlas) on random port `34585`; zero app errors |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | N/A | 2026-12-30 | N/A — app code |
+| Local checkpoint commit (`fix(<id>): implemented`) | PASS | 2026-12-30 | `df1c560f` |
+| `/check-code 20261230-feature plans/fixes/unused-kame-story-text-mode` | waits for /check-daily | 2026-12-30 | Branch: `daily_feature`; checked by `/check-daily` |
+| `/check-ui plans/fixes/unused-kame-story-text-mode 20261230-feature` | waits for /check-daily | 2026-12-30 | Branch: `daily_feature`; checked by `/check-daily` |
