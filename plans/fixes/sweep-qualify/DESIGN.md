@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-30 | Vijay: *"Spec approved"* · committed `spec(sweep-qualify): approved` |
+| Fix Spec | Exploring | | First version: Vijay, 2026-12-30: *"Spec approved"* (`399aa5aa`). Reopened the same day for `new,ready` and `qualify` with `new` or `ready` (2.1b, 2.1c): needs a new *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(sweep-qualify): implemented`): |
 | Archived | Pending | | |
@@ -19,6 +19,7 @@ A review leaves what it could not fix as a row in `plans/fixes/findings/<run>/fi
 - **No way to only look.** `--sweep` shows bugs with a card and gives only the number of the others. `--qualify` prints the list, but goes straight on: it reads the code to size every finding, takes pictures and starts the talk (`references/qualify.md`, step 1). On 2026-12-30 that is 20 findings for `--qualify tools`, also if only one of them matters.
 - **No way to pick.** `--qualify` takes `tools` and sizes, no IDs (`parseUser` in `tools/bug-run.mjs`).
 - **Rows disappear without a word.** `findingRows` in `tools/project-summary.mjs` reads only a table that begins with `#` and has a `Bug` column, and only rows with a permanent ID (or an old `F1`). Seven files from the reviews of 2026-12-28 to 2026-12-30 have other columns (`ID`, `File / Area`, `Tier`, `Status`, `Description`). Their nine rows are in no list. Nothing checks the format, although `check-code/references/fix-and-list.md` describes it.
+- **`new` and `ready` don't go together.** `--sweep new,ready` is refused (`parseArgs` and `listOf` in `tools/bug-list.mjs`). Plain `--sweep` is no replacement: it also shows bugs that are prepared, waiting, in progress, stuck, parked or fixed, and those that need a decision.
 - **Wrong group.** `isToolFinding` looks for `tools/`, `skills/` or `tests/` at the start. `agents/tools/…` counts as the app. That is true for five of the nine rows.
 
 ## 2. Proposed Fix & Files Touched
@@ -30,10 +31,12 @@ A review leaves what it could not fix as a row in `plans/fixes/findings/<run>/fi
 | 2026-12-30 | **The last four digits of the bug ID** | 1, 3, 5 | `--fix` and `--prepare` take them already, and they stay the same when the list changes |
 | 2026-12-30 | **No sizes in the list** | Size everything first | Sizes need the code to be read for each bug: that is the expensive part |
 | 2026-12-30 | **Bugs that are only on the feature branch** get one line with their number | List them too | Answers are saved on the day branch, so they can't be qualified yet |
-| 2026-12-30 | **`--sweep ready new` stays refused** | Allow it | Plain `--sweep` shows both |
+| 2026-12-30 | **`--sweep new,ready` is allowed.** Changes the first version, where it stayed refused | Plain `--sweep` | Plain `--sweep` shows the other states too. Vijay: *"cannot do new,ready in the same command :)"* |
+| 2026-12-30 | **`qualify` goes together with `new` and `ready`,** and then the command only prints | Walk through the new and ready bugs after the list | Vijay: *"later i can do bug-run --sweep qualify, new"*. One rule: with `qualify`, it is only a list |
+| 2026-12-30 | **No filter for the other states** | `stuck`, `waiting`, … | Not asked for |
 | 2026-12-30 | **A unit test in DeepForagers checks the format** | Only a warning in the list | It stops the mistake in the build that makes it, not days later |
 
-All of them are part of the proposal that Vijay answered with *"Write the spec"* (2026-12-30).
+The rows about `new` and `ready` come from a side chat with Vijay on 2026-12-30: *"yes, lets also add those. the spec is only about bug-run, so it is the right place to add"*. All others are part of the proposal that he answered with *"Write the spec"* the same day.
 
 ### 2.1 `bug-run --sweep qualify`
 The script `bug-run.mjs` prints it directly, as it does for `--sweep summary`. The agent shows it as it is and stops.
@@ -59,8 +62,38 @@ To go on: `bug-run --qualify <IDs>`, for example `bug-run --qualify 2144,0325`
 - **The line about the feature branch** counts rows without an answer that are on the newest `<YYYYMMDD>-feature` and not on the day branch. Left out if there are none.
 - **Read-only:** no sizes, no pictures, no question, nothing saved, no list file changed.
 - **Nothing there:** "No bug without a card waits for your answer.", with the feature branch line and the warning of 2.3 if they apply.
-- **With another word** (`--sweep qualify high`): refused in one line, because these bugs have no rating and no size yet.
+- **With `new` or `ready`:** see 2.1b. **With any other word** (`--sweep qualify high`, `easy`, a number, `summary`): refused in one line, because these bugs have no rating and no size yet.
 - Plain `--sweep` keeps its line with the number, which now names `bug-run --sweep qualify`.
+
+### 2.1b `bug-run --sweep qualify,new`
+`qualify` can stand with `new`, with `ready`, or with both, in any order, separated by commas or spaces. **As soon as `qualify` is there, the command only prints:** the agent reads no cards, there is no walk, and nothing is saved.
+
+```
+**21 bugs without a card wait for your answer**
+(as in 2.1)
+
+**⚪ New · 1**
+- **3156** · High · S · Brine Pool: the spotlight label covers the cards on small phones
+
+**🟢 Ready · 1**
+- **3757** · High · S · …
+
+To go on:
+- without a card: `bug-run --qualify <IDs>`
+- new: `bug-run --prepare <IDs>`
+- ready: `bug-run --fix <IDs>`
+```
+
+- **Which new and ready bugs:** the same as in `--sweep new` and `--sweep ready`.
+- **A line** has the short ID, the rating and the size if the card has them, and the title of the card. A missing rating or size is left out, not guessed.
+- **Order:** without a card, new, ready. In each group the most serious first.
+- **An empty group** says so in one line ("No bug is new."), and its next command is left out.
+
+### 2.1c `bug-run --sweep new,ready`
+- Shows the bugs that are New or Ready and no others, then goes through them as `--sweep new` does today. One list, the most urgent first, and each line has its state already.
+- In any order, with commas or spaces. It goes together with `high`, `medium`, `low`, `easy`, `hard` and a number, as `new` does today.
+- No group of fixed bugs at the bottom, as with `new` or `ready` alone.
+- Nothing new and nothing ready: "Nothing to show.", as today.
 
 ### 2.2 `bug-run --qualify 2144,0325`
 - **IDs** are the last four digits (more if two bugs share them) or the full ID, separated by commas or spaces. App and tools may be mixed. The same ID twice counts once.
@@ -108,10 +141,10 @@ The builder rewrites them in the right format, with permanent IDs from `bug-id.m
 
 ### Files Touched
 - **`$AGENT_HOME/agents`** (from and into its `main`, on Vijay's separate OK):
-  - `tools/bug-run.mjs` and `tools/bug-run.test.mjs`: 2.1, 2.2, 2.3, the help text
+  - `tools/bug-run.mjs` and `tools/bug-run.test.mjs`: 2.1, 2.1b, 2.2, 2.3, the help text
   - `tools/project-summary.mjs` and its test: rows that can't be read. `findingRows` itself keeps its result
-  - `tools/bug-list.mjs` and its test: the line below `--sweep`
-  - `skills/bug-run/SKILL.md` (table of commands), `references/sweep.md` (`qualify`: run, show, stop), `references/qualify.md` (IDs, in step 1)
+  - `tools/bug-list.mjs` and its test: `--new` and `--ready` together (`parseArgs`, `listOf`; the tests that expect the refusal change), the line below `--sweep`
+  - `skills/bug-run/SKILL.md` (table of commands), `references/sweep.md` (`qualify`, alone or with `new` and `ready`: run, show, stop; `new,ready`; commas), `references/qualify.md` (IDs, in step 1)
   - `skills/check-code/references/fix-and-list.md`: one sentence
 - **DeepForagers** (into the day branch): `tests/findings-format.test.ts` (new), the seven `findings.md` files
 
@@ -133,11 +166,14 @@ Track A and B: N/A — nothing in the app changes.
 | 2 | The same after the rewriting | No warning. The rewritten rows are in the right group, except those that were fixed in the meantime |
 | 3 | `bug-run --qualify` with one app and one tool ID, up to the table | Only these two are sized and shown. Then stop, no answers |
 | 4 | `--qualify` with an ID that fits nothing, one of a card, one that is answered, and one good one, in one command | Nothing starts, three reasons |
-| 5 | `--qualify 2144 tools`, `--qualify 2144 S`, `--sweep qualify high` | Refused in one line each |
+| 5 | `--qualify 2144 tools`, `--qualify 2144 S`, `--sweep qualify high`, `--sweep qualify new easy` | Refused in one line each |
 | 6 | In a throwaway clone of DeepForagers: qualify one bug by its ID as *later*, through to the merge into the clone's day branch | Only that row has an answer. `npm test` passes there |
 | 7 | In that clone: a findings file with the wrong columns, one with a row without a source line | `npm test` fails and names the file and the row |
 | 8 | Plain `--qualify`, `--qualify tools`, `--qualify S`, `--sweep` | As before, but for the new line and the right group |
-| 9 | How long `--sweep qualify` takes | Under 3 seconds |
+| 9 | How long `--sweep qualify` and `--sweep qualify,new,ready` take | Under 3 seconds each |
+| 10 | In a throwaway clone with at least one new, one ready and one stuck bug (on 2026-12-30 the real repo has no new and no ready one): `--sweep new,ready`, `--sweep ready new`, `--sweep new,ready high`, `--sweep new,ready 1` | Only new and ready bugs, never the stuck one. The first two are the same. The others show only High, and only the first one |
+| 11 | In that clone: `--sweep qualify,new`, `--sweep "qualify, new"`, `--sweep ready qualify`, `--sweep new ready qualify` | The right groups in the order of 2.1b, with the right next commands. No walk, nothing saved, `git status` clean |
+| 12 | In the real repo, or a clone without new and ready bugs: `--sweep new,ready` and `--sweep qualify,new` | "Nothing to show."; the list of 2.1 and "No bug is new.", without the `--prepare` line |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
