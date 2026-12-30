@@ -1,10 +1,11 @@
-# Fix Spec: Brine Pool small-screen X-Ray cards & spotlight pill (`brine-pool-small-screen-labels`)
+# Fix Spec: Brine Pool small-screen spotlight pill overlap (`brine-pool-small-screen-labels`)
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Exploring | 2026-12-27 | `--qualify S`: *"ok. my understanding was to drop it for iphone se(small screens) , adjust it to be a bit more left aligned for medium size (iphone 16) and leave it as is for big screens(iphone 16 pro)"* |
-| 2a — Build & Polish | Pending | | Trigger: `bug-run --ready` |
+| Fix Spec (prepared) | Exploring | 2026-12-30 | `--prepare 3156`: *"only hide the spotlight labels that cover the OCEAN or BRINE card on small phones. Leave the cards as they are. The part about medium phones is already fixed, so take it off the card."* Seen on `20261230-feature`: `568×320` ch 2 11.5 s (`"165 PSU Density Wall"` covers start of `BRINE` card); `360×640` ch 2 2 s (`"Carcass Bounces on Brine!"` over `OCEAN` card, also `375×667`); `667×375` clear (keep label). Do not use `hideBadgeOnPhones`. Open question: `"Salt shock!"` at ch 3 4 s on `360×640` and `375×667`. |
+| 2a — Build & Polish | Pending | | Trigger: `bug-run --fix` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(brine-pool-small-screen-labels): implemented`): |
 | Archived | Pending | | |
 
@@ -13,42 +14,60 @@
 - **Source:** `20261227-bugs-2` F1
 - **Bug ID:** G.261227203156
 - **Player impact:** `blocked · on opening · clears itself · some players`
-- **Stuck:** 2026-12-27, 20261228-bugs-1: 852×393 and 874×402 already render unclipped compact OCEAN/BRINE cards (only small-screen spotlight overlap remains); see report for the one question before changing card layout. (.reports/bug-run/20261228-bugs-1/brine-pool-small-screen-labels-fix.md)
-- **Size:** `S · brinePool.ts card left-shift clamp + small-screen spotlight exclusion`
+- **Size:** `S · brinePool.ts card rects passed to SceneLabelManager exclusions (no card layout change)`
+- **Prepared:** 2026-12-30, antigravity, at `8c4f618b`
+- **Suggestion:** approve, once you answer the `"Salt shock!"` question below (keeping `OCEAN`/`BRINE` cards unchanged; `852×393` already fixed)
+- **Proof:** unit test (`plans/fixes/brine-pool-small-screen-labels/proof.txt`), fails at `8c4f618b`: `AssertionError [ERR_ASSERTION]: 568x320: expected OCEAN card ({"x":416,"y":114,"w":130,"h":54}) in scene exclusions, got []`.
 - **Branch:** `daily_feature`
 
 ## 1. Problem & Root Cause
-On small landscape phones (`568×320`), the spotlight pill `"165 PSU Density Wall"` touches the right-hand brine X-Ray card (`OCEAN SEAWATER` / `ANOXIC BRINE LAKE`). In addition, on medium landscape phones like iPhone 16 (~`852×393`), `ts/render/episodes/polarAbyssal/brinePool.ts:58` computes:
-```ts
-const longRightPanelX = Math.max(centerX + 132, Math.min(viewportWidth - longCardW - 24, rightShoreX + 52));
-```
-where `Math.max(centerX + 132, ...)` overrides the right-edge clamp and pushes both long cards past the right edge even though there is open space to their left. On iPhone 16 Pro (~`874×402`) and larger screens, both cards already fit cleanly.
+On small phones (`568×320`, `360×640`, `375×667`), Brine Pool spotlight pills overlap the right-hand compact X-Ray cards (`OCEAN` / `BRINE`) because `ts/renderer.ts:1694-1701` builds `spotlightExclusions` from `shownCanvasExclusions`, `mantaSpotlightExclusions`, `bluefinEngineCardRects`, and `activeDivePanel`, **without** the `seaCard` and `brineCard` rects computed in `ts/render/episodes/polarAbyssal/brinePool.ts:878-894` (`brinePoolXrayCardLayout()`).
+
+Confirmed sightings on `20261230-feature`:
+- `568×320`, chapter 2, 11.5 s: `"165 PSU Density Wall"` (`brine_density_wall`) covers the start of the `BRINE` card (`x=315..463` vs `card x=416..546` in `SceneLabelManager` simulation).
+- `360×640`, chapter 2, 2 s: `"Carcass Bounces on Brine!"` (`brine_buoyancy_bounce`) lies over the `OCEAN` card (also seen at `375×667` in `20261228-bugs-1`).
+- `667×375`: clear — label must stay visible.
+
+Note on medium phones (`852×393` / `874×402`): already fixed in `4e0f63e9f` (`fix(brine-boxes-cut-off-phone): implemented`) — both sizes render unclipped compact `OCEAN` / `BRINE` cards with clear spotlights, so medium-phone card layout is **removed** from this card.
+
+Note on `"Salt shock!"` (chapter 3, 4 s, `360×640` and `375×667`): **not** a spotlight pill (`ts/sim/episodeSpotlights.ts`). It is a kinetic splash badge drawn at `(viewportWidth * 0.5, 100)` via `drawCuttlefishKineticBadge(...)` in `ts/render/episodes/polarAbyssal/brinePool.ts:869`, passing only `shownCanvasExclusions(ep, viewportWidth, viewportHeight)` (also missing `seaCard` / `brineCard`). Pending user decision on whether to include it here.
 
 ## 2. Proposed Fix & Files Touched
-**Decided** (2026-12-27, --qualify): *"drop it for iphone se(small screens) , adjust it to be a bit more left aligned for medium size (iphone 16) and leave it as is for big screens(iphone 16 pro)"*. The approval covers only this.
+**Leave `OCEAN` / `BRINE` card sizing and placement unchanged, and do not use `hideBadgeOnPhones`** (which uses `isCompactCanvas(width, height)` and would hide the label on every sideways phone including `667×375`, `852×393`, and `874×402`).
 
-- **iPhone SE / small screens (`568×320` landscape, `375×667` upright):** hide/drop the overlapping spotlight pill.
-- **iPhone 16 / medium screens (~`852×393`):** shift both brine X-Ray cards further left into the free space so they fit cleanly inside the right edge without clipping.
-- **iPhone 16 Pro (~`874×402`) and larger:** leave completely unchanged.
-- File: `ts/render/episodes/polarAbyssal/brinePool.ts` (and spotlight exclusion/gate if needed).
+- Add an optional `addSceneExclusion?: (rect: HudRect) => void` hook on `EpisodeRenderContext` (`ts/render/episodesShared.ts`), wired in `ts/renderer.ts` to push into `this._pendingSceneExclusions` (which `flushSceneLabelsToCanvas` passes straight to `SceneLabelManager.update`). This keeps the `polarAbyssal` chunk lazy-loaded with zero new static imports in `ts/renderer.ts`.
+- In `drawBrinePoolEpisode` (`ts/render/episodes/polarAbyssal/brinePool.ts:878-894`), when `xrayAlpha > 0.04`, call `rctx.addSceneExclusion?.(seaCard)` and `rctx.addSceneExclusion?.(brineCard)`.
+- `SceneLabelManager.chooseEntryPlacement` (`ts/render/sceneLabels.ts:565-590`) then automatically keeps clear labels untouched (e.g. `667×375`, `852×393`, `874×402`), nudges overlapping labels clear of the cards (e.g. `"165 PSU Density Wall"` at `568×320` slides left to `x=260..408`, clearing `BRINE` at `x=416`), or hides the badge cleanly when no clear spot exists (`canvas-callouts-spec.md` §2 rule 4).
+
+Files:
+- `ts/render/episodesShared.ts` (optional `addSceneExclusion` on `EpisodeRenderContext`)
+- `ts/renderer.ts` (wire `addSceneExclusion` to `this._pendingSceneExclusions`)
+- `ts/render/episodes/polarAbyssal/brinePool.ts` (report `seaCard` and `brineCard` when `xrayAlpha > 0.04`)
+
+Out of scope:
+- Changing `brinePoolXrayCardLayout()` / `brinePoolXrayCardRects()` card positions or compact/long cutoffs.
+- `hideBadgeOnPhones` on `episodeSpotlights.ts`.
+- `"Salt shock!"` kinetic badge (pending user answer below).
 
 ## What this change can break
 - **Stories:** `brine_pool`
-- **Elsewhere:** no
-- **Sound and smoothness:** no — layout clamp and small-screen pill suppression
+- **Elsewhere:** `addSceneExclusion` is optional and only called by `brinePool.ts`, so no other story or diver changes.
+- **Sound and smoothness:** no — pushes 2 rects per frame when X-Ray is on.
+- **Side effect to watch:** on `568×320`, sliding `"165 PSU Density Wall"` left keeps it visible; verify it does not collide with the left-side `CH₄ + O₂ → Mussel Symbiosis` pill or the floating carcass/eel.
 
 ## Must-run tests
-- `tests/` (unit test): verify brine X-Ray card rects fit inside `viewportWidth` on `852×393` and remain unchanged on `874×402+`.
-- `568×320` · `/?episode=brine_pool&chapter=2` · 11–12 s: overlapping spotlight pill is hidden/dropped.
-- `852×393` (iPhone 16 landscape) · `/?episode=brine_pool&chapter=4`: both long X-Ray cards fully visible inside the right edge.
-- `874×402` (iPhone 16 Pro landscape) · `/?episode=brine_pool&chapter=4`: layout unchanged.
+- `tests/exhaustive/brine-pool-small-screen-labels.test.ts` (from `proof.txt`): `drawBrinePoolEpisode` registers `seaCard` and `brineCard` exclusions when X-Ray is on; with them, `SceneLabelManager` keeps `"165 PSU Density Wall"` clear of `BRINE` at `568×320` and still visible/clear at `667×375`.
+- `tests/side-cards-phone.test.ts` (existing): `OCEAN` / `BRINE` card geometry unchanged across phone and desktop sizes.
+- `568×320` · `/?episode=brine_pool&chapter=2` · 11.5 s: `"165 PSU Density Wall"` does not overlap the `BRINE` card.
+- `360×640` and `375×667` · `/?episode=brine_pool&chapter=2` · 2 s: `"Carcass Bounces on Brine!"` does not overlap the `OCEAN` card.
+- `667×375` · `/?episode=brine_pool&chapter=2` · 11.5 s: `"165 PSU Density Wall"` stays visible and clear.
 
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
-N/A — canvas card placement and pill visibility only.
+N/A — canvas exclusion rects only.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [x] **Applicable `rules/standards/*.md` invariants:** respects `canvas-callouts-spec.md` viewport bounds.
+- [x] **Applicable `rules/standards/*.md` invariants:** respects `canvas-callouts-spec.md` §2 rule 4 (never draw under cards/HUD).
 - [x] **Factual claims & telemetry:** no copy or numeric changes.
 
 ## Also fixed
@@ -59,7 +78,7 @@ N/A — canvas card placement and pill visibility only.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`568×320`, `852×393`, `874×402`) | | | |
+| Live browser check (`568×320`, `360×640`, `375×667`, `667×375`) | | | |
 | Local checkpoint commit (`fix(brine-pool-small-screen-labels): implemented`) | | | |
 | `/check-code <base-branch> plans/fixes/brine-pool-small-screen-labels` | | | |
 | `/check-ui plans/fixes/brine-pool-small-screen-labels <base-branch> <url>` | | | |
