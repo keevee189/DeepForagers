@@ -193,8 +193,8 @@ Track A and B: N/A — nothing in the app changes.
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code` M1 (§2.5 `builtIds` + `check-daily` card commit rule + 3 unit tests + Trial Case 13) | new | `agents@25ad2c4` | `node --test tools/project-summary.test.mjs tools/bug-run.test.mjs tools/bug-list.test.mjs` (`233/233` pass); Trial Case 13 shows only `test-mode-clock-missing-labels` (1440) changed `in review` → `exploring` and appears under `⚪ New · 1` in `--sweep qualify,new` |
-| `/check-code` S1 (ambiguous-ID unit test for `resolveQualifyIds`) | new | `agents@25ad2c4` | `node --test tools/bug-run.test.mjs` (`233/233` combined pass) |
+| check-code M1 (§2.5 `builtIds` + `check-daily` card commit rule + 3 unit tests + Trial Case 13) | new | `agents@25ad2c4` | `node --test tools/project-summary.test.mjs tools/bug-run.test.mjs tools/bug-list.test.mjs` (`233/233` pass); Trial Case 13 shows only `test-mode-clock-missing-labels` (1440) changed `in review` → `exploring` and appears under `⚪ New · 1` in `--sweep qualify,new` |
+| check-code S1 (ambiguous-ID unit test for `resolveQualifyIds`) | new | `agents@25ad2c4` | `node --test tools/bug-run.test.mjs` (`233/233` combined pass) |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
