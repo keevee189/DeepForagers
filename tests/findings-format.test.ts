@@ -6,7 +6,7 @@ import path from 'node:path';
 import { repoRoot } from './helpers/repo.js';
 
 const EXPECTED_HEADER = ['#', 'Bug', 'Where', "What's wrong", 'How to see it', 'Likely cause'];
-const PERMANENT_ID_RE = /^[CGOB]\.\d{12}$/;
+const PERMANENT_ID_RE = /^[CGOBX]\.\d{12}$/;
 const LEGACY_ID_RE = /^F\d+$/;
 const LEGACY_CUTOFF = 20261228;
 

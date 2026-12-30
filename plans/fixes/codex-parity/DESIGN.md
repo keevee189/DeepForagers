@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-30 | “i approve of the rest of your choices from above. only change was for the worktree” |
-| 2a — Build & Polish | Pending | | |
+| 2a — Build & Polish | Built | 2026-12-30 | Codex, isolated branches. Independent review pending. |
 | 2b — Checkpoint & Review | Pending | | |
 | Archived | Pending | | |
 
@@ -169,6 +169,7 @@ day=$(git branch -r --format='%(refname:short)' | sed -nE 's|^origin/([0-9]{8})$
 test -n "$day"
 git switch -c "$day" HEAD
 npm ci
+npm run build
 tools="$trial/agents/tools"
 for agent in claude antigravity codex; do
   node "$tools/models.mjs" worker --agent "$agent"
@@ -192,7 +193,7 @@ Expect three distinct owned paths, the selected role values, unique C/G/X IDs an
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | Pending | | DeepForagers |
-| Trial | Pending | | Both revisions, expected and actual results, independent repeat |
+| Trial | Builder: matched | 2026-12-30 | §3 Trial commands on agents 393e5e0 and DeepForagers bbc17361. Three role pairs, three distinct worktree folders, C/G/X reservations, clean removals. Tools 566 passed plus 8 browser cases separately. DeepForagers 780 passed. Independent repeat pending. |
 | Local checkpoint commit | Pending | | Record both commit IDs |
 | `/check-code` | Pending | | Both repos, independent tool review |
 | `/check-ui` | N/A | | Tooling trial replaces UI review |
@@ -206,3 +207,12 @@ Expect three distinct owned paths, the selected role values, unique C/G/X IDs an
 | 2026-12-30 | Draft | “1” to “Type 1 if you want to write the Codex parity spec using /ideate.” | Draft only. No approval of defaults, implementation or merge. |
 | 2026-12-30 | Worktree preference | “B” to “Pursue `.codex/worktrees/` and verify sandbox compatibility before adopting it.” | Prefer the same layout as the other agents. Defer adoption until the access trial passes. |
 | 2026-12-30 | Spec approved | “i approve of the rest of your choices from above. only change was for the worktree” | Approve the scope, trial, undo, bootstrap and defaults with the preferred .codex/worktrees/ path conditional on sandbox verification. Implementation remains pending. |
+| 2026-12-30 | Build start | “go” then “use agy instead” | Antigravity created both worktrees after Claude authentication failed. Codex implemented the changes. |
+
+## Builder notes
+
+- The local check passed typecheck, build and 48 selected tests. The first clone lacked dist files. The trial now builds immediately after npm ci as required for fresh checkouts.
+- The clone had no matching Playwright browser. In the agents worktree, with PROJECT_TREE pointing to the DeepForagers build worktree, ran `SHOTS_TEST_REPO="$PROJECT_TREE" node --test --test-name-pattern='puts the same moment|with a browser' tools/old-build.test.mjs tools/shots.test.mjs`. All eight passed.
+- The read-only query trial with local main and collecting branches found two features, five fixes and seven tools. Codex reported no preview on 8130 and left no scratch directory. Its server remains off.
+- The temporary sandbox trial passed for an exact checkout grant in both repositories. Parent and Git metadata were protected. A broad directory grant exposed nested Git metadata, so do not use it. No persistent settings changed. New sessions still need an appropriate per-checkout grant.
+- Timing began during local checks because the installed clock did not support Codex. No live integration, delegated model execution or real daily operations were used as a trial.
