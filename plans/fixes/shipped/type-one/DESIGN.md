@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* · committed `spec(type-one): approved` |
 | 2a — Build & Polish | Done | 2026-12-30 | `agents@f8be89a` |
 | 2b — Checkpoint & Review | PASS | 2026-12-30 | Checkpoint: `57aeca4a`, `agents@f8be89a` (HEAD `7924d201`); built by Antigravity (Gemini Helium (Medium)); reviewed by Antigravity (Gemini Neon (Medium)), adversary |
-| Archived | Pending | | Trigger: *"Verified, archive it"* |
+| Archived | Implemented | 2026-12-30 | `/ship-build` · `agents` `main` fast-forwarded `cc63581..f8be89a` on Vijay: *"yes"* |
 
 - **Track:** `Process / Tooling`
 - **Size:** `S` · one rule and one line at each stop, only text in skills
