@@ -36,6 +36,7 @@ import {
 } from './sim/runtime.js';
 import { createDiveTripState, createEpisodeTripState } from './sim/tripState.js';
 import { emitBiolumWake, tickCodaEvents } from './sim/effects.js';
+import { resetEpisodeAnimalNamesAfterSeek, stepEpisodeAnimalNames } from './sim/episodeAnimalNames.js';
 import { EPISODE_SPOTLIGHT_BEATS } from './sim/episodeSpotlights.js';
 import { updateEpisode } from './sim/episodeUpdate.js';
 import {
@@ -129,6 +130,7 @@ export function seekEpisodeToSec(
   state.animalNames = [];
   state.highlightedSpecies = new Set();
   state.animalNameCooldownSec = 0;
+  state.animalNameSpotlightCooldownSec = 0;
   state.activeSpotlight = null;
   runtime.pendingSpotlight = null;
   runtime.spotlightCooldownSec = 0;
@@ -177,6 +179,7 @@ export function seekEpisodeToChapter(
       state.triggeredMilestones.delete(beat.featureKey);
     }
   }
+  resetEpisodeAnimalNamesAfterSeek(state, targetSec);
 
   return [
     { kind: 'announce_episode_chapter', chapter: chapterIndex },
@@ -297,6 +300,7 @@ export function seekDiverToStep(
   state.animalNames = [];
   state.highlightedSpecies = new Set();
   state.animalNameCooldownSec = 0;
+  state.animalNameSpotlightCooldownSec = 0;
   state.activeSpotlight = null;
   runtime.pendingSpotlight = null;
   runtime.spotlightCooldownSec = 0;
@@ -474,7 +478,7 @@ export function stepSimulation(
     if (state.activeSpotlight && state.activeSpotlight.storyMode !== 'chapter_sync') {
       clearActiveSpotlight(state, runtime, events, false);
     }
-    updateEpisode(state, dt, env.pxPerMeter, runtime, events, rng);
+    updateEpisode(state, dt, env.pxPerMeter, runtime, events, rng, env.viewportWidth, env.viewportHeight);
   } else if (state.phase === 'BREACHING') {
     updateBreaching(state, centerX, env.pxPerMeter, events, rng);
   } else if (state.phase === 'BREATHING') {
@@ -582,6 +586,9 @@ export function stepSimulation(
   perchYetiCrabs(state, env.viewportWidth, env.viewportHeight);
   tickCodaEvents(state, dt, env.pxPerMeter, runtime, events);
   updateEffects(state, dt, env.pxPerMeter);
+  if (state.episode) {
+    stepEpisodeAnimalNames(state, env.viewportWidth, env.viewportHeight ?? 800);
+  }
 
   return events;
 }

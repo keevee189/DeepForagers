@@ -1,4 +1,5 @@
 import { getEpisodeStoryTime } from '../episodes.js';
+import { isCompactCanvas } from '../render/hudLayout.js';
 import type {
   EpisodeSpotlightFeatureKey,
   RareEpisodeId,
@@ -20,6 +21,8 @@ interface EpisodeSpotlightBeat {
   xrayOffBadgeText?: string;
   /** Phones show only the circle: the name tag would cover another label that says nearly the same. */
   hideBadgeOnPhones?: true;
+  /** Runs only on phones (upright <= 640 px wide or landscape phone) where animal names are skipped. */
+  phonesOnly?: true;
   accent: string;
   radiusPx: number;
 }
@@ -76,7 +79,7 @@ export const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'dvm', chapter: 1, minElapsedSec: 36.5, featureKey: 'dvm_largest_migration', badgeText: '500 m Daily Living Wave', accent: '#818cf8', radiusPx: 94 },
   // dvm_phantom_seafloor triggers on first sonarEchoTriggered (~52.2 s)
   { episode: 'dvm', chapter: 2, minElapsedSec: 59.0, featureKey: 'dvm_swim_bladders', badgeText: 'Gas Bladders Mimic Rock', accent: '#7dd3fc', radiusPx: 84 },
-  { episode: 'dvm', chapter: 2, minElapsedSec: 66.0, featureKey: 'dvm_sleeping_predators', badgeText: 'Snoozing Top Predators 💤', accent: '#93c5fd', radiusPx: 88 },
+  { episode: 'dvm', chapter: 2, minElapsedSec: 66.0, featureKey: 'dvm_sleeping_predators', badgeText: 'Snoozing Top Predators 💤', phonesOnly: true, accent: '#93c5fd', radiusPx: 88 },
   { episode: 'dvm', chapter: 3, minElapsedSec: 78.5, featureKey: 'dvm_dawn_alarm', badgeText: 'Polar Dawn Wakes Hunters', accent: '#fde047', radiusPx: 86 },
   { episode: 'dvm', chapter: 3, minElapsedSec: 85.0, featureKey: 'dvm_predawn_retreat', badgeText: 'Pre-Dawn Vertical Retreat', accent: '#a5b4fc', radiusPx: 90 },
   { episode: 'dvm', chapter: 3, minElapsedSec: 91.5, featureKey: 'dvm_carbon_pump', badgeText: 'Biological Carbon Pump', accent: '#38e8ff', radiusPx: 88 },
@@ -344,14 +347,19 @@ export const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
 export function stepEpisodeChapterSpotlights(
   s: SimulationState,
   runtime: SimRuntime,
-  events: SimEvent[]
+  events: SimEvent[],
+  viewportWidth?: number,
+  viewportHeight?: number
 ): void {
   const ep = s.episode;
   if (!ep || s.activeSpotlight !== null || runtime.spotlightCooldownSec > 0) {
     return;
   }
+  const phoneViewport =
+    viewportWidth !== undefined && isCompactCanvas(viewportWidth, viewportHeight);
   for (const beat of EPISODE_SPOTLIGHT_BEATS) {
     if (beat.episode !== ep.kind || beat.chapter !== ep.chapter) continue;
+    if (beat.phonesOnly && !phoneViewport) continue;
     // Beat times are storyboard seconds (episodes with chapters stretched to fit narration map elapsed → story)
     if (getEpisodeStoryTime(ep) < beat.minElapsedSec) continue;
     if (s.triggeredMilestones.has(beat.featureKey)) continue;

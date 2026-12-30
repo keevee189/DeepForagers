@@ -4,6 +4,7 @@
  */
 
 import { depthToScreenY } from '../data.js';
+import { dvmSleepingPredatorPositions } from '../episodes/dvm.js';
 import {
   ANIMAL_NAME_COOLDOWN_SEC,
   activateWaitingAnimalNames,
@@ -127,8 +128,44 @@ export function drawAnimalNames(
   ctx.save();
   ctx.font = `400 ${fontPx}px ${ANIMAL_NAME_FONT_FAMILY}`;
 
+  const dvmPos =
+    state.episode?.kind === 'dvm'
+      ? dvmSleepingPredatorPositions(
+          state.episode.anchorX - state.cameraX,
+          (depthM) => depthToScreenY(depthM, state.cameraDepth, state.pxPerMeter, viewportH),
+          state.time
+        )
+      : null;
+
   for (let i = list.length - 1; i >= 0; i--) {
     const entry = list[i]!;
+    if (entry.storyTarget) {
+      let sx = NaN;
+      let sy = NaN;
+      let radius = entry.storyTarget.radiusPx;
+      if (entry.storyTarget.episode === 'dvm' && dvmPos) {
+        const key = entry.storyTarget.key as keyof typeof dvmPos.targets;
+        const target = dvmPos.targets[key];
+        if (target) {
+          sx = target.x;
+          sy = target.y;
+          radius = target.radiusPx;
+        }
+      }
+      if (!Number.isFinite(sx) || !Number.isFinite(sy)) {
+        if (entry.active) state.animalNameCooldownSec = ANIMAL_NAME_COOLDOWN_SEC;
+        list.splice(i, 1);
+        continue;
+      }
+      if (entry.active && !isAnimalStillOnScreen(sx, sy, viewportW, viewportH)) {
+        state.animalNameCooldownSec = ANIMAL_NAME_COOLDOWN_SEC;
+        list.splice(i, 1);
+        continue;
+      }
+      const textW = ctx.measureText(entry.text).width + 6;
+      geomMap.set(entry.creatureUid, { sx, sy, radius, textW, textH });
+      continue;
+    }
     const c = creatureByUid.get(entry.creatureUid);
     if (!c) {
       if (entry.active) state.animalNameCooldownSec = ANIMAL_NAME_COOLDOWN_SEC;
@@ -159,6 +196,8 @@ export function drawAnimalNames(
   ];
 
   state.highlightedSpecies ??= new Set<string>();
+  const spotlightBlocked =
+    state.activeSpotlight !== null || (state.animalNameSpotlightCooldownSec ?? 0) > 0;
   activateWaitingAnimalNames(
     list,
     geomMap,
@@ -168,7 +207,8 @@ export function drawAnimalNames(
     bottomInset,
     allObstacles,
     state.highlightedSpecies,
-    state.animalNameCooldownSec ?? 0
+    state.animalNameCooldownSec ?? 0,
+    spotlightBlocked
   );
 
   for (const entry of list) {

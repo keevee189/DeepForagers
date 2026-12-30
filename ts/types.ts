@@ -2180,22 +2180,20 @@ export interface PopupCallout {
 }
 
 export type AnimalNameSide = 'above' | 'below';
-
 export interface AnimalNameHighlight {
   creatureUid: number;
   creatureId?: string;
+  storyKey?: string;
+  storyTarget?: { episode: RareEpisodeId; key: string; radiusPx: number };
+  earliestSec?: number;
+  latestSec?: number;
   text: string;
   color: string;
   rarity: 1 | 2 | 3 | 4 | 5 | 6;
-  /** False while waiting for screen visibility, a free slot, or an unobstructed side. */
   active: boolean;
-  /** Seconds spent waiting before appearing (dropped at 8 s). */
   waitSec: number;
-  /** Seconds elapsed while showing (3.5 s total). */
   elapsedSec: number;
-  /** Locked side chosen when the name starts showing so it never jumps. */
   side?: AnimalNameSide;
-  /** Last known distance to the hero in px (tie-breaker for equal rarity). */
   distPx: number;
 }
 
@@ -2659,6 +2657,8 @@ export interface SimulationState {
   highlightedSpecies?: Set<string>;
   /** Seconds remaining before the next animal highlight name may start (3 s cooldown). */
   animalNameCooldownSec?: number;
+  /** Seconds remaining after a spotlight ends before an animal highlight name may start (0.5 s gap). */
+  animalNameSpotlightCooldownSec?: number;
   activeSpotlight: PhenomenonSpotlight | null;
   penguinLeopardDodge?: PenguinLeopardDodgeState | null;
 }

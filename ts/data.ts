@@ -1898,6 +1898,8 @@ export function stepHeroInspectZoom(
 export const SPOTLIGHT_DURATION_SEC = 4.0;
 export const SPOTLIGHT_COOLDOWN_SEC = 2.5;
 export const EPISODE_SPOTLIGHT_COOLDOWN_SEC = 2.5;
+/** Minimum quiet gap after a spotlight ends before an animal highlight name may start. */
+export const ANIMAL_NAME_SPOTLIGHT_GAP_SEC = 0.5;
 export const MAX_PHYSIOLOGY_SPOTLIGHTS_PER_PHASE = 4;
 
 /** Projects an ocean depth in meters to viewport CSS Y coordinates given camera depth and scale. */

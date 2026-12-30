@@ -40,7 +40,7 @@ Throughout this standard, "the screen" means `#app`, which ends above the phone'
 - Every episode MUST populate `sumPrey`, depth range, and `sumSpotted` (`location.region`) cleanly in the Expedition Complete summary modal on completion.
 
 ### 1.8 Chapter-Synced Spotlights (`12` per episode)
-- Every episode MUST define `EPISODE_SPOTLIGHT_KEYS_BY_EPISODE[id]` and `EPISODE_SPOTLIGHT_CUES` (`3` cues per chapter), with `resolveEpisodeFeatureWorldPos()` returning finite, visible world coordinates for every key.
+- Every episode MUST define `EPISODE_SPOTLIGHT_KEYS_BY_EPISODE[id]` and `EPISODE_SPOTLIGHT_CUES` (`3` cues per chapter), with `resolveEpisodeFeatureWorldPos()` returning finite, visible world coordinates for every key. A story may limit one cue to certain screen sizes (`phonesOnly`) where fixed animal highlight names take its place on larger screens.
 
 ### 1.9 Clickable Interactive Targets, Fact Cards & Mini-Portraits
 - Every episode MUST define `3–4` distinct hit-tested canvas targets (`EpisodeFeatureId` in `ts/types.ts`, hit-tested in `ts/renderer.ts`) with `EPISODE_SUB_FEATURE_FACTS` entries, mini-portrait rendering, and **"Ask Gemini…"** integration.

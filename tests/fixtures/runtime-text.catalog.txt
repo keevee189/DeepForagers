@@ -2646,7 +2646,6 @@ hud.mobileZone: Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 spotlight.badge: Gas Bladders Mimic Rock
 spotlight.badge: Phantom Seafloor Echo 📡
-spotlight.badge: Snoozing Top Predators 💤
 
 ## episode:dvm / ch4 Pre-Dawn Retreat
 gemini.depthLabel: Sunlight Zone • # m

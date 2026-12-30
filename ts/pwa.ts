@@ -175,6 +175,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/simEngine.js',
   '/dist/sim/animalNames.js',
   '/dist/sim/effects.js',
+  '/dist/sim/episodeAnimalNames.js',
   '/dist/sim/episodeSpotlights.js',
   '/dist/sim/episodeUpdate.js',
   '/dist/sim/heroDescent.js',

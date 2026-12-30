@@ -11,6 +11,79 @@ export function dvmCardRect(w: number, h: number): HudRect {
   return topRightOnUprightPhone({ x: w - cw - 14, y: 264, w: cw, h: ch }, w, h);
 }
 
+export interface DvmPillarWhalePos {
+  readonly dx: number;
+  readonly depthM: number;
+  readonly scale: number;
+  readonly phase: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface DvmSleepingPredatorPositions {
+  readonly leftFloeX: number;
+  readonly leftFloeY: number;
+  readonly rightFloeX: number;
+  readonly rightFloeY: number;
+  readonly pillarWhales: readonly [DvmPillarWhalePos, DvmPillarWhalePos];
+  readonly orcaX: number;
+  readonly orcaY: number;
+  readonly targets: {
+    readonly penguins: { readonly x: number; readonly y: number; readonly radiusPx: number };
+    readonly leopard_seal: { readonly x: number; readonly y: number; readonly radiusPx: number };
+    readonly sperm_whale_deep: { readonly x: number; readonly y: number; readonly radiusPx: number };
+    readonly orca: { readonly x: number; readonly y: number; readonly radiusPx: number };
+  };
+}
+
+/**
+ * Shared screen-space positions for the sleeping surface/near-surface predators in Vertical Migration.
+ * Used identically by `drawDvmSleepingPredators()` and the episode animal-name highlights.
+ */
+export function dvmSleepingPredatorPositions(
+  anchorSx: number,
+  depthToY: (depthM: number) => number,
+  time: number
+): DvmSleepingPredatorPositions {
+  const surfaceY = depthToY(0);
+  const leftFloeX = anchorSx - 270;
+  const leftFloeY = surfaceY + Math.sin(time * 1.2) * 2.2;
+  const rightFloeX = anchorSx + 265;
+  const rightFloeY = surfaceY + Math.cos(time * 1.05) * 2.2;
+
+  const pw0 = { dx: -168, depthM: 15, scale: 0.46, phase: 0.2 } as const;
+  const pw1 = { dx: -74, depthM: 29, scale: 0.38, phase: 1.9 } as const;
+  const whale0: DvmPillarWhalePos = {
+    ...pw0,
+    x: anchorSx + pw0.dx,
+    y: depthToY(pw0.depthM) + Math.sin(time * 0.9 + pw0.phase) * 4,
+  };
+  const whale1: DvmPillarWhalePos = {
+    ...pw1,
+    x: anchorSx + pw1.dx,
+    y: depthToY(pw1.depthM) + Math.sin(time * 0.9 + pw1.phase) * 4,
+  };
+
+  const orcaX = anchorSx + 128 + Math.sin(time * 0.22) * 18;
+  const orcaY = depthToY(9.5) + Math.sin(time * 1.1) * 2.5;
+
+  return {
+    leftFloeX,
+    leftFloeY,
+    rightFloeX,
+    rightFloeY,
+    pillarWhales: [whale0, whale1],
+    orcaX,
+    orcaY,
+    targets: {
+      penguins: { x: leftFloeX - 7, y: leftFloeY - 18, radiusPx: 40 },
+      leopard_seal: { x: rightFloeX + 2, y: rightFloeY - 11, radiusPx: 44 },
+      sperm_whale_deep: { x: whale1.x, y: whale1.y, radiusPx: 44 },
+      orca: { x: orcaX + 5, y: orcaY - 5, radiusPx: 46 },
+    },
+  };
+}
+
 /** Expresses the lanternfish ventral glow intensity in plain words instead of a faux-exact percentage. */
 export function dvmBellyGlowLabel(counterIllumAlpha: number): 'Faint' | 'Brighter' | 'Bright' {
   if (counterIllumAlpha < 0.38) return 'Faint';

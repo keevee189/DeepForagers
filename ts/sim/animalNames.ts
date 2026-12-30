@@ -127,6 +127,25 @@ export function tickAnimalNames(state: SimulationState, dt: number): void {
   }
   for (let i = list.length - 1; i >= 0; i--) {
     const entry = list[i]!;
+    if (entry.storyTarget) {
+      if (entry.active) {
+        entry.elapsedSec += dt;
+        if (entry.elapsedSec >= ANIMAL_NAME_LIFETIME_SEC) {
+          state.animalNameCooldownSec = ANIMAL_NAME_COOLDOWN_SEC;
+          list.splice(i, 1);
+        }
+      } else {
+        if (entry.storyKey && state.highlightedSpecies?.has(entry.storyKey)) {
+          list.splice(i, 1);
+          continue;
+        }
+        entry.waitSec += dt;
+        if (entry.waitSec >= ANIMAL_NAME_MAX_WAIT_SEC) {
+          list.splice(i, 1);
+        }
+      }
+      continue;
+    }
     const c = creatureByUid.get(entry.creatureUid);
     if (!c) {
       if (entry.active) state.animalNameCooldownSec = ANIMAL_NAME_COOLDOWN_SEC;
@@ -144,7 +163,10 @@ export function tickAnimalNames(state: SimulationState, dt: number): void {
         list.splice(i, 1);
       }
     } else {
-      if (entry.creatureId && state.highlightedSpecies?.has(entry.creatureId)) {
+      if (
+        (entry.creatureId && state.highlightedSpecies?.has(entry.creatureId)) ||
+        (entry.storyKey && state.highlightedSpecies?.has(entry.storyKey))
+      ) {
         list.splice(i, 1);
         continue;
       }
@@ -247,7 +269,8 @@ export function activateWaitingAnimalNames(
   bottomInset: number,
   baseObstacles: ReadonlyArray<HudRect>,
   highlightedSpecies?: Set<string>,
-  cooldownSec = 0
+  cooldownSec = 0,
+  spotlightBlocked = false
 ): HudRect[] {
   const placedRects: HudRect[] = [];
   const activeTexts = new Set<string>();
@@ -272,7 +295,7 @@ export function activateWaitingAnimalNames(
     }
   }
 
-  if (activeCount >= MAX_ACTIVE_ANIMAL_NAMES || cooldownSec > 0) return placedRects;
+  if (activeCount >= MAX_ACTIVE_ANIMAL_NAMES || cooldownSec > 0 || spotlightBlocked) return placedRects;
 
   const waiting = list
     .filter((e) => !e.active)
@@ -281,6 +304,7 @@ export function activateWaitingAnimalNames(
   for (const entry of waiting) {
     if (activeCount >= MAX_ACTIVE_ANIMAL_NAMES) break;
     if (entry.creatureId && highlightedSpecies?.has(entry.creatureId)) continue;
+    if (entry.storyKey && highlightedSpecies?.has(entry.storyKey)) continue;
     if (activeTexts.has(entry.text)) continue;
     const geom = candidates.get(entry.creatureUid);
     if (!geom) continue;
@@ -304,6 +328,7 @@ export function activateWaitingAnimalNames(
     entry.elapsedSec = 0;
     entry.side = picked.side;
     if (entry.creatureId && highlightedSpecies) highlightedSpecies.add(entry.creatureId);
+    if (entry.storyKey && highlightedSpecies) highlightedSpecies.add(entry.storyKey);
     activeCount += 1;
     activeTexts.add(entry.text);
     placedRects.push(picked.rect);

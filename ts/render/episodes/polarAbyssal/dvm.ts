@@ -12,7 +12,7 @@ import {
   computeWakeTrailPoints,
   type RepulsorActor,
 } from "../../../episodePhysics.js";
-import { dvmCardRect, dvmEchoCalloutPos } from "../../../episodes/dvm.js";
+import { dvmCardRect, dvmEchoCalloutPos, dvmSleepingPredatorPositions } from "../../../episodes/dvm.js";
 import {
   HUD_FALLBACK_TOP_INSET,
   HUD_PILL_PAD,
@@ -78,12 +78,16 @@ function drawDvmSleepingPredators(
 
   const sf = ep.predatorSleepFactor;
   const anchorSx = ep.anchorX - cameraX;
+  const pos = dvmSleepingPredatorPositions(
+    anchorSx,
+    (depthM) => rctx.depthToY(depthM, cameraDepth, pxPerMeter),
+    time
+  );
 
   ctx.save();
 
   // 1. Left Sea-Ice Floe + Huddled Sleeping Penguins (daytime visual krill/fish hunters!)
-  const leftFloeX = anchorSx - 270;
-  const leftFloeY = surfaceY + Math.sin(time * 1.2) * 2.2;
+  const { leftFloeX, leftFloeY } = pos;
   ctx.fillStyle = 'rgba(203, 232, 255, 0.88)';
   ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
   ctx.lineWidth = 1.4;
@@ -145,8 +149,7 @@ function drawDvmSleepingPredators(
   drawFloatingZzz(ctx, leftFloeX - 4, leftFloeY - 34, time, sf, 'rgba(199, 210, 254, 0.94)', 0.95);
 
   // 2. Right Sea-Ice Floe + Hauled-Out Sleeping Leopard Seal
-  const rightFloeX = anchorSx + 265;
-  const rightFloeY = surfaceY + Math.cos(time * 1.05) * 2.2;
+  const { rightFloeX, rightFloeY } = pos;
   ctx.fillStyle = 'rgba(203, 232, 255, 0.86)';
   ctx.strokeStyle = 'rgba(125, 211, 252, 0.62)';
   ctx.lineWidth = 1.4;
@@ -200,13 +203,9 @@ function drawDvmSleepingPredators(
   drawFloatingZzz(ctx, rightFloeX - 28, rightFloeY - 22, time + 0.9, sf, 'rgba(165, 243, 252, 0.92)', 0.95);
 
   // 3. Vertical "Pillar-Sleeping" Sperm Whales (separated cleanly so they never overlap)
-  const pillarWhales = [
-    { dx: -168, depthM: 15, scale: 0.46, phase: 0.2 },
-    { dx: -74, depthM: 29, scale: 0.38, phase: 1.9 },
-  ] as const;
-  for (const pw of pillarWhales) {
-    const wy = rctx.depthToY(pw.depthM, cameraDepth, pxPerMeter) + Math.sin(time * 0.9 + pw.phase) * 4;
-    const wx = anchorSx + pw.dx;
+  for (const pw of pos.pillarWhales) {
+    const wx = pw.x;
+    const wy = pw.y;
     // Rotate smoothly from horizontal (0) to vertical nose-up (-PI/2) as predatorSleepFactor -> 1
     const sleepTilt = -Math.PI * 0.48 * sf + Math.sin(time * 0.7 + pw.phase) * 0.04;
     drawPodCompanion(ctx, wx, wy, pw.scale, time * 0.35 + pw.phase, 0.58 + sf * 0.18, sleepTilt);
@@ -240,8 +239,7 @@ function drawDvmSleepingPredators(
   }
 
   // 4. Slow-Logging Orca (Unihemispheric half-brain sleep near the surface)
-  const orcaX = anchorSx + 128 + Math.sin(time * 0.22) * 18;
-  const orcaY = rctx.depthToY(9.5, cameraDepth, pxPerMeter) + Math.sin(time * 1.1) * 2.5;
+  const { orcaX, orcaY } = pos;
   ctx.save();
   ctx.translate(orcaX, orcaY);
   ctx.globalAlpha = 0.72;

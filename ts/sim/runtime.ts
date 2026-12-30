@@ -1,4 +1,5 @@
 import {
+  ANIMAL_NAME_SPOTLIGHT_GAP_SEC,
   EPISODE_SPOTLIGHT_COOLDOWN_SEC,
   MAX_PHYSIOLOGY_SPOTLIGHTS_PER_PHASE,
   SPOTLIGHT_COOLDOWN_SEC,
@@ -498,6 +499,7 @@ export function stepSpotlight(
     if (state.activeSpotlight.elapsedSec >= state.activeSpotlight.durationSec) {
       const expired = state.activeSpotlight;
       state.activeSpotlight = null;
+      state.animalNameSpotlightCooldownSec = ANIMAL_NAME_SPOTLIGHT_GAP_SEC;
       runtime.spotlightCooldownSec =
         expired.storyMode === 'chapter_sync' ? EPISODE_SPOTLIGHT_COOLDOWN_SEC : SPOTLIGHT_COOLDOWN_SEC;
       events.push({
@@ -506,6 +508,10 @@ export function stepSpotlight(
       });
     }
     return events;
+  }
+
+  if (state.animalNameSpotlightCooldownSec && state.animalNameSpotlightCooldownSec > 0) {
+    state.animalNameSpotlightCooldownSec = Math.max(0, state.animalNameSpotlightCooldownSec - dt);
   }
 
   if (runtime.spotlightCooldownSec > 0) {

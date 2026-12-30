@@ -49,7 +49,9 @@ export function updateEpisode(
   pxPerMeter: number,
   runtime: SimRuntime,
   events: SimEvent[],
-  rng: () => number
+  rng: () => number,
+  viewportWidth = 1280,
+  viewportHeight = 800
 ): void {
   const ep = s.episode;
   const w = s.whale;
@@ -536,7 +538,7 @@ export function updateEpisode(
       clearActiveSpotlight(s, runtime, events, false);
       events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
     }
-    stepEpisodeChapterSpotlights(s, runtime, events);
+    stepEpisodeChapterSpotlights(s, runtime, events, viewportWidth, viewportHeight);
     events.push({ kind: 'sync_mission_hud' });
     if (res.justCompleted) {
       s.phase = 'COMPLETE';

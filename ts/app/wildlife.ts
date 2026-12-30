@@ -84,7 +84,6 @@ export function spawnEpisodeWildlife(host: WildlifeHost, episodeId: RareEpisodeI
     pushItem('lanternfish', anchorX + 260, 552, -56);
     pushItem('comb_jelly', anchorX - 135, 570, 24);
     pushItem('comb_jelly', anchorX + 195, 576, -22);
-    pushItem('jellyfish', anchorX + 40, 584, 18);
   } else if (episodeId === 'bubble_net') {
     // Dense shallow Antarctic krill swarm + passing surface seabirds/fish
     for (const [dx, depth, vx] of [

@@ -213,6 +213,7 @@ export function resetToLandingState(host: RoutingHost): void {
     s.animalNames = [];
     s.highlightedSpecies = new Set();
     s.animalNameCooldownSec = 0;
+    s.animalNameSpotlightCooldownSec = 0;
     s.activeSpotlight = null;
     s.hoveredTarget = null;
     s.heroInspectZoom = 1;
