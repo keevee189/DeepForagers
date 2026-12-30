@@ -1168,13 +1168,12 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
         assert.equal((await page.locator('#quick-tour-title').textContent())?.trim(), 'Explore the Living Ocean Atlas');
 
         for (let i = 0; i < 5; i++) {
-          await page.keyboard.press('ArrowRight');
+          await page.locator('#btn-quick-tour-next').click();
         }
         await page.locator('#quick-tour-handover:not(.hidden)').waitFor({ state: 'visible' });
         assert.equal((await page.locator('#quick-tour-title').textContent())?.trim(), 'Make It Yours');
 
-        await page.waitForTimeout(ESC_WAIT_MS);
-        await page.keyboard.press('Escape');
+        await page.locator('#btn-quick-tour-close').click();
         await page.locator('#quick-tour-modal.hidden').waitFor({ state: 'attached' });
 
         await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });

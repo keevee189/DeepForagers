@@ -27,7 +27,10 @@ export async function assertLiveCaptionsEssentialContract(
     const ccBtn = page.locator('#btn-live-captions');
     await ccBtn.waitFor({ state: 'visible' });
     assert.equal(await ccBtn.isDisabled(), true, 'CC must start disabled while Story Panel is OFF');
+    await page.locator('#btn-close-settings').click();
     await page.keyboard.press('b');
+    await page.keyboard.press(',');
+    await ccBtn.waitFor({ state: 'visible' });
     assert.equal(await ccBtn.isDisabled(), false, 'CC must be enabled while Story Panel is ON');
     assert.equal(await ccBtn.getAttribute('aria-checked'), 'true', 'CC must default to ON when panel opens');
     await ccBtn.click();

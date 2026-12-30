@@ -779,7 +779,7 @@ describe("DeepForagers Exhaustive UI Tests", { concurrency: 2 }, () => {
           false,
           'Settings popover must close before Quick Tour opens'
         );
-        await page.locator('#btn-close-quick-tour').click();
+        await page.locator('#btn-quick-tour-close').click();
         await page.locator('#quick-tour-modal.hidden').waitFor({ state: 'attached' });
         assert.equal(
           await page.evaluate(() => document.activeElement?.id ?? ''),
