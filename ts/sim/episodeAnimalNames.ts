@@ -3,8 +3,10 @@
  * Replaces automatic encounter names in stories that declare a list (Vertical Migration first).
  */
 
-import { ANIMAL_NAME_SPOTLIGHT_GAP_SEC } from '../data.js';
+import { ANIMAL_NAME_SPOTLIGHT_GAP_SEC, depthToScreenY } from '../data.js';
 import { isLandscapePhone, isUprightPhone } from '../render/hudLayout.js';
+import { projectCreature25d } from '../render/sceneMath.js';
+import { isAnimalCenterOnScreen } from './animalNames.js';
 import type { AnimalNameHighlight, RareEpisodeId, SimulationState } from '../types.js';
 
 export { ANIMAL_NAME_SPOTLIGHT_GAP_SEC };
@@ -105,15 +107,6 @@ export function isEpisodeAnimalNameAllowedOnScreen(
   return !isUprightPhone(viewportW, viewportH) && !isLandscapePhone(viewportW, viewportH);
 }
 
-/** Pure rule: true when no animal name or spotlight is active and both quiet gaps have elapsed. */
-export function canStartAnimalName(state: SimulationState): boolean {
-  if (state.animalNames?.some((e) => e.active)) return false;
-  if ((state.animalNameCooldownSec ?? 0) > 0) return false;
-  if (state.activeSpotlight !== null) return false;
-  if ((state.animalNameSpotlightCooldownSec ?? 0) > 0) return false;
-  return true;
-}
-
 /**
  * Advances fixed story animal names for `state.episode`:
  * - drops inactive entries whose time window has passed,
@@ -151,16 +144,26 @@ export function stepEpisodeAnimalNames(
     if (beat.target.kind === 'creature') {
       const targetId = beat.target.creatureId;
       const midWorldX = state.cameraX + viewportW * 0.5;
-      let best = null;
-      let bestDist = Infinity;
+      let bestVisible = null;
+      let bestVisibleDist = Infinity;
+      let bestAny = null;
+      let bestAnyDist = Infinity;
       for (const c of state.creatures) {
         if (c.data.id !== targetId || c.uid === undefined) continue;
         const dx = Math.abs(c.x - midWorldX);
-        if (dx < bestDist) {
-          bestDist = dx;
-          best = c;
+        if (dx < bestAnyDist) {
+          bestAnyDist = dx;
+          bestAny = c;
+        }
+        const { sx } = projectCreature25d(c, state.cameraX, viewportW);
+        const sy = depthToScreenY(c.depth, state.cameraDepth, state.pxPerMeter, viewportH);
+        if (isAnimalCenterOnScreen(sx, sy, viewportW, viewportH) && dx < bestVisibleDist) {
+          bestVisibleDist = dx;
+          bestVisible = c;
         }
       }
+      const best = bestVisible ?? bestAny;
+      const bestDist = bestVisible ? bestVisibleDist : bestAnyDist;
       if (!best || best.uid === undefined) continue;
       const entry: AnimalNameHighlight = {
         creatureUid: best.uid,

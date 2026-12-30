@@ -1900,6 +1900,8 @@ export const SPOTLIGHT_COOLDOWN_SEC = 2.5;
 export const EPISODE_SPOTLIGHT_COOLDOWN_SEC = 2.5;
 /** Minimum quiet gap after a spotlight ends before an animal highlight name may start. */
 export const ANIMAL_NAME_SPOTLIGHT_GAP_SEC = 0.5;
+/** Minimum cooldown after an animal highlight name ends before the next one may start. */
+export const ANIMAL_NAME_COOLDOWN_SEC = 3.0;
 export const MAX_PHYSIOLOGY_SPOTLIGHTS_PER_PHASE = 4;
 
 /** Projects an ocean depth in meters to viewport CSS Y coordinates given camera depth and scale. */

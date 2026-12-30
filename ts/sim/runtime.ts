@@ -1,4 +1,5 @@
 import {
+  ANIMAL_NAME_COOLDOWN_SEC,
   ANIMAL_NAME_SPOTLIGHT_GAP_SEC,
   EPISODE_SPOTLIGHT_COOLDOWN_SEC,
   MAX_PHYSIOLOGY_SPOTLIGHTS_PER_PHASE,
@@ -382,6 +383,19 @@ function activateSpotlight(
 ): void {
   const active: PhenomenonSpotlight = { ...candidate, elapsedSec: 0 };
   state.activeSpotlight = active;
+  // Never leave an active animal highlight name on screen alongside a spotlight.
+  if (state.animalNames && state.animalNames.length > 0) {
+    let removedActive = false;
+    for (let i = state.animalNames.length - 1; i >= 0; i--) {
+      if (state.animalNames[i]!.active) {
+        state.animalNames.splice(i, 1);
+        removedActive = true;
+      }
+    }
+    if (removedActive) {
+      state.animalNameCooldownSec = ANIMAL_NAME_COOLDOWN_SEC;
+    }
+  }
   // Consume milestone only upon actual activation so dropped queued items can still fire later.
   state.triggeredMilestones.add(active.id);
   if (active.category === 'physiology') {

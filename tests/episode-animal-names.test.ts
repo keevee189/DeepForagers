@@ -15,7 +15,8 @@ import {
   EPISODE_ANIMAL_NAME_BEATS,
 } from '../ts/sim/episodeAnimalNames.js';
 import { EPISODE_SPOTLIGHT_BEATS } from '../ts/sim/episodeSpotlights.js';
-import { createSimRuntime, stepSpotlight } from '../ts/sim/runtime.js';
+import { projectCreature25d } from '../ts/render/sceneMath.js';
+import { createSimRuntime, stepSpotlight, triggerPhenomenonSpotlight } from '../ts/sim/runtime.js';
 import { createEpisodeTripState } from '../ts/sim/tripState.js';
 import { seekEpisodeToChapter, stepSimulation, episodeAnchorX } from '../ts/simEngine.js';
 import type { SimulationState } from '../ts/types.js';
@@ -50,7 +51,13 @@ interface SpotlightRecord {
   endSec: number;
 }
 
-function runDvm(viewportW: number, viewportH: number, diver: SimulationState['diver'] = 'whale') {
+function runDvm(
+  viewportW: number,
+  viewportH: number,
+  diver: SimulationState['diver'] = 'whale',
+  startChapter?: 0 | 1 | 2 | 3,
+  simSpeed = 1
+) {
   const rng = makeRng(123);
   const state = createEpisodeTripState('dvm', diver, {
     viewportWidth: viewportW,
@@ -64,21 +71,25 @@ function runDvm(viewportW: number, viewportH: number, diver: SimulationState['di
   const runtime = createSimRuntime(1, rng);
   const env = { viewportWidth: viewportW, viewportHeight: viewportH, pxPerMeter: state.pxPerMeter, rng };
 
+  if (startChapter !== undefined) {
+    seekEpisodeToChapter(state, startChapter, env, runtime, { creatures: state.creatures });
+  }
+
   const names: NameRecord[] = [];
   const spotlights: SpotlightRecord[] = [];
   const activeNameByKey = new Map<string, NameRecord>();
   let currentSpotlight: SpotlightRecord | null = null;
   let overlapFound = false;
 
-  const dt = 0.05;
-  const maxSteps = Math.ceil(105 / dt);
+  const realDt = 0.05;
+  const maxSteps = Math.ceil(110 / (realDt * simSpeed));
   for (let i = 0; i < maxSteps && state.phase !== 'COMPLETE'; i++) {
-    stepSimulation(state, dt, env, runtime);
-    stepSpotlight(state, dt, runtime, env);
+    stepSimulation(state, realDt * simSpeed, env, runtime);
+    stepSpotlight(state, realDt, runtime, env);
 
     const epElapsed = state.episode?.elapsed ?? 0;
 
-    // Simulate renderer calling activateWaitingAnimalNames with real target geometry.
+    // Simulate renderer calling activateWaitingAnimalNames with real 2.5D projected geometry.
     const geom = new Map<number, { sx: number; sy: number; radius: number; textW: number; textH: number }>();
     const dvmPos =
       state.episode?.kind === 'dvm'
@@ -104,10 +115,12 @@ function runDvm(viewportW: number, viewportH: number, diver: SimulationState['di
       } else {
         const c = state.creatures.find((cr) => cr.uid === entry.creatureUid);
         if (c) {
+          const { depthInfo, sx } = projectCreature25d(c, state.cameraX, viewportW);
+          const sy = depthToScreenY(c.depth, state.cameraDepth, state.pxPerMeter, viewportH);
           geom.set(entry.creatureUid, {
-            sx: viewportW * 0.5, // Wild lanternfish swim across screen; place center for pure timing check
-            sy: viewportH * 0.5,
-            radius: computeAnimalCircleRadius(c.data.size, 1),
+            sx,
+            sy,
+            radius: computeAnimalCircleRadius(c.data.size, depthInfo.scale),
             textW: entry.text.length * 9 + 6,
             textH: 20,
           });
@@ -291,11 +304,81 @@ test('6. Jump to chapter 3 and back: right names come, none twice in one pass', 
   assert.ok(!shown.has('dvm_sleeping_leopard_seal'), 'upcoming beat available after jump forward');
   assert.ok(!shown.has('dvm_sleeping_orca'), 'upcoming beat available after jump forward');
 
-  // Jump back to Chapter 0 (0 s): all 5 beats are available again and no duplicates occur
+  // Step forward from Chapter 2 and verify only the two remaining names show, once each.
+  const ch2Run = runDvm(1280, 800, 'whale', 2);
+  assert.equal(ch2Run.overlapFound, false);
+  assert.deepEqual(
+    ch2Run.names.map((n) => n.text),
+    ['Sleeping leopard seal', 'Sleeping orca']
+  );
+
+  // Jump back to Chapter 0 (0 s): all 5 beats are available again and show once each.
   seekEpisodeToChapter(state, 0, env, runtime, { creatures: state.creatures });
   for (const beat of EPISODE_ANIMAL_NAME_BEATS.filter((b) => b.episode === 'dvm')) {
     assert.ok(!state.highlightedSpecies?.has(beat.key), `${beat.key} available again after jump back`);
   }
+  const ch0Run = runDvm(1280, 800, 'whale', 0);
+  assert.equal(ch0Run.overlapFound, false);
+  assert.deepEqual(
+    ch0Run.names.map((n) => n.text),
+    [
+      'Lanternfish',
+      'Sleeping sperm whale',
+      'Sleeping penguins',
+      'Sleeping leopard seal',
+      'Sleeping orca',
+    ]
+  );
+});
+
+test('9. Activating a spotlight clears any active animal name and starts the 3 s cooldown (also at 1.5x/2x)', () => {
+  const rng = makeRng(11);
+  const state = createEpisodeTripState('dvm', 'whale', {
+    viewportWidth: 1280,
+    viewportHeight: 800,
+    pxPerMeter: 4,
+    rng,
+  });
+  const runtime = createSimRuntime(1, rng);
+  state.animalNames = [
+    {
+      creatureUid: -1001,
+      creatureId: 'dvm_sleeping_sperm_whale',
+      storyKey: 'dvm_sleeping_sperm_whale',
+      storyTarget: { episode: 'dvm', key: 'sperm_whale_deep', radiusPx: 44 },
+      text: 'Sleeping sperm whale',
+      color: '#c4b5fd',
+      rarity: 1,
+      active: true,
+      waitSec: 0,
+      elapsedSec: 1.0,
+      side: 'above',
+      distPx: 0,
+    },
+  ];
+  state.animalNameCooldownSec = 0;
+
+  triggerPhenomenonSpotlight(state, runtime, [], {
+    id: 'dvm_krill_vanguard',
+    badgeText: 'Krill Swarm Leads Ascent',
+    accent: '#ff9aa2',
+    radiusPx: 82,
+    anchor: { kind: 'episode_feature', episode: 'dvm', featureKey: 'dvm_krill_vanguard' },
+    priority: 'high',
+    storyMode: 'chapter_sync',
+    category: 'episode',
+    storyIcon: '',
+    storyPhase: '',
+    storyTitle: '',
+    storyText: '',
+  });
+
+  assert.equal(state.animalNames.filter((e) => e.active).length, 0, 'active animal name cleared');
+  assert.equal(state.animalNameCooldownSec, ANIMAL_NAME_COOLDOWN_SEC, '3 s cooldown started');
+
+  // Verify zero overlap across full DVM runs at 1.5x and 2x simulation speed
+  assert.equal(runDvm(1280, 800, 'whale', undefined, 1.5).overlapFound, false, '1.5x has no overlap');
+  assert.equal(runDvm(1280, 800, 'whale', undefined, 2).overlapFound, false, '2x has no overlap');
 });
 
 test('7. Every ID requested by spawnEpisodeWildlife() exists in WILDLIFE_CATALOG for all stories', () => {

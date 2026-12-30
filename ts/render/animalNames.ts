@@ -109,8 +109,8 @@ export function drawAnimalNames(
   const list = state.animalNames;
   if (!list || list.length === 0) return;
 
-  // Hide while the X-Ray zoom is active, matching spotlights.
-  if (inspectZoomT > 0.05) return;
+  // Hide while the X-Ray zoom or any spotlight is active.
+  if (inspectZoomT > 0.05 || state.activeSpotlight !== null) return;
 
   const creatureByUid = new Map<number, CreatureInstance>();
   for (const c of state.creatures) {

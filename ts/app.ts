@@ -2230,7 +2230,7 @@ export class DeepForagersApp {
       this.simRuntime
     );
     if (this.screensaverActive) {
-      this.state.popups = []; this.state.animalNames = []; this.state.highlightedSpecies = new Set(); this.state.animalNameCooldownSec = 0;
+      this.state.popups = []; this.state.animalNames = []; this.state.highlightedSpecies = new Set(); this.state.animalNameCooldownSec = 0; this.state.animalNameSpotlightCooldownSec = 0;
       this.state.activeSpotlight = null;
       this.simRuntime.pendingSpotlight = null;
     }

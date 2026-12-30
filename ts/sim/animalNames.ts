@@ -3,6 +3,7 @@
  * Replaces big animal-name splashes with small Chewy labels anchored to a dotted circle on the animal.
  */
 
+import { ANIMAL_NAME_COOLDOWN_SEC } from '../data.js';
 import type { HudRect } from '../render/hudLayout.js';
 import type {
   AnimalNameHighlight,
@@ -12,9 +13,9 @@ import type {
   WildlifeItem,
 } from '../types.js';
 
+export { ANIMAL_NAME_COOLDOWN_SEC };
 export const MAX_ACTIVE_ANIMAL_NAMES = 1;
 export const ANIMAL_NAME_LIFETIME_SEC = 3.5;
-export const ANIMAL_NAME_COOLDOWN_SEC = 3.0;
 export const ANIMAL_NAME_FADE_IN_SEC = 0.2;
 export const ANIMAL_NAME_FADE_OUT_SEC = 0.35;
 export const ANIMAL_NAME_MAX_WAIT_SEC = 8.0;
