@@ -117,22 +117,9 @@ it('shows only the chapter name on the Story card, for every story (quick-fixes-
 });
 
 describe('resolveStoryDockBodyText', () => {
-  it('enforces strict either/or: Kame > CC caption-only (no summary fallback) > static chapter summary', () => {
+  it('enforces strict either/or: CC caption-only (no summary fallback) > static chapter summary', () => {
     assert.deepEqual(
       resolveStoryDockBodyText({
-        kameTalkActive: true,
-        kameTranscript: 'Sperm whales dive past 2,000 metres.',
-        liveCaptionsEnabled: true,
-        storyPanelVisible: true,
-        activeNarrationCaption: 'Narrator line here.',
-        chapterSummary: 'Chapter summary.',
-      }),
-      { mode: 'kame', text: 'Sperm whales dive past 2,000 metres.' }
-    );
-
-    assert.deepEqual(
-      resolveStoryDockBodyText({
-        kameTalkActive: false,
         liveCaptionsEnabled: true,
         storyPanelVisible: true,
         activeNarrationCaption: '  Narrator line here.  ',
@@ -144,7 +131,6 @@ describe('resolveStoryDockBodyText', () => {
     // Strict either/or: with CC ON, no caption yet or blank caption stays blank rather than showing summary.
     assert.deepEqual(
       resolveStoryDockBodyText({
-        kameTalkActive: false,
         liveCaptionsEnabled: true,
         storyPanelVisible: true,
         activeNarrationCaption: null,
@@ -154,7 +140,6 @@ describe('resolveStoryDockBodyText', () => {
     );
     assert.deepEqual(
       resolveStoryDockBodyText({
-        kameTalkActive: false,
         liveCaptionsEnabled: true,
         storyPanelVisible: true,
         activeNarrationCaption: '   ',
@@ -166,7 +151,6 @@ describe('resolveStoryDockBodyText', () => {
     // CC OFF shows static chapter summary.
     assert.deepEqual(
       resolveStoryDockBodyText({
-        kameTalkActive: false,
         liveCaptionsEnabled: false,
         storyPanelVisible: true,
         activeNarrationCaption: 'Narrator line here.',
@@ -178,7 +162,6 @@ describe('resolveStoryDockBodyText', () => {
     // Story Panel hidden counts as CC off.
     assert.deepEqual(
       resolveStoryDockBodyText({
-        kameTalkActive: false,
         liveCaptionsEnabled: true,
         storyPanelVisible: false,
         activeNarrationCaption: 'Narrator line here.',
