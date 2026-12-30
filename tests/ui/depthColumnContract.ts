@@ -291,7 +291,51 @@ export const settled = (page: Page): Promise<void> =>
     await Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => undefined)));
   });
 
-/** Contract test for the Atlas `Depth` view: fit, mouse, keyboard, search, touch, clusters and launching. */
+/** Essential contract test for the Atlas `Depth` view: opens, has all 32 expeditions, card opens by mouse and touch, dive starts. */
+export async function assertDepthColumnEssentialContract(
+  createSession: CreateSession,
+  baseUrl: string
+): Promise<void> {
+  const desktop = await createSession({ width: 1280, height: 720 });
+  try {
+    const { page } = desktop;
+    await openDepthView(page, baseUrl);
+    assert.equal(await page.locator('#btn-view-depth').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#atlas-depth-markers [data-entry-id]').count(), 32);
+
+    // Mouse: hover opens the card, click launches the dive.
+    await page.locator(WHALE).hover();
+    await page.locator('#atlas-preview-card').waitFor({ state: 'visible' });
+    await page.locator(WHALE).click();
+    await page.waitForFunction(() => document.getElementById('welcome-overlay')!.classList.contains('hidden'));
+    assert.match(page.url(), /diver=whale/);
+    desktop.assertClean('[interaction] depth-column desktop essential');
+
+    // Touch: first tap opens the card, second tap launches the dive.
+    const phone = await desktop.context.browser()!.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      serviceWorkers: 'block',
+    });
+    try {
+      const touch = await phone.newPage();
+      await openDepthView(touch, baseUrl);
+      await touch.locator(WHALE).tap();
+      await touch.locator('#atlas-preview-card').waitFor({ state: 'visible' });
+      assert.equal(await touch.locator('#welcome-overlay.hidden').count(), 0, 'The first tap must not launch');
+      await touch.locator(WHALE).tap();
+      await touch.waitForFunction(() => document.getElementById('welcome-overlay')!.classList.contains('hidden'));
+      assert.match(touch.url(), /diver=whale/);
+    } finally {
+      await phone.close();
+    }
+  } finally {
+    await desktop.context.close();
+  }
+}
+
+/** Exhaustive contract test for the Atlas `Depth` view: fit, mouse, keyboard, search, touch, clusters and launching. */
 export async function assertDepthColumnContract(
   createSession: CreateSession,
   baseUrl: string

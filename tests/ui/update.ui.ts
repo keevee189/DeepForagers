@@ -243,25 +243,6 @@ describe('App updates never mix two builds', { timeout: 240_000 }, () => {
     }
   });
 
-  it('recovers with one reload when updating from a worker released before the fix', async () => {
-    serve(legacyBuild);
-    const { context, page, errors, takeLoads } = await openSession('allow');
-    try {
-      await installWorker(page);
-      takeLoads();
-      serve(newBuild);
-      await page.goto(`${baseUrl}${ATLAS}`);
-      await waitForApp(page, NEW_ID);
-      await page.waitForTimeout(1500);
-      assert.equal(takeLoads(), 2, 'the first load plus one recovery reload');
-      assert.equal(errors.length, 1, `only the first load may fail, got ${JSON.stringify(errors)}`);
-      assert.equal(await page.evaluate(() => sessionStorage.length), 0, 'a good start clears the loop guard');
-      assert.ok(!(await shellCaches(page)).includes(SHELL_CACHE), 'the old shell cache is deleted');
-    } finally {
-      await context.close();
-    }
-  });
-
   /** Updates from the legacy worker to `build` and expects one failed load, one reload, and a good start. */
   async function assertRecoversOnce(build: string, checkFirstLoad: (errors: string[]) => void): Promise<void> {
     serve(legacyBuild);

@@ -8,7 +8,68 @@ interface ContractSession {
 }
 
 /**
- * Contract test for `live-captions`:
+ * Essential contract test for `live-captions`:
+ * on/off, Story Panel coupling, remembered after a reload, and the text moves on.
+ */
+export async function assertLiveCaptionsEssentialContract(
+  createSession: () => Promise<ContractSession>,
+  baseUrl: string
+): Promise<void> {
+  const session = await createSession();
+  const { page, context } = session;
+
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${baseUrl}/?episode=brinicle&test=true`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
+
+    await page.keyboard.press(',');
+    const ccBtn = page.locator('#btn-live-captions');
+    await ccBtn.waitFor({ state: 'visible' });
+    assert.equal(await ccBtn.isDisabled(), true, 'CC must start disabled while Story Panel is OFF');
+    await page.keyboard.press('b');
+    assert.equal(await ccBtn.isDisabled(), false, 'CC must be enabled while Story Panel is ON');
+    assert.equal(await ccBtn.getAttribute('aria-checked'), 'true', 'CC must default to ON when panel opens');
+    await ccBtn.click();
+    assert.equal(await ccBtn.getAttribute('aria-checked'), 'false');
+    await page.locator('#btn-close-settings').click();
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
+    await page.keyboard.press(',');
+    assert.equal(await page.locator('#btn-live-captions').getAttribute('aria-checked'), 'false', 'CC=false must persist');
+    await page.locator('#btn-live-captions').click();
+    assert.equal(await page.locator('#btn-live-captions').getAttribute('aria-checked'), 'true');
+    await page.locator('#btn-close-settings').click();
+
+    // The running app moves the caption along: with the voice off, a second piece of the same passage follows the first.
+    await page.goto(`${baseUrl}/?episode=manta_ricochet&chapter=3&test=true`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
+    await page.keyboard.press(',');
+    if ((await page.locator('#btn-narrator').getAttribute('aria-checked')) === 'true') await page.locator('#btn-narrator').click();
+    await page.locator('#btn-close-settings').click();
+    await page.keyboard.press('3');
+    const shown = (): Promise<{ piece: string; passage: string }> =>
+      page.evaluate(() => ({
+        piece: document.getElementById('story-text')!.textContent ?? '',
+        passage: document.getElementById('story-caption-full')!.textContent ?? '',
+      }));
+    await page.waitForFunction(() => document.getElementById('story-caption-full')!.textContent!.startsWith('How does it filter'));
+    const first = await shown();
+    assert.ok(first.piece !== '' && first.passage.startsWith(first.piece), `first piece: ${first.piece}`);
+    await page.waitForFunction((piece) => document.getElementById('story-text')!.textContent !== piece, first.piece, { timeout: 20_000 });
+    const second = await shown();
+    assert.equal(second.passage, first.passage);
+    assert.ok(second.passage.indexOf(second.piece) > 0, `second piece: ${second.piece}`);
+
+    session.assertClean('[interaction] live-captions');
+  } finally {
+    await context.close();
+  }
+}
+
+/**
+ * Exhaustive contract test for `live-captions`:
  * - Default ON in Settings beside Documentary Voiceover
  * - Toggling OFF/ON updates `aria-checked` and persists across reload
  * - Turning Story Panel OFF disables `Live Captions (CC)` with "Needs Story Panel" note

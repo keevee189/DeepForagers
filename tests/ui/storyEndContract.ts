@@ -8,7 +8,29 @@ interface ContractSession {
   assertClean: (contextLabel: string) => void;
 }
 
-/** One story, the shortest, from its first second to its end card at double speed. Nothing is skipped. */
+/** Essential check: one story from the start of chapter 4 to its end card at double speed. */
+export async function assertStoryEndEssentialContract(
+  createSession: (viewport: { width: number; height: number }) => Promise<ContractSession>,
+  baseUrl: string
+): Promise<void> {
+  const session = await createSession({ width: 1280, height: 800 });
+  try {
+    const { page } = session;
+    await page.goto(`${baseUrl}/?episode=brinicle&chapter=4&speed=2&commentary=0`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false);
+    assert.equal(await page.locator('#complete-overlay[open]').count(), 0, 'The end card waits for the end');
+    await page.locator('#complete-overlay[open]').waitFor({ state: 'visible', timeout: 45_000 });
+    const title = await page.locator('#complete-title').textContent();
+    assert.ok(title?.includes(EPISODE_CATALOG.brinicle.title), `The end card names the story, got "${title}"`);
+    await page.locator('#btn-close-complete').click();
+    assert.equal(await page.locator('#complete-overlay[open]').count(), 0, 'The end card closes');
+    session.assertClean('a story from chapter 4 to its end');
+  } finally {
+    await session.context.close();
+  }
+}
+
+/** Exhaustive check: one story, the shortest, from its first second to its end card at double speed. Nothing is skipped. */
 export async function assertStoryEndContract(
   createSession: (viewport: { width: number; height: number }) => Promise<ContractSession>,
   baseUrl: string

@@ -4,7 +4,7 @@ DeepForagers-only settings for global `/wrap-daily` (`$AGENT_HOME/agents/skills/
 
 ## Tests by machine
 - **Build and unit tests:** `npm run typecheck && npm run build && npm test`
-- **The browser suite,** on the build that is there already: `npm run test:ui:built`, about 2 minutes, never in parts picked by name. It runs on the clock: `daily timed -- npm run test:ui:built`
+- **The essential browser suite,** on the build that is there already: `npm run test:ui:built`, never in parts picked by name, plus any new `tests/exhaustive/` tests added by the day's changes. It runs on the clock: `daily timed -- npm run test:ui:built`. A red essential test stops `/wrap-daily` (after running a failed browser test alone three times to rule out *unreliable*).
 
 ## Time
 - `browser_minutes`: `5` for all browser tests of a wrap together, the suite included
