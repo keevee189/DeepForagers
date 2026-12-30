@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-30 | Draft only. Decisions below await review. |
+| Fix Spec | Implementation Ready | 2026-12-30 | “i approve of the rest of your choices from above. only change was for the worktree” |
 | 2a — Build & Polish | Pending | | |
 | 2b — Checkpoint & Review | Pending | | |
 | Archived | Pending | | |
@@ -20,18 +20,18 @@ Two-agent assumptions also affect decisions. The reviewer suggestion in `tools/c
 
 ## 2. Proposed Fix & Files Touched
 
-### Scope and proposed defaults
+### Scope and approved defaults
 
 Start with tracked files containing both Claude and Antigravity and no Codex, case-insensitive. Review each occurrence by purpose. Preserve agent-specific exceptions, historical attribution, existing spec decisions, OpenCode's limited role and Claude's timer ownership. Leave Omarchy, home-directory copies, the app, a general registry redesign and Claude-only side sessions out of this pass.
 
-| Setting | Proposal for approval |
+| Setting | Approved choice |
 | --- | --- |
 | Identity | CLI key `codex`, display name Codex, scratch under `$AGENT_HOME/scratch/codex/` |
 | Worktrees | Prefer `.codex/worktrees/<branch>` for consistency with Claude and Antigravity. Adoption blocked pending the sandbox trial below. |
 | Preview | DeepForagers port 8130, pending availability at build time. Reserve it in random-port selection. Never replace another listener. |
 | Bug ID | `X.<YYMMDDHHMMSS>`, keeping the existing shared, atomic digit reservation |
-| Attribution | `Co-Authored-By: Codex <noreply@openai.com>` proposed, subject to Vijay's attribution preference |
-| Worker / thinker | Propose `gpt-6.3-astra (Medium)` for both based on the current session's supported models. Confirm the choice before approval. Keep model values solely in models.json at runtime. |
+| Attribution | `Co-Authored-By: Codex <noreply@openai.com>`  |
+| Worker / thinker | `gpt-6.3-astra (Medium)` for both based on the current session's supported models. Keep model values solely in models.json at runtime. |
 
 ### Behavior by component
 
@@ -107,7 +107,7 @@ DeepForagers at `31d8acfa`. Six operational matches from 112 tracked matches. Pr
 - `plans/fixes/FIX_TEMPLATE.md`, `plans/fixes/micro/README.md` — bug commands.
 - `tests/standards-sync.test.ts` — validate IDs, error messages and example cases. Keep CLAUDE.md import checks.
 
-Necessary indirect dependencies outside the text filter, proposed for inclusion:
+Necessary indirect dependencies outside the text filter, approved for inclusion:
 
 - Shared `tools/project-summary.mjs` and `tools/project-summary.test.mjs` — recognize X in summary tables and validate legacy records.
 - DeepForagers `tests/findings-format.test.ts` — accept permanent X IDs.
@@ -120,11 +120,11 @@ N/A — no app UI, state, drawing, narration, timing or science changes.
 
 ### Track C — Process / Tooling
 
-- [ ] **Where it lives:** DeepForagers owns this spec and project changes on the active day branch via a dedicated build branch. Shared changes use a separate worktree from agents main and require a separate explicit agents merge approval. Use an already supported agent for the first build worktrees while the old helper is installed. The one-time manual exception ends with this spec worktree.
-- [ ] **Who runs it:** Vijay and existing authorized system users invoke the same lifecycle commands in Claude, Antigravity or Codex. No service account or unattended Codex job. Confirm proposed defaults and initial builder.
-- [ ] **What it can change:** Only the listed tooling, docs, tests and project settings during implementation. At runtime retain each command's existing authority over cards, reports, timing records, branches and owned processes. Only existing authorized cleanup may remove merged clean worktrees, merged branches and empty findings folders. No home config edits, remote operations or record migrations.
-- [ ] **Trial:** Builder and independent reviewer each use fresh clones as below. Record both commits and actual results. Run the project parser updates before enabling X writes in shared tooling.
-- [ ] **Undo:** Stop new Codex writes. Inventory X findings and active Codex worktrees before rollback. Preserve ID readers and worktree support until all live records and branches remain accessible. Revert the recorded agents implementation commits via an agents worktree and separate approval, then the DeepForagers integration commits via the day workflow. Keep previous records and other agents' settings intact.
+- [x] **Where it lives:** DeepForagers owns this spec and project changes on the active day branch via a dedicated build branch. Shared changes use a separate worktree from agents main and require a separate explicit agents merge approval. Use an already supported agent for the first build worktrees while the old helper is installed. The one-time manual exception ends with this spec worktree.
+- [x] **Who runs it:** Vijay and existing authorized system users invoke the same lifecycle commands in Claude, Antigravity or Codex. No service account or unattended Codex job. Claude or Antigravity creates the first build worktrees.
+- [x] **What it can change:** Only the listed tooling, docs, tests and project settings during implementation. At runtime retain each command's existing authority over cards, reports, timing records, branches and owned processes. Only existing authorized cleanup may remove merged clean worktrees, merged branches and empty findings folders. No home config edits, remote operations or record migrations.
+- [x] **Trial:** Builder and independent reviewer each use fresh clones as below. Record both commits and actual results. Run the project parser updates before enabling X writes in shared tooling.
+- [x] **Undo:** Stop new Codex writes. Inventory X findings and active Codex worktrees before rollback. Preserve ID readers and worktree support until all live records and branches remain accessible. Revert the recorded agents implementation commits via an agents worktree and separate approval, then the DeepForagers integration commits via the day workflow. Keep previous records and other agents' settings intact.
 
 ### Worktree access trial before adoption
 
@@ -205,3 +205,4 @@ Expect three distinct owned paths, the selected role values, unique C/G/X IDs an
 | 2026-12-30 | Worktree | “B” to “Allow a one-time manual Git worktree for the Codex spec only” | **Overrides global §6 worktree creation for this spec only:** the helper rejects Codex. Use the isolated scratch worktree instead of another agent's identity. |
 | 2026-12-30 | Draft | “1” to “Type 1 if you want to write the Codex parity spec using /ideate.” | Draft only. No approval of defaults, implementation or merge. |
 | 2026-12-30 | Worktree preference | “B” to “Pursue `.codex/worktrees/` and verify sandbox compatibility before adopting it.” | Prefer the same layout as the other agents. Defer adoption until the access trial passes. |
+| 2026-12-30 | Spec approved | “i approve of the rest of your choices from above. only change was for the worktree” | Approve the scope, trial, undo, bootstrap and defaults with the preferred .codex/worktrees/ path conditional on sandbox verification. Implementation remains pending. |
