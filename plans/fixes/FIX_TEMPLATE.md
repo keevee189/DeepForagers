@@ -36,6 +36,10 @@ Concise plan and exact files to modify.
 - **Elsewhere:** <menus, pages, labels in all stories (shared code), or no>
 - **Sound and smoothness:** <no, and why; or yes: sound, narration, timing, episode content, something new drawn all the time>
 
+## Essential tests
+*(Features only; bugs and tools delete this section. Approved with "Spec approved"; adding another essential test later is a plan change and goes into the spec first with the user's OK. One line per promise of the feature, in plain words, usually three to seven; each line says `unit` or `browser`. The builder writes exactly these as essential, and all other tests go into `tests/exhaustive/`. `/verify-build` checks that every line has a passing test and stops if any is missing.)*
+- <what must hold, in plain words> (`unit` | `browser`)
+
 ## Must-run tests
 *(Bugs only; features and tools delete this section. Approved with the spec. The first one fails before the fix.)*
 - `<test file>`: <what it asserts>

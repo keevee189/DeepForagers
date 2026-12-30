@@ -212,6 +212,10 @@ How the design meets it (habitat preset per chapter, opening cue, incidental poo
 ### 11.x New standards
 Any standard added to `rules/standards/` after this template was last updated must be added here as its own subsection before 1c sign-off.
 
+## Essential tests
+*(Approved with 1c "Spec approved"; adding another essential test later is a plan change and goes into the spec first with the user's OK. Name only what is special about this episode — loading, chapter continuity, narration headroom, and on-screen labels are already checked for all stories. One line per promise, in plain words, usually three to seven; each line says `unit` or `browser`. The builder writes exactly these as essential, and all other tests go into `tests/exhaustive/`. `/verify-build` checks that every line has a passing test and stops if any is missing.)*
+- <what is special to this episode and must hold, in plain words> (`unit` | `browser`)
+
 ---
 
 # Part D — Verification & Archival Record (Stage 2 → Archival Gate)
