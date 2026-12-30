@@ -11,7 +11,7 @@ import {
   type AtlasLayoutResult,
   type AtlasNavTarget,
   type AtlasPinInput,
-} from '../ts/atlasMap.js';
+} from '../../ts/atlasMap.js';
 
 const SAMPLE_TARGETS: readonly AtlasNavTarget[] = [
   { id: 'west', x: 120, y: 300 },

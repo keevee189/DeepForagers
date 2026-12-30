@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { replayBadgeY, replayPillTopY } from '../ts/render/hudLayout.js';
-import { listSources } from './helpers/repo.js';
+import { replayBadgeY, replayPillTopY } from '../../ts/render/hudLayout.js';
+import { listSources } from '../helpers/repo.js';
 
 describe('replayBadgeY: stacked cleanly above bottom-center replay pill', () => {
   // Case 1: null HUD at phone viewport (pill at 730 → badge at 698)

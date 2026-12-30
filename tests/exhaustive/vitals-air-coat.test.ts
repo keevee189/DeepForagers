@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { repoRoot } from './helpers/repo.js';
+import { repoRoot } from '../helpers/repo.js';
 
 describe('Vitals panel hidden rows (air-coat-on-other-divers)', () => {
   it('every vital-row class hidden with .hidden in the vitals panel has a CSS display: none rule', () => {
