@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay, asked whether to write a card with "one word at a time" in dives on phones: *"sure. very good ideas"*; then: *"also, one splash at a time in one anchored place for mobile is good."*; on the other corner if a label is in the way: *"Yes, other corner"*. Approved 2026-12-29, with the one second of point 4 named in the question: *"Spec approved, both"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(splash-one-at-a-time): implemented`): |
+| 2a — Build & Polish | Complete | 2026-12-29 | Built by Antigravity (Gemini Helium (Medium)) |
+| 2b — Checkpoint & Review | PASS (waits for /check-daily) | 2026-12-29 | Commit (`fix(splash-one-at-a-time): implemented`): `484f4d3f` · built by Gemini Helium (Medium) |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -59,7 +59,7 @@ Without point 4, "SLURP!" would never be seen.
 
 ## What this change can break
 - **Stories:** all that show a splash word, and the eight dives, on phones
-- **Elsewhere:** no
+- **Elsewhere:** shared code (`ts/render/phoneSplash.ts`), phone viewports only (desktop and tablet unchanged)
 - **Sound and smoothness:** no
 
 ## Must-run tests
@@ -73,7 +73,7 @@ Without point 4, "SLURP!" would never be seen.
 N/A — nothing but what is drawn.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** `canvas-callouts-spec.md`: one word at a time on phones is in its table; no bounce with `prefers-reduced-motion`.
+- [x] **Applicable `rules/standards/*.md` invariants:** `canvas-callouts-spec.md`: one word at a time on phones is in its table; no bounce with `prefers-reduced-motion`.
 - [ ] **Factual claims & telemetry:** N/A — no fact changes.
 
 ## Also fixed
@@ -83,8 +83,8 @@ N/A — nothing but what is drawn.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`844×390` & `390×844`) | | | |
-| Local checkpoint commit (`fix(splash-one-at-a-time): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/splash-one-at-a-time` | | | |
-| `/check-ui plans/fixes/splash-one-at-a-time <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-29 | 871/871 essential unit tests; 60/60 exhaustive unit tests (`--unit-only`); `splash-one-at-a-time.test.ts` 18/18; `splash-word-free-corner.test.ts` 7/7; 0 of 56 browser tests (whole suite runs in `/check-daily`) |
+| Live browser check (`844×390` & `390×844`) | PASS | 2026-12-29 | `/?diver=whale&xray=1&test=true` on own random port `37741` (stopped by PID): `844×390` (`right: 772, cy: 290`, 564 frames, `multi=[]`, `moved=[]`, 0 errors) and `390×844` (`right: 366, cy: 644`, 566 frames, `multi=[]`, `moved=[]`, 0 errors); `SPLASH! 🌊`, `WHOOSH!`, `Ready!` one after another |
+| Local checkpoint commit (`fix(splash-one-at-a-time): implemented`) | PASS | 2026-12-29 | `484f4d3f` on `20261230-splash-one-at-a-time` (from `20261230-feature` `bdd88db4`, already fully synced with `20261230` `319f56ad`) |
+| `/check-code <base-branch> plans/fixes/splash-one-at-a-time` | waits for `/check-daily` | 2026-12-29 | `Branch: daily_feature` |
+| `/check-ui plans/fixes/splash-one-at-a-time <base-branch> <url>` | waits for `/check-daily` | 2026-12-29 | `Branch: daily_feature` (builder live check passed on `:37741`) |
