@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* · committed `spec(show-ready): approved` |
 | 2a — Build & Polish | Complete | 2026-12-29 | Built in `agents@bf3bb28` and DeepForagers worktree `20261230-show-ready`; ready for `/verify-build` |
-| 2b — Checkpoint & Review | Awaiting adversary review | 2026-12-29 | Commit (`fix(show-ready): implemented`): `eed9422d`, `agents@d8af7b4` |
+| 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit (`fix(show-ready): implemented`): `eed9422d`, `agents@d8af7b4`; final verified `417069c5`, `agents@621fe4a` |
 | Archived | Pending | | Trigger: *"Verified, archive it"* |
 
 - **Track:** `Process / Tooling`
@@ -142,9 +142,9 @@ Track A and B: N/A — nothing in the app changes.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/show-ready.test.mjs` and the tests of the scripts it uses | Builder: 100/100 pass | 2026-12-29 | `show-ready.test.mjs` (4), `bug-list.test.mjs`, `bug-id.test.mjs`, `worktree.test.mjs` at `agents@d8af7b4` (code identical to WIP `bf3bb28`) |
-| `npm run typecheck && npm run build && npm test` | Pending (`/verify-build`) | | Local tests run in Phase 2a; full suite runs at end of `/verify-build` |
-| Trial | Builder: matched | 2026-12-29 | At `agents@d8af7b4` (squashed from identical `bf3bb28`) on real DeepForagers (`20261230`). Changes since 2026-12-29: `wrapped-days-closed` already shipped on `20261230`; `show-ready` itself is `being built (20261230-show-ready)`. Case 1: exact 6 ready (`splash-animal-highlight`, `story-camera`, `kame-challenges`, `unused-kame-story-text-mode`, `sound-smoothness-report`, `shots-overview-wraps`) and 8 excluded with exact reasons (`dedupe-render-chrome`, `micro-size-check`, `essential-tests`, `scaffold-lifecycle-sync`, `show-ready`, `small-panel-above-animals`, `splash-one-at-a-time`, `wave-scene-orcas`). Case 2 (from worktree): identical list and numbers. Case 3 (`1`, `1 4`, `2036`, `99`): exact blocks (`daily_feature` on bug 2036) and missing-number message. Case 4: deferred to Vijay. Case 5 (`find 1 wrong-slug`, `find small-panel-above-animals`): stopped with exact mismatch/done messages. Case 6 (concurrent, no numbers file): `COUNT=6 UNIQUE=6 NUMS=1,2,3,4,5,6`. Case 7 (shipped pruning & keeping others' numbers): covered in `show-ready.test.mjs`. Case 8: `83 ms` (under 3 s). |
+| `node --test tools/*.test.mjs` (`agents`) | PASS: 548/548 | 2026-12-29 | At `agents@621fe4a` (includes `show-ready.test.mjs`, `bug-list.test.mjs`, `bug-id.test.mjs`, `worktree.test.mjs` 103/103) |
+| `npm run typecheck && npm run build && npm test` | PASS: 871/871 | 2026-12-29 | Full DeepForagers run + `npm run test:exhaustive -- --unit-only` (38/38) at `DeepForagers@417069c5` |
+| Trial | Reviewer: PASS (case 5 matched) | 2026-12-29 | By Claude, at `agents@d94be88` and repeated at `agents@621fe4a`: 1, 2, 3, 5, 6, 7, 8 matched; case 2 not run as another system user; case 4 not run (for Vijay). |
 | Local checkpoint commit (`fix(show-ready): implemented`) | Complete | 2026-12-29 | `eed9422d`, `6261ffd4`, `agents@d8af7b4` (clean tree before review) |
-| `/check-code 20261230` | PASS | 2026-12-29 | By Claude, Opus 5.6. Reviewed `6261ffd4`, `agents@d8af7b4`; fixes verified at `3e1b2d69`, `agents@d94be88`; fixed: M1, S1–S4, N1–N5; open: S5, N6. Builder fixed S5 and N6 — awaiting round-3 re-check. |
-| Trial | Reviewer: case 5 matched | 2026-12-29 | By Claude, at `agents@d94be88`, with the number of a done spec; 2 not as another system user; 4 not run |
+| `/check-code 20261230` | PASS | 2026-12-29 | By Claude, Opus 5.6. Reviewed `6261ffd4`, `agents@d8af7b4`; fixes verified at `417069c5`, `agents@621fe4a`; fixed: M1, S1-S5, N1-N6; listed: none |
+| `/check-ui 20261230` | N/A | 2026-12-29 | Nothing shipped changed |
