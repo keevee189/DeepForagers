@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the essential-tests spec approved?"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(essential-tests): implemented`): |
+| 2a — Build & Polish | Complete (Phase 1) | 2026-12-29 | Built Phase 1 (§2.4–§2.6) in DeepForagers and `agents` worktrees; Phases 2–3 pending |
+| 2b — Checkpoint & Review | PASS (Phase 1) | 2026-12-29 | Commit (`fix(essential-tests): implemented`): `08355eba`, `agents@88c432a`; fixes: `59e21729`, `agents@ef4135b`; built by Antigravity (Gemini Helium (Medium)) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -121,14 +121,17 @@ In a throwaway clone of DeepForagers in `$AGENT_HOME/scratch/`, with the scripts
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| S1: `local-tests.mjs` only checked directly changed exhaustive files | New | `agents@ef4135b` | `node --test tools/local-tests.test.mjs` (32/32 PASS) + Round 2 verified |
+| S2: `rules/skills/verify-build.md` example read `47` instead of `56` | New | `59e21729` | Diff inspection + Round 2 verified |
+| N1: `agents/skills/wrap-daily/SKILL.md` had leftover `*vital* or *good to have*` | New | `agents@ef4135b` | Diff inspection + Round 2 verified |
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test`; both browser groups; the tests of the `agents` repo | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(essential-tests): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/essential-tests` | | | |
+| `npm run typecheck && npm run build && npm test`; both browser groups; the tests of the `agents` repo | PASS (Phase 1) | 2026-12-29 | `npm run typecheck && npx tsc -p tsconfig.exhaustive.json --noEmit` PASS; `npm test` 863/863 PASS (8.0 s); `test:exhaustive -- --unit-only` 4/4 PASS; `test:ui:built` 56/56 PASS (31.7 s, target ≤ 75 s); `update-old-worker.ui.ts` 1/1 PASS; `agents/tools/local-tests.test.mjs` 32/32 PASS (at `ef4135b`). Not run: full `exhaustive.ui.ts` run. |
+| Trial (§4) | PASS (Cases 1–2) | 2026-12-29 | Case 1 PASS (33 original `it()` blocks → 56 essential + 15 exhaustive, zero dropped). Case 2 PASS (before `c678eedd`: 138.7 s, 124.9 s; after `08355eba`: 32.5 s, 32.0 s — ≤ 75 s met). Cases 3–5 not yet run. |
+| Local checkpoint commit (`fix(essential-tests): implemented`) | PASS | 2026-12-29 | `08355eba`, `agents@88c432a`; round-1 fixes at `59e21729`, `agents@ef4135b` |
+| `/check-code 20261229` | PASS | 2026-12-29 | By Antigravity (Gemini Neon (Medium)). Reviewed `08355eba`, `agents@88c432a`, fixes verified at `59e21729`, `agents@ef4135b`; standards read: 0 of 7, not x-ray-spec.md, canvas-callouts-spec.md, episode-pacing-and-continuity-spec.md, episode-platform-and-ux-spec.md, high-speed-replay-spec.md, dimensional-rendering-spec.md, episode-soundscape-spec.md; fixed: S1, S2, N1; listed: N2 |
 | `/check-ui` | N/A — nothing shipped changed | | |
 
 ## 6. Decision Log
