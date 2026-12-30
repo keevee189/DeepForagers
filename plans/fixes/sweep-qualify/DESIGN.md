@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-30 | Vijay: *"Spec approved"*, three times the same day: the first version (`399aa5aa`); with `new,ready` and `qualify` with `new` or `ready` (2.1b, 2.1c, `d6ccea9e`); with what counts as built (2.5) · committed `spec(sweep-qualify): approved` |
 | 2a — Build & Polish | Complete (part 1: 6 day-branch rows; 3 feature-branch rows wait for `/check-daily`) | 2026-12-30 | Built on `20261230-sweep-qualify` (`DeepForagers` + `agents`) |
-| 2b — Checkpoint & Review | Pending (round 1 adversary review) | 2026-12-30 | Checkpoint: `7d2b08fb`, `agents@5b69288` · built by Gemini Helium (Medium) |
+| 2b — Checkpoint & Review | PASS (part 1: 6 day-branch rows; 3 feature-branch rows wait for `/check-daily`) | 2026-12-30 | Checkpoint: `7d2b08fb`, `agents@5b69288`; fixes verified at `6b545a17`, `agents@25ad2c4` · built by Gemini Helium (Medium) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -198,9 +198,9 @@ Track A and B: N/A — nothing in the app changes.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (`agents`) | PASS | 2026-12-30 | 555/555 pass on `agents@5b69288` (squashed, identical code to `aa9f282`) |
-| `npm run typecheck && npm run build && npm test` | Pending (local only) | 2026-12-30 | `typecheck` + `build` + `local-tests.mjs --base 20261230`: 41/41 pass (6/58 files; full `npm test` runs at Step 5 and again after `/check-daily`) |
-| Trial | Builder: matched | 2026-12-30 | `agents@5b69288`, `DeepForagers@7d2b08fb` (squashed, identical code to `aa9f282`/`762f8ea5`). Cases 1–12 all matched expected: Case 1 (`--sweep qualify` on `20261230`, 416 ms, 1 app + 20 tool + 9 unreadable warning, clean tree); Case 2 (clone with 6 rewritten day-branch rows: 2 app + 25 tool + only the 3 `20261230-feature` rows warned); Case 3 (`--qualify 2144,0325` + `--looked` table); Case 4 (`0000,3757,2144,0325` refused with 3 reasons); Case 5 (all 4 invalid combos refused in 1 line each); Cases 6–7 (clone qualify-as-later + `findings-format.test.ts` pass/fail); Case 8 (plain `--qualify`, `tools`, `--sweep` line); Case 9 (414–424 ms, <3 s); Cases 10–12 (clone + real repo `new,ready` & `qualify,new,ready`). Case 2 to be repeated after `/check-daily` merges `20261230-feature` and the remaining 3 rows are rewritten. |
+| `node --test tools/*.test.mjs` (`agents`) | PASS | 2026-12-30 | 556/556 pass on `agents@25ad2c4` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-30 | `npm test`: 780/780 pass; `npm run test:exhaustive -- --unit-only`: 133/133 pass at `DeepForagers@6b545a17`. (To be re-run after `/check-daily` merges `20261230-feature` and the 3 remaining rows are rewritten.) |
+| Trial | PASS | 2026-12-30 | Builder + reviewer (Antigravity, Gemini Neon (Medium)) verified Cases 1–12 at `8357ee80` / `agents@5b69288` and Case 13 at `agents@25ad2c4` (1440: `in review` → `exploring`, listed under `⚪ New · 1`; `dedupe-render-chrome` unchanged; no other item changed). Case 2 to be repeated after `/check-daily` merges `20261230-feature` and the 3 remaining rows are rewritten |
 | Local checkpoint commit (`fix(sweep-qualify): implemented`) | Done | 2026-12-30 | `DeepForagers@7d2b08fb`, `agents@5b69288` (clean git trees) |
-| `/check-code <base-branch> plans/fixes/sweep-qualify` | | | |
+| `/check-code 20261230` | PASS | 2026-12-30 | By Antigravity (Gemini Neon (Medium)). Reviewed `8357ee80`, `agents@5b69288`; fixes verified at `6b545a17`, `agents@25ad2c4`; standards read: 0 of 7, not `canvas-callouts-spec.md`, `dimensional-rendering-spec.md`, `episode-pacing-and-continuity-spec.md`, `episode-platform-and-ux-spec.md`, `episode-soundscape-spec.md`, `high-speed-replay-spec.md`, `x-ray-spec.md`; Must-Fix: 0; fixed: M1, S1; listed: none |
 | `/check-ui` | N/A | | Nothing shipped changes |
