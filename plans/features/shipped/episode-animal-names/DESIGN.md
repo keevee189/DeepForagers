@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* · committed `spec(episode-animal-names): approved` |
+| Fix Spec | Implemented | 2026-12-29 | Vijay: *"Spec approved"* · committed `spec(episode-animal-names): approved` |
 | 2a — Build & Polish | Complete | 2026-12-30 | Built on `20261230-episode-animal-names` from `20261230-feature` (`05d56bf4`) |
 | 2b — Checkpoint & Review | PASS | 2026-12-30 | Commit (`feat(episode-animal-names): implemented`): `c56c501d`, fixes `5c6810be`; built by Gemini Helium (Medium); adversary review by Gemini Neon (Medium) |
-| Archived | Pending | | Trigger: *"Verified, archive it"* |
+| Archived | Archived | 2026-12-30 | Moved to `plans/features/shipped/episode-animal-names` via `/ship-build` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) §1.8
