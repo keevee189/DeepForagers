@@ -141,7 +141,7 @@ Once the server is running, open your web browser and go to:
 - **Default URL:** `http://localhost:8123/`
 - **Health Endpoint:** `http://localhost:8123/api/health` (see [plans/API.md](plans/API.md) for full endpoint documentation)
 - *(If you chose another port, e.g., `9000`, open `http://localhost:9000/`.)*
-- **Every finished feature, before it is in the daily branch:** `http://localhost:8124/` (kept up to date by Claude) or `http://localhost:8129/` (by Antigravity). They run all the time. `npm run stop` stops them too; the next run of an agent starts them again.
+- **Every finished feature, before it is in the daily branch:** `http://localhost:8124/` (kept up to date by Claude) or `http://localhost:8129/` (by Antigravity) or `http://localhost:8130/` (by Codex). They run all the time. `npm run stop` stops them too; the next run of an agent starts them again.
 
 Pick an expedition on the landing page's **World Ocean Atlas** (or switch to **Depth**, an ocean cross-section that places every expedition by how deep it goes, or **Index**, the full list): click a marker or habitat cluster to open its preview card, then click **Launch Dive →** for a **Foraging Hero** or **Watch Story →** for a **Deep-Sea Story**!
 
