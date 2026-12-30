@@ -49,9 +49,13 @@ export async function assertStoryPanelEssentialContract(
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
-    assert.equal(await isOff(), true, 'The choice must survive a reload');
+    assert.equal(await isOff(), true, 'The choice must survive a reload (off)');
+
     await page.keyboard.press('b');
     assert.equal(await isOff(), false, 'B turns the panel back on');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
+    assert.equal(await isOff(), false, 'The non-default ON choice must survive a reload');
     session.assertClean('[interaction] story-panel-toggle');
   } finally {
     await context.close();
