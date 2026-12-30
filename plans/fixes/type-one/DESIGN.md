@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* · committed `spec(type-one): approved` |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending (awaiting adversary round 1) | 2026-12-30 | Checkpoint: `57aeca4a`, `agents@f8be89a`; built by Antigravity (Gemini Helium (Medium)) |
+| 2a — Build & Polish | Done | 2026-12-30 | `agents@f8be89a` |
+| 2b — Checkpoint & Review | PASS | 2026-12-30 | Checkpoint: `57aeca4a`, `agents@f8be89a` (HEAD `7924d201`); built by Antigravity (Gemini Helium (Medium)); reviewed by Antigravity (Gemini Neon (Medium)), adversary |
 | Archived | Pending | | Trigger: *"Verified, archive it"* |
 
 - **Track:** `Process / Tooling`
@@ -95,7 +95,8 @@ Track A and B: N/A — nothing in the app changes.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial | Builder: matched | 2026-12-30 | `agents@f8be89a` (squashed from `7e0b01c`, identical diff); walkthrough of cases 1–5 against committed `AGENTS.md` + `skills/{ideate,build,verify-build,ship-build}`: (1) every stop from §2.2 has its exact bold *"Type 1 if you want to …"* line and Guardrail 5 specifies logging `"1"` to the prompt; (2) Guardrail 5 specifies anything other than `1` is not approval and re-emits the line after handling; (3) `ship-build` *Tool Repos* step 2 keeps a separate line for `agents` `main`; (4) Guardrail 5 specifies `1` counts only for the last message and no line means no approval; (5) `build` *Handoff* omits *"Type 1"* on unknown-cause test failures. `models.test.mjs`: 10/10 pass. Cases 6–7 stay with Vijay. |
-| Local checkpoint commit (`fix(type-one): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/type-one` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-30 | At `7924d201`: 871/871 essential unit tests, 38/38 exhaustive unit tests (non-blocking), 0 browser tests (none; nothing players see changed). `agents@f8be89a`: 548/549 pass after re-running transient `live.test.mjs` port race; 1 unrelated sandbox failure in `tools/daily.test.mjs:205` (`alive(pid)` after SIGKILL in subshell; no `.mjs` touched) |
+| Trial | PASS | 2026-12-30 | By Antigravity (Gemini Neon (Medium)), adversary. Repeated cases 1–5 in a throwaway clone of `agents@f8be89a`: all 5 matched DESIGN.md §3; `models.test.mjs` 10/10 pass; `local-tests.mjs` 25/25 pass (3 of 75 files). Cases 6–7 stay with Vijay. |
+| Local checkpoint commit (`fix(type-one): implemented`) | PASS | 2026-12-30 | `57aeca4a`, `agents@f8be89a` (clean trees before review) |
+| `/check-code 20261230 plans/fixes/type-one` | PASS | 2026-12-30 | By Antigravity (Gemini Neon (Medium)), adversary. Reviewed `7924d201`, `agents@f8be89a`; standards read: 0 of 7, not canvas-callouts-spec.md, dimensional-rendering-spec.md, episode-pacing-and-continuity-spec.md, episode-platform-and-ux-spec.md, episode-soundscape-spec.md, high-speed-replay-spec.md, x-ray-spec.md; Must-Fix: 0; open: none |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-30 | Tooling/skills-only change |
