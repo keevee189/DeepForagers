@@ -826,7 +826,6 @@ export class OceanRenderer {
     } else if (state.episode?.kind === 'blue_whale_gulp') {
       episodeDrawers.drawBlueWhaleGulpEpisode?.(ctx, this.episodeRenderCtx, state.episode, state.hoveredTarget, cameraX, cameraDepth, pxPerMeter, time, width, height, this.xrayAlpha);
     }
-    if (state.episode && state.episode.kind !== 'brinicle' && !this.cinemaMode) drawPhoneOnlySmallCard(ctx, this.episodeRenderCtx, state.episode, this.xrayAlpha, width, height);
 
     // 7. Wildlife Creatures (sorted 3D Z-planes with haze across all 8 Hero Divers)
     const heroSx = whale.x - cameraX;
@@ -1195,8 +1194,8 @@ export class OceanRenderer {
 
     // 11.5 Depth-Aware Documentary Lens Vignette
     this._drawAtmosphericVignette(ctx, width, height, cameraDepth);
-    // 11.6 The Brinicle's small card, on top of the ice and passing animals
-    if (state.episode?.kind === 'brinicle' && !this.cinemaMode) drawPhoneOnlySmallCard(ctx, this.episodeRenderCtx, state.episode, this.xrayAlpha, width, height);
+    // 11.6 Episode small card, on top of the scene, vignette and passing animals
+    if (state.episode && !this.cinemaMode) drawPhoneOnlySmallCard(ctx, this.episodeRenderCtx, state.episode, this.xrayAlpha, width, height);
 
     // 11.75 Synchronized Phenomenon Spotlight Balloon (Canvas Focus Halo + Corner Badge)
     // Hero Diver zoom or episode-hero zoom: spotlights step aside past zoomT 0.35 either way.
