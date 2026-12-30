@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec, first version | Replaced, never built | 2026-12-29 | Vijay: *"spec approved"*. Kept the big splash word and added a faint circle |
-| Fix Spec, this version | Exploring | 2026-12-29 | Vijay, after looking at the splash and the circle in the app: *"it is very hard to associate them together"*. Waits for *"Spec approved"* |
+| Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* · committed `spec(splash-animal-highlight): approved`. Rewritten after he looked at the splash and the circle in the app: *"it is very hard to associate them together"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(splash-animal-highlight): implemented`): |
 | Archived | Pending | | Trigger: *"Verified, archive it"* |
@@ -34,7 +34,7 @@ In the code today:
 | 2026-12-29 | **Circle:** thin, dotted, `#46c8f5`, 50% opaque, as long as the name, static | 20% opaque (first version) | It now has to be found quickly. In the proposal he said yes to |
 | 2026-12-29 | **Time:** 3.5 s, starting only when the animal is on screen | Start when near, even if outside | "3 to 4 seconds" in the proposal he said yes to |
 | 2026-12-29 | **Story moments and `"DANGER!"` stay a splash,** with a circle without a word around what they point to. The hero's own words stay a splash without a circle | Everything small | In the table he said yes to |
-| *open, approved with the spec* | **The animals without a name today get a short one** (marked "new" in the table below) | Leave them out | They are the rarest ones, and the two-word limit was only for the splash |
+| 2026-12-29 | **The animals without a name today get a short one** (marked "new" in the table below) | Leave them out | They are the rarest ones, and the two-word limit was only for the splash. Named to Vijay before his *"Spec approved"* |
 
 ### The words
 **Small, on the circle.** Zone = zone of the shallowest depth in the animal's range in `WILDLIFE_CATALOG` (`minDepth`), with the app's own borders of 200 m and 1,000 m. "Well known" is a judgement for this list, not a scientific fact, and is never shown.
