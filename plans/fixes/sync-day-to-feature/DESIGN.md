@@ -4,9 +4,12 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | *"spec approved"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(sync-day-to-feature): implemented`): |
+| 2a — Build & Polish | Complete (scope updated) | 2026-12-29 | Added explicit `<YYYYMMDD>-feature` sync confirmation to `build/SKILL.md` per Vijay |
+| 2b — Checkpoint & Review | Awaiting round 1 | | |
 | Archived | Pending | | |
+
+**Decision Log:**
+- `2026-12-29` — Added `skills/build/SKILL.md` (Step 0.5) to scope: confirm `<YYYYMMDD>-feature` is fully synced with `<YYYYMMDD>` via `git merge-base --is-ancestor` before cutting a build branch from `<YYYYMMDD>-feature`, and explicitly state it in chat after success (citing both SHAs). Why: user requested explicit pre-build sync confirmation. User's words: *"Can you add an explicit line in the build command that confirms that daily -feature branch is fully synched with the daily branch. It should be one of the first steps before the branch for the feature or fix is created from the daily-feature branch and that should also be explicitly stated after such an operation succeeds"*
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-29, after `/check-daily` hit a merge conflict in `tests/ui/smoke.ui.ts` between `20261229` (`08355eba`, `essential-tests`) and `20261229-feature` (`d8b29053`, `modals-block-shortcuts`): *"Whatever going into day branch needs immediate visibility. This visibility should also apply to follow on feature built in the day-feature branch… Keep day-branch in sync with day branch for al day to day developments. Feature or fixes"*
@@ -44,8 +47,8 @@ Make syncing `<YYYYMMDD>` → `<YYYYMMDD>-feature` mandatory after **every** cod
    - After archiving and merging a micro-card batch into `<YYYYMMDD>`, run the same `worktree.mjs collect` step if `<YYYYMMDD>-feature` is open (typecheck, build, `npm test`, and `live.mjs up` if it brought something in; report immediately on conflict).
 3. **`$AGENT_HOME/agents/AGENTS.md` (§6, line 88):**
    - Update `(an urgent fix then goes into <YYYYMMDD>-feature too)` to state that **any change merged into the day branch** (urgent fix, tool, or micro batch) runs `worktree.mjs collect` into an open `<YYYYMMDD>-feature` immediately so follow-on work sees it right away.
-4. **Keep `build/SKILL.md` (Step 0.5, line 22) as-is:**
-   - It already runs `worktree.mjs collect` before cutting any `<YYYYMMDD>-feature` build branch, acting as the safety net if a manual commit landed on `<YYYYMMDD>` outside `/ship-build`.
+4. **`$AGENT_HOME/agents/skills/build/SKILL.md` (Step 0.5, line 22):**
+   - Before cutting a build branch from `<YYYYMMDD>-feature`, confirm `<YYYYMMDD>` is an ancestor of `<YYYYMMDD>-feature` (`git merge-base --is-ancestor <YYYYMMDD> <YYYYMMDD>-feature`) after running `worktree.mjs collect`, and **explicitly state in chat** that `<YYYYMMDD>-feature` is fully synced with `<YYYYMMDD>` (citing both commit SHAs). Stop and report immediately on conflict.
 
 **Docs-only vs. tool code:** No change to `worktree.mjs` itself is required — `worktree.mjs collect` already exists, is idempotent, and exits non-zero cleanly on conflict without mutating branches.
 
@@ -56,6 +59,7 @@ Make syncing `<YYYYMMDD>` → `<YYYYMMDD>-feature` mandatory after **every** cod
   - Tool repo `$AGENT_HOME/agents` (worktree from `main`, merged only on a separate OK naming the repo):
     - `skills/ship-build/SKILL.md`
     - `skills/check-micro-fixes/SKILL.md`
+    - `skills/build/SKILL.md`
     - `AGENTS.md`
   - Home repo `DeepForagers` (`20261229-sync-day-to-feature-spec` → `20261229`):
     - `plans/fixes/sync-day-to-feature/DESIGN.md`
