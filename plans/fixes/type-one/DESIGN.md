@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* · committed `spec(type-one): approved` |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(type-one): implemented`): |
+| 2b — Checkpoint & Review | Pending (awaiting adversary round 1) | 2026-12-30 | Checkpoint: `57aeca4a`, `agents@f8be89a`; built by Antigravity (Gemini Helium (Medium)) |
 | Archived | Pending | | Trigger: *"Verified, archive it"* |
 
 - **Track:** `Process / Tooling`
