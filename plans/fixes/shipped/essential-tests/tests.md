@@ -2,6 +2,8 @@
 
 Proposal of 2026-12-27, sorted by title and origin; the code of most tests was not read. How it is used: `DESIGN.md`, 2.3. For the browser tests, 2.4 there counts, not this list.
 
+> **Phase 3 moved (2026-12-30):** All 18 exhaustive-only unit test files (95 tests as of 2026-12-30, originally counted as 90 on 2026-12-27) were read and moved to `tests/exhaustive/`: `app-height.test.ts`, `atlasMap.test.ts`, `complete-modal.test.ts`, `creatureCoinIcons.test.ts`, `cuttlefish-slowmo-pill.test.ts`, `episode-physics.test.ts`, `field-guide-tag.test.ts`, `kame-hold-hint.test.ts`, `kame-hold-stages.test.ts`, `real-speed-badge.test.ts`, `replay-badge-below-pill.test.ts`, `replay-pill-top.test.ts`, `scene-room.test.ts`, `spine25d.test.ts`, `story-title-gap.test.ts`, `storyGhostPath.test.ts`, `vitals-air-coat.test.ts`, `waterline-pills.test.ts`. Combined unit test count unchanged: `872 + 38 = 910` before, `777 + 133 = 910` after.
+
 | Area | Essential | For one bug | Detail | Project rules |
 | :--- | --: | --: | --: | --: |
 | Stories: every story and dive opens and runs | 70 | 39 | 89 | – |

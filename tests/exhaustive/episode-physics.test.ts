@@ -9,7 +9,7 @@ import {
   computeWakeTrailPoints,
   computeTurbulentPlumePuffs,
   computeBurstPlumePuffs,
-} from '../ts/episodePhysics.js';
+} from '../../ts/episodePhysics.js';
 
 test('computeBodyRepulsionOffset: deterministic, bounded, smooth C0, zero NaN', () => {
   const actors = [{ x: 200, y: 150, rx: 60, ry: 30, angle: 0.25, vx: 40, vy: 0 }];

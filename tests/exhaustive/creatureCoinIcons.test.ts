@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DIVER_ORDER } from '../ts/divers.js';
-import { createDiveTripState } from '../ts/simEngine.js';
-import { buildLiveSceneFactData, resolveSubjectFactData } from '../ts/ui/sceneText.js';
+import { DIVER_ORDER } from '../../ts/divers.js';
+import { createDiveTripState } from '../../ts/simEngine.js';
+import { buildLiveSceneFactData, resolveSubjectFactData } from '../../ts/ui/sceneText.js';
 
 test('every diver in DIVER_ORDER resolves to a non-empty emoji for unified header, card, and coin icons', () => {
   for (const diver of DIVER_ORDER) {

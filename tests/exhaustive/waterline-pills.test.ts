@@ -5,7 +5,7 @@ import {
   waterlineBandRect,
   layoutXrayOrganPills,
   pillHitsRect,
-} from '../ts/render/hudLayout.js';
+} from '../../ts/render/hudLayout.js';
 
 const FIXTURE_PILLS = [
   {

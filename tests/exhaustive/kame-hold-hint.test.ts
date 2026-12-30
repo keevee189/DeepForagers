@@ -4,9 +4,9 @@ import {
   KAME_HOLD_HINT_MS,
   VOICE_QA_STORAGE_KEYS,
   type VoiceDockController,
-} from '../ts/voiceDock.js';
-import { listSources, scanSources } from './helpers/repo.js';
-import { type makeEl, withVoiceDockHarness } from './helpers/voiceDockHarness.js';
+} from '../../ts/voiceDock.js';
+import { listSources, scanSources } from '../helpers/repo.js';
+import { type makeEl, withVoiceDockHarness } from '../helpers/voiceDockHarness.js';
 
 describe('per-episode hold hint (ask-out-loud-hint-tests)', () => {
   const HINT_TEXT = 'Tap to chat · Hold to start talking';

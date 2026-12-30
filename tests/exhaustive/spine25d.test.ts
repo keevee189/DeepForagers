@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDiverSpine, sampleSpine } from '../ts/render/spine25d.js';
+import { buildDiverSpine, sampleSpine } from '../../ts/render/spine25d.js';
 
 describe('spine25d procedural spine kinematics', () => {
   it('builds a 12-node spine for whale and seal and inactive identity for rigid divers', () => {

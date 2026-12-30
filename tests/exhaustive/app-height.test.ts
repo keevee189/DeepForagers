@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { repoRoot } from './helpers/repo.js';
+import { repoRoot } from '../helpers/repo.js';
 
 describe('App height uses actual visible viewport instead of 100vh', () => {
   it('leaves no 100vh declarations in styles/', () => {

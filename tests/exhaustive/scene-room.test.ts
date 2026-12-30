@@ -2,26 +2,26 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createEpisodeTripState, createSimRuntime, stepSimulation } from '../ts/simEngine.js';
-import { computeCoralSpawningActorScreenCoords } from '../ts/episodes/coralSpawning.js';
-import { computeDolphinMudRingActorScreenCoords } from '../ts/episodes/dolphinMudRing.js';
-import { computeSailfishActorScreenCoords, evaluateSailfishState, sailfishHuntCardRect, sailfishTopViewLayout } from '../ts/episodes/sailfishInvisibleSword.js';
-import { EPISODE_SPOTLIGHT_BEATS } from '../ts/sim/episodeSpotlights.js';
-import { drawCoralSpawningEpisode } from '../ts/render/episodes/deepTinyLife/coralSpawning.js';
-import { drawDolphinMudRingEpisode } from '../ts/render/episodes/cetaceanPack/dolphinMudRing.js';
-import { drawCuttlefishHypnosisEpisode } from '../ts/render/episodes/sensoryReef/cuttlefishHypnosis.js';
-import { drawElectricRayBatteryEpisode } from '../ts/render/episodes/sensoryReef/electricRayBattery.js';
-import { drawMantaRicochetEpisode } from '../ts/render/episodes/sensoryReef/mantaRicochet.js';
-import type { EpisodeRenderContext } from '../ts/render/episodesShared.js';
-import { mantaTelemetryCardRect } from '../ts/render/mantaPanels.js';
-import { computeOctopusActorScreenCoords } from '../ts/episodes/octopusLongWatch.js';
-import { aerialScaleBarY, cuttlefishStageLift, pillHitsRect, placeSpotlightBadge, type HudLayout, type HudRect } from '../ts/render/hudLayout.js';
-import { hasSideCard, shownCanvasExclusions, sideCardRect } from '../ts/render/sideCards.js';
+import { createEpisodeTripState, createSimRuntime, stepSimulation } from '../../ts/simEngine.js';
+import { computeCoralSpawningActorScreenCoords } from '../../ts/episodes/coralSpawning.js';
+import { computeDolphinMudRingActorScreenCoords } from '../../ts/episodes/dolphinMudRing.js';
+import { computeSailfishActorScreenCoords, evaluateSailfishState, sailfishHuntCardRect, sailfishTopViewLayout } from '../../ts/episodes/sailfishInvisibleSword.js';
+import { EPISODE_SPOTLIGHT_BEATS } from '../../ts/sim/episodeSpotlights.js';
+import { drawCoralSpawningEpisode } from '../../ts/render/episodes/deepTinyLife/coralSpawning.js';
+import { drawDolphinMudRingEpisode } from '../../ts/render/episodes/cetaceanPack/dolphinMudRing.js';
+import { drawCuttlefishHypnosisEpisode } from '../../ts/render/episodes/sensoryReef/cuttlefishHypnosis.js';
+import { drawElectricRayBatteryEpisode } from '../../ts/render/episodes/sensoryReef/electricRayBattery.js';
+import { drawMantaRicochetEpisode } from '../../ts/render/episodes/sensoryReef/mantaRicochet.js';
+import type { EpisodeRenderContext } from '../../ts/render/episodesShared.js';
+import { mantaTelemetryCardRect } from '../../ts/render/mantaPanels.js';
+import { computeOctopusActorScreenCoords } from '../../ts/episodes/octopusLongWatch.js';
+import { aerialScaleBarY, cuttlefishStageLift, pillHitsRect, placeSpotlightBadge, type HudLayout, type HudRect } from '../../ts/render/hudLayout.js';
+import { hasSideCard, shownCanvasExclusions, sideCardRect } from '../../ts/render/sideCards.js';
 import type {
   CoralSpawningState, CuttlefishHypnosisState, DolphinMudRingState, ElectricRayBatteryState, MantaRicochetState,
   OctopusLongWatchState, RareEpisodeId,
-} from '../ts/types.js';
-import { repoRoot } from './helpers/repo.js';
+} from '../../ts/types.js';
+import { repoRoot } from '../helpers/repo.js';
 
 /** Upright, small upright, two sideways phones, tablet, desktop, large desktop. */
 const SCREENS = [[390, 844], [360, 640], [844, 390], [568, 320], [768, 1024], [1280, 800], [1900, 1010]] as const;
