@@ -350,9 +350,15 @@ const SLOT_LABEL_MAX_SHIFT_PX = 90;
 export class SceneLabelManager {
   private _ctxKey = '';
   private _lastNowSec = -Infinity;
+  private _settleTimeSec: number | null = null;
   private _active = new Map<string, ActiveOccupant>();
   private _exiting: ExitingOccupant[] = [];
   private _lastSlots = new Map<SceneLabelSlotId, SlotPos>();
+
+  /** Admits newly entering labels at full opacity while `nowSec` stays pinned at `targetSec`. */
+  settleAtTime(targetSec: number | null): void {
+    this._settleTimeSec = targetSec;
+  }
 
   /** Resets all active and fading labels (story switch, chapter jump, replay, resize, X-Ray toggle). */
   reset(ctxKey = ''): void {
@@ -411,6 +417,10 @@ export class SceneLabelManager {
       }
     }
     this._lastNowSec = nowSec;
+    if (this._settleTimeSec !== null && Math.abs(nowSec - this._settleTimeSec) > 1e-4) {
+      this._settleTimeSec = null;
+    }
+    const enterStartSec = this._settleTimeSec !== null ? nowSec - LABEL_SWAP_FADE_SEC : nowSec;
 
     const metrics = xrayPillMetrics(viewportWidth, viewportHeight);
     const defaultBh = metrics.height;
@@ -616,7 +626,7 @@ export class SceneLabelManager {
           priority: req.priority ?? labelEvictionPriority(null, req.kind, req.id),
           ttlSec: req.ttlSec ?? null,
           shownAtSec: nowSec,
-          enterStartSec: nowSec,
+          enterStartSec,
           switchedText: false,
           ...placed,
         });
@@ -674,7 +684,7 @@ export class SceneLabelManager {
         priority: reqPriority,
         ttlSec: req.ttlSec ?? null,
         shownAtSec: nowSec,
-        enterStartSec: nowSec,
+        enterStartSec,
         switchedText: false,
         ...placed,
       });

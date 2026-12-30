@@ -1,4 +1,3 @@
-tests/exhaustive/test-mode-clock-missing-labels.test.ts
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { parseAppRoute } from '../../ts/routing.js';
