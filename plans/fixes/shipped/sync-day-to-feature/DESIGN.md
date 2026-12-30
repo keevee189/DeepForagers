@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-29 | *"spec approved"* |
 | 2a — Build & Polish | Complete (scope updated) | 2026-12-29 | Added explicit `<YYYYMMDD>-feature` sync confirmation to `build/SKILL.md` per Vijay |
 | 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit: `e50ac46d`, `agents@0641b12`; built by Gemini Helium (Medium) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-29 | Merged `agents` `main` to `0641b12` (OK from Vijay: *"Yes"*); archived to `plans/fixes/shipped/sync-day-to-feature/` |
 
 **Decision Log:**
 - `2026-12-29` — Added `skills/build/SKILL.md` (Step 0.5) to scope: confirm `<YYYYMMDD>-feature` is fully synced with `<YYYYMMDD>` via `git merge-base --is-ancestor` before cutting a build branch from `<YYYYMMDD>-feature`, and explicitly state it in chat after success (citing both SHAs). Why: user requested explicit pre-build sync confirmation. User's words: *"Can you add an explicit line in the build command that confirms that daily -feature branch is fully synched with the daily branch. It should be one of the first steps before the branch for the feature or fix is created from the daily-feature branch and that should also be explicitly stated after such an operation succeeds"*
