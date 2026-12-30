@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-27 | Vijay: *"Spec approved"*, to *"Is the essential-tests spec approved?"* |
 | 2a — Build & Polish | Complete (Phase 3) | 2026-12-30 | Phase 1 (§2.4–§2.6) built 2026-12-29; Phase 2 (§2.2) built 2026-12-30 (`0617ec25`, `agents@9923e4b`); Phase 3 (§2.3) moved 18 exhaustive-only unit test files (95 tests) to `tests/exhaustive/` in worktree `20261230-essential-tests` |
 | 2b — Checkpoint & Review | PASS (Phase 1, 2 & 3) | 2026-12-30 | Phase 1 (`08355eba`, `agents@88c432a`; fixes `59e21729`, `agents@ef4135b`; built by Antigravity (Gemini Helium (Medium))). Phase 2 (`0617ec25`, `5423fed0`, `agents@9923e4b`; built by Antigravity (Gemini Neon (Medium))). Phase 3 (`3ff40b0c`; built by Antigravity (Gemini Neon (Medium))). |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-30 | All 3 phases (§2.2–§2.6) complete, reviewed (`PASS`), and archived to `plans/fixes/shipped/essential-tests/` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-27: *"the essential tests are typically defined during the feature development stage. with the spec, we say how the feature works and what are the tests that guarantee that the feature works as expected"*, and 2026-12-26: *"next week lets classify all the tests as vital and good to have and then start imposing the red test failure"*
