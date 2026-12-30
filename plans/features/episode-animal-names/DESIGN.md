@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* · committed `spec(episode-animal-names): approved` |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(episode-animal-names): implemented`): |
+| 2a — Build & Polish | Complete | 2026-12-30 | Built on `20261230-episode-animal-names` from `20261230-feature` (`05d56bf4`) |
+| 2b — Checkpoint & Review | PASS | 2026-12-30 | Commit (`feat(episode-animal-names): implemented`): `c56c501d`, fixes `5c6810be`; built by Gemini Helium (Medium); adversary review by Gemini Neon (Medium) |
 | Archived | Pending | | Trigger: *"Verified, archive it"* |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -99,24 +99,28 @@ Each runs the whole story with `stepSimulation()` and `stepSpotlight()`:
 N/A — nothing about routes, history, focus or saved settings changes.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:**
+- [x] **Applicable `rules/standards/*.md` invariants:**
   - `canvas-callouts-spec.md`: names keep clear of HUD, panels and labels; the 4-label limit is untouched.
   - `episode-platform-and-ux-spec.md` §1.8: 12 keys stay; the text is changed as above.
   - `episode-pacing-and-continuity-spec.md`: narration and chapters untouched; the sleepers move exactly as before.
   - `dimensional-rendering-spec.md`: the lanternfish circle uses its drawn 2.5D position.
   - `x-ray-spec.md`: names hide during the X-Ray zoom.
-- [ ] **Factual claims & telemetry:** no new claims. The story already shows and describes these animals asleep; the names repeat it. Check against the narration while building.
+- [x] **Factual claims & telemetry:** no new claims. The story already shows and describes these animals asleep; the names repeat it. Check against the narration while building.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| M1: Clear active animal names when a spotlight starts (3 s cooldown) and skip drawing while `state.activeSpotlight !== null` | New | `5c6810be` | Test 9 (`tests/episode-animal-names.test.ts`, direct + `1.5×`/`2×` DVM); `/check-code` round 2 verified |
+| S1: Use real `projectCreature25d()` + `depthToScreenY()` in `runDvm()` and step forward after Ch 2 / Ch 0 seeks in Test 6 | New | `5c6810be` | `tests/episode-animal-names.test.ts`; `/check-code` round 2 verified |
+| S2: Remove unused `canStartAnimalName()` export and prefer on-screen creatures in `stepEpisodeAnimalNames()` | New | `5c6810be` | `local-tests.mjs`; `/check-code` round 2 verified |
+| N1: Reset `animalNameSpotlightCooldownSec = 0` in `ts/app.ts` screensaver clear | New | `5c6810be` | `typecheck` & `build`; `/check-code` round 2 verified |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800`, `768×1024`, `390×844`, `844×390`) | | | The whole story once per size: each circle sits on its animal, and no name covers a panel, label or caption |
-| Vijay watches the story | | | Is it too much to read beside the narration? Decides about the other stories |
-| Local checkpoint commit (`feat(episode-animal-names): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/episode-animal-names` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
-| `/check-ui plans/features/episode-animal-names <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test && npm run test:exhaustive -- --unit-only` | PASS | 2026-12-30 | Essential unit tests: **889 pass, 0 fail**; exhaustive unit tests: **60 pass, 0 fail**; browser smoke (`episode:dvm`): **1 pass, 0 fail** (`1 of 56 browser tests; the whole essential suite runs in /check-daily`); at `5c6810be` |
+| Live browser check (`1280×800`, `768×1024`, `390×844`, `360×640`, `844×390`) | PASS | 2026-12-30 | All 5 fixed names verified inside their dotted circles across Ch 1–3; `Snoozing Top Predators` on phones only; zero overlaps or errors |
+| Vijay watches the story | Pending | | Is it too much to read beside the narration? Decides about the other stories |
+| Local checkpoint commit (`feat(episode-animal-names): implemented`) | Done | 2026-12-30 | `c56c501d` (round-1 fixes: `5c6810be`) |
+| `/check-code 20261230-feature` | PASS | 2026-12-30 | By Antigravity (Gemini Neon (Medium)). Reviewed c56c501d, fixes verified at 5c6810be; standards read: 5 of 7, not high-speed-replay-spec.md, episode-soundscape-spec.md; fixed: M1, S1, S2, N1; listed: none |
+| `/check-ui plans/features/episode-animal-names 20261230-feature http://localhost:38625` | PASS | 2026-12-30 | Reviewed 5c6810be (built from c56c501d); Must-Fix: 0; fixed: none; listed: none; results: `.reports/shots/20261230-episode-animal-names-check-ui/` |
