@@ -25,9 +25,18 @@ export interface DeferredSplash {
 
 type Corner = 'br' | 'tl';
 
-interface LockedCorner {
-  corner: Corner;
-  lastSeenAt: number;
+interface ActiveSplash {
+  readonly text: string;
+  readonly startedAt: number;
+  readonly fromQueue: boolean;
+  endsAt: number;
+  readonly corner: Corner;
+}
+
+interface PendingSplash {
+  readonly text: string;
+  readonly life: number;
+  readonly fromQueue: boolean;
 }
 
 const TOP_LEFT_BOTH_SCREENS = new Set<string>([
@@ -42,14 +51,16 @@ const TOP_LEFT_SIDEWAYS_ONLY = new Set<string>([
   'blue_whale_gulp',
 ]);
 
-const STICKY_EXPIRE_SEC = 0.6;
+const MIN_SHOW_SEC = 1.0;
+const POPUP_LIFE_SEC = 3.0;
+const TIME_JUMP_BACK_SEC = 0.05;
+const TIME_JUMP_FORWARD_SEC = 0.6;
 const SIDE_MARGIN_PX = 24;
 const SIDEWAYS_RIGHT_MARGIN_PX = 72;
 const UPRIGHT_BOTTOM_OFFSET_PX = 200;
 const UPRIGHT_TOP_Y_PX = 350;
 const SIDEWAYS_BOTTOM_OFFSET_PX = 100;
 const SIDEWAYS_TOP_Y_PX = 100;
-const DIVE_STACK_GAP_PX = 6;
 const CHEWY_FONT_FAMILY = 'Chewy, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
 
 function isPhoneViewport(w: number, h: number): boolean {
@@ -105,7 +116,9 @@ function boxForCorner(corner: Corner, textW: number, fontPx: number, w: number, 
 
 export class PhoneSplashes {
   private readonly _queued: DeferredSplash[] = [];
-  private readonly _chosen = new Map<string, LockedCorner>();
+  private _active: ActiveSplash | null = null;
+  private readonly _pending: PendingSplash[] = [];
+  private readonly _retired = new Set<string>();
   private _lastW = 0;
   private _lastH = 0;
   private _lastTime = -Infinity;
@@ -118,7 +131,7 @@ export class PhoneSplashes {
     return true;
   }
 
-  /** Draws queued and popup splash words in free corners on phones. Returns false elsewhere. */
+  /** Draws at most one splash word at a time on phones. Returns false elsewhere. */
   public draw(
     ctx: CanvasRenderingContext2D,
     popups: readonly PopupCallout[],
@@ -134,18 +147,18 @@ export class PhoneSplashes {
     const queued = this._queued.splice(0);
     if (!isPhoneViewport(w, h)) return false;
 
-    if (w !== this._lastW || h !== this._lastH || timeSec < this._lastTime - 0.05) {
-      this._chosen.clear();
+    const jumped = this._lastTime !== -Infinity
+      && (timeSec < this._lastTime - TIME_JUMP_BACK_SEC || timeSec - this._lastTime > TIME_JUMP_FORWARD_SEC);
+    if (w !== this._lastW || h !== this._lastH || jumped) {
+      this._active = null;
+      this._pending.length = 0;
+      this._retired.clear();
     }
     this._lastW = w;
     this._lastH = h;
     this._lastTime = timeSec;
 
-    for (const [key, entry] of this._chosen) {
-      if (timeSec - entry.lastSeenAt > STICKY_EXPIRE_SEC) this._chosen.delete(key);
-    }
-
-    const items: Array<{ text: string; life: number }> = [];
+    const items: PendingSplash[] = [];
     const seen = new Set<string>();
     const allObs: HudRect[] = [
       ...(usableHudLayout(hud, w, h)?.obstacles ?? []),
@@ -154,74 +167,86 @@ export class PhoneSplashes {
     for (const q of queued) {
       if (!seen.has(q.text)) {
         seen.add(q.text);
-        items.push({ text: q.text, life: q.life });
+        items.push({ text: q.text, life: q.life, fromQueue: true });
       }
       for (const r of q.obstacles) allObs.push(r);
     }
     for (const pop of popups) {
       if (!seen.has(pop.text)) {
         seen.add(pop.text);
-        items.push({ text: pop.text, life: pop.life });
+        items.push({ text: pop.text, life: pop.life, fromQueue: false });
       }
     }
-    if (items.length === 0) return true;
+
+    // Forget retired words once they are no longer alive in the incoming list, so a later occurrence can show.
+    for (const text of this._retired) {
+      if (!seen.has(text)) this._retired.delete(text);
+    }
+
+    const incomingByText = new Map<string, PendingSplash>();
+    for (const item of items) {
+      incomingByText.set(item.text, item);
+      if (this._retired.has(item.text)) continue;
+      if (this._active?.text === item.text) continue;
+      if (this._pending.some((p) => p.text === item.text)) continue;
+      this._pending.push(item);
+    }
+
+    if (this._active) {
+      const incoming = incomingByText.get(this._active.text);
+      if (this._active.fromQueue && incoming) {
+        this._active.endsAt = timeSec + Math.max(0, incoming.life);
+      }
+      const expired = timeSec >= this._active.endsAt - 1e-6;
+      const canReplace = this._pending.length > 0 && timeSec - this._active.startedAt >= MIN_SHOW_SEC - 1e-6;
+      if (expired || canReplace) {
+        if (seen.has(this._active.text)) this._retired.add(this._active.text);
+        this._active = null;
+      }
+    }
 
     const sideways = isLandscapePhone(w, h);
-    const sideCardShown = !sideways || sideCardAlpha(xrayAlpha, w, h) > 0.02;
-    for (const r of shownCanvasExclusions(episode, w, h, sideCardShown)) allObs.push(r);
-
     const baseFontPx = sideways ? 32 : 22;
     const maxWordW = sideways ? Math.max(120, w * 0.5 - SIDEWAYS_RIGHT_MARGIN_PX) : Math.max(120, w - SIDE_MARGIN_PX * 2);
     const minFontPx = sideways ? 22 : 18;
-    const preferred = firstCornerFor(episode, sideways);
-    const alternate: Corner = preferred === 'br' ? 'tl' : 'br';
 
-    const placedRects: HudRect[] = [];
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i]!;
-      const { fontPx, textW } = measureWord(ctx, item.text, baseFontPx, maxWordW, minFontPx);
-      let cx: number;
-      let cy: number;
-      let rect: HudRect;
-
-      if (!episode && i > 0 && placedRects.length > 0) {
-        // Dives keep the animal across the middle/top-left; stack the second word directly above the first at bottom-right.
-        const below = placedRects[placedRects.length - 1]!;
-        const boxH = fontPx * 1.15;
-        cx = w - (sideways ? SIDEWAYS_RIGHT_MARGIN_PX : SIDE_MARGIN_PX) - textW * 0.5;
-        cy = below.y - DIVE_STACK_GAP_PX - boxH * 0.5;
-        rect = { x: cx - textW * 0.5, y: cy - boxH * 0.5, w: textW, h: boxH };
-      } else {
-        const locked = this._chosen.get(item.text);
-        let corner: Corner;
-        if (locked) {
-          corner = locked.corner;
-          locked.lastSeenAt = timeSec;
-        } else {
-          const candidates: readonly Corner[] = [preferred, alternate];
-          corner = preferred;
-          for (const c of candidates) {
-            const box = boxForCorner(c, textW, fontPx, w, h, sideways);
-            const blocked = allObs.some((r) => rectsOverlap(box.rect, r))
-              || placedRects.some((r) => rectsOverlap(box.rect, r));
-            if (!blocked) {
-              corner = c;
-              break;
-            }
+    if (!this._active && this._pending.length > 0) {
+      const next = this._pending.shift()!;
+      const { fontPx, textW } = measureWord(ctx, next.text, baseFontPx, maxWordW, minFontPx);
+      let corner: Corner = 'br';
+      if (episode) {
+        const sideCardShown = !sideways || sideCardAlpha(xrayAlpha, w, h) > 0.02;
+        for (const r of shownCanvasExclusions(episode, w, h, sideCardShown)) allObs.push(r);
+        const preferred = firstCornerFor(episode, sideways);
+        const alternate: Corner = preferred === 'br' ? 'tl' : 'br';
+        corner = preferred;
+        for (const c of [preferred, alternate] as const) {
+          const box = boxForCorner(c, textW, fontPx, w, h, sideways);
+          if (!allObs.some((r) => rectsOverlap(box.rect, r))) {
+            corner = c;
+            break;
           }
-          this._chosen.set(item.text, { corner, lastSeenAt: timeSec });
         }
-        const box = boxForCorner(corner, textW, fontPx, w, h, sideways);
-        cx = box.cx;
-        cy = box.cy;
-        rect = box.rect;
       }
-
-      placedRects.push(rect);
-      const fadeOut = Math.min(1, Math.max(0, item.life) / 0.35);
-      drawSplashText(ctx, item.text, cx, cy, w, fadeOut, reducedMotion, fontPx);
+      this._active = {
+        text: next.text,
+        startedAt: timeSec,
+        fromQueue: next.fromQueue,
+        endsAt: timeSec + (next.fromQueue ? Math.max(0, next.life) : POPUP_LIFE_SEC),
+        corner,
+      };
     }
 
+    if (!this._active) return true;
+
+    const { fontPx, textW } = measureWord(ctx, this._active.text, baseFontPx, maxWordW, minFontPx);
+    const box = boxForCorner(this._active.corner, textW, fontPx, w, h, sideways);
+    const incoming = incomingByText.get(this._active.text);
+    const life = this._active.fromQueue && incoming
+      ? incoming.life
+      : Math.max(0, this._active.endsAt - timeSec);
+    const fadeOut = Math.min(1, Math.max(0, life) / 0.35);
+    drawSplashText(ctx, this._active.text, box.cx, box.cy, w, fadeOut, reducedMotion, fontPx);
     return true;
   }
 }
