@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-30 | “i approve of the rest of your choices from above. only change was for the worktree” |
 | 2a — Build & Polish | Built | 2026-12-30 | Codex, isolated branches. Independent review pending. |
-| 2b — Checkpoint & Review | Pending | 2026-12-30 | a555d15b, agents@024c968, built by Codex (GPT-6). Independent review pending. |
+| 2b — Checkpoint & Review | PASS | 2026-12-30 | a555d15b, agents@024c968d, built by Codex (GPT-6). Antigravity verified M1 and S1 at agents@4b132490. |
 | Archived | Pending | | |
 
 - **Track:** Process / Tooling
@@ -192,11 +192,17 @@ Expect three distinct owned paths, the selected role values, unique C/G/X IDs an
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | Pending | | DeepForagers |
-| Trial | Builder: matched | 2026-12-30 | §3 Trial commands on a555d15b, agents@024c968 (identical trial code). Three role pairs, three distinct worktree folders, C/G/X reservations, clean removals. Tools 566 passed plus 8 browser cases separately. DeepForagers 780 passed. Independent repeat pending. |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-30 | DeepForagers cd30e3fc, typecheck and build passed, 780/780 unit tests. Exhaustive unit tests 133/133. No app browser tests selected by local-tests.mjs for this tooling change. Shared agents@4b132490, 576/576 including 8 browser cases with SHOTS_TEST_REPO set to the project worktree. |
+| Trial | PASS | 2026-12-30 | Antigravity independently repeated role lookup, C/G/X IDs, worktree creation and removal, and DeepForagers 780/780 at cd30e3fc in round 1. Round 2 verified both fixes at agents@4b132490. Builder repeated §3 in fresh clones at those heads. See limits below. |
 | Local checkpoint commit | Committed | 2026-12-30 | a555d15b, agents@024c968. Typecheck, build and 51 selected tests passed. |
-| `/check-code` | Pending | | Both repos, independent tool review |
-| `/check-ui` | N/A | | Tooling trial replaces UI review |
+| `/check-code 20261230` | PASS | 2026-12-30 | By Antigravity (Gemini Helium (Medium)), adversary. Reviewed cd30e3fc, agents@024c968d, fixes verified at agents@4b132490; standards read: 0 of 7, not canvas-callouts-spec.md, dimensional-rendering-spec.md, episode-pacing-and-continuity-spec.md, episode-platform-and-ux-spec.md, episode-soundscape-spec.md, high-speed-replay-spec.md, x-ray-spec.md; Must-Fix: 0; verified: M1, S1; open: none |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-30 | Tooling trial replaces UI review. |
+
+### Independent review and limits
+
+- Round 1 identified M1, missing model-only co-builders, and S1, directory creation before the access check. Commit agents@4b132490 fixed both with regression tests. Round 2 verified both and returned PASS with no open findings.
+- Reviewer sandbox results were 564/567 with one skip in round 1 and 96/98 focused tests in round 2. The port rebind and child exit checks failed in both rounds. Both passed in the builder’s 98/98 focused and 576/576 full runs. Only the builder ran the eight browser cases. The reviewer reused the unchanged project trial in round 2.
+- Persistent sandbox settings, actual Codex delegation, live daily operations and production preview startup remain untested. The per-checkout sandbox trial used temporary permissions only.
 
 ## Decision Log
 
