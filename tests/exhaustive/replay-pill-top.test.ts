@@ -1,9 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { scanSources } from './helpers/repo.js';
+import { scanSources } from '../helpers/repo.js';
 
 describe('replayPillTopY', async () => {
-  const { replayPillTopY } = await import('../ts/render/hudLayout.js');
+  const { replayPillTopY } = await import('../../ts/render/hudLayout.js');
 
   it('anchors ~100 px above bottom (topY = h - 114) when hud is null', () => {
     assert.equal(replayPillTopY(null, 390, 844), 730);

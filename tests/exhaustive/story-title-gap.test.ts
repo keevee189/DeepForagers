@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { repoRoot } from './helpers/repo.js';
+import { repoRoot } from '../helpers/repo.js';
 
 describe('story-title-gap', () => {
   it('base .story-title must not contain min-height: calc(1.3em * 2)', () => {

@@ -1,9 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSystemInstruction } from '../ts/chatContext.js';
-import { KAME_HOLD_HINT_MS, KAME_LATCH_THRESHOLD_MS } from '../ts/voiceDock.js';
-import { getKameLifeStage, kameIconSvg, kameVentralIconSvg } from '../ts/icons.js';
-import { HudController } from '../ts/ui/controllers.js';
+import { buildSystemInstruction } from '../../ts/chatContext.js';
+import { KAME_HOLD_HINT_MS, KAME_LATCH_THRESHOLD_MS } from '../../ts/voiceDock.js';
+import { getKameLifeStage, kameIconSvg, kameVentralIconSvg } from '../../ts/icons.js';
+import { HudController } from '../../ts/ui/controllers.js';
 
 describe('kame-hold-to-talk: hold timing and life stages', () => {
   it('defines 600ms latch threshold and 3s first-time hint', () => {

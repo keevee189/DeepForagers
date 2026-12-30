@@ -1,5 +1,5 @@
-import { cuttlefishSlowMoPill } from '../ts/render/episodes/sensoryReef/cuttlefishHypnosis.js';
-import { cuttlefishTelemetryCardRect } from '../ts/render/episodesShared.js';
+import { cuttlefishSlowMoPill } from '../../ts/render/episodes/sensoryReef/cuttlefishHypnosis.js';
+import { cuttlefishTelemetryCardRect } from '../../ts/render/episodesShared.js';
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 

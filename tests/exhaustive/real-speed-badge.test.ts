@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { realSpeedBadgeY } from '../ts/render/episodesShared.js';
-import type { HudLayout } from '../ts/render/hudLayout.js';
-import { scanSources } from './helpers/repo.js';
+import { realSpeedBadgeY } from '../../ts/render/episodesShared.js';
+import type { HudLayout } from '../../ts/render/hudLayout.js';
+import { scanSources } from '../helpers/repo.js';
 
 describe('realSpeedBadgeY', () => {
   it('null falls back to HUD_FALLBACK_TOP_INSET + 22 = 126, top 115 >= fallback 104', () => {

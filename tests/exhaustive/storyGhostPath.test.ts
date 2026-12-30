@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { computeStoryGhostKeyframes, type StoryGhostRect } from '../ts/ui/controllers.js';
+import { computeStoryGhostKeyframes, type StoryGhostRect } from '../../ts/ui/controllers.js';
 
 function rectsOverlap(a: StoryGhostRect, b: StoryGhostRect): boolean {
   return (

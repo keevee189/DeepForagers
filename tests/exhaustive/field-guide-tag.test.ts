@@ -1,9 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { preyHunterTag } from '../ts/data.js';
-import { PREY_CATALOG } from '../ts/content.js';
-import { DIVER_SPECS, DIVER_ORDER } from '../ts/divers.js';
-import { getPreyCatalogForDiver } from '../ts/data.js';
+import { preyHunterTag } from '../../ts/data.js';
+import { PREY_CATALOG } from '../../ts/content.js';
+import { DIVER_SPECS, DIVER_ORDER } from '../../ts/divers.js';
+import { getPreyCatalogForDiver } from '../../ts/data.js';
 
 describe('preyHunterTag', () => {
   it("narwhal can catch arctic_cod → returns ''", () => {
