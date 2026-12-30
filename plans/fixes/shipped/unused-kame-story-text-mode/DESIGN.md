@@ -59,5 +59,5 @@ N/A — app code
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-30 | Desktop `1280×800` (brinicle ch 1: CC on, CC off, Kame talk `?test=true&mockVoice=1` + `Esc` restore) & phone `390×844` (CC on + `Esc` to Atlas) on random port `34585`; zero app errors |
 | Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | N/A | 2026-12-30 | N/A — app code |
 | Local checkpoint commit (`fix(<id>): implemented`) | PASS | 2026-12-30 | `df1c560f` |
-| `/check-code 20261230-feature plans/fixes/unused-kame-story-text-mode` | waits for /check-daily | 2026-12-30 | Branch: `daily_feature`; checked by `/check-daily` |
-| `/check-ui plans/fixes/unused-kame-story-text-mode 20261230-feature` | waits for /check-daily | 2026-12-30 | Branch: `daily_feature`; checked by `/check-daily` |
+| `/check-code 20261230-feature plans/fixes/unused-kame-story-text-mode` | PASS (2026-12-30, plans/code_reviews/20261230_fixes_check/report.md) | 2026-12-30 | Branch: `daily_feature`; checked by `/check-daily` |
+| `/check-ui plans/fixes/unused-kame-story-text-mode 20261230-feature` | PASS (2026-12-30, plans/code_reviews/20261230_fixes_check/report.md) | 2026-12-30 | Branch: `daily_feature`; checked by `/check-daily` |

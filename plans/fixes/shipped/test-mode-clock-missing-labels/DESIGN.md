@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-30 | `"(Recommended) Approve 1440"` via `/bug-run --prepare 1440` (originally filed by `/check-daily` fixes check `d989f134`; goes in with `test-mode-clock`). |
 | 2a — Build & Polish | Implemented | 2026-12-30 | Fixed by `bug-run --fix 1440` on `20261230-bugs-2-test-mode-clock-missing-labels`. |
-| 2b — Checkpoint & Review | waits for /check-daily | 2026-12-30 | Commit (`fix(test-mode-clock-missing-labels): implemented`): `e60b4c10`. |
+| 2b — Checkpoint & Review | PASS (2026-12-30, plans/code_reviews/20261230_fixes_check/report.md) | 2026-12-30 | Commit (`fix(test-mode-clock-missing-labels): implemented`): `e60b4c10`. |
 | Archived | Implemented | 2026-12-30 | Moved to `plans/fixes/shipped/test-mode-clock-missing-labels/`; merges into `20261230-feature`. |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -80,5 +80,5 @@ N/A — no visual/anatomical standard change.
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-30 | Verified in `20261230-bugs-2` after archival (`bug-run --fix 1440`). |
 | Live browser check (`1280×800` & `390×844`) | PASS | 2026-12-30 | Captured 6 post-fix shots (hammerhead `xray=1`, swordfish `xray=0`, desktop/phone/landscape). |
 | Local checkpoint commit | `e60b4c10` | 2026-12-30 | `fix(test-mode-clock-missing-labels): implemented` |
-| `/check-code` | waits for /check-daily | 2026-12-30 | Direct merge to `20261230-feature` via `bug-run --fix 1440`. |
-| `/check-ui` | waits for /check-daily | 2026-12-30 | Direct merge to `20261230-feature` via `bug-run --fix 1440`. |
+| `/check-code` | PASS (2026-12-30, plans/code_reviews/20261230_fixes_check/report.md) | 2026-12-30 | Direct merge to `20261230-feature` via `bug-run --fix 1440`. |
+| `/check-ui` | PASS (2026-12-30, plans/code_reviews/20261230_fixes_check/report.md) | 2026-12-30 | Direct merge to `20261230-feature` via `bug-run --fix 1440`. |

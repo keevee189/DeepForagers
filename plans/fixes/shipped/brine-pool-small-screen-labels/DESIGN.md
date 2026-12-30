@@ -83,5 +83,5 @@ N/A — canvas exclusion rects only.
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-30 | 795/795 essential tests + proof test `tests/exhaustive/brine-pool-small-screen-labels.test.ts` green |
 | Live browser check (`568×320`, `360×640`, `375×667`, `667×375`) | PASS | 2026-12-30 | `shots.mjs` against worktree server port 33651 (`phone`, `landscape`, `desktop`, plus all 4 card sizes); 0 app errors |
 | Local checkpoint commit (`fix(brine-pool-small-screen-labels): implemented`) | PASS | 2026-12-30 | `cf398243` |
-| `/check-code <base-branch> plans/fixes/brine-pool-small-screen-labels` | waits for /check-daily | 2026-12-30 | |
-| `/check-ui plans/fixes/brine-pool-small-screen-labels <base-branch> <url>` | waits for /check-daily | 2026-12-30 | |
+| `/check-code <base-branch> plans/fixes/brine-pool-small-screen-labels` | PASS (2026-12-30, plans/code_reviews/20261230_fixes_check/report.md) | 2026-12-30 | |
+| `/check-ui plans/fixes/brine-pool-small-screen-labels <base-branch> <url>` | PASS (2026-12-30, plans/code_reviews/20261230_fixes_check/report.md) | 2026-12-30 | |
