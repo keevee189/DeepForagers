@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-30 | Vijay: *"Spec approved"*, three times the same day: the first version (`399aa5aa`); with `new,ready` and `qualify` with `new` or `ready` (2.1b, 2.1c, `d6ccea9e`); with what counts as built (2.5) · committed `spec(sweep-qualify): approved` |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Complete (part 1: 6 day-branch rows; 3 feature-branch rows wait for `/check-daily`) | 2026-12-30 | Built on `20261230-sweep-qualify` (`DeepForagers` + `agents`) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(sweep-qualify): implemented`): |
 | Archived | Pending | | |
 
@@ -36,6 +36,7 @@ A review leaves what it could not fix as a row in `plans/fixes/findings/<run>/fi
 | 2026-12-30 | **`qualify` goes together with `new` and `ready`,** and then the command only prints | Walk through the new and ready bugs after the list | Vijay: *"later i can do bug-run --sweep qualify, new"*. One rule: with `qualify`, it is only a list |
 | 2026-12-30 | **No filter for the other states** | `stuck`, `waiting`, … | Not asked for |
 | 2026-12-30 | **A unit test in DeepForagers checks the format** | Only a warning in the list | It stops the mistake in the build that makes it, not days later |
+| 2026-12-30 | **Build before `/check-daily`, rewriting only the 6 day-branch rows now** | Wait for `/check-daily` first | Vijay: *"Build everything now, and rewrite the six rows that are on the day branch. Leave out the three rows that are only on 20261230-feature... Don't archive or merge yet... After that: merge the day branch into your build branch, rewrite those three rows, run npm test and trial case 2 again, and then ask me about archiving."* |
 | 2026-12-30 | **Only a `fix` or `feat` commit with the word `implemented` counts as built** (2.5) | Exactly `fix(<id>): implemented` | `dedupe-render-chrome` has `step 1 implemented`: the exact wording would make a half-built spec look unbuilt |
 | 2026-12-30 | **The fix for 1440 goes into this spec** | A card of its own | Same scripts, and `--sweep new,ready` would leave such a bug out. Vijay: *"Yes, add it"* |
 
@@ -195,9 +196,9 @@ Track A and B: N/A — nothing in the app changes.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (`agents`) | | | |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| `node --test tools/*.test.mjs` (`agents`) | PASS | 2026-12-30 | 555/555 pass on `agents@aa9f282` |
+| `npm run typecheck && npm run build && npm test` | Pending (local only) | 2026-12-30 | `typecheck` + `build` + `local-tests.mjs --base 20261230`: 41/41 pass (6/58 files; full `npm test` runs in `/verify-build` and again after `/check-daily`) |
+| Trial | Builder: matched | 2026-12-30 | `agents@aa9f282`, `DeepForagers@762f8ea5`. Cases 1–12 all matched expected: Case 1 (`--sweep qualify` on `20261230`, 416 ms, 1 app + 20 tool + 9 unreadable warning, clean tree); Case 2 (clone with 6 rewritten day-branch rows: 2 app + 25 tool + only the 3 `20261230-feature` rows warned); Case 3 (`--qualify 2144,0325` + `--looked` table); Case 4 (`0000,3757,2144,0325` refused with 3 reasons); Case 5 (all 4 invalid combos refused in 1 line each); Cases 6–7 (clone qualify-as-later + `findings-format.test.ts` pass/fail); Case 8 (plain `--qualify`, `tools`, `--sweep` line); Case 9 (414–424 ms, <3 s); Cases 10–12 (clone + real repo `new,ready` & `qualify,new,ready`). Case 2 to be repeated after `/check-daily` merges `20261230-feature` and the remaining 3 rows are rewritten. |
 | Local checkpoint commit (`fix(sweep-qualify): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/sweep-qualify` | | | |
 | `/check-ui` | N/A | | Nothing shipped changes |
