@@ -22,3 +22,4 @@ Since 2026-12-26 one row per `/wrap-daily`: `PASS` (`main` moved forward), `NO` 
 | 2026-12-27 00:54 EST | 20261226 | a4fcc5a | 838/838, passed at a4fcc5a | 64/64, passed at a4fcc5a | wrap: 9 ok, 0 not done, nothing broken | PASS, main moved forward |
 | 2026-12-27 19:22 EST | 20261227 | 3b1c78d | 852/852 (skipped, passed at 3b1c78d) | 64/64 (skipped, passed at 3b1c78d) | wrap: 9 ok, 4 not done, nothing broken | PASS, main moved forward |
 | 2026-12-28 19:10 EST | 20261228 | 53415a29 | 861/861 (skipped, passed at d81a38a5) | 63/64 (skipped, passed at d81a38a5; 1 unreliable passed 3/3 alone) | wrap: 4 ok, 0 not done, 9 struck, nothing broken | PASS, main moved forward |
+| 2026-12-29 20:35 EST | 20261229 | 0e0bf4be | 871/871 (skipped, passed at f6203d13) | 56/56 (skipped, passed at f6203d13) | wrap: 14 ok, 0 not done, nothing broken | PASS, main moved forward |
