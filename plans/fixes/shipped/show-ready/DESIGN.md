@@ -4,9 +4,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* · committed `spec(show-ready): approved` |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(show-ready): implemented`): |
-| Archived | Pending | | Trigger: *"Verified, archive it"* |
+| 2a — Build & Polish | Complete | 2026-12-29 | Built in `agents@bf3bb28` and DeepForagers worktree `20261230-show-ready`; ready for `/verify-build` |
+| 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit (`fix(show-ready): implemented`): `eed9422d`, `agents@d8af7b4`; final verified `417069c5`, `agents@621fe4a` |
+| Archived | Implemented | 2026-12-29 | Vijay: *"/ship-build"*, *"yes"* (merge `agents@621fe4a` into `main` confirmed) |
 
 - **Track:** `Process / Tooling`
 - **Size:** `M` · one new script and skill, small edits to `/build` and `/ideate`
@@ -142,8 +142,9 @@ Track A and B: N/A — nothing in the app changes.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/show-ready.test.mjs` and the tests of the scripts it uses | | | |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(show-ready): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/show-ready` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
+| `node --test tools/*.test.mjs` (`agents`) | PASS: 548/548 | 2026-12-29 | At `agents@621fe4a` (includes `show-ready.test.mjs`, `bug-list.test.mjs`, `bug-id.test.mjs`, `worktree.test.mjs` 103/103) |
+| `npm run typecheck && npm run build && npm test` | PASS: 871/871 | 2026-12-29 | Full DeepForagers run + `npm run test:exhaustive -- --unit-only` (38/38) at `DeepForagers@417069c5` |
+| Trial | Reviewer: PASS (case 5 matched) | 2026-12-29 | By Claude, at `agents@d94be88` and repeated at `agents@621fe4a`: 1, 2, 3, 5, 6, 7, 8 matched; case 2 not run as another system user; case 4 not run (for Vijay). |
+| Local checkpoint commit (`fix(show-ready): implemented`) | Complete | 2026-12-29 | `eed9422d`, `6261ffd4`, `agents@d8af7b4` (clean tree before review) |
+| `/check-code 20261230` | PASS | 2026-12-29 | By Claude, Opus 5.6. Reviewed `6261ffd4`, `agents@d8af7b4`; fixes verified at `417069c5`, `agents@621fe4a`; fixed: M1, S1-S5, N1-N6; listed: none |
+| `/check-ui 20261230` | N/A | 2026-12-29 | Nothing shipped changed |
