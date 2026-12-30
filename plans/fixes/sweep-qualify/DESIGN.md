@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | First version: Vijay, 2026-12-30: *"Spec approved"* (`399aa5aa`). Reopened the same day for `new,ready` and `qualify` with `new` or `ready` (2.1b, 2.1c): needs a new *"Spec approved"* |
+| Fix Spec | Implementation Ready | 2026-12-30 | Vijay: *"Spec approved"*, first version (`399aa5aa`); again *"Spec approved"* the same day, with `new,ready` and `qualify` with `new` or `ready` (2.1b, 2.1c) · committed `spec(sweep-qualify): approved` |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(sweep-qualify): implemented`): |
 | Archived | Pending | | |
