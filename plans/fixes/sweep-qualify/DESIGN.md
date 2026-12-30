@@ -3,13 +3,13 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-30 | Vijay: *"Spec approved"*, first version (`399aa5aa`); again *"Spec approved"* the same day, with `new,ready` and `qualify` with `new` or `ready` (2.1b, 2.1c) · committed `spec(sweep-qualify): approved` |
+| Fix Spec | Exploring | 2026-12-30 | Reopened to add 2.5 (what counts as built); waits for Vijay's approval. Approved before, both the same day: the first version (`399aa5aa`), and with `new,ready` and `qualify` with `new` or `ready` (`d6ccea9e`), each with *"Spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(sweep-qualify): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
-- **Size:** `M` · one script and its runbook, one new unit test, nine rows to rewrite
+- **Size:** `M` · one script and its runbook, one new unit test, nine rows to rewrite, one line for what counts as built
 - **Source:** Vijay, 2026-12-30: *"i just want to see the list, not start the qualification process"*, *"a very light weight process to see the list and i may decide that bug 1,9,12 are of higher priority so lets fix those first"*
 - **Order:** build it after the next `/check-daily` has brought `20261230-feature` into the day branch. Three of the rows to rewrite (§2.4) are only there until then.
 
@@ -21,6 +21,7 @@ A review leaves what it could not fix as a row in `plans/fixes/findings/<run>/fi
 - **Rows disappear without a word.** `findingRows` in `tools/project-summary.mjs` reads only a table that begins with `#` and has a `Bug` column, and only rows with a permanent ID (or an old `F1`). Seven files from the reviews of 2026-12-28 to 2026-12-30 have other columns (`ID`, `File / Area`, `Tier`, `Status`, `Description`). Their nine rows are in no list. Nothing checks the format, although `check-code/references/fix-and-list.md` describes it.
 - **`new` and `ready` don't go together.** `--sweep new,ready` is refused (`parseArgs` and `listOf` in `tools/bug-list.mjs`). Plain `--sweep` is no replacement: it also shows bugs that are prepared, waiting, in progress, stuck, parked or fixed, and those that need a decision.
 - **Wrong group.** `isToolFinding` looks for `tools/`, `skills/` or `tests/` at the start. `agents/tools/…` counts as the app. That is true for five of the nine rows.
+- **A new bug is shown as in progress.** `builtIds` in `tools/project-summary.mjs` takes every commit `fix(<id>): …` as a finished build. On 2026-12-29 `/check-daily` saved the new card of bug 1440 (`test-mode-clock-missing-labels`) as `fix(test-mode-clock-missing-labels): file leftover card from /check-daily` (`0ece95f1`). Since then the bug is *in review*, although nobody has started it: `--sweep new` leaves it out.
 
 ## 2. Proposed Fix & Files Touched
 ### Decision Log
@@ -35,8 +36,10 @@ A review leaves what it could not fix as a row in `plans/fixes/findings/<run>/fi
 | 2026-12-30 | **`qualify` goes together with `new` and `ready`,** and then the command only prints | Walk through the new and ready bugs after the list | Vijay: *"later i can do bug-run --sweep qualify, new"*. One rule: with `qualify`, it is only a list |
 | 2026-12-30 | **No filter for the other states** | `stuck`, `waiting`, … | Not asked for |
 | 2026-12-30 | **A unit test in DeepForagers checks the format** | Only a warning in the list | It stops the mistake in the build that makes it, not days later |
+| 2026-12-30 | **Only a `fix` or `feat` commit with the word `implemented` counts as built** (2.5) | Exactly `fix(<id>): implemented` | `dedupe-render-chrome` has `step 1 implemented`: the exact wording would make a half-built spec look unbuilt |
+| 2026-12-30 | **The fix for 1440 goes into this spec** | A card of its own | Same scripts, and `--sweep new,ready` would leave such a bug out. Vijay: *"Yes, add it"* |
 
-The rows about `new` and `ready` come from a side chat with Vijay on 2026-12-30: *"yes, lets also add those. the spec is only about bug-run, so it is the right place to add"*. All others are part of the proposal that he answered with *"Write the spec"* the same day.
+The rows about `new` and `ready` come from a side chat with Vijay on 2026-12-30: *"yes, lets also add those. the spec is only about bug-run, so it is the right place to add"*. The last two rows are from the talk about bugs 3156 and 1440, the same day. All others are part of the proposal that he answered with *"Write the spec"* the same day.
 
 ### 2.1 `bug-run --sweep qualify`
 The script `bug-run.mjs` prints it directly, as it does for `--sweep summary`. The agent shows it as it is and stops.
@@ -139,13 +142,22 @@ The builder rewrites them in the right format, with permanent IDs from `bug-id.m
 - **Look first whether each one is still true.** If it was fixed in the meantime, the row says so in its source line and ends with `→ dropped: fixed in <commit>`. Name these to Vijay at the end.
 - If the new test finds more rows by then, they are rewritten too.
 
+### 2.5 Only a finished build counts as built
+- **`builtIds`** counts a `fix(<id>)` or `feat(<id>)` commit only if its message, after the ID, has the word `implemented`. Other commits with the ID (`review`, `address …`, `file leftover card …`) are passed over, and the search goes on to older ones.
+- **`revert(<id>)`** works as today: the newest of the two decides.
+- **`/check-daily`** saves new cards with `docs(<id>): …`, never `fix(<id>): …`. One sentence in its step about the cards.
+- **1440 itself** needs no change: with the new rule it is New. The commit stays in the history.
+- Tried on 2026-12-30 on a copy of the tools: 1440 is the only open spec or card whose state changes, and the tests of `project-summary` and `bug-list` pass.
+- **The risk:** a finished build whose commit is named differently would look unbuilt. `/verify-build` and `bug-run` prescribe `implemented`, and a filled-in 2a row on the card still counts too.
+
 ### Files Touched
 - **`$AGENT_HOME/agents`** (from and into its `main`, on Vijay's separate OK):
   - `tools/bug-run.mjs` and `tools/bug-run.test.mjs`: 2.1, 2.1b, 2.2, 2.3, the help text
-  - `tools/project-summary.mjs` and its test: rows that can't be read. `findingRows` itself keeps its result
+  - `tools/project-summary.mjs` and its test: rows that can't be read (`findingRows` itself keeps its result), and `builtIds` (2.5) with three cases: a card filed with `fix(<id>): file …` is not built, `step 1 implemented` is, and a review commit after `implemented` changes nothing
   - `tools/bug-list.mjs` and its test: `--new` and `--ready` together (`parseArgs`, `listOf`; the tests that expect the refusal change), the line below `--sweep`
   - `skills/bug-run/SKILL.md` (table of commands), `references/sweep.md` (`qualify`, alone or with `new` and `ready`: run, show, stop; `new,ready`; commas), `references/qualify.md` (IDs, in step 1)
   - `skills/check-code/references/fix-and-list.md`: one sentence
+  - `skills/check-daily/SKILL.md`: one sentence (2.5)
 - **DeepForagers** (into the day branch): `tests/findings-format.test.ts` (new), the seven `findings.md` files
 
 ## 3. Track Checklists
@@ -174,6 +186,7 @@ Track A and B: N/A — nothing in the app changes.
 | 10 | In a throwaway clone with at least one new, one ready and one stuck bug (on 2026-12-30 the real repo has no new and no ready one): `--sweep new,ready`, `--sweep ready new`, `--sweep new,ready high`, `--sweep new,ready 1` | Only new and ready bugs, never the stuck one. The first two are the same. The others show only High, and only the first one |
 | 11 | In that clone: `--sweep qualify,new`, `--sweep "qualify, new"`, `--sweep ready qualify`, `--sweep new ready qualify` | The right groups in the order of 2.1b, with the right next commands. No walk, nothing saved, `git status` clean |
 | 12 | In the real repo, or a clone without new and ready bugs: `--sweep new,ready` and `--sweep qualify,new` | "Nothing to show."; the list of 2.1 and "No bug is new.", without the `--prepare` line |
+| 13 | `--sweep new` and `project-summary` in the real repo, with the old and the new script | 1440 is New (unless it was prepared or fixed in the meantime). `dedupe-render-chrome` and `essential-tests` keep their state, if they are still open. No other line changes |
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
