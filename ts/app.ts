@@ -1305,7 +1305,7 @@ export class DeepForagersApp {
     s.sonarTimer = 0;
     s.sonarWaves = [];
     s.particles = [];
-    s.popups = []; s.animalNames = []; s.highlightedSpecies = new Set(); s.animalNameCooldownSec = 0;
+    s.popups = []; s.animalNames = []; s.highlightedSpecies = new Set(); s.animalNameCooldownSec = 0; s.animalNameSpotlightCooldownSec = 0;
     s.activeSpotlight = null;
 
     s.whale = {

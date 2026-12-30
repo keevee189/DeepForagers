@@ -236,9 +236,12 @@ export function pickAnimalNameSide(
   viewportH: number,
   topInset: number,
   bottomInset: number,
-  obstacles: ReadonlyArray<HudRect>
+  obstacles: ReadonlyArray<HudRect>,
+  preferredSide?: AnimalNameSide
 ): { side: AnimalNameSide; cx: number; cy: number; rect: HudRect } | null {
-  for (const side of ['above', 'below'] as const) {
+  const sides: readonly AnimalNameSide[] =
+    preferredSide === 'below' ? ['below', 'above'] : ['above', 'below'];
+  for (const side of sides) {
     const pos = computeAnimalNameRect(cx, cy, radius, textW, textH, side, viewportW);
     if (pos.rect.y < topInset + 4) continue;
     if (pos.rect.y + pos.rect.h > viewportH - bottomInset - 4) continue;

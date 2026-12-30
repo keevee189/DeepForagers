@@ -9,6 +9,7 @@ import {
   ANIMAL_NAME_COOLDOWN_SEC,
   activateWaitingAnimalNames,
   computeAnimalCircleRadius,
+  pickAnimalNameSide,
 } from '../ts/sim/animalNames.js';
 import {
   ANIMAL_NAME_SPOTLIGHT_GAP_SEC,
@@ -432,4 +433,44 @@ test('8. Story without a list (brinicle) still gets automatic names with the 3 s
   }
   assert.equal(sawQueuedName, true, 'brinicle still queues automatic animal names');
   assert.equal(sawCooldown, true, 'brinicle still enforces the 3 s cooldown');
+});
+
+test('10. Active animal name flips or hides when an obstacle blocks its preferred side (G.261230173055)', () => {
+  // Shrimp at (520, 210) on 844×390 landscape phone, radius 30, label "Vent shrimp!" ~100×18.
+  const keepBelow = pickAnimalNameSide(520, 210, 30, 100, 18, 844, 390, 56, 48, [], 'below');
+  assert.equal(keepBelow?.side, 'below', 'keeps preferredSide when clear');
+
+  // Place a badge matching the "380°C • 241 atm (No Boil!)" pill directly over the below label rect.
+  const pillObstacle = { x: 460, y: 242, w: 220, h: 32 };
+  const flipped = pickAnimalNameSide(
+    520,
+    210,
+    30,
+    100,
+    18,
+    844,
+    390,
+    56,
+    48,
+    [pillObstacle],
+    'below'
+  );
+  assert.equal(flipped?.side, 'above', 'flips to above when below is blocked by a scene exclusion');
+
+  // Block both above and below → returns null so the label is hidden rather than overlapping.
+  const topObstacle = { x: 460, y: 150, w: 220, h: 32 };
+  const blocked = pickAnimalNameSide(
+    520,
+    210,
+    30,
+    100,
+    18,
+    844,
+    390,
+    56,
+    48,
+    [pillObstacle, topObstacle],
+    'below'
+  );
+  assert.equal(blocked, null, 'returns null when both sides are blocked');
 });

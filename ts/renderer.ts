@@ -1784,7 +1784,7 @@ export class OceanRenderer {
         }
       });
     }
-    if (this._frameState) drawAnimalNames(ctx, this._frameState, this.width, this.height, this._hudLayout, obstacles, this._frameInspectT);
+    if (this._frameState) drawAnimalNames(ctx, this._frameState, this.width, this.height, this._hudLayout, [...obstacles, ...this._pendingSceneExclusions], this._frameInspectT);
   }
 
   /** Renders the contiguous continental-slope seabed (or volcanic rift floor) with anchored sponges and brittle stars. */

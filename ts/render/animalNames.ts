@@ -10,8 +10,8 @@ import {
   activateWaitingAnimalNames,
   animalNameAlpha,
   computeAnimalCircleRadius,
-  computeAnimalNameRect,
   isAnimalStillOnScreen,
+  pickAnimalNameSide,
 } from '../sim/animalNames.js';
 import type { CreatureInstance, PopupCallout, SimulationState } from '../types.js';
 import type { SplashTargetCircle } from './phoneSplash.js';
@@ -217,17 +217,23 @@ export function drawAnimalNames(
     if (!geom) continue;
     const alpha = animalNameAlpha(entry.elapsedSec);
     if (alpha <= 0.01) continue;
-    drawHighlightCircle(ctx, geom.sx, geom.sy, geom.radius, alpha);
-    const pos = computeAnimalNameRect(
+    const placed = pickAnimalNameSide(
       geom.sx,
       geom.sy,
       geom.radius,
       geom.textW,
       geom.textH,
-      entry.side,
-      viewportW
+      viewportW,
+      viewportH,
+      topInset,
+      bottomInset,
+      allObstacles,
+      entry.side
     );
-    drawAnimalNameText(ctx, entry.text, pos.cx, pos.cy, fontPx, alpha);
+    if (!placed) continue;
+    entry.side = placed.side;
+    drawHighlightCircle(ctx, geom.sx, geom.sy, geom.radius, alpha);
+    drawAnimalNameText(ctx, entry.text, placed.cx, placed.cy, fontPx, alpha);
   }
 }
 
