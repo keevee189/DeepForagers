@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | *"spec approved"* |
 | 2a — Build & Polish | Complete (scope updated) | 2026-12-29 | Added explicit `<YYYYMMDD>-feature` sync confirmation to `build/SKILL.md` per Vijay |
-| 2b — Checkpoint & Review | Awaiting round 1 | | |
+| 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit: `e50ac46d`, `agents@0641b12`; built by Gemini Helium (Medium) |
 | Archived | Pending | | |
 
 **Decision Log:**
@@ -63,7 +63,7 @@ Make syncing `<YYYYMMDD>` → `<YYYYMMDD>-feature` mandatory after **every** cod
     - `AGENTS.md`
   - Home repo `DeepForagers` (`20261229-sync-day-to-feature-spec` → `20261229`):
     - `plans/fixes/sync-day-to-feature/DESIGN.md`
-- [x] **Who runs it:** Claude and Antigravity, whenever a change merges into `<YYYYMMDD>` (via `/ship-build` or `/check-micro-fixes`).
+- [x] **Who runs it:** Claude and Antigravity, whenever a change merges into `<YYYYMMDD>` (via `/ship-build` or `/check-micro-fixes`), and before cutting a `<YYYYMMDD>-feature` build branch (via `/build`).
 - [x] **What it can change:** Updates skill/rule markdown instructions only. At runtime, the rule invokes existing `worktree.mjs collect`, which merges `<YYYYMMDD>` into `<YYYYMMDD>-feature` (and stops without modifying branches on conflict), runs `typecheck`/`build`/`npm test`, and updates `live.mjs up`. Never touches `main` and never pushes.
 - [x] **Trial:** `N/A — wording only` (verified `worktree.mjs collect` already handles no-op, clean merge, and conflict safely during the 2026-12-29 `/check-daily` run).
 - [x] **Undo:** Revert the single commit in `$AGENT_HOME/agents` (`git revert <sha>`) to restore the previous urgent-fix-only wording.
@@ -72,12 +72,13 @@ Make syncing `<YYYYMMDD>` → `<YYYYMMDD>-feature` mandatory after **every** cod
 *(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| N1: Track C "Who runs it" missing `/build` | New | (this commit) | Updated line in `DESIGN.md` to include `/build` |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | `N/A — wording only` |
-| Local checkpoint commit (`fix(sync-day-to-feature): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/sync-day-to-feature` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui` | N/A — nothing shipped changed | | Process / Tooling wording only |
+| `npm run typecheck && npm run build && npm test` | N/A — markdown-only | 2026-12-29 | No code changed in `DeepForagers` or `agents` (`worktree.mjs` unchanged); local tests run on `plans/` change |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | N/A — wording only | 2026-12-29 | Spec-approved `N/A — wording only` (`tools/worktree.mjs` unchanged) |
+| Local checkpoint commit (`fix(sync-day-to-feature): implemented`) | PASS | 2026-12-29 | `e50ac46d`, `agents@0641b12` |
+| `/check-code 20261230` | PASS | 2026-12-29 | By Antigravity (Gemini Neon (Medium)), adversary. Reviewed `e50ac46d`, `agents@0641b12`; Must-Fix: 0; open: none (Nice-to-have N1 fixed in `DESIGN.md`) |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-29 | Process / Tooling wording only |
