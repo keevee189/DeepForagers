@@ -12,7 +12,9 @@ import os from 'node:os';
 import path from 'node:path';
 
 const root = process.cwd();
-const arg = process.argv.slice(2).find((a) => a !== '--') ?? '';
+const rawArgs = process.argv.slice(2).filter((a) => a !== '--');
+const unitOnly = rawArgs.includes('--unit-only');
+const arg = rawArgs.find((a) => a !== '--unit-only') ?? '';
 const exhaustiveDir = path.join(root, 'tests/exhaustive');
 const outDir = path.join(root, 'dist-exhaustive');
 const baseConfig = JSON.parse(fs.readFileSync(path.join(root, 'tsconfig.exhaustive.json'), 'utf8'));
@@ -90,11 +92,11 @@ if (arg) {
   process.exit(run('node', ['--test', built]));
 }
 
-// Full run: essential tests first, then each exhaustive test file independently.
-if (run('npm', ['test']) !== 0) failed = true;
+// Full run: essential tests first (unless --unit-only), then each exhaustive test file independently.
+if (!unitOnly && run('npm', ['test']) !== 0) failed = true;
 
 const unitSrc = findTests(exhaustiveDir, '.test.ts');
-const uiSrc = findTests(path.join(exhaustiveDir, 'ui'), '.ui.ts');
+const uiSrc = unitOnly ? [] : findTests(path.join(exhaustiveDir, 'ui'), '.ui.ts');
 const allSrc = [...unitSrc, ...uiSrc];
 if (!allSrc.length) {
   console.log('\nExhaustive: no additional tests in tests/exhaustive/ yet.');

@@ -37,7 +37,7 @@ Before designing, implementing, or modifying any **Hero Diver**, **Rare Ocean Ep
 - **The always-on servers:** `node $AGENT_HOME/agents/tools/live.mjs up --agent <claude|antigravity>`, after everything that moves `<YYYYMMDD>-feature` (the skills say when). Each agent looks after its own port and never touches another's. After a merge by the other agent, yours is behind until your next run. The ports and commands for the script are in [`rules/skills/check-daily.md`](rules/skills/check-daily.md): another agent joins with one more entry there and in this table.
 - **"Your own port"** in any skill means a free random port: `node $AGENT_HOME/agents/tools/check-features.mjs desk` names one. Never one of the fixed ports above, also while nothing runs there. Start the server from the folder under test, `PORT=<port> node --env-file-if-exists=.env dist-server/server.js`, and stop it at the end.
 - **Review rows** record whose server was used; `tests/review-rows.test.ts` enforces this for active specs (`per Vijay` is the only exception).
-- **To try out a build before the merge,** Vijay starts it himself from the build's worktree (`cd <worktree> && npm start`), or asks an agent for a server on a free port.
+- **To try out a build before the merge,** agents run `node $AGENT_HOME/agents/tools/live.mjs show --repo <worktree>` (free random port, same link until archived) and print **Try it here: `http://localhost:<port>`**; `hide` stops it when archiving.
 
 > **Overrides global §1/§3 stop command:** Agents never run `npm run stop` in DeepForagers because it kills every `dist-server` on the machine (Vijay's `:8123` and the always-on servers too). Stop only a server that you started, by its process id, never by its port. (opencode: only what runs on `8125`.)
 

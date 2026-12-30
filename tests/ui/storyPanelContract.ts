@@ -8,7 +8,62 @@ interface ContractSession {
 }
 
 /**
- * Contract test for `story-panel-toggle`:
+ * Essential contract test for `story-panel-toggle`:
+ * on/off, holding Kame opens and closes the conversation panel, remembered after a reload.
+ */
+export async function assertStoryPanelEssentialContract(
+  createSession: () => Promise<ContractSession>,
+  baseUrl: string
+): Promise<void> {
+  const session = await createSession();
+  const { page, context } = session;
+  const isOff = (): Promise<boolean> =>
+    page.evaluate(() => document.getElementById('app')?.classList.contains('story-panel-off') ?? false);
+  const toggle = async (): Promise<void> => {
+    await page.locator('#btn-story-panel').click();
+  };
+  const kameBox = async (): Promise<{ x: number; y: number; width: number; height: number }> => {
+    const box = await page.locator('#kame-dock-wrap').boundingBox();
+    assert.ok(box, 'Expected Kame to be on screen');
+    return box;
+  };
+  try {
+    await context.addInitScript(() => window.localStorage.setItem('deepforagers.voiceQaEnabled', 'true'));
+    await page.goto(`${baseUrl}/?episode=brinicle&test=true&mockVoice=1`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
+    assert.equal(await isOff(), true, 'Story Panel must be hidden by default');
+
+    await toggle();
+    assert.equal(await isOff(), false, 'Top-bar button turns the Story Panel on');
+    await toggle();
+    assert.equal(await isOff(), true, 'Top-bar button turns the Story Panel off');
+
+    const home = await kameBox();
+    await page.mouse.move(home.x + home.width / 2, home.y + home.height / 2);
+    await page.mouse.down();
+    await page.locator('#voice-qa-panel').waitFor({ state: 'visible' });
+    await page.mouse.up();
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.locator('#voice-qa-panel').waitFor({ state: 'hidden' });
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
+    assert.equal(await isOff(), true, 'The choice must survive a reload (off)');
+
+    await page.keyboard.press('b');
+    assert.equal(await isOff(), false, 'B turns the panel back on');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#app:not(.is-onboarding)').waitFor({ state: 'visible' });
+    assert.equal(await isOff(), false, 'The non-default ON choice must survive a reload');
+    session.assertClean('[interaction] story-panel-toggle');
+  } finally {
+    await context.close();
+  }
+}
+
+/**
+ * Exhaustive contract test for `story-panel-toggle`:
  * switch off → chapter title beside Kame → hold Kame → conversation ends → reload stays off → switch on.
  * Kame must not move from the tap through the end of the conversation.
  */

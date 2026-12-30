@@ -50,8 +50,9 @@ npm run test:exhaustive -- tests/exhaustive/<file>.test.ts
 # One-time Chromium download per machine
 npx playwright install chromium
 
-# Headless Chromium smoke suite (isolated ephemeral server, three tests at once, about 2 min).
-# Always run it whole: parts picked by name leave tests out
+# Essential headless Chromium smoke suite (tests/ui/smoke.ui.ts + tests/ui/update.ui.ts).
+# Always run it whole: parts picked by name leave tests out.
+# Exhaustive browser tests live in tests/exhaustive/ui/ and run with `npm run test:exhaustive`.
 npm run test:ui
 ```
 
