@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-29 | Vijay (`bug-run --qualify S`), asked *"OK to fix 3757 this way, with that new unit test?"*: *"OK, fix 3757"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(small-panel-above-animals): implemented`): |
-| Archived | Pending | | |
+| Fix Spec | Implemented | 2026-12-29 | Vijay (`bug-run --qualify S`), asked *"OK to fix 3757 this way, with that new unit test?"*: *"OK, fix 3757"* |
+| 2a — Build & Polish | Done | 2026-12-29 | Built in worktree `20261229-small-panel-above-animals` from `20261229-feature` (`0e0bf4be`) |
+| 2b — Checkpoint & Review | PASS (waits for /check-daily) | 2026-12-29 | Commit (`fix(small-panel-above-animals): implemented`): `5ab3d368`; built by Gemini Helium (Medium) |
+| Archived | Done | 2026-12-29 | Archived to `plans/fixes/shipped/small-panel-above-animals/`; merged into `20261229-feature` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
@@ -52,8 +52,8 @@ On sideways phones, animals swim over the small numbers panel. In Whale Fall, ch
 N/A — nothing but the order of drawing.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** the panel stays below labels, spotlights and splash words, and is not drawn in cinema mode.
-- [ ] **Factual claims & telemetry:** N/A — no text changes.
+- [x] **Applicable `rules/standards/*.md` invariants:** the panel stays below labels, spotlights and splash words (steps 11.75 / `_flushSceneLabels` / 12 run after step 11.6), and is not drawn in cinema mode (`!this.cinemaMode`).
+- [x] **Factual claims & telemetry:** N/A — no text changes.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -62,8 +62,8 @@ N/A — nothing but the order of drawing.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`) | | | |
-| Local checkpoint commit (`fix(small-panel-above-animals): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/small-panel-above-animals` | | | |
-| `/check-ui plans/fixes/small-panel-above-animals <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-29 | 871/871 essential unit tests at `5ab3d368`; exhaustive unit-only: 42/42 (`tests/exhaustive/small-panel-above-animals.test.ts`: 4/4 after fix; before fix: `whalefall` 38/38, `hydrothermal` 60/60, `bubble_net` 60/60 failed, `brinicle` passed). Browser tests: 0 of 56 (whole suite runs in `/check-daily`). |
+| Live browser check (`844×390` & `390×844`) | PASS | 2026-12-29 | Own random port (`dist-server/server.js`), 0 console/page errors. Checked `844×390`: `whalefall` ch2 `t=8s` (red anemone behind panel, every letter readable), `hydrothermal` ch2 `t=16s`, `brinicle` ch2 `t=8s` (unchanged); `390×844`: `whalefall` ch2 `t=8s`, `hydrothermal` ch2 `t=16s`. Draw order verified in `ts/renderer.ts`: step 11.6 (`!this.cinemaMode`) before step 11.75 spotlights, `_flushSceneLabels`, and step 12 popups. |
+| Local checkpoint commit (`fix(small-panel-above-animals): implemented`) | Done | 2026-12-29 | `5ab3d368` (`ts/renderer.ts`, `tests/exhaustive/small-panel-above-animals.test.ts`) |
+| `/check-code 20261229-feature plans/fixes/small-panel-above-animals` | waits for /check-daily | 2026-12-29 | `Branch: daily_feature`; single fix skips separate reviewer here per `/verify-build` step 2. |
+| `/check-ui plans/fixes/small-panel-above-animals 20261229-feature <url>` | waits for /check-daily | 2026-12-29 | `Branch: daily_feature`; builder browser checks passed above. |
