@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-29 | Leftover card filed by `/check-daily` fixes check (`d989f134`). Goes in with `test-mode-clock`. |
+| Fix Spec | Implementation Ready | 2026-12-30 | `"(Recommended) Approve 1440"` via `/bug-run --prepare 1440` (originally filed by `/check-daily` fixes check `d989f134`; goes in with `test-mode-clock`). |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(test-mode-clock-missing-labels): implemented`): |
 | Archived | Pending | | |
