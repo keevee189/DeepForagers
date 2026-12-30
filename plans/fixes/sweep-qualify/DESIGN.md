@@ -4,14 +4,14 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-30 | Vijay: *"Spec approved"*, three times the same day: the first version (`399aa5aa`); with `new,ready` and `qualify` with `new` or `ready` (2.1b, 2.1c, `d6ccea9e`); with what counts as built (2.5) · committed `spec(sweep-qualify): approved` |
-| 2a — Build & Polish | Complete (part 1: 6 day-branch rows; 3 feature-branch rows wait for `/check-daily`) | 2026-12-30 | Built on `20261230-sweep-qualify` (`DeepForagers` + `agents`) |
-| 2b — Checkpoint & Review | PASS (part 1: 6 day-branch rows; 3 feature-branch rows wait for `/check-daily`) | 2026-12-30 | Checkpoint: `7d2b08fb`, `agents@5b69288`; fixes verified at `6b545a17`, `agents@25ad2c4` · built by Gemini Helium (Medium) |
+| 2a — Build & Polish | Complete (all 9 rows rewritten: 6 on day branch, 3 on `20261230-feature` at `c8351978`) | 2026-12-30 | Built on `20261230-sweep-qualify` (`DeepForagers` + `agents`) and `20261230-sweep-qualify-rows` → `20261230-feature` |
+| 2b — Checkpoint & Review | PASS | 2026-12-30 | Checkpoint: `7d2b08fb`, `agents@5b69288`; fixes verified at `6b545a17`, `agents@25ad2c4`; remaining 3 rows merged into `20261230-feature` (`c8351978`) and verified by test-merge + Trial Case 2 · built by Gemini Helium (Medium) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
 - **Size:** `M` · one script and its runbook, one new unit test, nine rows to rewrite, one line for what counts as built
 - **Source:** Vijay, 2026-12-30: *"i just want to see the list, not start the qualification process"*, *"a very light weight process to see the list and i may decide that bug 1,9,12 are of higher priority so lets fix those first"*
-- **Order:** build it after the next `/check-daily` has brought `20261230-feature` into the day branch. Three of the rows to rewrite (§2.4) are only there until then.
+- **Order:** no longer waits for `/check-daily` (changed 2026-12-30 per Vijay). The 3 rows on `20261230-feature` were rewritten on `20261230-sweep-qualify-rows` (`c8351978`) and fast-forwarded into `20261230-feature`.
 
 ## 1. Problem & Root Cause
 A review leaves what it could not fix as a row in `plans/fixes/findings/<run>/findings.md`. Such a bug has no card until Vijay has decided about it in `bug-run --qualify`.
@@ -37,6 +37,7 @@ A review leaves what it could not fix as a row in `plans/fixes/findings/<run>/fi
 | 2026-12-30 | **No filter for the other states** | `stuck`, `waiting`, … | Not asked for |
 | 2026-12-30 | **A unit test in DeepForagers checks the format** | Only a warning in the list | It stops the mistake in the build that makes it, not days later |
 | 2026-12-30 | **Build before `/check-daily`, rewriting only the 6 day-branch rows now** | Wait for `/check-daily` first | Vijay: *"Build everything now, and rewrite the six rows that are on the day branch. Leave out the three rows that are only on 20261230-feature... Don't archive or merge yet... After that: merge the day branch into your build branch, rewrite those three rows, run npm test and trial case 2 again, and then ask me about archiving."* |
+| 2026-12-30 | **No longer waits for `/check-daily`; rewrite the 3 remaining rows directly on `20261230-feature`** | Wait for `/check-daily` to merge `20261230-feature` | Vijay: *"Change of plan for sweep-qualify: it no longer waits for /check-daily."* Open bug run `20261230-bugs-1` was reported and Vijay approved continuing (*"you can continue. the bug fix should not affect your update to skill definitions"*). |
 | 2026-12-30 | **Only a `fix` or `feat` commit with the word `implemented` counts as built** (2.5) | Exactly `fix(<id>): implemented` | `dedupe-render-chrome` has `step 1 implemented`: the exact wording would make a half-built spec look unbuilt |
 | 2026-12-30 | **The fix for 1440 goes into this spec** | A card of its own | Same scripts, and `--sweep new,ready` would leave such a bug out. Vijay: *"Yes, add it"* |
 
@@ -199,8 +200,8 @@ Track A and B: N/A — nothing in the app changes.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `node --test tools/*.test.mjs` (`agents`) | PASS | 2026-12-30 | 556/556 pass on `agents@25ad2c4` |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-30 | `npm test`: 780/780 pass; `npm run test:exhaustive -- --unit-only`: 133/133 pass at `DeepForagers@6b545a17`. (To be re-run after `/check-daily` merges `20261230-feature` and the 3 remaining rows are rewritten.) |
-| Trial | PASS | 2026-12-30 | Builder + reviewer (Antigravity, Gemini Neon (Medium)) verified Cases 1–12 at `8357ee80` / `agents@5b69288` and Case 13 at `agents@25ad2c4` (1440: `in review` → `exploring`, listed under `⚪ New · 1`; `dedupe-render-chrome` unchanged; no other item changed). Case 2 to be repeated after `/check-daily` merges `20261230-feature` and the 3 remaining rows are rewritten |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-30 | `npm test`: 780/780 pass; `npm run test:exhaustive -- --unit-only`: 133/133 pass at `DeepForagers@6b545a17`. On `20261230-feature` (`c8351978`): `npm run build && npm test` 795/795 pass. Trial-merge of `20261230-feature` into `20261230-sweep-qualify` passed `tests/findings-format.test.ts` (3/3) |
+| Trial | PASS | 2026-12-30 | Builder + reviewer (Antigravity, Gemini Neon (Medium)) verified Cases 1–12 at `8357ee80` / `agents@5b69288` and Case 13 at `agents@25ad2c4` (1440: `in review` → `exploring`, listed under `⚪ New · 1`; `dedupe-render-chrome` unchanged; no other item changed). Case 2 repeated by builder on merged clone (`20261230-sweep-qualify` + `20261230-feature@c8351978`): **29 bugs without a card** (**App · 4**: `4630`, `1945`, `2144`, `1946`; **Tools and tests · 25**: includes `4631`–`4635`), `1947` linked to `brine-pool-small-screen-labels` (`G.261227203156`), **0 unreadable warnings** |
 | Local checkpoint commit (`fix(sweep-qualify): implemented`) | Done | 2026-12-30 | `DeepForagers@7d2b08fb`, `agents@5b69288` (clean git trees) |
 | `/check-code 20261230` | PASS | 2026-12-30 | By Antigravity (Gemini Neon (Medium)). Reviewed `8357ee80`, `agents@5b69288`; fixes verified at `6b545a17`, `agents@25ad2c4`; standards read: 0 of 7, not `canvas-callouts-spec.md`, `dimensional-rendering-spec.md`, `episode-pacing-and-continuity-spec.md`, `episode-platform-and-ux-spec.md`, `episode-soundscape-spec.md`, `high-speed-replay-spec.md`, `x-ray-spec.md`; Must-Fix: 0; fixed: M1, S1; listed: none |
 | `/check-ui` | N/A | | Nothing shipped changes |
