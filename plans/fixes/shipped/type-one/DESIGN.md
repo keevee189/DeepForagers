@@ -4,9 +4,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* · committed `spec(type-one): approved` |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(type-one): implemented`): |
-| Archived | Pending | | Trigger: *"Verified, archive it"* |
+| 2a — Build & Polish | Done | 2026-12-30 | `agents@f8be89a` |
+| 2b — Checkpoint & Review | PASS | 2026-12-30 | Checkpoint: `57aeca4a`, `agents@f8be89a` (HEAD `7924d201`); built by Antigravity (Gemini Helium (Medium)); reviewed by Antigravity (Gemini Neon (Medium)), adversary |
+| Archived | Implemented | 2026-12-30 | `/ship-build` · `agents` `main` fast-forwarded `cc63581..f8be89a` on Vijay: *"yes"* |
 
 - **Track:** `Process / Tooling`
 - **Size:** `S` · one rule and one line at each stop, only text in skills
@@ -95,7 +95,8 @@ Track A and B: N/A — nothing in the app changes.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial | | | Command, commit, expected vs. actual; repeated by the reviewer |
-| Local checkpoint commit (`fix(type-one): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/type-one` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-30 | At `7924d201`: 871/871 essential unit tests, 38/38 exhaustive unit tests (non-blocking), 0 browser tests (none; nothing players see changed). `agents@f8be89a`: 548/549 pass after re-running transient `live.test.mjs` port race; 1 unrelated sandbox failure in `tools/daily.test.mjs:205` (`alive(pid)` after SIGKILL in subshell; no `.mjs` touched) |
+| Trial | PASS | 2026-12-30 | By Antigravity (Gemini Neon (Medium)), adversary. Repeated cases 1–5 in a throwaway clone of `agents@f8be89a`: all 5 matched DESIGN.md §3; `models.test.mjs` 10/10 pass; `local-tests.mjs` 25/25 pass (3 of 75 files). Cases 6–7 stay with Vijay. |
+| Local checkpoint commit (`fix(type-one): implemented`) | PASS | 2026-12-30 | `57aeca4a`, `agents@f8be89a` (clean trees before review) |
+| `/check-code 20261230 plans/fixes/type-one` | PASS | 2026-12-30 | By Antigravity (Gemini Neon (Medium)), adversary. Reviewed `7924d201`, `agents@f8be89a`; standards read: 0 of 7, not canvas-callouts-spec.md, dimensional-rendering-spec.md, episode-pacing-and-continuity-spec.md, episode-platform-and-ux-spec.md, episode-soundscape-spec.md, high-speed-replay-spec.md, x-ray-spec.md; Must-Fix: 0; open: none |
+| `/check-ui` | N/A — nothing shipped changed | 2026-12-30 | Tooling/skills-only change |
