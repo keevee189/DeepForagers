@@ -3,8 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-27 | `--qualify S`: *"ok. my understanding was to drop it for iphone se(small screens) , adjust it to be a bit more left aligned for medium size (iphone 16) and leave it as is for big screens(iphone 16 pro)"* |
-| Fix Spec (prepared) | Implementation Ready | 2026-12-30 | `"1"`, to *"Type 1 if you want to approve 3156 (`brine-pool-small-screen-labels`) as Ready."* (Salt shock! choice: **B** — hide `"Salt shock!"` on small phones when it overlaps `BRINE`/`OCEAN`; earlier answer: *"only hide the spotlight labels that cover the OCEAN or BRINE card on small phones. Leave the cards as they are. The part about medium phones is already fixed, so take it off the card."*) |
+| Fix Spec | Implementation Ready | 2026-12-30 | `"1"`, to *"Type 1 if you want to approve 3156 (`brine-pool-small-screen-labels`) as Ready."* (Salt shock! choice: **B** — hide `"Salt shock!"` on small phones when it overlaps `BRINE`/`OCEAN`; earlier 2026-12-30 answer: *"only hide the spotlight labels that cover the OCEAN or BRINE card on small phones. Leave the cards as they are. The part about medium phones is already fixed, so take it off the card."*; earlier 2026-12-27 `--qualify S`: *"ok. my understanding was to drop it for iphone se(small screens) , adjust it to be a bit more left aligned for medium size (iphone 16) and leave it as is for big screens(iphone 16 pro)"*) |
 | 2a — Build & Polish | Pending | | Trigger: `bug-run --fix` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(brine-pool-small-screen-labels): implemented`): |
 | Archived | Pending | | |
