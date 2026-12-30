@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-30 | Vijay: *"Spec approved"*, three times the same day: the first version (`399aa5aa`); with `new,ready` and `qualify` with `new` or `ready` (2.1b, 2.1c, `d6ccea9e`); with what counts as built (2.5) · committed `spec(sweep-qualify): approved` |
+| Fix Spec | Implemented | 2026-12-30 | Vijay: *"Spec approved"*, three times the same day: the first version (`399aa5aa`); with `new,ready` and `qualify` with `new` or `ready` (2.1b, 2.1c, `d6ccea9e`); with what counts as built (2.5) · committed `spec(sweep-qualify): approved` |
 | 2a — Build & Polish | Complete (all 9 rows rewritten: 6 on day branch, 3 on `20261230-feature` at `c8351978`) | 2026-12-30 | Built on `20261230-sweep-qualify` (`DeepForagers` + `agents`) and `20261230-sweep-qualify-rows` → `20261230-feature` |
 | 2b — Checkpoint & Review | PASS | 2026-12-30 | Checkpoint: `7d2b08fb`, `agents@5b69288`; fixes verified at `6b545a17`, `agents@25ad2c4`; remaining 3 rows merged into `20261230-feature` (`c8351978`) and verified by test-merge + Trial Case 2 · built by Gemini Helium (Medium) |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-30 | Vijay: *"Yes — archive sweep-qualify into 20261230 (DeepForagers)"*; *"Yes — merge 20261230-sweep-qualify (25ad2c4) into main of $AGENT_HOME/agents"* (`agents/main` fast-forwarded to `25ad2c4`) |
 
 - **Track:** `Process / Tooling`
 - **Size:** `M` · one script and its runbook, one new unit test, nine rows to rewrite, one line for what counts as built
