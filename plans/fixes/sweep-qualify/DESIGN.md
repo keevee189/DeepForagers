@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-30 | Reopened to add 2.5 (what counts as built); waits for Vijay's approval. Approved before, both the same day: the first version (`399aa5aa`), and with `new,ready` and `qualify` with `new` or `ready` (`d6ccea9e`), each with *"Spec approved"* |
+| Fix Spec | Implementation Ready | 2026-12-30 | Vijay: *"Spec approved"*, three times the same day: the first version (`399aa5aa`); with `new,ready` and `qualify` with `new` or `ready` (2.1b, 2.1c, `d6ccea9e`); with what counts as built (2.5) · committed `spec(sweep-qualify): approved` |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(sweep-qualify): implemented`): |
 | Archived | Pending | | |
