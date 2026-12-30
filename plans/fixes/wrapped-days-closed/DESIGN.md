@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* |
-| 2a — Build & Polish | Complete | 2026-12-29 | Implemented in `agents@b016926`; all 9 trial cases matched in throwaway clones |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(wrapped-days-closed): implemented`): |
+| 2a — Build & Polish | Complete | 2026-12-29 | Implemented in `agents@e3c753c`; all 9 trial cases matched in throwaway clones |
+| 2b — Checkpoint & Review | Awaiting adversary review | 2026-12-29 | Commit (`fix(wrapped-days-closed): implemented`): `92e1757d`, `agents@e3c753c` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -90,7 +90,7 @@ Branch protection on GitHub, and a fix that goes straight into `main` without a 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | The tests of the changed tools in `$AGENT_HOME/agents/tools`, and the home repo's `npm test` | 143/143 tool tests; 871/871 DeepForagers tests (in throwaway clone) | 2026-12-29 | `worktree.test.mjs`, `daily.test.mjs`, `bug-run.test.mjs`, `bug-run-merge-each-bug.test.mjs` (143/143); DeepForagers `npm run build && npm test` in throwaway clone with hook linked (871/871) |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-29 | `node /data/agent-home/scratch/antigravity/20261230-wrapped-days-closed/trial.mjs` on `agents@b016926` (plus Case 9 clone build+test). Cases 1–9 all matched expected: (1) old base/date refused, nothing made; (2) commit & `--no-ff` merge refused on `20261229` & `20261229-feature` via `ORIG_HEAD`, `MERGE_HEAD` absent; (3) commit & merge succeeded on `20261230` & `20261230-feature`; (4) unmerged `20261229` accepts commits, refuses new builds from it; (5) `daily start`/`to-main`/`new --next` (hook auto-installed)/`collect`/`tidy` succeeded and closed `20261230`; (6) recreating `20261229-feature` from `origin` after `tidy` refused; (7) pre-wrap build reopens & open bug-run redirected and merged into `20261230-feature`; (8) `fetch`, 10 commits, `push` in 192 ms; (9) clone `npm run build && npm test` 871/871 pass |
-| Local checkpoint commit (`fix(wrapped-days-closed): implemented`) | | | Clean git tree in both repos before review |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-29 | `node /data/agent-home/scratch/antigravity/20261230-wrapped-days-closed/trial.mjs` on `agents@e3c753c` (reworded from `b016926`, identical tree) + Case 9 clone build+test. Cases 1–9 all matched expected: (1) old base/date refused, nothing made; (2) commit & `--no-ff` merge refused on `20261229` & `20261229-feature` via `ORIG_HEAD`, `MERGE_HEAD` absent; (3) commit & merge succeeded on `20261230` & `20261230-feature`; (4) unmerged `20261229` accepts commits, refuses new builds from it; (5) `daily start`/`to-main`/`new --next` (hook auto-installed)/`collect`/`tidy` succeeded and closed `20261230`; (6) recreating `20261229-feature` from `origin` after `tidy` refused; (7) pre-wrap build reopens & open bug-run redirected and merged into `20261230-feature`; (8) `fetch`, 10 commits, `push` in 192 ms; (9) clone `npm run build && npm test` 871/871 pass |
+| Local checkpoint commit (`fix(wrapped-days-closed): implemented`) | Complete | 2026-12-29 | `92e1757d`, `agents@e3c753c` (clean git tree in both repos) |
 | `/check-code <base-branch> plans/fixes/wrapped-days-closed` | | | By the adversary; reviewed `<sha>`, `agents@<sha>` |
 | `/check-ui` | N/A — nothing shipped changed | | Skills and agent scripts only |
