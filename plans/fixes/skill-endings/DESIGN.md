@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-30 | Vijay: *"Spec approved"* · committed `spec(skill-endings): approved` |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Ready for review | 2026-12-30 | Built on `20261230-skill-endings` (after `sweep-qualify` merged); `agents@152cb9b` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(skill-endings): implemented`): |
 | Archived | Pending | | |
 
@@ -154,9 +154,9 @@ Track A and B: N/A — nothing in the app changes.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (`agents`) | | | |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| `node --test tools/*.test.mjs` (`agents`) | 210/210 targeted passed | 2026-12-30 | `night.test.mjs`, `project-summary.test.mjs`, `daily.test.mjs`, `remind.test.mjs` all green after updating 2 old wording assertions |
+| `npm run typecheck && npm run build && npm test` | 780/780 passed | 2026-12-30 | Clean typecheck, build, and unit suite on `20261230-skill-endings` |
+| Trial | Builder: matched | 2026-12-30 | `agents@152cb9b`: Trials 1 (`did --line`: `4 changes in the feature branch, 6 tools` matched `did` header), 2/4/5/6 (unit tests in `daily.test.mjs` & `remind.test.mjs`), 3 (`remind.mjs --print` at 15:00/20:00/22:00/00:30, now `5 changes wait for /check-daily` after `brine-pool-small-screen-labels` merged), 8 (`systemd-analyze verify` exited 0 on 2 unit files, uninstalled cleanly), 9 (refused without `remind_check`/`remind_wrap`), 11 (`project-summary` diff changed only section 1 waiting line and section 10 Gate line), 12 (remaining refs are states/facts/exceptions/own skills). Trial 7 (live desktop `notify-send`) not fired without asking Vijay; Trial 10 covered by skill/doc edits. Reviewer to repeat during `/verify-build`. |
 | Local checkpoint commit (`fix(skill-endings): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/skill-endings` | | | |
 | `/check-ui` | N/A | | Nothing shipped changes |
