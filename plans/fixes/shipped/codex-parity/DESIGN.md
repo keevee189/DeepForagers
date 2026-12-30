@@ -1,12 +1,14 @@
 # Fix Spec: Codex parity in shared workflows (`codex-parity`)
 
+Status: Implemented
+
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-30 | “i approve of the rest of your choices from above. only change was for the worktree” |
 | 2a — Build & Polish | Built | 2026-12-30 | Codex, isolated branches. Independent review pending. |
 | 2b — Checkpoint & Review | PASS | 2026-12-30 | a555d15b, agents@024c968d, built by Codex (GPT-6). Antigravity verified M1 and S1 at agents@4b132490. |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-30 | Approved for archival. Shared agents main at 4b132490. |
 
 - **Track:** Process / Tooling
 - **Source:** Vijay, 2026-12-30, cross-agent compatibility
@@ -217,6 +219,7 @@ Expect three distinct owned paths, the selected role values, unique C/G/X IDs an
 | 2026-12-30 | Verification start | “1” to “Type 1 if you want to run verify-build.” | Start verification only. |
 | 2026-12-30 | Archive approval | “1 — Approve DeepForagers archival and start /ship-build” | Archive after the agents merge. M1 and S1 fixed at agents@4b132490 and independently verified. No open findings. |
 | 2026-12-30 | Agents merge | “A” to “A — Approve the agents merge with that exception” | **Overrides /ship-build clean-target check:** allow only the existing untracked skills/.system/ directory during the fast-forward to 4b132490. Leave it untouched. |
+| 2026-12-30 | Live test exception | “A” to “A — Accept this specific live-only failure and continue archival” | **Overrides /ship-build live test stop for this run only:** 575/576 passed. The model-name scanner flagged 10 untracked files under skills/.system/ and tools/reports/, zero tracked files. Clean clone 576/576. Scanner and local files unchanged. |
 
 ## Builder notes
 
