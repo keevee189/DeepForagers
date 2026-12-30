@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-30 | Vijay: *"Spec approved"* · committed `spec(skill-endings): approved` |
+| Fix Spec | Implemented | 2026-12-30 | Vijay: *"Spec approved"* · committed `spec(skill-endings): approved` |
 | 2a — Build & Polish | Ready for review | 2026-12-30 | Built on `20261230-skill-endings` (after `sweep-qualify` merged); `agents@152cb9b` |
 | 2b — Checkpoint & Review | PASS | 2026-12-30 | Built by Antigravity (Gemini Helium (Medium)); reviewed by Antigravity (Gemini Neon (Medium)), adversary. Checkpoint: `884ee4be`, `agents@f7d1b96`; fixes at `agents@b1a7ad5` |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-30 | Vijay: `"1"` (to archive and run ship-build), `"yes"` (to merge `agents` `main` at `b1a7ad5`). Moved to `plans/fixes/shipped/skill-endings/`. |
 
 - **Track:** `Process / Tooling`
 - **Size:** `M` · one new small script with a timer, one new line in `daily.mjs`, wording in seven skills
