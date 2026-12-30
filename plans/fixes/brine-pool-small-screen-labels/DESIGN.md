@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Exploring | 2026-12-27 | `--qualify S`: *"ok. my understanding was to drop it for iphone se(small screens) , adjust it to be a bit more left aligned for medium size (iphone 16) and leave it as is for big screens(iphone 16 pro)"* |
-| Fix Spec (prepared) | Exploring | 2026-12-30 | `--prepare 3156`: *"only hide the spotlight labels that cover the OCEAN or BRINE card on small phones. Leave the cards as they are. The part about medium phones is already fixed, so take it off the card."* Seen on `20261230-feature`: `568×320` ch 2 11.5 s (`"165 PSU Density Wall"` covers start of `BRINE` card); `360×640` ch 2 2 s (`"Carcass Bounces on Brine!"` over `OCEAN` card, also `375×667`); `667×375` clear (keep label). Do not use `hideBadgeOnPhones`. Open question: `"Salt shock!"` at ch 3 4 s on `360×640` and `375×667`. |
+| Fix Spec (prepared) | Exploring | 2026-12-30 | `--prepare 3156`: *"only hide the spotlight labels that cover the OCEAN or BRINE card on small phones. Leave the cards as they are. The part about medium phones is already fixed, so take it off the card."* Seen on `20261230-feature`: `568×320` ch 2 11.5 s (`"165 PSU Density Wall"` covers start of `BRINE` card); `360×640` ch 2 2 s (`"Carcass Bounces on Brine!"` over `OCEAN` card, also `375×667`); `667×375` clear (keep label). Do not use `hideBadgeOnPhones`. Salt shock! choice: **B** — include `"Salt shock!"` (ch 3 4 s, `360×640` & `375×667`) and hide it on small phones when it overlaps `BRINE`/`OCEAN`. |
 | 2a — Build & Polish | Pending | | Trigger: `bug-run --fix` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(brine-pool-small-screen-labels): implemented`): |
 | Archived | Pending | | |
@@ -16,7 +16,7 @@
 - **Player impact:** `blocked · on opening · clears itself · some players`
 - **Size:** `S · brinePool.ts card rects passed to SceneLabelManager exclusions (no card layout change)`
 - **Prepared:** 2026-12-30, antigravity, at `8c4f618b`
-- **Suggestion:** approve, once you answer the `"Salt shock!"` question below (keeping `OCEAN`/`BRINE` cards unchanged; `852×393` already fixed)
+- **Suggestion:** approve (includes `"Salt shock!"` Option **B**; `OCEAN`/`BRINE` cards unchanged; `852×393` already fixed)
 - **Proof:** unit test (`plans/fixes/brine-pool-small-screen-labels/proof.txt`), fails at `8c4f618b`: `AssertionError [ERR_ASSERTION]: 568x320: expected OCEAN card ({"x":416,"y":114,"w":130,"h":54}) in scene exclusions, got []`.
 - **Branch:** `daily_feature`
 
@@ -30,13 +30,14 @@ Confirmed sightings on `20261230-feature`:
 
 Note on medium phones (`852×393` / `874×402`): already fixed in `4e0f63e9f` (`fix(brine-boxes-cut-off-phone): implemented`) — both sizes render unclipped compact `OCEAN` / `BRINE` cards with clear spotlights, so medium-phone card layout is **removed** from this card.
 
-Note on `"Salt shock!"` (chapter 3, 4 s, `360×640` and `375×667`): **not** a spotlight pill (`ts/sim/episodeSpotlights.ts`). It is a kinetic splash badge drawn at `(viewportWidth * 0.5, 100)` via `drawCuttlefishKineticBadge(...)` in `ts/render/episodes/polarAbyssal/brinePool.ts:869`, passing only `shownCanvasExclusions(ep, viewportWidth, viewportHeight)` (also missing `seaCard` / `brineCard`). Pending user decision on whether to include it here.
+Note on `"Salt shock!"` (chapter 3, 4 s, `360×640` and `375×667`): **not** a spotlight pill (`ts/sim/episodeSpotlights.ts`). It is a kinetic splash badge drawn at `(viewportWidth * 0.5, 100)` via `drawCuttlefishKineticBadge(...)` in `ts/render/episodes/polarAbyssal/brinePool.ts:869`, passing only `shownCanvasExclusions(ep, viewportWidth, viewportHeight)` (missing `seaCard` / `brineCard`). **Included per user choice B (2026-12-30):** hide `"Salt shock!"` on small phones when it overlaps the `BRINE` (or `OCEAN`) card.
 
 ## 2. Proposed Fix & Files Touched
 **Leave `OCEAN` / `BRINE` card sizing and placement unchanged, and do not use `hideBadgeOnPhones`** (which uses `isCompactCanvas(width, height)` and would hide the label on every sideways phone including `667×375`, `852×393`, and `874×402`).
 
 - Add an optional `addSceneExclusion?: (rect: HudRect) => void` hook on `EpisodeRenderContext` (`ts/render/episodesShared.ts`), wired in `ts/renderer.ts` to push into `this._pendingSceneExclusions` (which `flushSceneLabelsToCanvas` passes straight to `SceneLabelManager.update`). This keeps the `polarAbyssal` chunk lazy-loaded with zero new static imports in `ts/renderer.ts`.
-- In `drawBrinePoolEpisode` (`ts/render/episodes/polarAbyssal/brinePool.ts:878-894`), when `xrayAlpha > 0.04`, call `rctx.addSceneExclusion?.(seaCard)` and `rctx.addSceneExclusion?.(brineCard)`.
+- In `drawBrinePoolEpisode` (`ts/render/episodes/polarAbyssal/brinePool.ts:868-894`), compute `brinePoolXrayCardLayout(...)` **before** drawing `shockSplash` when `xrayAlpha > 0.04`, and call `rctx.addSceneExclusion?.(seaCard)` and `rctx.addSceneExclusion?.(brineCard)`.
+- For `"Salt shock!"` (`shockSplash` at `brinePool.ts:868-870`, user choice **B**): when `xrayAlpha > 0.04` and on small phones (`isCompactCanvas(viewportWidth, viewportHeight)`), skip `drawCuttlefishKineticBadge(...)` if the splash rect overlaps `brineCard` or `seaCard`. (If `drawFrameSplash` / `deferSplash` places the splash elsewhere, pass `[seaCard, brineCard]` or gate directly so `"Salt shock!"` never covers `BRINE`/`OCEAN` on small phones.)
 - `SceneLabelManager.chooseEntryPlacement` (`ts/render/sceneLabels.ts:565-590`) then automatically keeps clear labels untouched (e.g. `667×375`, `852×393`, `874×402`), nudges overlapping labels clear of the cards (e.g. `"165 PSU Density Wall"` at `568×320` slides left to `x=260..408`, clearing `BRINE` at `x=416`), or hides the badge cleanly when no clear spot exists (`canvas-callouts-spec.md` §2 rule 4).
 
 Files:
@@ -47,7 +48,6 @@ Files:
 Out of scope:
 - Changing `brinePoolXrayCardLayout()` / `brinePoolXrayCardRects()` card positions or compact/long cutoffs.
 - `hideBadgeOnPhones` on `episodeSpotlights.ts`.
-- `"Salt shock!"` kinetic badge (pending user answer below).
 
 ## What this change can break
 - **Stories:** `brine_pool`
@@ -61,6 +61,7 @@ Out of scope:
 - `568×320` · `/?episode=brine_pool&chapter=2` · 11.5 s: `"165 PSU Density Wall"` does not overlap the `BRINE` card.
 - `360×640` and `375×667` · `/?episode=brine_pool&chapter=2` · 2 s: `"Carcass Bounces on Brine!"` does not overlap the `OCEAN` card.
 - `667×375` · `/?episode=brine_pool&chapter=2` · 11.5 s: `"165 PSU Density Wall"` stays visible and clear.
+- `360×640` and `375×667` · `/?episode=brine_pool&chapter=3` · 4 s: `"Salt shock!"` is hidden when it would overlap the `BRINE` card.
 
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
