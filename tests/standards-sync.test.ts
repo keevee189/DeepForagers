@@ -475,6 +475,18 @@ describe('Process & technical standards stay in sync', () => {
     assert.doesNotMatch(fixTemplateMd, /\b(grill-this|audit-me)\b/, 'FIX_TEMPLATE.md still references a retired review skill');
   });
 
+  it('keeps ## Essential tests in FIX_TEMPLATE.md and DESIGN_TEMPLATE.md', () => {
+    const fixTemplateMd = fs.readFileSync(path.join(REPO_ROOT, 'plans', 'fixes', 'FIX_TEMPLATE.md'), 'utf8');
+    assert.match(fixTemplateMd, /^## Essential tests$/m, 'FIX_TEMPLATE.md must have an "## Essential tests" section for features');
+    assert.match(fixTemplateMd, /^## Must-run tests$/m, 'FIX_TEMPLATE.md must keep "## Must-run tests" for bugs');
+    assert.match(fixTemplateMd, /^- \*\*Proof:\*\*/m, 'FIX_TEMPLATE.md must keep "Proof:" for bugs');
+    assert.match(fixTemplateMd, /## Essential tests[\s\S]*?`unit`[\s\S]*?`browser`/, 'FIX_TEMPLATE.md Essential tests should note unit and browser tags');
+
+    assert.match(templateMd, /^## Essential tests$/m, 'DESIGN_TEMPLATE.md must have an "## Essential tests" section for episodes');
+    assert.match(templateMd, /## Essential tests[\s\S]*?special about this episode/i, 'DESIGN_TEMPLATE.md Essential tests should scope to what is special about the episode');
+    assert.match(templateMd, /## Essential tests[\s\S]*?`unit`[\s\S]*?`browser`/, 'DESIGN_TEMPLATE.md Essential tests should note unit and browser tags');
+  });
+
   it('keeps bug pictures on fix cards small, named after the card and shown in it', () => {
     const { problems, pictures } = pictureProblems(path.join(REPO_ROOT, 'plans', 'fixes'));
     assert.deepEqual(problems, []);
