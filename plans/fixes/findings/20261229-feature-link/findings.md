@@ -1,6 +1,9 @@
-# Findings — `feature-link` (2026-12-29)
+# Findings: `feature-link`, 2026-12-29
 
-| ID | File / Area | Tier | Status | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| `F1` (`N1`) | `agents/tools/live.test.mjs:314-331` | Nice-to-have | open | Test title claims `without leaking LIVE_LOCKED` but never asserts `process.env.LIVE_LOCKED` is unset in the spawned server (`tools/live.mjs:290` does delete it). Assert `LIVE_LOCKED` is absent in the server response. |
-| `F2` (`N2`) | `agents/tools/live.test.mjs:238-332` | Nice-to-have | open | No unit test for `show` when the server crashes on startup (`tools/live.mjs:249-253` cleanup & log-tail error). Add a failing-server test case. |
+| # | Bug | Where | What's wrong | How to see it | Likely cause |
+| :-- | :--- | :--- | :--- | :--- | :--- |
+| G.261230104634 | `LIVE_LOCKED` test never asserts env var is unset in spawned server | `agents/tools/live.test.mjs:314-331` | Test title claims `without leaking LIVE_LOCKED` but never asserts `process.env.LIVE_LOCKED` is absent in the server response | Inspect CLI test in `agents/tools/live.test.mjs` | Test checks only `cli-ok` response (`tools/live.mjs:290` does delete it) |
+| G.261230104635 | No unit test for `live show` when server crashes on startup | `agents/tools/live.test.mjs:238-332` | Startup-crash cleanup and log-tail error path (`tools/live.mjs:249-253`) has no failing-server unit test | Inspect `live show / hide` suite in `agents/tools/live.test.mjs` | Missing test case |
+
+- **G.261230104634:** `feature-link` /check-code N1, was there before
+- **G.261230104635:** `feature-link` /check-code N2, was there before
