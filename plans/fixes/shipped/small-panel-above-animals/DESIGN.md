@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-29 | Vijay (`bug-run --qualify S`), asked *"OK to fix 3757 this way, with that new unit test?"*: *"OK, fix 3757"* |
+| Fix Spec | Implemented | 2026-12-29 | Vijay (`bug-run --qualify S`), asked *"OK to fix 3757 this way, with that new unit test?"*: *"OK, fix 3757"* |
 | 2a — Build & Polish | Done | 2026-12-29 | Built in worktree `20261229-small-panel-above-animals` from `20261229-feature` (`0e0bf4be`) |
 | 2b — Checkpoint & Review | PASS (waits for /check-daily) | 2026-12-29 | Commit (`fix(small-panel-above-animals): implemented`): `5ab3d368`; built by Gemini Helium (Medium) |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-29 | Archived to `plans/fixes/shipped/small-panel-above-animals/`; merged into `20261229-feature` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
