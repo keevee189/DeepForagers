@@ -1,4 +1,3 @@
-tests/exhaustive/brine-pool-small-screen-labels.test.ts
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEpisodeTripState } from '../../ts/simEngine.js';

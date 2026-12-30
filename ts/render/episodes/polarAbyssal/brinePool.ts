@@ -12,7 +12,7 @@ import {
   computeBodyRepulsionOffset,
   computeBurstPlumePuffs,
 } from "../../../episodePhysics.js";
-import { sideCardAlpha, type HudRect } from "../../hudLayout.js";
+import { isLandscapePhone, isUprightPhone, sideCardAlpha, type HudRect } from "../../hudLayout.js";
 import { shownCanvasExclusions } from "../../sideCards.js";
 import type {
   BrineEelAgent,
@@ -870,33 +870,87 @@ export function drawBrinePoolEpisode(
   for (const pred of ep.predators) {
     drawPredator(pred);
   }
+  const symText = 'CH₄ + O₂ → Mussel Symbiosis';
+  const xrayCardLayout = xrayAlpha > 0.04
+    ? (() => {
+        ctx.save();
+        const layout = brinePoolXrayCardLayout(
+          ep,
+          viewportWidth,
+          viewportHeight,
+          centerX,
+          rightShoreX,
+          haloclineY,
+          rctx.hudLayout?.topInset ?? 92,
+          rctx.hudLayout?.obstacles ?? [],
+          sideCardAlpha(xrayAlpha, viewportWidth, viewportHeight) > 0.02,
+          (text, font) => {
+            ctx.font =
+              font === 'title'
+                ? '700 12.5px "Outfit", "Plus Jakarta Sans", sans-serif'
+                : '600 12.5px "Plus Jakarta Sans", "Outfit", sans-serif';
+            return ctx.measureText(text).width;
+          }
+        );
+        ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
+        const symW = Math.ceil(ctx.measureText(symText).width + 28);
+        const symH = 32;
+        const symX = Math.max(
+          viewportWidth > 1060 ? 278 : 20,
+          Math.min(centerX - symW - 36, leftShoreX - symW - 24)
+        );
+        const symY = Math.max(92, haloclineY - 216);
+        ctx.restore();
+        rctx.addSceneExclusion?.(layout.seaCard);
+        rctx.addSceneExclusion?.(layout.brineCard);
+        return { ...layout, symRect: { x: symX, y: symY, w: symW, h: symH } };
+      })()
+    : null;
+
   if (shockSplash) {
-    drawCuttlefishKineticBadge(ctx, rctx, viewportWidth * 0.5, 100, shockSplash.text, '#ffd166', viewportWidth, viewportHeight, shownCanvasExclusions(ep, viewportWidth, viewportHeight), rctx.hudLayout, shockSplash.targetCircle);
+    const splashExclusions = xrayCardLayout
+      ? [...shownCanvasExclusions(ep, viewportWidth, viewportHeight), xrayCardLayout.seaCard, xrayCardLayout.brineCard, xrayCardLayout.symRect]
+      : shownCanvasExclusions(ep, viewportWidth, viewportHeight);
+    let splashBlockedOnPhone = false;
+    if (xrayCardLayout && (isLandscapePhone(viewportWidth, viewportHeight) || isUprightPhone(viewportWidth, viewportHeight))) {
+      const sideways = isLandscapePhone(viewportWidth, viewportHeight);
+      const fontPx = sideways ? 32 : 22;
+      const maxW = sideways ? Math.max(120, viewportWidth * 0.5 - 72) : Math.max(120, viewportWidth - 48);
+      ctx.save();
+      ctx.font = `400 ${fontPx}px Chewy, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      const estW = Math.min(maxW, ctx.measureText(shockSplash.text).width);
+      ctx.restore();
+      const boxH = fontPx * 1.15;
+      const corners: HudRect[] = [
+        {
+          x: viewportWidth - (sideways ? 72 : 24) - estW,
+          y: (sideways ? viewportHeight - 100 : viewportHeight - 200) - boxH * 0.5,
+          w: estW,
+          h: boxH,
+        },
+        {
+          x: 24,
+          y: (sideways ? 100 : 350) - boxH * 0.5,
+          w: estW,
+          h: boxH,
+        },
+      ];
+      const cards: HudRect[] = [xrayCardLayout.seaCard, xrayCardLayout.brineCard, xrayCardLayout.symRect];
+      const hitsAnyCard = (box: HudRect) =>
+        cards.some((r) => box.x < r.x + r.w && box.x + box.w > r.x && box.y < r.y + r.h && box.y + box.h > r.y);
+      splashBlockedOnPhone = corners.every(hitsAnyCard);
+    }
+    if (!splashBlockedOnPhone) {
+      drawCuttlefishKineticBadge(ctx, rctx, viewportWidth * 0.5, 100, shockSplash.text, '#ffd166', viewportWidth, viewportHeight, splashExclusions, rctx.hudLayout, shockSplash.targetCircle);
+    }
   }
 
   // 10. X-Ray Mode: High-Contrast Margin Callout Cards + Longer Dotted Leaders Clear of Action
-  if (xrayAlpha > 0.04) {
+  if (xrayCardLayout) {
     ctx.save();
     ctx.globalAlpha = xrayAlpha;
 
-    const { seaTitle, seaStats, brineTitle, brineStats, seaCard, brineCard } = brinePoolXrayCardLayout(
-      ep,
-      viewportWidth,
-      viewportHeight,
-      centerX,
-      rightShoreX,
-      haloclineY,
-      rctx.hudLayout?.topInset ?? 92,
-      rctx.hudLayout?.obstacles ?? [],
-      sideCardAlpha(xrayAlpha, viewportWidth, viewportHeight) > 0.02,
-      (text, font) => {
-        ctx.font =
-          font === 'title'
-            ? '700 12.5px "Outfit", "Plus Jakarta Sans", sans-serif'
-            : '600 12.5px "Plus Jakarta Sans", "Outfit", sans-serif';
-        return ctx.measureText(text).width;
-      }
-    );
+    const { seaTitle, seaStats, brineTitle, brineStats, seaCard, brineCard } = xrayCardLayout;
     const rightPanelX = seaCard.x;
     const cardW = seaCard.w;
     const cardH = seaCard.h;
@@ -953,15 +1007,8 @@ export function drawBrinePoolEpisode(
     ctx.fillText(brineStats, rightPanelX + 14, brineCardY + 42);
 
     // 10c. Mussel Methanotroph Symbiosis Pill — parked high & clear above the left bank & swimming eels
-    const symText = 'CH₄ + O₂ → Mussel Symbiosis';
+    const { x: symX, y: symY, w: symW, h: symH } = xrayCardLayout.symRect;
     ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
-    const symW = Math.ceil(ctx.measureText(symText).width + 28);
-    const symH = 32;
-    const symX = Math.max(
-      viewportWidth > 1060 ? 278 : 20,
-      Math.min(centerX - symW - 36, leftShoreX - symW - 24)
-    );
-    const symY = Math.max(92, haloclineY - 216);
     drawDottedCalloutLeader(
       ctx,
       symX + symW * 0.72,
