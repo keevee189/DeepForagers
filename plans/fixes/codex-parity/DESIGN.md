@@ -215,6 +215,8 @@ Expect three distinct owned paths, the selected role values, unique C/G/X IDs an
 | 2026-12-30 | Spec approved | “i approve of the rest of your choices from above. only change was for the worktree” | Approve the scope, trial, undo, bootstrap and defaults with the preferred .codex/worktrees/ path conditional on sandbox verification. Implementation remains pending. |
 | 2026-12-30 | Build start | “go” then “use agy instead” | Antigravity created both worktrees after Claude authentication failed. Codex implemented the changes. |
 | 2026-12-30 | Verification start | “1” to “Type 1 if you want to run verify-build.” | Start verification only. |
+| 2026-12-30 | Archive approval | “1 — Approve DeepForagers archival and start /ship-build” | Archive after the agents merge. M1 and S1 fixed at agents@4b132490 and independently verified. No open findings. |
+| 2026-12-30 | Agents merge | “A” to “A — Approve the agents merge with that exception” | **Overrides /ship-build clean-target check:** allow only the existing untracked skills/.system/ directory during the fast-forward to 4b132490. Leave it untouched. |
 
 ## Builder notes
 
