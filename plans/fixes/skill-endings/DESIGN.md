@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-30 | Written after Vijay's *"Write the spec"* |
+| Fix Spec | Implementation Ready | 2026-12-30 | Vijay: *"Spec approved"* · committed `spec(skill-endings): approved` |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(skill-endings): implemented`): |
 | Archived | Pending | | |
