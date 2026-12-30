@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-29 | Drafted after `tests/ui/smoke.ui.ts` conflict between `essential-tests` (`20261229`) and `modals-block-shortcuts` (`20261229-feature`). *"Spec approved"* → `Implementation Ready` + commit `spec(sync-day-to-feature): approved` |
+| Fix Spec | Implementation Ready | 2026-12-29 | *"spec approved"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(sync-day-to-feature): implemented`): |
 | Archived | Pending | | |
