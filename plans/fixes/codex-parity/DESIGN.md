@@ -27,7 +27,7 @@ Start with tracked files containing both Claude and Antigravity and no Codex, ca
 | Setting | Proposal for approval |
 | --- | --- |
 | Identity | CLI key `codex`, display name Codex, scratch under `$AGENT_HOME/scratch/codex/` |
-| Worktrees | `.codex-worktrees/<branch>` in each repo. The project's `.codex/` was read-only in the initial session. Check write access before creating a branch. |
+| Worktrees | Prefer `.codex/worktrees/<branch>` for consistency with Claude and Antigravity. Adoption blocked pending the sandbox trial below. |
 | Preview | DeepForagers port 8130, pending availability at build time. Reserve it in random-port selection. Never replace another listener. |
 | Bug ID | `X.<YYMMDDHHMMSS>`, keeping the existing shared, atomic digit reservation |
 | Attribution | `Co-Authored-By: Codex <noreply@openai.com>` proposed, subject to Vijay's attribution preference |
@@ -126,6 +126,27 @@ N/A — no app UI, state, drawing, narration, timing or science changes.
 - [ ] **Trial:** Builder and independent reviewer each use fresh clones as below. Record both commits and actual results. Run the project parser updates before enabling X writes in shared tooling.
 - [ ] **Undo:** Stop new Codex writes. Inventory X findings and active Codex worktrees before rollback. Preserve ID readers and worktree support until all live records and branches remain accessible. Revert the recorded agents implementation commits via an agents worktree and separate approval, then the DeepForagers integration commits via the day workflow. Keep previous records and other agents' settings intact.
 
+### Worktree access trial before adoption
+
+On 2026-12-30 the host showed a writable filesystem and owner access, while the ordinary DeepForagers sandbox mounted `.codex` read-only. The [default sandbox](https://developers.openai.com/codex/agent-approvals-security/) protects descendants recursively. Changing Unix modes alone cannot fix this. [Permission profiles](https://developers.openai.com/codex/permissions/) support narrower paths in general. Whether this client can grant this particular subtree remains unverified.
+
+With separate approval for any local configuration change, test only a narrowly scoped worktree directory in each repo. Preserve protection of configuration, credentials and Git metadata. In a fresh ordinary sandbox rooted at each repo, use a disposable checkout under the proposed path, with WT set to its absolute path. Run without escalation:
+
+```bash
+set -eu
+test -d "$WT"
+test "$(realpath "$WT")" = "$(pwd -P)/.codex/worktrees/$(basename "$WT")"
+test ! -w .codex
+test ! -w .git
+probe=$(mktemp "$WT/parity-access.XXXXXX")
+printf 'trial\n' > "$probe"
+chmod g+rwX "$probe"
+grep -qx trial "$probe"
+rm -- "$probe"
+```
+
+Verify ordinary source edits and builds in the disposable checkout. A successful command outside the sandbox or inside a nested scratch clone does not establish access from the real project. If blocked, stop before switching the helper default and return to Vijay for a location decision. No automatic fallback to `.codex-worktrees/`, broad permission changes or new manual worktree exception.
+
 ### Trial commands
 
 Run in Bash from the committed DeepForagers build worktree. Set TOOLS_TREE to the absolute path of the committed agents build worktree. Use a separate scratch directory per run. No live data changes. The clone contains actual current project plans and branch history.
@@ -183,3 +204,4 @@ Expect three distinct owned paths, the selected role values, unique C/G/X IDs an
 | 2026-12-30 | Scope | “yes lets first address all the files where there are entries for claude and antigravity and none for codex” | Focus on shared parity first. Defer OS integration and broad redesign. |
 | 2026-12-30 | Worktree | “B” to “Allow a one-time manual Git worktree for the Codex spec only” | **Overrides global §6 worktree creation for this spec only:** the helper rejects Codex. Use the isolated scratch worktree instead of another agent's identity. |
 | 2026-12-30 | Draft | “1” to “Type 1 if you want to write the Codex parity spec using /ideate.” | Draft only. No approval of defaults, implementation or merge. |
+| 2026-12-30 | Worktree preference | “B” to “Pursue `.codex/worktrees/` and verify sandbox compatibility before adopting it.” | Prefer the same layout as the other agents. Defer adoption until the access trial passes. |
