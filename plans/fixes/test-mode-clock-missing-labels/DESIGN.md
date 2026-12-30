@@ -11,7 +11,7 @@
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `/check-daily` fixes check 2026-12-29 (`plans/code_reviews/20261229_fixes_check/report.md`, `d989f134`)
 - **Bug ID:** `G.261229201440`
-- **Player impact:** `looks wrong` · `using a feature` · `clears itself` · `some players` *(test-mode clock `?test=true&t=` only)*
+- **Player impact:** `looks wrong` · `using a feature` · `clears itself` · `some players`
 - **Size:** `S` · single warm-up / alpha initialization in `seekEpisodeToMoment`
 - **Branch:** `daily_feature`
 
