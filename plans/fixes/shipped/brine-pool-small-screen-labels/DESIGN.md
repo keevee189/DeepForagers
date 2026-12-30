@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-30 | `"1"`, to *"Type 1 if you want to approve 3156 (`brine-pool-small-screen-labels`) as Ready."* (Salt shock! choice: **B** — hide `"Salt shock!"` on small phones when it overlaps `BRINE`/`OCEAN`; earlier 2026-12-30 answer: *"only hide the spotlight labels that cover the OCEAN or BRINE card on small phones. Leave the cards as they are. The part about medium phones is already fixed, so take it off the card."*; earlier 2026-12-27 `--qualify S`: *"ok. my understanding was to drop it for iphone se(small screens) , adjust it to be a bit more left aligned for medium size (iphone 16) and leave it as is for big screens(iphone 16 pro)"*) |
 | 2a — Build & Polish | Implemented | 2026-12-30 | `brinePool.ts` registers `seaCard` & `brineCard` via `rctx.addSceneExclusion` (already wired in `episodesShared.ts`/`renderer.ts`) and gates/excludes `shockSplash` on small phones against `seaCard`, `brineCard`, and `symRect`. Proof moved to `tests/exhaustive/brine-pool-small-screen-labels.test.ts` and `proof.txt` removed. |
 | 2b — Checkpoint & Review | Implemented | 2026-12-30 | Commit (`fix(brine-pool-small-screen-labels): implemented`) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-30 | Merged into `20261230-feature` via `bug-run --fix` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards (if Track B):** [`canvas-callouts-spec.md`](../../rules/standards/canvas-callouts-spec.md)
@@ -82,6 +82,6 @@ N/A — canvas exclusion rects only.
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-30 | 795/795 essential tests + proof test `tests/exhaustive/brine-pool-small-screen-labels.test.ts` green |
 | Live browser check (`568×320`, `360×640`, `375×667`, `667×375`) | PASS | 2026-12-30 | `shots.mjs` against worktree server port 33651 (`phone`, `landscape`, `desktop`, plus all 4 card sizes); 0 app errors |
-| Local checkpoint commit (`fix(brine-pool-small-screen-labels): implemented`) | Pending | 2026-12-30 | |
-| `/check-code <base-branch> plans/fixes/brine-pool-small-screen-labels` | | | |
-| `/check-ui plans/fixes/brine-pool-small-screen-labels <base-branch> <url>` | | | |
+| Local checkpoint commit (`fix(brine-pool-small-screen-labels): implemented`) | PASS | 2026-12-30 | `cf398243` |
+| `/check-code <base-branch> plans/fixes/brine-pool-small-screen-labels` | waits for /check-daily | 2026-12-30 | |
+| `/check-ui plans/fixes/brine-pool-small-screen-labels <base-branch> <url>` | waits for /check-daily | 2026-12-30 | |
