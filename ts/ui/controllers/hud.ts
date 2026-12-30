@@ -94,14 +94,12 @@ export function computeStoryGhostKeyframes(
   };
 }
 
-export type StoryDockBodyMode = 'kame' | 'caption' | 'summary';
+export type StoryDockBodyMode = 'caption' | 'summary';
 
 /** Shown in place of captions at 2× speed, where the narration is skipped. */
 export const CAPTIONS_FAST_FORWARD_TEXT = 'No CC at 2x Speed';
 
 export interface StoryDockBodyInput {
-  kameTalkActive: boolean;
-  kameTranscript?: string;
   liveCaptionsEnabled: boolean;
   storyPanelVisible: boolean;
   activeNarrationCaption: string | null;
@@ -117,15 +115,11 @@ export interface ResolvedStoryDockBody {
 
 /**
  * Pure either/or precedence for the Story Dock body slot:
- * 1. Kame Talk Live transcript (highest priority)
- * 2. When CC is ON and Story Panel is visible: voice commentary caption only (held until replaced; never falls back to summary),
+ * 1. When CC is ON and Story Panel is visible: voice commentary caption only (held until replaced; never falls back to summary),
  *    or at 2× speed a line that says there are none
- * 3. When CC is OFF (or Story Panel is hidden): static chapter summary
+ * 2. When CC is OFF (or Story Panel is hidden): static chapter summary
  */
 export function resolveStoryDockBodyText(input: StoryDockBodyInput): ResolvedStoryDockBody {
-  if (input.kameTalkActive) {
-    return { mode: 'kame', text: input.kameTranscript ?? '' };
-  }
   if (input.liveCaptionsEnabled && input.storyPanelVisible) {
     return { mode: 'caption', text: input.fastForward ? CAPTIONS_FAST_FORWARD_TEXT : (input.activeNarrationCaption?.trim() ?? '') };
   }
@@ -444,7 +438,6 @@ export class HudController {
     if (!storyTextEl || !storyBodyEl || !this.dom.storyCard) return;
     // Kame's conversation covers this text but does not replace it: keep it current, or the old one is back afterwards.
     const resolved = resolveStoryDockBodyText({
-      kameTalkActive: false,
       liveCaptionsEnabled: this.liveCaptionsEnabled,
       storyPanelVisible: !this._isStoryPanelHidden(),
       activeNarrationCaption: this.activeNarrationCaption,

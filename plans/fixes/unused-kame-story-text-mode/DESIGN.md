@@ -4,11 +4,12 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"if 21 is a small refactor where we will just delete some code, we should take care of it"*, *"Yes, both"* (`bug-run --qualify`) |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Done | 2026-12-30 | Removed `'kame'`, `kameTalkActive`, and `kameTranscript` from `hud.ts` and `tests/liveCaptions.test.ts` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(unused-kame-story-text-mode): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
+- **Branch:** `daily_feature`
 - **Source:** `20261224-quick-fixes-20261224` F6
 - **Bug ID:** C.261225012036
 - **Player impact:** not a bug
