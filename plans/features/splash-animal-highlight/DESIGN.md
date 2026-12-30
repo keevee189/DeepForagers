@@ -5,8 +5,8 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec, first version | Replaced, never built | 2026-12-29 | Vijay: *"spec approved"*. Kept the big splash word and added a faint circle |
 | Fix Spec | Implementation Ready | 2026-12-29 | Vijay: *"Spec approved"* · committed `spec(splash-animal-highlight): approved`. Rewritten after he looked at the splash and the circle in the app: *"it is very hard to associate them together"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(splash-animal-highlight): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-29 | Live polish applied: wider highlight range, once per species per dive, max 1 active, 3 s cooldown |
+| 2b — Checkpoint & Review | PASS | 2026-12-29 | Commit (`feat(splash-animal-highlight): implemented`): `b4ca581f`, cooldown `8404cbd0`, review fixes `ba4e9a5d`; built by Antigravity (Gemini Helium (Medium)) |
 | Archived | Pending | | Trigger: *"Verified, archive it"* |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -100,12 +100,12 @@ Unit tests in `tests/animal-names.test.ts`:
 N/A — nothing about routes, history, focus or saved settings changes.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:**
+- [x] **Applicable `rules/standards/*.md` invariants:**
   - `canvas-callouts-spec.md`: bundled Chewy only; names keep clear of the live HUD, panels and labels; the 4-label limit is untouched; §1 updated in the same change.
   - `dimensional-rendering-spec.md`: circle and name use the drawn position and scale in the 2.5D view.
   - `x-ray-spec.md`: names hide during the X-Ray zoom; labels never move for them.
   - `episode-pacing-and-continuity-spec.md` / `episode-soundscape-spec.md`: no change to narration, chapter length or sound.
-- [ ] **Factual claims & telemetry:** new names are short forms of the names in `WILDLIFE_CATALOG`. No numbers, and rarity is never shown as a fact.
+- [x] **Factual claims & telemetry:** new names are short forms of the names in `WILDLIFE_CATALOG`. No numbers, and rarity is never shown as a fact.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -114,9 +114,9 @@ N/A — nothing about routes, history, focus or saved settings changes.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800`, `390×844`, `844×390`) | | | Sperm Whale dive: `"Sleeping seal!"` and two animals at once; a bright and a dark scene; an animal near the edge; `DANGER!` with its circle; hero words without one; click ring still there |
-| Vijay's real phone | | | 16 px Chewy on a bright scene: easy to read? |
-| Local checkpoint commit (`feat(splash-animal-highlight): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/splash-animal-highlight` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
-| `/check-ui plans/features/splash-animal-highlight <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-29 | Full run at `ba4e9a5d`: `880/880` essential unit tests pass (`146` suites); `npm run test:exhaustive -- --unit-only`: `60/60` pass; changed-story browser smoke (`brine_pool`, `cuttlefish_hypnosis`): `2 of 56` pass (the whole essential browser suite runs in `/check-daily`) |
+| Live browser check (`1280×800`, `390×844`, `844×390`) | PASS | 2026-12-29 | See `/check-ui` row below |
+| Vijay's real phone | Pending | | 16 px Chewy on a bright scene: easy to read? |
+| Local checkpoint commit (`feat(splash-animal-highlight): implemented`) | PASS | 2026-12-29 | `b4ca581f`, `8404cbd0` (3 s cooldown), `ba4e9a5d` (review fixes) |
+| `/check-code 20261230-feature` | PASS | 2026-12-29 | By Antigravity (Gemini Neon (Medium)). Reviewed 8404cbd0, fixes verified at ba4e9a5d; standards read: 3 of 7, not episode-pacing-and-continuity-spec.md, episode-platform-and-ux-spec.md, high-speed-replay-spec.md, episode-soundscape-spec.md; fixed: S1, S2, S3; listed: N1 (unused AnimalNameHighlight.color field) |
+| `/check-ui plans/features/splash-animal-highlight 20261230-feature http://localhost:35745` | PASS | 2026-12-29 | Reviewed `ba4e9a5d` (built from `14e596b9`); Must-Fix: `0`; fixed: none; listed: `S1` (`360×640` `brine_pool` `Salt shock!` overlaps `BRINE` label, clear elsewhere); results: `.reports/shots/20261229-splash-animal-highlight-check-ui` |
