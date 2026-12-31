@@ -12,6 +12,7 @@
 - **Source:** `20261230-splash-animal-highlight` `G.261230111946` (`splash-animal-highlight` `/check-code` N1)
 - **Bug ID:** `G.261230111946`
 - **Player impact:** `not a bug`
+- **Priority:** lowest (low — Vijay, 2026-12-30)
 - **Size:** `XL` · repo-wide dead code sweep, split per area
 - **Branch:** `daily_feature`
 
