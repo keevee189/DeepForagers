@@ -17,6 +17,7 @@
 - 2026-12-31: A progress bar for each task. Vijay: *"we can even have a progress bar"*.
 - 2026-12-31 (approved with the spec): a script of its own, `progress.mjs`, not more options on `times.mjs`. The clock finds its run by folder, and puts the rows of one skill into another skill's run. Progress has to be found by feature and skill, also by another agent in another session.
 - 2026-12-31 (rejected): an estimate of the time left. Items differ too much in size; the clock keeps the times, so it can be looked at again after phase 1.
+- 2026-12-31 (round 5 review, S2): lock updates with `flock(1)` on `.reports/progress/progress.lock` (never unlink the lock file) instead of custom stale-lock recovery. Kernel frees the lock on exit/`SIGKILL`. Triggered by pasting Claude's round 5 `/review-and-report` block.
 
 ## 1. Problem & Root Cause
 A long skill run keeps its plan and its results in the conversation. `/check-code` prints its lists `R#` and `C#` in the chat, and `/check-ui` its lists `F#` and `T#`. When a session stops (no compute left, a crash, a closed window), a new session has to plan and check everything again.
@@ -89,12 +90,13 @@ Written as its own spec once phase 1 has passed its trial and been used in a few
 *(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code M1` | New | `agents@2fe0399`, `agents@53b4f28`, `agents@b22e28b` | `node --test tools/progress.test.mjs` — 8 concurrent CLI ticks serialized (8/8 survived); aged live-PID lock never displaced; dead-PID reclaim race serialized via `progress.reclaim.lock` |
+| `/check-code M1` | New | `agents@2fe0399`, `agents@53b4f28`, `agents@b22e28b` | Replaced by `flock(1)` (S2); `node --test tools/progress.test.mjs` — 8 concurrent CLI ticks serialized (8/8 survived) |
 | `/check-code M2` | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` — per-item commit diff keeps warning after partial re-tick |
 | `/check-code M3` | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` + `skills/check-ui/SKILL.md` pending approval gate |
 | `/check-code M4` | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` — `show` lists completed items with status & evidence |
 | `/check-code S1` | New | `agents@2fe0399` | `skills/check-code/SKILL.md` & `skills/check-ui/SKILL.md` document stable `--session <id>` |
-| `/check-code M5` | New | `agents@6a99cf0` | `node --test tools/progress.test.mjs` — orphaned dead `progress.reclaim.lock` recovered via atomic rename+verify; live reclaim guard never displaced |
+| `/check-code M5` | New | `agents@6a99cf0` | Replaced by `flock(1)` (S2); kernel releases lock when holder exits/`SIGKILL` |
+| `/check-code S2` | New | `agents@8e2b0ca` | `flock(1)` replaces custom stale-lock recovery; tested with 8 concurrent CLI ticks + SIGKILLed lock holder |
 
 ## 3. Track Checklists
 
