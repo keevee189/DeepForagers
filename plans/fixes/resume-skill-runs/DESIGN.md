@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec (phase 1) | Implementation Ready | 2026-12-31 | `"1"`, to *"Type 1 if you want to approve the spec"* |
-| 2a — Build & Polish | In progress | 2026-12-31 | Built `tools/progress.mjs` + `tools/progress.test.mjs` and updated `check-code`, `check-ui`, `verify-build` in `$AGENT_HOME/agents` (`agents@a53fefb`) |
-| 2b — Checkpoint & Review | Pending (round 1 adversary) | 2026-12-31 | Checkpoint: `b5e125fe`, `agents@9f7566d` (built by Gemini Helium (Medium)) |
+| 2a — Build & Polish | Done | 2026-12-31 | Built `tools/progress.mjs` + `tools/progress.test.mjs` and updated `check-code`, `check-ui`, `verify-build` in `$AGENT_HOME/agents` |
+| 2b — Checkpoint & Review | PASS | 2026-12-31 | `16e4faa2`, `agents@8e2b0ca` (built by Gemini Helium (Medium)); `/check-code` PASS by Claude (Sonnet 5.6) after Codex rounds; `npm test` 799/799 pass; `progress.test.mjs` 11/11 pass |
 | Archived | Pending | | Archived after phase 1; phase 2 gets its own spec |
 
 - **Track:** `Process / Tooling`
@@ -120,9 +120,9 @@ N/A — a tool; no app code.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/progress.test.mjs`, and the repo's unit tests | | | |
+| `node --test tools/progress.test.mjs`, and the repo's unit tests | PASS | 2026-12-31 | `progress.test.mjs`: 11/11 pass at `agents@8e2b0ca`. DeepForagers `typecheck && build && npm test`: 799/799 pass at `16e4faa2` (60/60 unit test files). |
 | Live browser check | N/A — a tool | | |
-| Trial | Builder: matched | 2026-12-31 | Throwaway clone of `6765e1f1` (base `52691a90`), `agents@9f7566d`: `check-code` 5/8 → resume as Antigravity (`Codex → Antigravity`, 8/8), `check-ui` 3/6 preserved `shots` & 1 saved answer, `ts/main.ts` commit showed filename in `check-code` and only `shipped files changed` in `check-ui`, `git status` clean. Full agent-run trial & `PASS` left to `/verify-build` reviewer. |
-| Local checkpoint commit (`fix(resume-skill-runs): implemented`) | Done | 2026-12-31 | `b5e125fe`, `agents@9f7566d` |
-| `/check-code 20261231 plans/fixes/resume-skill-runs` | FAIL | 2026-12-31 | By Codex. Reviewed 13e35d05, agents@b22e28b; standards read: 0 of 7 (tooling only); Must-Fix: 1; open: M5; verified: M1–M4, S1. M5 fix committed at `agents@6a99cf0`, awaiting round 5 re-check. |
+| Trial | Builder: matched | 2026-12-31 | Throwaway clone of `6765e1f1` (base `52691a90`), CLI handoff checks verified by both builder and Codex (round 2): `check-code` 5/8 → resume as Antigravity (`Codex → Antigravity`, 8/8), `check-ui` 3/6 preserved `shots` & 1 saved answer, `ts/main.ts` commit showed filename in `check-code` and only `shipped files changed` in `check-ui`, `git status` clean. Live two-agent/browser handoff not exercised. |
+| Local checkpoint commit (`fix(resume-skill-runs): implemented`) | Done | 2026-12-31 | `b5e125fe`, `agents@9f7566d` (final reviewed heads: `16e4faa2`, `agents@8e2b0ca`) |
+| `/check-code 20261231 plans/fixes/resume-skill-runs` | PASS | 2026-12-31 | By Claude (re-check after Codex's rounds). Reviewed 13e35d05, agents@b22e28b, fixes verified at 16e4faa2, agents@8e2b0ca; fixed: M1, M5, S2 (M2–M4, S1 verified earlier by Codex); listed: N1, N2 |
 | `/check-ui` | N/A — nothing shipped changed | | |
