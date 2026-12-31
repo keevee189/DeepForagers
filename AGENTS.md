@@ -46,6 +46,8 @@ Before designing, implementing, or modifying any **Hero Diver**, **Rare Ocean Ep
 
 **Every `/check-ui` run** starts the version it is testing on a free random port. To compare with the version before the change, it uses its own agent's always-on server, but only if exactly the right version runs there, and never stops or changes it for that. Otherwise it starts the old version itself on another random port.
 
+**`tools/measure.mjs` (sound and smoothness)** may use temporary random ports for the version now and the version before, and stops both by their process ids. Never `:8123`.
+
 ## Browser Testing Rules (All `/check-ui` Runs)
 Applies whenever `/check-ui` runs (via `/verify-build`, `/wrap-daily`'s browser tests, `/check-micro-fixes`, `/check-app-health`, `/check-feature`, or standalone):
 - Regular browser checks use the built-in browser. **Exception, reviewers started by `/check-features` or `/check-daily`:** each uses its own headless Playwright browser, with the graphics chip where there is one, because several reviewers cannot share the built-in one.

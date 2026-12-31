@@ -20,3 +20,25 @@
 - `night_timer`: `off`
 - `remind_check`: `20:00`
 - `remind_wrap`: `22:00`
+
+## Sound and smoothness (`tools/measure.mjs`)
+`$AGENT_HOME/agents/tools/measure.mjs` reads these lines, so keep their form.
+- `measure_url`: `/?episode=<id>`
+- `measure_chapter_url`: `/?episode=<id>&chapter=<ch>`
+- `measure_chapters`: `4`
+- `measure_baseline_url`: `/`
+- `measure_default_duration`: `135`
+- `measure_busy_stories`: `mantis_shrimp_strike`, `cuttlefish_hypnosis`, `electric_ray_battery`, `thresher_whip`
+- `measure_smooth_sec`: `8`
+- `measure_max_stories`: `8`
+- `measure_sound_concurrency`: `5`
+- `measure_smooth_bad`: `90`
+- `measure_smooth_noticeable`: `95`
+- `measure_smooth_small`: `99`
+- `measure_smooth_drop`: `5`
+- `measure_stall_ms`: `100`
+- `measure_silence_sec`: `8`
+- `measure_silence_worse_sec`: `1`
+- `measure_jump_db`: `12`
+- `measure_clip_peak`: `0.99`
+- `measure_end_quiet_sec`: `4`

@@ -103,7 +103,7 @@ Unit tests: the groups and their limits, new or before, which stories, the text 
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
-| Trial (§4) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial (§4) | Builder: partial (case 5 + unit tests matched) | 2026-12-31 | Commit `8522d26` (agents worktree). `node .../tools/measure.mjs --repo <worktree> --stories brinicle --no-gpu --dry-run --day 20261231` → `Sound and smoothness: not measured (no graphics chip)` (case 5 matched). Unit tests: `measure.test.mjs` 8/8, `night.test.mjs` 46/46, `times.test.mjs` 30/30. DeepForagers `local-tests.mjs --base 20261231` 19/19 (1 of 60 test files). Live GPU throwaway-worktree cases (1–4, 6–8) not yet run here; left for review / GPU rig. |
 | Local checkpoint commit (`fix(sound-smoothness-report): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/sound-smoothness-report` | | | |
 | `/check-ui` | | | `N/A — nothing shipped changed` |
