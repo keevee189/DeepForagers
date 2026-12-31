@@ -29,8 +29,8 @@
 - `measure_baseline_url`: `/`
 - `measure_default_duration`: `135`
 - `measure_duration_cmd`: `node -e "const fs=require('fs'),p=require('path'),m={};for(const f of fs.readdirSync('ts/episodes')){if(!f.endsWith('.ts'))continue;const s=fs.readFileSync(p.join('ts/episodes',f),'utf8');for(const x of s.matchAll(/kind:\s*'([^']+)'[\s\S]{0,120}?duration:\s*(?:storyClockDuration\([^,]+,\s*(\w+)\)|(\w+))/g)){const c={};for(const k of s.matchAll(/const\s+(\w+_DURATION_SEC)\s*=\s*(\d+)/g))c[k[1]]=Number(k[2]);const d=x[2]||x[3];if(d&&(c[d]||/^\d+$/.test(d)))m[x[1]]=c[d]||Number(d);}}const sc=fs.readFileSync('ts/episodes/storyClock.ts','utf8');for(const x of sc.matchAll(/(\w+):\s*\{\s*elapsedKnots:\s*\[([^\]]+)\]/g)){const k=x[2].split(',').map(Number).filter(Number.isFinite);if(k.length)m[x[1]]=k[k.length-1];}console.log(JSON.stringify(m));"`
-- `measure_hush_cmd`: `node -e "console.log('{}')"`
 - `measure_min_clip_sec`: `1.0`
+- `measure_jump_worse_db`: `6`
 - `measure_busy_stories`: `mantis_shrimp_strike`, `cuttlefish_hypnosis`, `electric_ray_battery`, `thresher_whip`
 - `measure_smooth_sec`: `8`
 - `measure_max_stories`: `8`
