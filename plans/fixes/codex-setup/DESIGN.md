@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-30 | `"1"`, to *"Type 1 if you want to approve the spec."* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Complete | 2026-12-30 | `/build 15 codex-setup` |
 | 2b — Checkpoint & Review | Pending | 2026-12-30 | Commit (`fix(codex-setup): implemented`): `8d12a4f9`, `agents@e19e8ef` (built by Gemini Helium (Medium)) |
 | Archived | Pending | | |
 
