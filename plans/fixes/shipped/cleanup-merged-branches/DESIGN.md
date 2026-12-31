@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-30 | `"1"`, to *"Type 1 if you want to approve the spec"* |
 | 2a — Build & Polish | Complete (pending `/verify-build`) | 2026-12-30 | WIP commit in `agents` worktree: `34eaace` |
 | 2b — Checkpoint & Review | PASS | 2026-12-30 | Commit (`fix(cleanup-merged-branches): implemented`): `63b57768`, `agents@a5e46d4`; fixes verified at `agents@819725c`; built by Gemini Helium (Medium) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-30 | Merged `agents@819725c` into `agents` `main`; archived to `plans/fixes/shipped/cleanup-merged-branches/` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Post-wrap review of `20261230` (2026-12-30) — `20261230-episode-animal-names-fixes`, `20261230-bugs-1`, and `20261230-bugs-2` remained locally after their commits were merged into `20261230-feature` and `main`.
