@@ -117,7 +117,7 @@
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check (`1280×800`, `834×1194`, `390×844`, & `844×390`; non-blocking intro, coin placement, X-Ray pill clearance, Passport tab) | | | |
 | Local checkpoint commit (`feat(kame-challenges): implemented`) | Recorded | 2026-12-30 | Clean git tree before review. |
-| `/check-code <base-branch> plans/features/kame-challenges` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-code 20261231-feature plans/features/kame-challenges` | PASS | 2026-12-30 | By Antigravity (Gemini Helium (Medium)), adversary. Reviewed 6765e1f1, fixes verified at c1c73f07. Fixed M1, S1–S4, N1 and the new N2 image references. The two pre-existing Passport image references were outside the change. |
 | `/check-ui plans/features/kame-challenges <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
 
 ## What this change can break
