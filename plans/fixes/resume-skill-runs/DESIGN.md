@@ -94,6 +94,7 @@ Written as its own spec once phase 1 has passed its trial and been used in a few
 | `/check-code M3` | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` + `skills/check-ui/SKILL.md` pending approval gate |
 | `/check-code M4` | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` — `show` lists completed items with status & evidence |
 | `/check-code S1` | New | `agents@2fe0399` | `skills/check-code/SKILL.md` & `skills/check-ui/SKILL.md` document stable `--session <id>` |
+| `/check-code M5` | New | `agents@6a99cf0` | `node --test tools/progress.test.mjs` — orphaned dead `progress.reclaim.lock` recovered via atomic rename+verify; live reclaim guard never displaced |
 
 ## 3. Track Checklists
 
@@ -121,5 +122,5 @@ N/A — a tool; no app code.
 | Live browser check | N/A — a tool | | |
 | Trial | Builder: matched | 2026-12-31 | Throwaway clone of `6765e1f1` (base `52691a90`), `agents@9f7566d`: `check-code` 5/8 → resume as Antigravity (`Codex → Antigravity`, 8/8), `check-ui` 3/6 preserved `shots` & 1 saved answer, `ts/main.ts` commit showed filename in `check-code` and only `shipped files changed` in `check-ui`, `git status` clean. Full agent-run trial & `PASS` left to `/verify-build` reviewer. |
 | Local checkpoint commit (`fix(resume-skill-runs): implemented`) | Done | 2026-12-31 | `b5e125fe`, `agents@9f7566d` |
-| `/check-code 20261231 plans/fixes/resume-skill-runs` | FAIL | 2026-12-31 | By Codex. Reviewed 4347c689, agents@2fe0399; standards read: 0 of 7 (tooling only); Must-Fix: 1; open: M1; verified: M2–M4, S1. M1 round 2 fix committed at `agents@53b4f28`, awaiting re-check. |
+| `/check-code 20261231 plans/fixes/resume-skill-runs` | FAIL | 2026-12-31 | By Codex. Reviewed 13e35d05, agents@b22e28b; standards read: 0 of 7 (tooling only); Must-Fix: 1; open: M5; verified: M1–M4, S1. M5 fix committed at `agents@6a99cf0`, awaiting round 5 re-check. |
 | `/check-ui` | N/A — nothing shipped changed | | |
