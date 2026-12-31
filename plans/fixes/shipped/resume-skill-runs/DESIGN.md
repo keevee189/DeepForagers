@@ -6,7 +6,7 @@
 | Fix Spec (phase 1) | Implementation Ready | 2026-12-31 | `"1"`, to *"Type 1 if you want to approve the spec"* |
 | 2a — Build & Polish | Done | 2026-12-31 | Built `tools/progress.mjs` + `tools/progress.test.mjs` and updated `check-code`, `check-ui`, `verify-build` in `$AGENT_HOME/agents` |
 | 2b — Checkpoint & Review | PASS | 2026-12-31 | `16e4faa2`, `agents@8e2b0ca` (built by Gemini Helium (Medium)); `/check-code` PASS by Claude (Sonnet 5.6) after Codex rounds; `npm test` 799/799 pass; `progress.test.mjs` 11/11 pass |
-| Archived | Pending | | Archived after phase 1; phase 2 gets its own spec |
+| Archived | Implemented | 2026-12-31 | Archived into `plans/fixes/shipped/resume-skill-runs/`; `$AGENT_HOME/agents` `main` at `8e2b0ca` (`"A"`) |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-31: Codex ran out of compute the day before, and nothing said which item of which task it was on.
@@ -90,13 +90,13 @@ Written as its own spec once phase 1 has passed its trial and been used in a few
 *(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code M1` | New | `agents@2fe0399`, `agents@53b4f28`, `agents@b22e28b` | Replaced by `flock(1)` (S2); `node --test tools/progress.test.mjs` — 8 concurrent CLI ticks serialized (8/8 survived) |
-| `/check-code M2` | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` — per-item commit diff keeps warning after partial re-tick |
-| `/check-code M3` | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` + `skills/check-ui/SKILL.md` pending approval gate |
-| `/check-code M4` | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` — `show` lists completed items with status & evidence |
-| `/check-code S1` | New | `agents@2fe0399` | `skills/check-code/SKILL.md` & `skills/check-ui/SKILL.md` document stable `--session <id>` |
-| `/check-code M5` | New | `agents@6a99cf0` | Replaced by `flock(1)` (S2); kernel releases lock when holder exits/`SIGKILL` |
-| `/check-code S2` | New | `agents@8e2b0ca` | `flock(1)` replaces custom stale-lock recovery; tested with 8 concurrent CLI ticks + SIGKILLed lock holder |
+| check-code M1 | New | `agents@2fe0399`, `agents@53b4f28`, `agents@b22e28b` | Replaced by `flock(1)` (S2); `node --test tools/progress.test.mjs` — 8 concurrent CLI ticks serialized (8/8 survived) |
+| check-code M2 | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` — per-item commit diff keeps warning after partial re-tick |
+| check-code M3 | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` + `skills/check-ui/SKILL.md` pending approval gate |
+| check-code M4 | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` — `show` lists completed items with status & evidence |
+| check-code S1 | New | `agents@2fe0399` | `skills/check-code/SKILL.md` & `skills/check-ui/SKILL.md` document stable `--session <id>` |
+| check-code M5 | New | `agents@6a99cf0` | Replaced by `flock(1)` (S2); kernel releases lock when holder exits/`SIGKILL` |
+| check-code S2 | New | `agents@8e2b0ca` | `flock(1)` replaces custom stale-lock recovery; tested with 8 concurrent CLI ticks + SIGKILLed lock holder |
 
 ## 3. Track Checklists
 
@@ -122,7 +122,7 @@ N/A — a tool; no app code.
 | :--- | :--- | :--- | :--- |
 | `node --test tools/progress.test.mjs`, and the repo's unit tests | PASS | 2026-12-31 | `progress.test.mjs`: 11/11 pass at `agents@8e2b0ca`. DeepForagers `typecheck && build && npm test`: 799/799 pass at `16e4faa2` (60/60 unit test files). |
 | Live browser check | N/A — a tool | | |
-| Trial | Builder: matched | 2026-12-31 | Throwaway clone of `6765e1f1` (base `52691a90`), CLI handoff checks verified by both builder and Codex (round 2): `check-code` 5/8 → resume as Antigravity (`Codex → Antigravity`, 8/8), `check-ui` 3/6 preserved `shots` & 1 saved answer, `ts/main.ts` commit showed filename in `check-code` and only `shipped files changed` in `check-ui`, `git status` clean. Live two-agent/browser handoff not exercised. |
+| Trial | PASS (Vijay accepted) | 2026-12-31 | `"A"` accepting CLI trial in throwaway clone `6765e1f1` (base `52691a90`), verified by both builder and Codex (round 2): `check-code` 5/8 → resume as Antigravity (`Codex → Antigravity`, 8/8), `check-ui` 3/6 preserved `shots` & 1 saved answer, `ts/main.ts` commit showed filename in `check-code` and only `shipped files changed` in `check-ui`, `git status` clean. Live two-agent/browser handoff not exercised. |
 | Local checkpoint commit (`fix(resume-skill-runs): implemented`) | Done | 2026-12-31 | `b5e125fe`, `agents@9f7566d` (final reviewed heads: `16e4faa2`, `agents@8e2b0ca`) |
-| `/check-code 20261231 plans/fixes/resume-skill-runs` | PASS | 2026-12-31 | By Claude (re-check after Codex's rounds). Reviewed 13e35d05, agents@b22e28b, fixes verified at 16e4faa2, agents@8e2b0ca; fixed: M1, M5, S2 (M2–M4, S1 verified earlier by Codex); listed: N1, N2 |
+| `/check-code 20261231 plans/fixes/resume-skill-runs` | PASS | 2026-12-31 | By Claude (re-check after Codex's rounds). Reviewed 13e35d05, agents@b22e28b, fixes verified at 16e4faa2, agents@8e2b0ca; fixed: M1, M5, S2 (M2–M4, S1 verified earlier by Codex); listed: N1, N2 (`plans/fixes/findings/20261231-resume-skill-runs/`) |
 | `/check-ui` | N/A — nothing shipped changed | | |
