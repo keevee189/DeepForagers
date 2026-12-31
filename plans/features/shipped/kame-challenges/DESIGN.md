@@ -2,13 +2,15 @@
 
 > **How to use:** Copy to `plans/features/<id>/DESIGN.md` with `Status: Exploring`. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(<id>): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/features/shipped/<id>/`).
 
+**Status:** Implemented
+
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-19 | *"spec approved"* — ready for Phase 2a |
 | 2a — Build & Polish | Approved for review | 2026-12-30 | User: "1 — Start /verify-build" after the live preview handoff. Build started with `/build 3 kame-challenges`. |
 | 2b — Checkpoint & Review | PASS | 2026-12-31 | Codex builder. Checkpoint 6765e1f1. Code review passed and the UI overlap fix was re-checked at 4b9cfc7d. Full suites passed at 99b220e4. |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-31 | User: “1” in response to “Type 1 if you want to archive it and run `/ship-build`.” |
 
 - **Track:** `Track A — UI / State / Local Persistence / Passport` *(Track B: `N/A — no simulation physics, creature rendering, or narration audio changes`)*
 - **Decision Log:**
