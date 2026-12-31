@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2026-12-25 | *"yes please write one for yourself and let it help you observe the site better :)"* (`bug-run --qualify`) |
+| Fix Spec | Implemented | 2026-12-25 | *"yes please write one for yourself and let it help you observe the site better :)"* (`bug-run --qualify`) |
 | 2a — Build & Polish | Built | 2026-12-30 | User: `/build 6 shots-overview-wraps`. Tool worktree checkpoint `ae2301d`. |
 | 2b — Checkpoint & Review | PASS | 2026-12-30 | User: `1` to “Type 1 if you want to run verify-build.” Checkpoints `fa958f8a`, `agents@ae2301d`. Built by gpt-6.2-sol (low). |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-30 | “Verified, archive it: /ship-build shots-overview-wraps”. Vijay separately approved merging `20261231-shots-overview-wraps` into `agents/main` (`ae2301d`), then said “Yes, finish: archive shots-overview-wraps and merge it into 20261231 in DeepForagers. No push.” |
 
 - **Track:** `Process / Tooling`
 - **Source:** `20261224-bug-consultation` F1
@@ -63,7 +63,7 @@ N/A — tool only
 
 ### Live agents verification
 
-After the fast-forward to `agents@ae2301d`, all 25 shots tests passed from the live checkout. The full live run failed its model-name audit because it reads ignored files in `skills/.system/` and `tools/reports/`. The audit and the reported files are outside this change. Vijay approved continuing archival with the failure recorded. Finding [X.261230201848](../findings/20261230-shots-overview-wraps/findings.md) asks the audit to check only files tracked by Git.
+After the fast-forward to `agents@ae2301d`, all 25 shots tests passed from the live checkout. The full live run failed its model-name audit because it reads ignored files in `skills/.system/` and `tools/reports/`. The audit and the reported files are outside this change. Vijay approved continuing archival with the failure recorded. Finding [X.261230201848](../../findings/20261230-shots-overview-wraps/findings.md) asks the audit to check only files tracked by Git.
 
 ### Builder trial command
 
