@@ -121,6 +121,8 @@ Unit tests: the groups and their limits, new or before, which stories, the text 
 | `/check-code 20261231 plans/fixes/sound-smoothness-report` | FAIL | 2026-12-31 | By Codex. Re-checked DeepForagers 6c032352 → ed9ba271 and agents fa5a1af → fbe06fb. Verified M1–M3, M7, S2, S3. M5, M6, S1 verified in Round 2. Open M4 (2/2, spec decision required) and M8 (new). Reviewer measurement tests 11/14. |
 | Trial (§4) | Partial — case 5 PASS | 2026-12-31 | At DeepForagers@ed9ba271 and agents@fbe06fb, --no-gpu --dry-run returned “not measured (no graphics chip).” Live cases 1–4 and 6–8 remain pending. No server used. |
 | Live sound run (not a review) | 2 of 2 stories *Bad*, likely false | 2026-12-31 | By Claude, `--audio-only --dry-run`, temporary server of the script, at `ed9ba271` and `fbe06fb`. `mantis_shrimp_strike`, `thresher_whip`: *two narrations at once* (likely the 2 s noise buffer of the effects, read from the code, not traced), *goes on after the end* (Thresher; background and cues by design), jumps of 53 and 49 dB. Longest silence 0.9 s, with no quiet windows. Measurement tests 14/14. |
+| `/check-code 20261231 plans/fixes/sound-smoothness-report` (round 4) | PASS (Vijay accepted: M8, M12, M13, S4 open) | 2026-12-31 | Reviewer's verdict was FAIL (Claude Sonnet 5.6), eba6025e, agents@2c84b6e. M4, M9 verified. Tests 14/14. |
+| Trial (§4) | PASS (Vijay accepted) | 2026-12-31 | Case 5 passed; case 9 partial; cases 1-4, 6-8, 10 not completed. |
 | `/check-ui` | | | `N/A — nothing shipped changed` |
 
 ## 6. Decision Log
@@ -129,3 +131,4 @@ Unit tests: the groups and their limits, new or before, which stories, the text 
 - 2026-12-26 · Ideation · To be written now · Vijay: *"You can start the spec work whenever. I have approved the other two."*
 - 2026-12-26 · Sign-off · Spec approved, with the two others of the day (`sound-smoothness-report`, `lighter-check-code`, `always-on-8124`) · Vijay: *"all three specs approved by the way. i saw them."*
 - 2026-12-31 · Spec change · Sound findings are about narration only; background and cues after the end are by design; a jump is listed only if new or bigger; quiet windows removed (settles M4); the report names only the checks that ran (M8); trial cases 9 and 10 · rejected for M4: supplying runtime hush data, or listing the gaps for checking by hand · Vijay: *"Write the spec change"*
+- 2026-12-31 · Review closed · Accepted with M8, M12, M13 and S4 open (filed in `plans/fixes/findings/20261231-sound-smoothness-report/findings.md` for M8/M12/M13) and Trial accepted · Vijay: *"I am closing the review of sound-smoothness-report with M8, M12, M13 and S4 open; they are filed as findings."*
