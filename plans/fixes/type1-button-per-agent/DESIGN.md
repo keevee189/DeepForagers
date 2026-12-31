@@ -4,7 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-31 | *"ok. may be a good idea to make it also into a quck tool spec. that way, we can exactly update what the definiton is for each of the agents. So write tht spec, make the changes and commit it all."* |
-| 2a — Build & Polish | In Progress (Codex shared rule pending) | 2026-12-31 | Antigravity clause added to `$AGENT_HOME/agents/AGENTS.md` line 22; Codex clause drafted in this spec on 2026-12-31 at the user’s request: *"Read plans/fixes/type1-button-per-agent/DESIGN.md and add the Codex clause."* Claude clause added 2026-12-31 (`agents` `79a0064`); user: *"can you read in type1-button-per-agent spec and do what is needed for the claude agent"*. |
+| 2a — Build & Polish | Implemented | 2026-12-31 | Antigravity clause added to `$AGENT_HOME/agents/AGENTS.md` line 22; Codex clause drafted in this spec on 2026-12-31 at the user’s request: *"Read plans/fixes/type1-button-per-agent/DESIGN.md and add the Codex clause."* Claude clause added 2026-12-31 (`agents` `79a0064`); user: *"can you read in type1-button-per-agent spec and do what is needed for the claude agent"*. |
+| Direct agents `main` commit | Approved | 2026-12-31 | *"it can go into the main. it is a quick change so we are directly doing it in the agents main branch"* (`6f6ecb3`). |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(type1-button-per-agent): implemented`): |
 | Archived | Pending | | |
 
@@ -24,7 +25,7 @@ Keep the trigger global in `$AGENT_HOME/agents/AGENTS.md` Guardrail 5 (`Show but
 | :--- | :--- | :--- | :--- |
 | **Antigravity** | Done (2026-12-31) | `ask_question` | `**Antigravity:** pass the **Type 1** step as the first option in `ask_question` (prefixed with `(Recommended)`, unnumbered so the UI numbers it `1`) with a decline option such as `Not now`, so tapping `1` triggers that exact step.` |
 | **Claude** | Done (2026-12-31) | `wrap_up` buttons / `AskUserQuestion` | `**Claude:** in the desktop app, when a reply ends with a **Type 1** line, call `wrap_up` first (also after a short answer), with the question in `ask`, the step as the first button and a decline such as `Not now` as the second. These buttons have no numbers and send their own words back, so label the first with the step (such as `Approve the spec`); a click on it counts like `1`. With lettered choices, the two most likely get the buttons. Use `AskUserQuestion` only when the work can't go on without an answer, and never in a run without the user, such as the nightly check. Without `wrap_up` (such as in the terminal), the **Type 1** line is enough.` |
-| **Codex** | Drafted in spec (2026-12-31) | `functions.request_user_input_async` | `**Codex:** when the chat offers a choice control, use it before the final reply. For a **Type 1** prompt, offer the exact action as the first option (for example, Approve the spec) and Not now as the second. Keep the **Type 1** line in the reply. Selecting the action counts as approval for that step. A preselected option counts only after the user submits it. Use the same control for yes/no confirmations and 1–3 actionable choices. If the control is unavailable, present the choices in plain text.` |
+| **Codex** | Done (2026-12-31) | `functions.request_user_input_async` | `**Codex:** when the chat offers a choice control, use it before the final reply. For a **Type 1** prompt, offer the exact action as the first option (for example, Approve the spec) and Not now as the second. Keep the **Type 1** line in the reply. Selecting the action counts as approval for that step. A preselected option counts only after the user submits it. Use the same control for yes/no confirmations and 1–3 actionable choices. If the control is unavailable, present the choices in plain text.` |
 | **opencode** | Optional / N/A | Plain text `1` | *(No button tool; plain text **Type 1** line applies.)* |
 
 **Files touched:**
@@ -51,5 +52,5 @@ Keep the trigger global in `$AGENT_HOME/agents/AGENTS.md` Guardrail 5 (`Show but
 | Trial (`Process / Tooling` only) | N/A — wording only | 2026-12-31 | Verified `git diff AGENTS.md` matches the Antigravity row above |
 | Local checkpoint commit (`fix(type1-button-per-agent): implemented`) | Done | 2026-12-31 | Committed in `$AGENT_HOME/agents` (`main`) and spec in `DeepForagers` (`20261231-type1-button-per-agent`) |
 | Codex clause spec commit | Recorded | 2026-12-31 | `docs(type1-button-per-agent): record Codex clause`. User: *"can you commit and update the design doc"*. |
-| `/check-code <base-branch> plans/fixes/type1-button-per-agent` | Pending | | Pending applying the Codex clause to the shared `AGENTS.md` |
+| `/check-code <base-branch> plans/fixes/type1-button-per-agent` | Pending | | Codex clause committed to agents `main` in `6f6ecb3`; formal review pending |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-31 | Global `AGENTS.md` wording only |
