@@ -49,6 +49,7 @@ export interface OverlaysHost {
   scheduleAppReload(): void;
   getKameStage(): KameLifeStage;
   onGeminiDrawerClosed?: () => void;
+  onKameQuestionSent?: () => void;
   onSyncVoiceButtons(): void;
   getExperienceKey(): string;
   chatHistory: ChatHistoryStore;
@@ -1052,6 +1053,7 @@ export class OverlaysController {
         }
       }
 
+      if (!replayTurn) this.host.onKameQuestionSent?.();
       await streamChatQuestion({
         question: cleanQ,
         snapshot: this.activeChatSnapshot,

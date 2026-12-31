@@ -374,7 +374,7 @@ export function unlockAutoplayIfArmed(host: AutoplayUnlockHost): void {
 
 let shareToastTimer: number | null = null;
 
-function showShareToast(dom: DomRefs, message: string): void {
+export function showAppToast(dom: DomRefs, message: string): void {
   dom.shareToast.textContent = message;
   dom.shareToast.classList.add('is-visible');
   if (shareToastTimer !== null) {
@@ -426,9 +426,9 @@ async function copyShareUrl(dom: DomRefs, url: string): Promise<void> {
     copied = copyTextFallback(url);
   }
   if (copied) {
-    showShareToast(dom, 'Link copied!');
+    showAppToast(dom, 'Link copied!');
   } else {
-    showShareToast(dom, "Couldn't copy — link is in the address bar");
+    showAppToast(dom, "Couldn't copy — link is in the address bar");
   }
 }
 

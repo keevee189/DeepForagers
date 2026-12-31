@@ -1,3 +1,4 @@
+import { kameChallengesStore } from '../kameChallenges.js';
 import { DIVER_ORDER, DIVER_SPECS } from '../divers.js';
 import { EPISODE_CATALOG } from '../episodeData.js';
 import type { KameLifeStage } from '../icons.js';
@@ -9,6 +10,8 @@ export interface PassportModalCallbacks {
   getKameStage?: () => KameLifeStage;
   onStartEpisodeQuiz: (id: ExperienceId) => void;
   onNavigateToExperience: (id: ExperienceId) => void;
+  onResumeKameChallenge?: (id: ExperienceId) => void;
+  kameChallengesEnabled?: () => boolean;
   onExploreAtlas: () => void;
   onClose?: () => void;
 }
@@ -57,7 +60,7 @@ export function computeTotalPages(itemCount: number, pageSize: number): number {
 export class PassportModalController {
   private root: HTMLElement;
   private callbacks: PassportModalCallbacks;
-  private activeTab: 'stamps' | 'stickers' = 'stamps';
+  private activeTab: 'stamps' | 'stickers' | 'challenges' = 'stamps';
   private currentPage = 0;
   private selectedStampId: ExperienceId | null = null;
   private testTierOverrides = new Map<ExperienceId, 'watched' | 'bronze' | 'silver' | 'gold'>();
@@ -191,6 +194,9 @@ export class PassportModalController {
         `
         : '';
 
+    const challengeProgress = kameChallengesStore.list();
+    const challengeCount = challengeProgress.filter((entry) => entry.stampAwardedAt).length;
+
     let bodyHtml = '';
     if (this.activeTab === 'stamps') {
       if (earnedIds.length === 0) {
@@ -277,6 +283,28 @@ export class PassportModalController {
           </div>
         `;
       }
+    } else if (this.activeTab === 'challenges') {
+      const cards = challengeProgress.filter((entry) => entry.completedIds.length > 0);
+      const canResume = this.callbacks.kameChallengesEnabled?.() !== false;
+      bodyHtml = cards.length ? `
+        <div class="passport-stickers-grid passport-challenges-grid">
+          ${cards.map((entry) => {
+            const name = getExperienceDisplayMeta(entry.experienceId).name;
+            const earned = entry.stampAwardedAt;
+            return `<article class="passport-sticker-card passport-challenge-card">
+              <h3>${name}</h3>
+              <p>${entry.completedIds.length}/3 complete${earned ? ` · ${new Date(earned).toLocaleDateString()}` : ''}</p>
+              <ul>${entry.challenges.map(({ id, label }) => {
+                const done = entry.completedIds.includes(id);
+                return `<li class="${done ? 'is-done' : ''}">${done ? '✓ ' : ''}${label}</li>`;
+              }).join('')}</ul>
+              ${earned ? '<img src="/icons/stamps/certified-by-kame.png?v=2" alt="Certified by Kame">'
+                : canResume ? `<button type="button" class="passport-eco-chip" data-resume-challenge="${entry.experienceId}">Resume</button>` : ''}
+            </article>`;
+          }).join('')}
+        </div>` : `<div class="passport-empty-stickers">
+          <p>Start an expedition — Chief Explorer Kame may pop in with 3 quick challenges!</p>
+        </div>`;
     } else {
       const spotted = state.spottedSpecies;
       if (spotted.length === 0) {
@@ -360,6 +388,13 @@ export class PassportModalController {
             >
               Species Stickers (${summary.spottedSpeciesCount})
             </button>
+            <button type="button" role="tab"
+              class="passport-tab-btn${this.activeTab === 'challenges' ? ' active' : ''}"
+              data-passport-tab="challenges"
+              aria-selected="${this.activeTab === 'challenges'}">
+              <img class="passport-challenge-tab-icon" src="/icons/stamps/kame-medallion.png?v=2" alt="">
+              Challenges (${challengeCount})
+            </button>
           </div>
 
           <div class="passport-page-body${animClass}" id="passport-page-body">
@@ -376,7 +411,9 @@ export class PassportModalController {
                 <span class="passport-page-indicator" id="passport-page-indicator">Page ${this.currentPage + 1} of ${totalPages}</span>
                 <button type="button" class="passport-page-btn" id="btn-passport-next" aria-label="Next page" ${this.currentPage >= totalPages - 1 ? 'disabled' : ''}>&gt;</button>
               `
-                  : `<span class="passport-page-indicator">${summary.spottedSpeciesCount} species logged</span>`
+                  : this.activeTab === 'stickers'
+                    ? `<span class="passport-page-indicator">${summary.spottedSpeciesCount} species logged</span>`
+                    : ''
               }
             </div>
             <div class="passport-certified-seal" aria-hidden="true">
@@ -458,11 +495,13 @@ export class PassportModalController {
 
     this.root.querySelectorAll<HTMLButtonElement>('[data-passport-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const nextTab = btn.dataset.passportTab === 'stickers' ? 'stickers' : 'stamps';
+        const nextTab = btn.dataset.passportTab;
+        if (nextTab !== 'stamps' && nextTab !== 'stickers' && nextTab !== 'challenges') return;
         if (nextTab === this.activeTab) return;
         this.activeTab = nextTab;
         this.selectedStampId = null;
         this.render();
+        this.root.querySelector<HTMLButtonElement>(`[data-passport-tab="${nextTab}"]`)?.focus();
       });
     });
 
@@ -480,6 +519,14 @@ export class PassportModalController {
 
     this.root.querySelector('#btn-passport-next')?.addEventListener('click', () => {
       this.goToPage(this.currentPage + 1, 'next');
+    });
+
+    this.root.querySelectorAll<HTMLButtonElement>('[data-resume-challenge]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.resumeChallenge as ExperienceId;
+        this.close();
+        this.callbacks.onResumeKameChallenge?.(id);
+      });
     });
 
     this.root.querySelectorAll<HTMLButtonElement>('[data-nav-exp]').forEach((btn) => {

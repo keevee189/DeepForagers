@@ -26,6 +26,7 @@ export interface SettingsHost {
   /** The saved Story Panel choices: phones have their own, `undefined` until the player makes one there. */
   storyPanelChoice?: { wide: boolean; phone?: boolean };
   liveCaptions: boolean;
+  kameChallengesEnabled?: boolean;
   speedIdx: number;
   speedMultiplier: number;
   syncLiveRouteUrl?(): void;
@@ -162,6 +163,15 @@ export function initSavedSettings(host: SettingsHost): void {
   applySoundEnabled(host, saved.sound, false);
   applyNarratorEnabled(host, saved.narrator, false);
   host.state.xrayMode = saved.xray;
+  applyKameChallengesEnabled(host, saved.kameChallengesEnabled, false);
+}
+
+export function applyKameChallengesEnabled(host: SettingsHost, enabled: boolean, persist = true): void {
+  host.kameChallengesEnabled = enabled;
+  const button = host.dom.settingsPopover?.querySelector?.('#btn-kame-challenges');
+  button?.setAttribute('aria-checked', String(enabled));
+  button?.classList.toggle('is-on', enabled);
+  if (persist) persistUserSettings(host);
 }
 
 /** Persists current playback speed, audio, narrator, live captions, X-Ray, and Story Panel preferences to `localStorage`. */
@@ -175,6 +185,7 @@ export function persistUserSettings(host: SettingsHost): void {
         narrator: host.narrator.enabled,
         liveCaptions: host.liveCaptions !== false,
         xray: host.state.xrayMode,
+        kameChallengesEnabled: host.kameChallengesEnabled !== false,
         storyPanel: host.storyPanelChoice?.wide ?? host.storyPanel,
         storyPanelPhone: host.storyPanelChoice?.phone,
       })

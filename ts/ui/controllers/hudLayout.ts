@@ -80,7 +80,7 @@ export function measureHudLayout(root: ParentNode, honorOpacity = true): HudLayo
     : panelOff
       ? HUD_OBSTACLE_PANEL_OFF_SELECTORS
       : HUD_OBSTACLE_SELECTORS;
-  for (const sel of obstacleSelectors) {
+  for (const sel of [...obstacleSelectors, '#kame-challenge-coin']) {
     root.querySelectorAll(sel).forEach((el) => {
       if (!isHudElementVisible(el, honorOpacity)) return;
       const r = el.getBoundingClientRect();
@@ -122,7 +122,7 @@ export class HudLayoutObserver {
     if (this.resizeObserver) return;
     this.resizeObserver = new ResizeObserver(() => this.schedule(false));
     this.resizeObserver.observe(this.root);
-    for (const sel of ['.story-card', '.top-bar', '#mobile-telemetry-bar', '.hud-left', '.hud-right', '.story-dock', '#fact-popup', '#btn-story-archive', '#chapter-circle', '#voice-qa-panel']) {
+    for (const sel of ['.story-card', '.top-bar', '#mobile-telemetry-bar', '.hud-left', '.hud-right', '.story-dock', '#fact-popup', '#btn-story-archive', '#chapter-circle', '#voice-qa-panel', '#kame-challenge-coin']) {
       this.root.querySelectorAll(sel).forEach((el) => this.resizeObserver!.observe(el));
     }
     // State classes (cinema-mode, gemini-open, is-rare-episode, is-onboarding, story-panel-off) move/fade HUD chrome:

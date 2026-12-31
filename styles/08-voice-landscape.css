@@ -1579,3 +1579,7 @@
   }
 }
 
+
+@media (max-height: 600px) {
+  .kame-coin-dismiss { width: 44px; height: 44px; }
+}

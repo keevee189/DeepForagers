@@ -215,6 +215,27 @@
       </div>
     </div>
 
+    <div id="kame-challenge-coin" class="kame-challenge-coin hidden">
+      <button type="button" class="kame-coin-button" aria-label="See Kame’s challenges" aria-haspopup="dialog">
+        <img src="/icons/stamps/kame-medallion.png" alt="">
+        <span class="kame-coin-count" aria-live="polite" hidden></span>
+      </button>
+      <button type="button" class="kame-coin-dismiss" aria-label="Dismiss Kame’s invitation">×</button>
+    </div>
+    <dialog id="kame-challenge-card" class="kame-challenge-dialog" aria-labelledby="kame-challenge-title">
+      <h2 id="kame-challenge-title">Kame Challenges</h2>
+      <ol></ol>
+      <div class="kame-challenge-actions">
+        <button type="button" data-dismiss>Dismiss</button>
+        <button type="button" data-accept autofocus>Accept</button>
+      </div>
+    </dialog>
+    <dialog id="kame-challenge-status-card" class="kame-challenge-dialog" aria-labelledby="kame-challenge-status-title">
+      <h2 id="kame-challenge-status-title">Your Kame Challenges</h2>
+      <ol></ol>
+      <div class="kame-challenge-actions"><button type="button" data-dismiss autofocus>Close</button></div>
+    </dialog>
+
     <!-- Settings & Controls Popover -->
     <dialog class="settings-popover" id="settings-popover" popover="auto" aria-label="Settings &amp; Controls">
       <div class="shortcuts-header">
@@ -351,6 +372,13 @@
 
       <div class="settings-section">
         <div class="settings-section-label"><span>View &amp; Utilities</span></div>
+        <button type="button" id="btn-kame-challenges" class="settings-row-btn is-on" role="switch" aria-checked="true">
+          <span class="settings-row-main">
+            <span class="btn-icon" aria-hidden="true">🐢</span>
+            <span>Kame Challenges</span>
+          </span>
+          <span class="settings-row-meta"><span class="toggle-switch" aria-hidden="true"></span></span>
+        </button>
         <button type="button" id="btn-cinema" class="settings-row-btn" aria-pressed="false">
           <span class="settings-row-main">
             <span class="btn-icon" id="cinema-icon"></span>

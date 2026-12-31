@@ -17,11 +17,11 @@ import {
   shouldHoldInspectAfterCard,
   computeHuntDuration,
   stepHeroInspectZoom,
-  getDiverInteraction,
   pickRandomTrip,
 } from './data.js';
 import { DIVER_ORDER, DIVER_SPECS, getDiverSpec } from './divers.js';
 import { ChatHistoryStore } from './chatHistoryStore.js';
+import { KameChallengeHud } from './ui/kameChallengeHud.js';
 import { initPassportAndQuizWiring, type PassportWiringHandle } from './ui/passportWiring.js';
 import { OceanAudio } from './audio.js';
 import {
@@ -56,7 +56,10 @@ import {
 } from './chatContext.js';
 import { shouldReloadForBuildVersion } from './pwa.js';
 import { announceEpisodeChapter, type ChapterStoryHost } from './ui/episodeChapterStory.js';
-import { buildChatSnapshot, buildLiveSceneFactData, resolveSubjectFactData, type FactPopupData } from './ui/sceneText.js';
+import {
+  buildChatSnapshot, buildCreatureFactData, buildLiveSceneFactData, buildPreyFactData,
+  buildStoryLogFactData, resolveSubjectFactData, type FactPopupData,
+} from './ui/sceneText.js';
 import { VoiceDockController } from './voiceDock.js';
 import {
   coerceHeroRouteMode,
@@ -112,7 +115,7 @@ import {
   clearBrandCompleteGlow,
   closeExperienceModals,
   dismissAutoplayUnlockPill,
-  launchExperience,
+  launchExperience, showAppToast,
   resetToLandingState,
   returnToLandingHome,
   shareCurrentEpisode,
@@ -128,7 +131,7 @@ import {
   applyNarratorEnabled,
   applyStoryPanel,
   applySoundEnabled,
-  initSavedSettings, syncStoryPanelToScreen,
+  initSavedSettings, syncStoryPanelToScreen, applyKameChallengesEnabled,
   isCompleteOpen,
   isSettingsOpen,
   isShortcutsOpen,
@@ -252,6 +255,7 @@ export class DeepForagersApp {
   private readonly state: SimulationState;
   private readonly hud: HudController;
   private readonly overlays: OverlaysController;
+  private readonly kameChallengeHud: KameChallengeHud;
   private readonly passportWiring: PassportWiringHandle;
   private readonly chatHistory = new ChatHistoryStore();
   private readonly atlas: ExpeditionAtlasController;
@@ -390,6 +394,20 @@ export class DeepForagersApp {
       () => this._buildStoryBeatMeta(),
       () => this.voiceDock.syncVisibility()
     );
+    this.kameChallengeHud = new KameChallengeHud({
+      isEnabled: () => this._settingsHost().kameChallengesEnabled !== false,
+      canAskKame: () => this.voiceDock?.canUseVoiceHold() === true,
+      isPaused: () => this.paused,
+      setPaused: (paused) => this._setPaused(paused),
+      chime: () => this.audio.playChime(0.022),
+      toast: (message) => showAppToast(this.dom, message),
+    });
+    this.dom.settingsPopover.querySelector('#btn-kame-challenges')!.addEventListener('click', () => {
+      const settings = this._settingsHost();
+      const enabled = settings.kameChallengesEnabled === false;
+      applyKameChallengesEnabled(settings, enabled);
+      if (!enabled) this.kameChallengeHud.clear();
+    });
     this.overlays = new OverlaysController(this.dom, {
       getState: () => this.state,
       renderEntityPortrait: (canvas, target) => this.renderer.renderEntityPortrait(canvas, target),
@@ -428,6 +446,7 @@ export class DeepForagersApp {
       onSyncVoiceButtons: () => this.voiceDock.syncActionButtons(),
       getExperienceKey: () => (this.state.episode ? `episode:${this.state.episode.kind}` : `diver:${this.state.diver}`),
       chatHistory: this.chatHistory,
+      onKameQuestionSent: () => this.kameChallengeHud.complete('question'),
       onGeminiDrawerClosed: () => this.passportWiring.quizModal.resumeFromKameDrawer(),
     });
     this.passportWiring = initPassportAndQuizWiring({
@@ -437,6 +456,8 @@ export class DeepForagersApp {
       getExperienceKey: () => (this.state.episode ? `episode:${this.state.episode.kind}` : `diver:${this.state.diver}`),
       setCompleteOpen: (o) => this._setCompleteOpen(o), returnToLandingHome: () => this._returnToLandingHome(),
       launchExperience: (id) => (DIVER_ORDER as readonly string[]).includes(id) ? this._launchExperience({ kind: 'diver', diver: id as keyof typeof DIVER_SPECS, mode: 'typical' }) : this._launchExperience({ kind: 'episode', episode: id as keyof typeof EPISODE_CATALOG }),
+      resumeKameChallenge: (id) => this.kameChallengeHud.resume(id),
+      kameChallengesEnabled: () => this._settingsHost().kameChallengesEnabled !== false,
       saveQuizPair: async (p) => { await this.chatHistory.savePair({ ...p, mode: 'text' }); },
     });
     this.atlas = new ExpeditionAtlasController(this.dom, {
@@ -495,8 +516,8 @@ export class DeepForagersApp {
         getSystemInstruction: (mode) => {
           const factData =
             mode === 'fact' || mode === 'chat'
-              ? (this.overlays.getActiveFactData() ?? this._buildLiveSceneFactData())
-              : this._buildLiveSceneFactData();
+              ? (this.overlays.getActiveFactData() ?? buildLiveSceneFactData(this.state))
+              : buildLiveSceneFactData(this.state);
           const snapshot = buildChatSnapshot(this.state, factData);
           return buildSystemInstruction(snapshot, this.hud.getFullStoryLog());
         },
@@ -521,6 +542,7 @@ export class DeepForagersApp {
           this._markDirty(true);
         },
         onRecordQa: (question, answer) => {
+          this.kameChallengeHud.complete('question');
           this.hud.appendVoiceQaToStoryLog(question, answer);
           const cleanQ = question.trim();
           const cleanA = answer.trim();
@@ -540,6 +562,7 @@ export class DeepForagersApp {
           }
         },
         onRecordChatQa: (mode, question, answer) => {
+          this.kameChallengeHud.complete('question');
           if (mode === 'fact' && !this.overlays.isGeminiOpen()) {
             this.overlays.openGeminiDrawer(undefined);
           }
@@ -823,6 +846,7 @@ export class DeepForagersApp {
 
     void fetchChatHealth().then((health) => {
       this.geminiEnabled = health.ok && health.geminiEnabled;
+      this.kameChallengeHud.syncAvailability();
       this._syncKameStoryButton();
       if (this.overlays.isFactOpen() && !this.dom.geminiDrawer.classList.contains('hidden')) {
         // Keep Kame hidden while peeked from chat.
@@ -969,7 +993,9 @@ export class DeepForagersApp {
       syncProfileLabels: () => this._syncProfileLabels(),
       startNewTrip: (mode) => this.startNewTrip(mode),
       replayCurrentExperience: () => this._replayCurrentExperience(),
-      buildStoryLogFactData: () => this._buildStoryLogFactData(),
+      buildStoryLogFactData: () => buildStoryLogFactData(this.state, this.tripNumber),
+      onStoryLogOpened: () => this.kameChallengeHud.complete('story'),
+      onXrayToggled: () => this.kameChallengeHud.complete('xray'),
       isSettingsOpen: () => this._isSettingsOpen(),
       setSettingsOpen: (open, opts) => this._setSettingsOpen(open, opts),
       isShortcutsOpen: () => this._isShortcutsOpen(),
@@ -1099,6 +1125,7 @@ export class DeepForagersApp {
     }
 
     this._handleSimEvents(events);
+    this.kameChallengeHud.complete('chapter');
     this.hud.syncMissionHUD(this.state, this.tripNumber);
     this.hud.updateHUD(this.state, this.started);
     this._syncLiveRouteUrl();
@@ -1195,7 +1222,17 @@ export class DeepForagersApp {
   // ==================== TRIP & RARE EPISODE LIFECYCLE ====================
 
   /** Resets simulation state, plans a multi-stop foraging bout, sleep dive, or rare episode, and launches the trip. */
+  private _startKameChallenge(id: DiverSpecies | RareEpisodeId): void {
+    if (!this.started) return;
+    this.kameChallengeHud.start(id, {
+      isCinemaHudOverride: this.isApplyingRoute && new URLSearchParams(location.search).get('hud') === '0',
+      isTestMode: this.preserveTestQuery,
+      isHighlightsMode: this.screensaverActive,
+    });
+  }
+
   public startNewTrip(mode: DiveMode = 'typical'): void {
+    this.kameChallengeHud.clear();
     this._clearBrandCompleteGlow();
     this.tripNumber += 1;
     this.clickTrail.clear();
@@ -1241,6 +1278,7 @@ export class DeepForagersApp {
       effectiveMode === 'dolphin_mud_ring'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
+      this._startKameChallenge(effectiveMode);
       return;
     }
 
@@ -1403,6 +1441,7 @@ export class DeepForagersApp {
     this.hud.updateHUD(this.state, this.started);
     this._syncUrl('push');
     this._markDirty(true);
+    this._startKameChallenge(diver);
   }
 
   /** Initializes a dedicated 4-chapter Rare Ocean Episode using the shared `createEpisodeTripState` factory. */
@@ -1775,54 +1814,13 @@ export class DeepForagersApp {
     };
   }
 
-  /** Builds a `story_log` `FactPopupData` descriptor for opening the Dive Story Archive in the Gemini corner. */
-  private _buildStoryLogFactData(): import('./ui/controllers.js').FactPopupData {
-    const base = this._buildLiveSceneFactData();
-    const s = this.state;
-    if (s.episode) {
-      const epMeta = EPISODE_CATALOG[s.episode.kind];
-      return {
-        ...base,
-        entityKind: 'story_log',
-        entityId: `story_log_${s.episode.kind}`,
-        name: epMeta.title,
-        depthLabel: epMeta.location.name,
-      };
-    }
-    const spec = getDiverSpec(s.diver);
-    return {
-      ...base,
-      entityKind: 'story_log',
-      entityId: `story_log_${s.diver}`,
-      name: spec.bioCard.name,
-      depthLabel: `Trip #${this.tripNumber}`,
-    };
-  }
-
-  /** Builds a live-scene `FactPopupData` snapshot for the bottom-right Gemini button. */
-  private _buildLiveSceneFactData(): FactPopupData {
-    return buildLiveSceneFactData(this.state);
-  }
-
   /** Opens the Fact Card for `preyData`, logs it as discovered in the Field Guide, and plays a chime. */
   private _openPreyFact(preyData: PreyItem, anchorX?: number, anchorY?: number): void {
-    const s = this.state;
-    this.overlays.showFactPopup({
-      entityKind: 'prey',
-      entityId: preyData.id,
-      emoji: preyData.emoji,
-      name: preyData.name,
-      depthLabel: `Target Prey • ${preyData.minDepth}–${preyData.maxDepth}m`,
-      desc: preyData.description,
-      interaction: getDiverInteraction(preyData, s.diver),
-      huntFact: preyData.huntFact,
-      portraitTarget: { kind: 'prey', preyId: preyData.id },
-      anchorX,
-      anchorY,
-    });
+    this.overlays.showFactPopup(buildPreyFactData(preyData, this.state.diver, anchorX, anchorY));
     this.discoveredPrey.add(preyData.id);
     this.overlays.updateSpottedBadge();
     this.audio.playChime();
+    this.kameChallengeHud.complete('creature');
   }
 
   /** Opens the Fact Card for `creature`, flashes sparkles, logs the sighting, and plays a discovery chime. */
@@ -1844,19 +1842,12 @@ export class DeepForagersApp {
     const sparkleX = onScreen || clickWorldX === undefined ? creature.x : clickWorldX;
     this._emitSparkles(sparkleX, creature.depth, '#5bf5c8', 12);
 
-    this.overlays.showFactPopup({
-      entityKind: 'creature',
-      entityId: creature.data.id,
-      emoji: creature.data.emoji,
-      name: creature.data.name,
-      depthLabel: creature.data.zoneLabel,
-      desc: creature.data.description,
-      interaction: getDiverInteraction(creature.data, s.diver),
-      portraitTarget: { kind: 'creature', creatureId: creature.data.id },
-      anchorX: anchorX ?? (onScreen ? sx : undefined),
-      anchorY: anchorY ?? this.renderer.depthToY(creature.depth, s.cameraDepth, this.state.pxPerMeter),
-    });
+    this.overlays.showFactPopup(buildCreatureFactData(
+      creature.data, s.diver, anchorX ?? (onScreen ? sx : undefined),
+      anchorY ?? this.renderer.depthToY(creature.depth, s.cameraDepth, this.state.pxPerMeter),
+    ));
     this.audio.playChime();
+    this.kameChallengeHud.complete('creature');
   }
 
   /** Resolves a Q&A turn `subjectName` to its live `FactPopupData` in the active experience. */
@@ -1951,6 +1942,7 @@ export class DeepForagersApp {
         anchorY: cy,
       });
       this.audio.playChime();
+      this.kameChallengeHud.complete('creature');
       return;
     }
 
@@ -1969,6 +1961,7 @@ export class DeepForagersApp {
       anchorY: cy,
     });
     this.audio.playChime();
+    this.kameChallengeHud.complete('creature');
   }
 
   // ==================== MAIN ANIMATION LOOP & PHASE STATE MACHINE ====================
@@ -2358,7 +2351,11 @@ export class DeepForagersApp {
       get pausedByHeroHover() { return self.pausedByHeroHover; }, set pausedByHeroHover(v) { self.pausedByHeroHover = v; },
       get storyRevertTimer() { return self.storyRevertTimer; }, set storyRevertTimer(v) { self.storyRevertTimer = v; },
       get lastMainStory() { return self.lastMainStory; }, set lastMainStory(v) { self.lastMainStory = v; },
-      get started() { return self.started; }, set started(v) { self.started = v; },
+      get started() { return self.started; },
+      set started(v) {
+        self.started = v;
+        if (!v) self.kameChallengeHud.clear();
+      },
       get lastGlobeLanded() { return self.lastGlobeLanded; }, set lastGlobeLanded(v) { self.lastGlobeLanded = v; },
       get lastHeroHoverPt() { return self.lastHeroHoverPt; }, set lastHeroHoverPt(v) { self.lastHeroHoverPt = v; },
       get lastHeroHoverMs() { return self.lastHeroHoverMs; }, set lastHeroHoverMs(v) { self.lastHeroHoverMs = v; },

@@ -640,6 +640,181 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
     });
   });
 
+  async function startKameDive(page: Page): Promise<void> {
+    await page.route('**/api/health', (route) => route.fulfill({ json: { ok: true, geminiEnabled: false } }));
+    await page.goto(`${baseUrl}/?diver=whale&audio=0&commentary=0`);
+    await page.locator('#welcome-overlay').waitFor({ state: 'hidden' });
+    await page.locator('#btn-play-pause').waitFor({ state: 'visible' });
+  }
+
+  async function inviteKame(page: Page): Promise<void> {
+    await page.keyboard.press('r');
+    await page.locator('#kame-challenge-coin').waitFor({ state: 'visible' });
+  }
+
+  async function twoKameChallenges(page: Page): Promise<void> {
+    await startKameDive(page);
+    await inviteKame(page);
+    await page.locator('.kame-coin-button').click();
+    const invite = page.locator('#kame-challenge-card');
+    assert.match(await invite.innerText(), /Open the Dive Story Log/);
+    await invite.getByRole('button', { name: 'Accept' }).click();
+    await page.locator('#btn-xray').click();
+    const pt = await findClickableCanvasPoint(page);
+    await page.mouse.click(pt.x, pt.y);
+    await page.locator('#fact-popup').waitFor({ state: 'visible' });
+    await page.locator('#btn-close-fact').click();
+    await page.getByRole('button', { name: 'Kame Challenges, 2 of 3 complete' }).waitFor();
+  }
+
+  it('[interaction] Kame Challenges stays off after reload', async () => {
+    await runSmokeCheck('interaction', 'kame-challenges-setting', async () => {
+      const session = await createTrackedSession();
+      try {
+        const { page } = session;
+        await startKameDive(page);
+        await page.keyboard.press(',');
+        const setting = page.getByRole('switch', { name: 'Kame Challenges' });
+        await setting.click();
+        assert.equal(await setting.getAttribute('aria-checked'), 'false');
+        await page.locator('#btn-close-settings').click();
+        await page.keyboard.press('r');
+        assert.equal(await page.locator('#kame-challenge-coin').isVisible(), false);
+        await page.reload();
+        await page.locator('#btn-play-pause').waitFor({ state: 'visible' });
+        await page.keyboard.press(',');
+        await setting.waitFor();
+        assert.equal(await setting.getAttribute('aria-checked'), 'false');
+        await page.locator('#btn-close-settings').click();
+        await page.keyboard.press('r');
+        assert.equal(await page.locator('#kame-challenge-coin').isVisible(), false);
+        session.assertClean('Kame Challenges setting');
+      } finally {
+        await session.context.close();
+      }
+    });
+  });
+
+  it('[interaction] Kame Challenges pauses only when opening the invitation', async () => {
+    await runSmokeCheck('interaction', 'kame-challenges-playback', async () => {
+      const ignored = await createTrackedSession();
+      const opened = await createTrackedSession();
+      try {
+        const assertPaused = async (page: Page, paused: boolean): Promise<void> => {
+          await page.getByRole('button', { name: paused ? 'Play simulation' : 'Pause simulation' }).waitFor();
+        };
+        await startKameDive(ignored.page);
+        await inviteKame(ignored.page);
+        await assertPaused(ignored.page, false);
+        await ignored.page.locator('#kame-challenge-coin').waitFor({ state: 'hidden', timeout: 14_000 });
+        await assertPaused(ignored.page, false);
+        await ignored.page.keyboard.press('r');
+        assert.equal(await ignored.page.locator('#kame-challenge-coin').isVisible(), false);
+        await startKameDive(opened.page);
+        await inviteKame(opened.page);
+        await opened.page.locator('.kame-coin-button').click();
+        assert.equal(await opened.page.locator('#kame-challenge-card').isVisible(), true);
+        assert.equal(await opened.page.locator('#btn-play-pause').getAttribute('aria-label'), 'Play simulation');
+        await opened.page.keyboard.press('Escape');
+        await opened.page.locator('#kame-challenge-card').waitFor({ state: 'hidden' });
+        await assertPaused(opened.page, false);
+        ignored.assertClean('Kame Challenges ignored invitation');
+        opened.assertClean('Kame Challenges opened invitation');
+      } finally {
+        await ignored.context.close();
+        await opened.context.close();
+      }
+    });
+  });
+
+  it('[interaction] Kame Challenges restores two completed items from Passport after reload', async () => {
+    await runSmokeCheck('interaction', 'kame-challenges-persistence', async () => {
+      const session = await createTrackedSession();
+      try {
+        const { page } = session;
+        await twoKameChallenges(page);
+        await page.reload();
+        await page.locator('#btn-play-pause').waitFor({ state: 'visible' });
+        await page.keyboard.press('p');
+        await page.getByRole('tab', { name: 'Challenges (0)', exact: true }).click();
+        const card = page.locator('.passport-challenge-card');
+        assert.match(await card.innerText(), /2\/3 complete/);
+        await card.getByRole('button', { name: 'Resume' }).click();
+        await page.getByRole('button', { name: 'Kame Challenges, 2 of 3 complete' }).click();
+        const status = page.locator('#kame-challenge-status-card');
+        assert.equal(await status.locator('li.is-done').count(), 2);
+        session.assertClean('Kame Challenges partial progress');
+      } finally {
+        await session.context.close();
+      }
+    });
+  });
+
+  it('[interaction] Kame Challenges adds a micro-stamp to Passport on the third action', async () => {
+    await runSmokeCheck('interaction', 'kame-challenges-stamp', async () => {
+      const session = await createTrackedSession();
+      try {
+        const { page } = session;
+        await twoKameChallenges(page);
+        await page.locator('#btn-story-archive').click();
+        await page.getByText('Kame Challenge Complete! Micro-stamp added to your Passport.').waitFor();
+        await page.locator('#btn-close-gemini').click();
+        await page.keyboard.press('p');
+        await page.getByRole('tab', { name: 'Challenges (1)', exact: true }).click();
+        const card = page.locator('.passport-challenge-card');
+        assert.equal(await card.locator('li.is-done').count(), 3);
+        await card.getByAltText('Certified by Kame').waitFor();
+        session.assertClean('Kame Challenges earned micro-stamp');
+      } finally {
+        await session.context.close();
+      }
+    });
+  });
+
+  it('[layout] Kame Challenges clears the HUD on desktop, tablet and portrait and landscape phones', async () => {
+    await runSmokeCheck('layout', 'kame-challenges-dock', async () => {
+      const session = await createTrackedSession();
+      try {
+        const { page } = session;
+        await startKameDive(page);
+        await inviteKame(page);
+        await page.locator('.kame-coin-button').click();
+        await page.getByRole('button', { name: 'Accept' }).click();
+        for (const [width, height] of [[1280, 720], [1280, 800], [834, 1194], [390, 844], [844, 390]]) {
+          await page.setViewportSize({ width, height });
+          await page.evaluate(() => new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+          const result = await page.evaluate(() => {
+            const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+            const coin = rect('.kame-coin-button');
+            const zone = rect('#zone-pill');
+            const telemetry = rect('#mobile-telemetry-bar');
+            const topBar = rect('.top-bar');
+            const overlaps = Array.from(document.querySelectorAll(
+              '.brand-cluster, #zone-pill, .controls, #mobile-telemetry-bar, .hud-left > *, .hud-right > *, .story-card, #fact-popup',
+            )).filter((el) => {
+              const other = el.getBoundingClientRect();
+              return other.width > 0 && other.height > 0 && other.top < coin.bottom && other.bottom > coin.top &&
+                other.left < coin.right && other.right > coin.left;
+            }).map((el) => el.id || el.className);
+            return {
+              overlaps, width: coin.width, height: coin.height,
+              centeredBelow: Math.abs((coin.left + coin.right) / 2 - innerWidth / 2) <= 1 &&
+                coin.top >= Math.max(telemetry.bottom, topBar.bottom),
+              phone: zone.height === 0,
+            };
+          });
+          assert.deepEqual(result.overlaps, [], `${width}×${height}`);
+          assert.ok(result.width >= 44 && result.height >= 44);
+          if (result.phone) assert.ok(result.centeredBelow, `${width}×${height} phone placement`);
+        }
+        session.assertClean('Kame Challenges coin layout');
+      } finally {
+        await session.context.close();
+      }
+    });
+  });
+
   it('[interaction] Atlas cluster zoom and pin click launches matching experience', async () => {
     await runSmokeCheck('interaction', 'atlas-pin-launch', async () => {
       const session = await createTrackedSession(DESKTOP_VIEWPORT);

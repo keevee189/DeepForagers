@@ -1031,3 +1031,122 @@
   text-align: center;
 }
 
+
+.kame-challenge-coin {
+  position: absolute;
+  z-index: 31;
+  display: flex;
+  align-items: flex-start;
+  opacity: 1;
+  transition: opacity 300ms ease;
+}
+
+.kame-challenge-coin.hidden,
+#app.cinema-mode .kame-challenge-coin,
+#app.is-onboarding .kame-challenge-coin,
+#app.gemini-open .kame-challenge-coin {
+  display: none;
+}
+
+.kame-challenge-coin.is-tucking {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kame-coin-button,
+.kame-coin-dismiss {
+  border: 1px solid #bdeee080;
+  border-radius: 999px;
+  background: #103c48;
+  color: #fff;
+  cursor: pointer;
+}
+
+.kame-coin-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+}
+
+.kame-coin-button img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.kame-coin-count {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: #07433c;
+  color: white;
+  font: 700 0.66rem var(--font-display);
+}
+
+.kame-coin-dismiss {
+  width: 26px;
+  height: 26px;
+  margin-left: 3px;
+  padding: 0;
+}
+
+.kame-challenge-coin.is-invite img {
+  animation: kame-coin-dance 1.6s ease-in-out infinite;
+}
+
+.kame-challenge-coin.is-celebrating img {
+  animation: kame-coin-dance 500ms ease-in-out 4;
+}
+
+.kame-challenge-coin.is-celebrating .kame-coin-button {
+  box-shadow: 0 0 15px #8dffe0;
+}
+
+@keyframes kame-coin-dance {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(-2px) rotate(-13deg); }
+  70% { transform: translateY(-2px) rotate(13deg); }
+}
+
+.kame-challenge-dialog {
+  width: min(26rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+  border: 1px solid #8fe5d485;
+  border-radius: 1rem;
+  background: #103441;
+  color: #f4fff9;
+  font-family: var(--font-display);
+}
+
+.kame-challenge-dialog::backdrop { background: #03182085; }
+.kame-challenge-dialog h2 { margin: 0; }
+.kame-challenge-dialog ol { padding-inline-start: 1.5rem; }
+.kame-challenge-dialog li { margin-block: 0.5rem; }
+.kame-challenge-dialog .is-done { color: #98f8be; }
+.kame-challenge-actions { display: flex; justify-content: flex-end; gap: 0.65rem; }
+
+.kame-challenge-actions button {
+  min-height: 44px;
+  padding: 0.4em 1em;
+  border: 1px solid #8fe5d485;
+  border-radius: 999px;
+  background: #1b5261;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+.kame-challenge-actions [data-accept] { background: #a8efce; color: #09332e; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kame-challenge-coin.is-invite img,
+  .kame-challenge-coin.is-celebrating img { animation: none; }
+  .kame-challenge-coin { transition: none; }
+}

@@ -1727,6 +1727,7 @@ export interface UserSettings {
   sound: boolean;
   narrator: boolean;
   liveCaptions: boolean;
+  kameChallengesEnabled: boolean;
   xray: boolean;
   storyPanel: boolean; storyPanelPhone?: boolean; // phones have their own choice, absent until one is made
 }
@@ -1736,14 +1737,12 @@ export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = {
   sound: true,
   narrator: true,
   liveCaptions: true,
+  kameChallengesEnabled: true,
   xray: true,
   storyPanel: false,
 };
 
-/**
- * Parses and validates persisted user settings JSON from `localStorage`,
- * falling back cleanly to `DEFAULT_USER_SETTINGS` on missing, invalid, or corrupted data.
- */
+/** Parses persisted settings, using defaults for missing or invalid values. */
 export function parseUserSettings(raw: string | null | undefined): UserSettings {
   const defaults: UserSettings = { ...DEFAULT_USER_SETTINGS };
   if (!raw || typeof raw !== 'string') return defaults;
@@ -1771,6 +1770,7 @@ export function parseUserSettings(raw: string | null | undefined): UserSettings 
     sound: typeof obj.sound === 'boolean' ? obj.sound : defaults.sound,
     narrator: typeof obj.narrator === 'boolean' ? obj.narrator : defaults.narrator,
     liveCaptions: typeof obj.liveCaptions === 'boolean' ? obj.liveCaptions : defaults.liveCaptions,
+    kameChallengesEnabled: typeof obj.kameChallengesEnabled === 'boolean' ? obj.kameChallengesEnabled : defaults.kameChallengesEnabled,
     xray: typeof obj.xray === 'boolean' ? obj.xray : defaults.xray,
     storyPanel: typeof obj.storyPanel === 'boolean' ? obj.storyPanel : defaults.storyPanel, ...(typeof obj.storyPanelPhone === 'boolean' && { storyPanelPhone: obj.storyPanelPhone }),
   };

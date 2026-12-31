@@ -19,7 +19,7 @@ import { DIVER_SPECS, getDiverSpec } from '../divers.js';
 import { EPISODE_SUB_FEATURE_FACTS } from '../episodeFeatureFacts.js';
 import { EPISODE_CATALOG, getEpisodeSurfaceZoneName, getEpisodeTelemetry } from '../episodes.js';
 import type { PortraitTarget } from '../renderer.js';
-import type { EpisodeFeatureId, RareEpisodeId, SimulationState } from '../types.js';
+import type { DiverSpecies, EpisodeFeatureId, PreyItem, RareEpisodeId, SimulationState, WildlifeItem } from '../types.js';
 
 /** Maps each Rare Ocean Episode ID to its signature procedural portrait feature ID. */
 export const EPISODE_SCENE_FEATURE_ID: Readonly<Record<RareEpisodeId, EpisodeFeatureId>> = {
@@ -175,39 +175,81 @@ export function resolveSubjectFactData(
   const prey = PREY_CATALOG.find((p) => norm(p.name) === targetNorm);
   if (prey) {
     const livePrey = s.prey?.data.id === prey.id && s.prey.visible ? s.prey : null;
-    return {
-      entityKind: 'prey',
-      entityId: prey.id,
-      emoji: prey.emoji,
-      name: prey.name,
-      depthLabel: `Target Prey • ${prey.minDepth}–${prey.maxDepth}m`,
-      desc: prey.description,
-      interaction: getDiverInteraction(prey, s.diver),
-      huntFact: prey.huntFact,
-      portraitTarget: { kind: 'prey', preyId: prey.id },
-      anchorX: livePrey && screenCoords ? livePrey.x - s.cameraX : undefined,
-      anchorY: livePrey && screenCoords ? screenCoords.depthToY(livePrey.depth) : undefined,
-    };
+    return buildPreyFactData(
+      prey, s.diver,
+      livePrey && screenCoords ? livePrey.x - s.cameraX : undefined,
+      livePrey && screenCoords ? screenCoords.depthToY(livePrey.depth) : undefined,
+    );
   }
 
   const wildlife = WILDLIFE_CATALOG.find((w) => norm(w.name) === targetNorm);
   if (wildlife) {
     const liveCreature = s.creatures.find((c) => c.data.id === wildlife.id);
-    return {
-      entityKind: 'creature',
-      entityId: wildlife.id,
-      emoji: wildlife.emoji,
-      name: wildlife.name,
-      depthLabel: wildlife.zoneLabel,
-      desc: wildlife.description,
-      interaction: getDiverInteraction(wildlife, s.diver),
-      portraitTarget: { kind: 'creature', creatureId: wildlife.id },
-      anchorX: liveCreature && screenCoords ? liveCreature.x - s.cameraX : undefined,
-      anchorY: liveCreature && screenCoords ? screenCoords.depthToY(liveCreature.depth) : undefined,
-    };
+    return buildCreatureFactData(
+      wildlife, s.diver,
+      liveCreature && screenCoords ? liveCreature.x - s.cameraX : undefined,
+      liveCreature && screenCoords ? screenCoords.depthToY(liveCreature.depth) : undefined,
+    );
   }
 
   return undefined;
+}
+
+export function buildPreyFactData(
+  prey: PreyItem, diver: DiverSpecies, anchorX?: number, anchorY?: number,
+): FactPopupData {
+  return {
+    entityKind: 'prey',
+    entityId: prey.id,
+    emoji: prey.emoji,
+    name: prey.name,
+    depthLabel: `Target Prey • ${prey.minDepth}–${prey.maxDepth}m`,
+    desc: prey.description,
+    interaction: getDiverInteraction(prey, diver),
+    huntFact: prey.huntFact,
+    portraitTarget: { kind: 'prey', preyId: prey.id },
+    anchorX,
+    anchorY,
+  };
+}
+
+export function buildCreatureFactData(
+  wildlife: WildlifeItem, diver: DiverSpecies, anchorX?: number, anchorY?: number,
+): FactPopupData {
+  return {
+    entityKind: 'creature',
+    entityId: wildlife.id,
+    emoji: wildlife.emoji,
+    name: wildlife.name,
+    depthLabel: wildlife.zoneLabel,
+    desc: wildlife.description,
+    interaction: getDiverInteraction(wildlife, diver),
+    portraitTarget: { kind: 'creature', creatureId: wildlife.id },
+    anchorX,
+    anchorY,
+  };
+}
+
+/** Identifies the current expedition or trip in the Dive Story Log. */
+export function buildStoryLogFactData(s: SimulationState, tripNumber: number): FactPopupData {
+  const base = buildLiveSceneFactData(s);
+  if (s.episode) {
+    const meta = EPISODE_CATALOG[s.episode.kind];
+    return {
+      ...base,
+      entityKind: 'story_log',
+      entityId: `story_log_${s.episode.kind}`,
+      name: meta.title,
+      depthLabel: meta.location.name,
+    };
+  }
+  return {
+    ...base,
+    entityKind: 'story_log',
+    entityId: `story_log_${s.diver}`,
+    name: getDiverSpec(s.diver).bioCard.name,
+    depthLabel: `Trip #${tripNumber}`,
+  };
 }
 
 /** Builds the live-scene `FactPopupData` for the bottom-right Gemini button. */

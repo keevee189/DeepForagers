@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-19 | *"spec approved"* — ready for Phase 2a |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | In progress | 2026-12-30 | User: `/build 3 kame-challenges` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(kame-challenges): implemented`): |
 | Archived | Pending | | |
 
@@ -112,8 +112,19 @@
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
+| Phase 2a typecheck, build and selected local tests | PASS | 2026-12-30 | 395 tests across 27 of 61 unit files. The additional progress-store test passed separately. |
+| Phase 2a Chromium Kame Challenges cases | PASS | 2026-12-30 | 5 cases. Checked `1280×720`, `1280×800`, `834×1194`, `390×844` and `844×390` for HUD clearance. |
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check (`1280×800`, `834×1194`, `390×844`, & `844×390`; non-blocking intro, coin placement, X-Ray pill clearance, Passport tab) | | | |
 | Local checkpoint commit (`fix(kame-challenges): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/features/kame-challenges` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/features/kame-challenges <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+
+## What this change can break
+
+- Episode and Hero Diver launch, replay, route history, Atlas return and Ocean Reel eligibility.
+- Pause ownership when opening or dismissing the invite, and keyboard focus across the new dialogs, Settings and Passport.
+- The Settings switch and saved settings including older values. Challenge progress and the earned count after a reload.
+- Canvas fact-card taps, the X-Ray button and shortcut, chapter changes, Ask Kame and the Dive Story Log.
+- Coin clearance around top controls, telemetry, side cards and Story Dock at desktop, tablet and both phone orientations, including X-Ray organ pill placement.
+- Passport tab navigation, launching partial challenges, and the layout of existing stamp and sticker tabs.

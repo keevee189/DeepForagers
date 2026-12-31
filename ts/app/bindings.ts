@@ -60,6 +60,8 @@ export interface BindingsHost extends KeyboardHost {
   syncProfileLabels(): void;
   startNewTrip(mode?: DiveMode): void;
   buildStoryLogFactData(): FactPopupData;
+  onStoryLogOpened?(): void;
+  onXrayToggled?(): void;
   setPaused(flag: boolean): void;
   syncXrayButton(): void;
   persistUserSettings(): void;
@@ -441,6 +443,7 @@ export function bindAppEvents(host: BindingsHost): void {
     const log = host.hud.getFullStoryLog();
     if (log.length === 0) return;
     host.overlays.openStoryLogDrawer(log, host.buildStoryLogFactData());
+    host.onStoryLogOpened?.();
   });
 
   host.dom.btnBrand.addEventListener('click', () => {
@@ -486,6 +489,7 @@ export function bindAppEvents(host: BindingsHost): void {
 
   host.dom.btnXray.addEventListener('click', () => {
     host.state.xrayMode = !host.state.xrayMode;
+    host.onXrayToggled?.();
     if (!host.state.xrayMode) {
       host.heroInspectLatched = false;
       if (host.pausedByHeroHover && !host.overlays.hasPauseOwnership()) {
