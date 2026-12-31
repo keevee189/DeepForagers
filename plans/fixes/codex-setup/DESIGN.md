@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(codex-setup): approved` |
+| Fix Spec | Implementation Ready | 2026-12-30 | `"1"`, to *"Type 1 if you want to approve the spec."* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(codex-setup): implemented`): |
 | Archived | Pending | | |
