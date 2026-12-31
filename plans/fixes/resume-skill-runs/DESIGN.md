@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec (phase 1) | Implementation Ready | 2026-12-31 | `"1"`, to *"Type 1 if you want to approve the spec"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | In progress | 2026-12-31 | Built `tools/progress.mjs` + `tools/progress.test.mjs` and updated `check-code`, `check-ui`, `verify-build` in `$AGENT_HOME/agents` (`agents@a53fefb`) |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(resume-skill-runs): implemented`): |
 | Archived | Pending | | Archived after phase 1; phase 2 gets its own spec |
 
@@ -114,7 +114,7 @@ N/A — a tool; no app code.
 | :--- | :--- | :--- | :--- |
 | `node --test tools/progress.test.mjs`, and the repo's unit tests | | | |
 | Live browser check | N/A — a tool | | |
-| Trial | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial | Builder: matched | 2026-12-31 | Throwaway clone of `6765e1f1` (base `52691a90`), `agents@a53fefb`: `check-code` 5/8 → resume as Antigravity (`Codex → Antigravity`, 8/8), `check-ui` 3/6 preserved `shots` & 1 saved answer, `ts/main.ts` commit showed filename in `check-code` and only `shipped files changed` in `check-ui`, `git status` clean. Full agent-run trial & `PASS` left to `/verify-build` reviewer. |
 | Local checkpoint commit (`fix(resume-skill-runs): implemented`) | | | Clean git tree before review |
 | `/check-code 20261231 plans/fixes/resume-skill-runs` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | |
