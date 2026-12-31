@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-19 | *"spec approved"* — ready for Phase 2a |
 | 2a — Build & Polish | Approved for review | 2026-12-30 | User: "1 — Start /verify-build" after the live preview handoff. Build started with `/build 3 kame-challenges`. |
-| 2b — Checkpoint & Review | Awaiting independent review | 2026-12-30 | Checkpoint commit `feat(kame-challenges): implemented`. |
+| 2b — Checkpoint & Review | PASS | 2026-12-31 | Codex builder. Checkpoint 6765e1f1. Code review passed and the UI overlap fix was re-checked at 4b9cfc7d. Full suites passed at 99b220e4. |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / State / Local Persistence / Passport` *(Track B: `N/A — no simulation physics, creature rendering, or narration audio changes`)*
@@ -110,16 +110,23 @@
 - [x] **Reduced Motion & Sound Respect:** 2-second silly Kame animation honors `prefers-reduced-motion: reduce`; celebratory chime honors the user's audio mute setting.
 - [x] **Passport Parity:** Reuses the exact existing Passport tab bar and cream-paper card aesthetic from `Expedition Stamps` and `Species Stickers`.
 
+## Also fixed
+
+| Finding | Fix | Verification |
+| :--- | :--- | :--- |
+| UI M1. Manta Ray phone invite dismiss button overlaps the Speed panel. | Move the dismiss button to the clear side and keep the coin centered (4b9cfc7d). | Manta Ray at 390×844 and 360×640, plus desktop and sideways captures. The essential browser layout case covers both portrait sizes. |
+
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | Phase 2a typecheck, build and selected local tests | PASS | 2026-12-30 | 395 tests across 27 of 61 unit files. The additional progress-store test passed separately. |
 | Phase 2a Chromium Kame Challenges cases | PASS | 2026-12-30 | 5 cases. Checked `1280×720`, `1280×800`, `834×1194`, `390×844` and `844×390` for HUD clearance. |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800`, `834×1194`, `390×844`, & `844×390`; non-blocking intro, coin placement, X-Ray pill clearance, Passport tab) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-31 | At 99b220e4. 801 essential unit tests passed, 159 exhaustive unit tests passed, and all 61 essential Chromium browser tests passed. |
+| Live browser check (desktop, tablet and portrait/landscape phones) | PASS | 2026-12-31 | Manta Ray re-check confirmed the corrected portrait placement at 390×844 and 360×640. |
 | Local checkpoint commit (`feat(kame-challenges): implemented`) | Recorded | 2026-12-30 | Clean git tree before review. |
 | `/check-code 20261231-feature plans/features/kame-challenges` | PASS | 2026-12-30 | By Antigravity (Gemini Helium (Medium)), adversary. Reviewed 6765e1f1, fixes verified at c1c73f07. Fixed M1, S1–S4, N1 and the new N2 image references. The two pre-existing Passport image references were outside the change. |
-| `/check-ui plans/features/kame-challenges <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `/check-code 1bff93dc plans/features/kame-challenges` | PASS | 2026-12-31 | Codex re-check of the placement diff at 4b9cfc7d. Existing scene panel geometry, centered coin, hit-target sizing, and resize/dismiss behavior checked. |
+| `/check-ui plans/features/kame-challenges 20261231-feature http://localhost:41171` | PASS | 2026-12-31 | Reviewed 1bff93dc, fix verified at 99b220e4 (app built from 4b9cfc7d, dedicated Codex server). Fixed M1, deferred S1 and N1 as X.261230212616 and X.261230212617. Results: `.reports/shots/20261230-kame-challenges-check-ui/results.md`. |
 
 ## What this change can break
 
