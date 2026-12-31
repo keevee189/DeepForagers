@@ -89,7 +89,7 @@ Written as its own spec once phase 1 has passed its trial and been used in a few
 *(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code M1` | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` — 8 concurrent CLI ticks serialized, 8/8 survived |
+| `/check-code M1` | New | `agents@2fe0399`, `agents@53b4f28` | `node --test tools/progress.test.mjs` — 8 concurrent CLI ticks serialized (8/8 survived); aged live-PID lock never displaced and dead-PID lock recovered |
 | `/check-code M2` | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` — per-item commit diff keeps warning after partial re-tick |
 | `/check-code M3` | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` + `skills/check-ui/SKILL.md` pending approval gate |
 | `/check-code M4` | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` — `show` lists completed items with status & evidence |
@@ -121,5 +121,5 @@ N/A — a tool; no app code.
 | Live browser check | N/A — a tool | | |
 | Trial | Builder: matched | 2026-12-31 | Throwaway clone of `6765e1f1` (base `52691a90`), `agents@9f7566d`: `check-code` 5/8 → resume as Antigravity (`Codex → Antigravity`, 8/8), `check-ui` 3/6 preserved `shots` & 1 saved answer, `ts/main.ts` commit showed filename in `check-code` and only `shipped files changed` in `check-ui`, `git status` clean. Full agent-run trial & `PASS` left to `/verify-build` reviewer. |
 | Local checkpoint commit (`fix(resume-skill-runs): implemented`) | Done | 2026-12-31 | `b5e125fe`, `agents@9f7566d` |
-| `/check-code 20261231 plans/fixes/resume-skill-runs` | FAIL | 2026-12-31 | By Codex. Reviewed c722923a, agents@9f7566d; standards read: 0 of 7 (tooling only); Must-Fix: 4; open: M1–M4, S1. Fixes committed at `agents@2fe0399`, awaiting round 2 re-check. |
+| `/check-code 20261231 plans/fixes/resume-skill-runs` | FAIL | 2026-12-31 | By Codex. Reviewed 4347c689, agents@2fe0399; standards read: 0 of 7 (tooling only); Must-Fix: 1; open: M1; verified: M2–M4, S1. M1 round 2 fix committed at `agents@53b4f28`, awaiting re-check. |
 | `/check-ui` | N/A — nothing shipped changed | | |
