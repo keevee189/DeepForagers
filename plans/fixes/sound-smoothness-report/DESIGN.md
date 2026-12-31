@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-26 | *"all three specs approved by the way. i saw them."* |
 | Spec change (§2.2, §4) | Agreed | 2026-12-31 | *"Write the spec change"*, after review round 3 and a live sound run |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending (awaiting adversarial review) | 2026-12-31 | Commit (`fix(sound-smoothness-report): implemented`): `27810aca`, `agents@1de256e`; built by Gemini Helium (Medium) |
+| 2b — Checkpoint & Review | PASS (Vijay accepted M8, M12, M13, S4 open) | 2026-12-31 | Commit (`fix(sound-smoothness-report): implemented`): `27810aca`, `agents@1de256e`; final heads `eba6025e`, `agents@2c84b6e`; built by Gemini Helium (Medium). Full run at `a8775393`: DeepForagers 799/799 essential + 158/158 exhaustive unit tests; `agents` 610/611 (`daily.test.mjs:205` unrelated). |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -115,7 +115,7 @@ Unit tests: the groups and their limits, new or before, which stories, the text 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | | | |
+| `npm run typecheck && npm run build && npm test`; the tests of the agents repo | PASS (1 pre-existing unrelated failure in `agents`) | 2026-12-31 | DeepForagers at `a8775393`: typecheck, build, `npm test` **799/799**, `test:exhaustive -- --unit-only` **158/158** (no browser suite required; nothing shipped changed). `agents` at `2c84b6e`: **610/611** (`daily.test.mjs:205` `timed()` process-kill test failed both in suite and solo; `daily.mjs` untouched by this change). |
 | Trial (§4) | Builder: partial (case 5 + unit tests matched) | 2026-12-31 | Commit `1de256e` (squashed from `8522d26`, agents worktree). `node .../tools/measure.mjs --repo <worktree> --stories brinicle --no-gpu --dry-run --day 20261231` → `Sound and smoothness: not measured (no graphics chip)` (case 5 matched). Unit tests: `measure.test.mjs` 8/8, `night.test.mjs` 46/46, `times.test.mjs` 30/30. DeepForagers `local-tests.mjs --base 20261231` 19/19 (1 of 60 test files). Live GPU throwaway-worktree cases (1–4, 6–8) not yet run here; left for review / GPU rig. |
 | Local checkpoint commit (`fix(sound-smoothness-report): implemented`) | | | Clean git tree before review |
 | `/check-code 20261231 plans/fixes/sound-smoothness-report` | FAIL | 2026-12-31 | By Codex. Re-checked DeepForagers 6c032352 → ed9ba271 and agents fa5a1af → fbe06fb. Verified M1–M3, M7, S2, S3. M5, M6, S1 verified in Round 2. Open M4 (2/2, spec decision required) and M8 (new). Reviewer measurement tests 11/14. |
@@ -123,7 +123,7 @@ Unit tests: the groups and their limits, new or before, which stories, the text 
 | Live sound run (not a review) | 2 of 2 stories *Bad*, likely false | 2026-12-31 | By Claude, `--audio-only --dry-run`, temporary server of the script, at `ed9ba271` and `fbe06fb`. `mantis_shrimp_strike`, `thresher_whip`: *two narrations at once* (likely the 2 s noise buffer of the effects, read from the code, not traced), *goes on after the end* (Thresher; background and cues by design), jumps of 53 and 49 dB. Longest silence 0.9 s, with no quiet windows. Measurement tests 14/14. |
 | `/check-code 20261231 plans/fixes/sound-smoothness-report` (round 4) | PASS (Vijay accepted: M8, M12, M13, S4 open) | 2026-12-31 | Reviewer's verdict was FAIL (Claude Sonnet 5.6), eba6025e, agents@2c84b6e. M4, M9 verified. Tests 14/14. |
 | Trial (§4) | PASS (Vijay accepted) | 2026-12-31 | Case 5 passed; case 9 partial; cases 1-4, 6-8, 10 not completed. |
-| `/check-ui` | | | `N/A — nothing shipped changed` |
+| `/check-ui` | N/A | 2026-12-31 | `N/A — nothing shipped changed` |
 
 ## 6. Decision Log
 - 2026-12-26 · Ideation · A task of its own in `/check-daily`, for the stories that changed · rejected: in every `check-ui` · Vijay: *"If not we delegate sound and smoothness to a separate sub task in check-daily. Or if Vijay asks for it explicitly"*
