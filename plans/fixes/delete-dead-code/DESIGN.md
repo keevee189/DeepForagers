@@ -1,11 +1,11 @@
-# Fix Spec: Delete dead code (`delete-dead-code`)
+# Spec: Delete dead code (`delete-dead-code`)
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-30 | Created via `bug-run --qualify` from **1946** (`G.261230111946`): *"create a more generic bug : Delete dead code and then make this an example there. Lets keep it as a remainder to do a thorough review of the code to remove all dead and non used code"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(delete-dead-code): implemented`): |
+| Fix Spec | Parked | 2026-12-30 | Created via `bug-run --qualify` from **1946** (`G.261230111946`), then parked as a future code-path analysis spec: *"1946 needs no preparation. It will be a detailed code inspection to eliminate dead code. lets write it as a spec and one day, when we have free time, we can come and run some code path analysis and get rid of those dead trunks"* (`1`, to *"Type 1 if you want me to update `plans/fixes/delete-dead-code/DESIGN.md` and mark it `Parked`."*) |
+| 2a — Build & Polish | Pending | | Pick up when free; split into per-area PRs/cards before building |
+| 2b — Checkpoint & Review | Pending | | |
 | Archived | Pending | | |
 
 - **Track:** `Both`
@@ -15,8 +15,8 @@
 - **Size:** `XL` · repo-wide dead code sweep, split per area
 - **Branch:** `daily_feature`
 
-## 1. Problem & Root Cause
-Dead, unused fields, parameters, exports, and leftover code accumulate across the codebase over time. This card is a reminder to do a thorough review of the code and remove all dead and unused code (likely split into smaller scoped changes or its own spec).
+## 1. Problem & Goal
+Dead, unused fields, parameters, exports, helpers, CSS rules, and unreachable branches accumulate across the codebase over time. This parked spec captures the goal of running a thorough code-path inspection when there is free time, identifying dead trunks with high confidence, and removing them safely without changing player-visible behavior.
 
 ### Known examples
 - **1946 (`G.261230111946`) — Unused `AnimalNameHighlight.color` field:**
@@ -25,34 +25,38 @@ Dead, unused fields, parameters, exports, and leftover code accumulate across th
   - Copied from `beat.color` in `ts/sim/episodeAnimalNames.ts:175,196`.
   - Never read anywhere in `ts/render/animalNames.ts`, `ts/render/phoneSplash.ts`, or elsewhere in `ts/` (labels use the splash gradient).
 
-## 2. Proposed Fix & Files Touched
-**Decided** (2026-12-30, `--qualify`): *"create a more generic bug : Delete dead code and then make this an example there. Lets keep it as a remainder to do a thorough review of the code to remove all dead and non used code"*. The approval covers only this.
-
-Cause: not looked into beyond the `AnimalNameHighlight.color` example above. Audit the codebase in `--prepare` / `/ideate` to list dead and unused code and split into manageable removals if needed.
-
-Files (for the first known example only; full list pending audit):
-- `ts/types.ts`
-- `ts/sim/animalNames.ts`
-- `ts/sim/episodeAnimalNames.ts`
-- `ts/sim/wildlife.ts`
-- `tests/animal-names.test.ts`
+## 2. Proposed Analysis & Split Approach
+When this spec is resumed:
+1. **Static discovery (read-only):**
+   - Run an unused-symbol / dead-export pass across `ts/`, `server/`, and `tests/` (checking unused exports, unused type fields, write-only properties, unused function parameters, and unreachable branches).
+   - Check `styles/` for unreferenced selectors and classes.
+   - Check `ts/types.ts` for orphaned interfaces/fields (like `AnimalNameHighlight.color`).
+2. **Manual call-path verification:**
+   - For every candidate, trace callers and dynamic/string references (HTML templates, DOM selectors, CSS classes, localStorage keys, API routes, episode configs, tests) to rule out false positives.
+   - Classify each hit as: **Safe to remove**, **Needs careful check**, or **Keep (referenced dynamically / intentionally exported)**.
+3. **Split by area before editing:**
+   - Break removals into small, reviewable batches so nothing risky hides in a giant diff:
+     - `ts/types.ts` + `ts/sim/` (including the `AnimalNameHighlight.color` example above)
+     - `ts/render/`
+     - `ts/ui/`
+     - `styles/`
+     - `server/`
+4. **Verify each batch:**
+   - Run `npm run typecheck && npm run build && npm test` after each area batch.
+   - Confirm zero unintended visual/runtime changes on affected screens if any UI/render/CSS code is removed.
 
 ## What this change can break
-- **Stories:** TBD after full dead-code audit (first example touches animal name highlights across wildlife & episodes)
-- **Elsewhere:** Shared types and simulation helpers (no visible change intended)
-- **Sound and smoothness:** no — dead code removal only
-
-## Must-run tests
-- Proof kind likely needed: `unit` (`npm run typecheck` + `npm test` after removing dead code; exact tests to be finalized in `--prepare`)
-- `tests/animal-names.test.ts`: passes with `color` removed from `queueAnimalName` / `AnimalNameHighlight`
+- **Stories:** TBD per area batch (first example touches animal name highlights across wildlife & episodes)
+- **Elsewhere:** Shared types, simulation helpers, renderers, UI, CSS, or server code — depending on what the audit removes
+- **Sound and smoothness:** no — dead code removal only (verify no dynamic/side-effecting paths are dropped)
 
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-N/A — code-only dead code cleanup; no routing or UI behavior changes intended.
+N/A — parked dead-code cleanup spec; no routing or UI behavior changes intended.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-N/A — no visual, simulation, or standard changes intended; confirm zero behavior changes during audit.
+N/A — parked dead-code cleanup spec; no visual, simulation, or standard changes intended.
 
 ### Track C — Process / Tooling
 N/A — not a tooling change.
