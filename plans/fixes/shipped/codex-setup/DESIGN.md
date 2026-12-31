@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2026-12-30 | `"1"`, to *"Type 1 if you want to approve the spec."* |
 | 2a — Build & Polish | Complete | 2026-12-30 | `/build 15 codex-setup` |
 | 2b — Checkpoint & Review | PASS | 2026-12-30 | Commit (`fix(codex-setup): implemented`): `8d12a4f9`, `agents@e19e8ef`; fixes: `d538b0c8`, `agents@17a5e52` (built by Gemini Helium (Medium)) |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-30 | `"1"`, to *"Type 1 if you want to archive it and run ship-build."*; `"1"`, to *"Type 1 if you want to merge it into main of the agents repo. It goes live for every agent and project at once."* |
 
 - **Track:** `Process / Tooling`
 - **Source:** the first Codex build, `shots-overview-wraps`, 2026-12-30: five stops, none caused by the fix itself. Takes over the finding `X.261230201848`
