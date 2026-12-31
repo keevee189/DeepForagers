@@ -89,7 +89,7 @@ Written as its own spec once phase 1 has passed its trial and been used in a few
 *(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code M1` | New | `agents@2fe0399`, `agents@53b4f28` | `node --test tools/progress.test.mjs` — 8 concurrent CLI ticks serialized (8/8 survived); aged live-PID lock never displaced and dead-PID lock recovered |
+| `/check-code M1` | New | `agents@2fe0399`, `agents@53b4f28`, `agents@b22e28b` | `node --test tools/progress.test.mjs` — 8 concurrent CLI ticks serialized (8/8 survived); aged live-PID lock never displaced; dead-PID reclaim race serialized via `progress.reclaim.lock` |
 | `/check-code M2` | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` — per-item commit diff keeps warning after partial re-tick |
 | `/check-code M3` | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` + `skills/check-ui/SKILL.md` pending approval gate |
 | `/check-code M4` | New | `agents@2fe0399` | `node --test tools/progress.test.mjs` — `show` lists completed items with status & evidence |
