@@ -61,6 +61,10 @@ N/A — tool only
 | `/check-ui plans/fixes/shots-overview-wraps 20261231` | N/A — nothing shipped changed | 2026-12-30 | See Trial. |
 
 
+### Live agents verification
+
+After the fast-forward to `agents@ae2301d`, all 25 shots tests passed from the live checkout. The full live run failed its model-name audit because it reads ignored files in `skills/.system/` and `tools/reports/`. The audit and the reported files are outside this change. Vijay approved continuing archival with the failure recorded. Finding [X.261230201848](../findings/20261230-shots-overview-wraps/findings.md) asks the audit to check only files tracked by Git.
+
 ### Builder trial command
 
 Run from the built DeepForagers worktree with its own server on a free random port. Set `TOOL_TREE` to the agents worktree path, `PORT` to that port, and choose a fresh output directory for a repeat.
