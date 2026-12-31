@@ -122,6 +122,10 @@
 
 ## What this change can break
 
+- **Stories:** none.
+- **Elsewhere:** Shared HUD, route, story log, Settings, Passport and offline shell code used by all experiences.
+- **Sound and smoothness:** yes. The coin plays a quiet discovery chime on challenge completion and animates in the HUD.
+
 - Episode and Hero Diver launch, replay, route history, Atlas return and Ocean Reel eligibility.
 - Pause ownership when opening or dismissing the invite, and keyboard focus across the new dialogs, Settings and Passport.
 - The Settings switch and saved settings including older values. Challenge progress and the earned count after a reload.
