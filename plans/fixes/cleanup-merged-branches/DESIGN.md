@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-30 | `"1"`, to *"Type 1 if you want to approve the spec"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Complete (pending `/verify-build`) | 2026-12-30 | WIP commit in `agents` worktree: `34eaace` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(cleanup-merged-branches): implemented`): |
 | Archived | Pending | | |
 
@@ -65,7 +65,7 @@ All code/skill edits live in the tool repo `$AGENT_HOME/agents` (merged into its
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-30 | `agents` commit `34eaace`: (1) `node .../agents/tools/daily.mjs --repo <tmp> tidy` printed `20261230 stays: not all of it is on GitHub yet` and `Still here, already in main (remove with worktree remove / git branch -d if unused): 20261230-foo-fixes`, kept `20261230-foo-fixes`, omitted `20261230-bar-unmerged` (exact match); (2) `bug-run-merge-each-bug.test.mjs` 20/20 pass including new `closeRun(merged)` test; (3) `daily.test.mjs` 68/69 pass (1 pre-existing failure: `stops a command and everything it started`, also fails on unmodified `main`); `local-tests.mjs --base 20261231`: no changes in DeepForagers. |
 | Local checkpoint commit (`fix(cleanup-merged-branches): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/cleanup-merged-branches` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui` | N/A — nothing shipped changed | | Process / Tooling only |
