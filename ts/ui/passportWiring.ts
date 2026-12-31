@@ -18,8 +18,7 @@ export interface PassportWiringHost {
   getExperienceKey: () => string;
   setCompleteOpen: (open: boolean) => void;
   returnToLandingHome: () => void;
-  launchExperience: (id: ExperienceId) => void;
-  resumeKameChallenge?: (id: ExperienceId) => void;
+  launchExperience: (id: ExperienceId, resumeChallenge?: boolean) => void;
   kameChallengesEnabled?: () => boolean;
   saveQuizPair: (params: {
     experienceKey: string;
@@ -144,10 +143,7 @@ export function initPassportAndQuizWiring(host: PassportWiringHost): PassportWir
     getKameStage: host.getKameStage,
     onStartEpisodeQuiz: (id) => openEpisodeQuiz(id),
     onNavigateToExperience: (id) => host.launchExperience(id),
-    onResumeKameChallenge: (id) => {
-      host.launchExperience(id);
-      host.resumeKameChallenge?.(id);
-    },
+    onResumeKameChallenge: (id) => host.launchExperience(id, true),
     kameChallengesEnabled: host.kameChallengesEnabled,
     onExploreAtlas: () => {
       if (host.isStarted()) {

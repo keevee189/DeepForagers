@@ -396,7 +396,7 @@ export class DeepForagersApp {
     );
     this.kameChallengeHud = new KameChallengeHud({
       isEnabled: () => this._settingsHost().kameChallengesEnabled !== false,
-      canAskKame: () => this.voiceDock?.canUseVoiceHold() === true,
+      canAskKame: () => this.geminiEnabled && navigator.onLine,
       isPaused: () => this.paused,
       setPaused: (paused) => this._setPaused(paused),
       chime: () => this.audio.playChime(0.022),
@@ -455,8 +455,7 @@ export class DeepForagersApp {
       getActiveExperienceId: () => (this.state.episode ? this.state.episode.kind : this.state.diver),
       getExperienceKey: () => (this.state.episode ? `episode:${this.state.episode.kind}` : `diver:${this.state.diver}`),
       setCompleteOpen: (o) => this._setCompleteOpen(o), returnToLandingHome: () => this._returnToLandingHome(),
-      launchExperience: (id) => (DIVER_ORDER as readonly string[]).includes(id) ? this._launchExperience({ kind: 'diver', diver: id as keyof typeof DIVER_SPECS, mode: 'typical' }) : this._launchExperience({ kind: 'episode', episode: id as keyof typeof EPISODE_CATALOG }),
-      resumeKameChallenge: (id) => this.kameChallengeHud.resume(id),
+      launchExperience: (id, resumeChallenge) => (DIVER_ORDER as readonly string[]).includes(id) ? this._launchExperience({ kind: 'diver', diver: id as keyof typeof DIVER_SPECS, mode: 'typical' }, resumeChallenge) : this._launchExperience({ kind: 'episode', episode: id as keyof typeof EPISODE_CATALOG }, resumeChallenge),
       kameChallengesEnabled: () => this._settingsHost().kameChallengesEnabled !== false,
       saveQuizPair: async (p) => { await this.chatHistory.savePair({ ...p, mode: 'text' }); },
     });
@@ -1096,6 +1095,7 @@ export class DeepForagersApp {
     this.lastHeroHoverPt = null;
 
     const ep = this.state.episode;
+    const previousStep = ep?.chapter ?? getDiverPhaseStepIndex(this.state.phase);
     let events: SimEvent[];
     if (ep) {
       const creatures = this._spawnEpisodeWildlife(ep.kind, episodeAnchorX(this.renderer.width, ep.kind));
@@ -1125,7 +1125,7 @@ export class DeepForagersApp {
     }
 
     this._handleSimEvents(events);
-    this.kameChallengeHud.complete('chapter');
+    if (!this.isApplyingRoute && stepIndex !== previousStep) this.kameChallengeHud.complete('chapter');
     this.hud.syncMissionHUD(this.state, this.tripNumber);
     this.hud.updateHUD(this.state, this.started);
     this._syncLiveRouteUrl();
@@ -1221,17 +1221,19 @@ export class DeepForagersApp {
 
   // ==================== TRIP & RARE EPISODE LIFECYCLE ====================
 
-  /** Resets simulation state, plans a multi-stop foraging bout, sleep dive, or rare episode, and launches the trip. */
-  private _startKameChallenge(id: DiverSpecies | RareEpisodeId): void {
+  private _startKameChallenge(id: DiverSpecies | RareEpisodeId, hudOff: boolean, resume: boolean): void {
     if (!this.started) return;
     this.kameChallengeHud.start(id, {
-      isCinemaHudOverride: this.isApplyingRoute && new URLSearchParams(location.search).get('hud') === '0',
+      isCinemaHudOverride: hudOff,
       isTestMode: this.preserveTestQuery,
       isHighlightsMode: this.screensaverActive,
-    });
+    }, resume);
   }
 
-  public startNewTrip(mode: DiveMode = 'typical'): void {
+  /** Resets simulation state, plans a multi-stop foraging bout, sleep dive, or rare episode, and launches the trip. */
+  public startNewTrip(mode: DiveMode = 'typical', resumeChallenge = false): void {
+    const hudOverride = new URLSearchParams(location.search).get('hud');
+    const hudOff = hudOverride === '0' || (hudOverride !== '1' && this.cinemaMode);
     this.kameChallengeHud.clear();
     this._clearBrandCompleteGlow();
     this.tripNumber += 1;
@@ -1278,7 +1280,7 @@ export class DeepForagersApp {
       effectiveMode === 'dolphin_mud_ring'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
-      this._startKameChallenge(effectiveMode);
+      this._startKameChallenge(effectiveMode, hudOff, resumeChallenge);
       return;
     }
 
@@ -1441,7 +1443,7 @@ export class DeepForagersApp {
     this.hud.updateHUD(this.state, this.started);
     this._syncUrl('push');
     this._markDirty(true);
-    this._startKameChallenge(diver);
+    this._startKameChallenge(diver, hudOff, resumeChallenge);
   }
 
   /** Initializes a dedicated 4-chapter Rare Ocean Episode using the shared `createEpisodeTripState` factory. */
@@ -2380,7 +2382,7 @@ export class DeepForagersApp {
       dismissAutoplayUnlockPill: () => this._dismissAutoplayUnlockPill(),
       seekExperienceStep: (idx) => this._seekExperienceStep(idx),
       spawnEpisodeWildlife: (epId, ax) => this._spawnEpisodeWildlife(epId, ax),
-      startNewTrip: (mode) => this.startNewTrip(mode),
+      startNewTrip: (mode, resumeChallenge) => this.startNewTrip(mode, resumeChallenge),
       resetHudPanelsOnAtlas: () => { this.hudPanels = resetHudPanelsOnAtlas(this.hudPanels); syncHudPanelClasses(this.dom.appRoot, this.hudPanels, false); },
       markDirty: (hud) => this._markDirty(hud),
     };
@@ -2395,9 +2397,10 @@ export class DeepForagersApp {
   private _launchExperience(
     target:
       | { kind: 'diver'; diver: DiverSpecies; mode: HeroRouteMode }
-      | { kind: 'episode'; episode: RareEpisodeId }
+      | { kind: 'episode'; episode: RareEpisodeId },
+    resumeChallenge = false,
   ): void {
-    launchExperience(this._routingHost(), target);
+    launchExperience(this._routingHost(), target, resumeChallenge);
   }
   private _syncUrl(mode: 'push' | 'replace' = 'push'): void { syncUrl(this._routingHost(), mode); }
   private _syncLiveRouteUrl(): void { syncLiveRouteUrl(this._routingHost()); }

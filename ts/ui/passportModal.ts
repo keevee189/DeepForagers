@@ -298,7 +298,7 @@ export class PassportModalController {
                 const done = entry.completedIds.includes(id);
                 return `<li class="${done ? 'is-done' : ''}">${done ? '✓ ' : ''}${label}</li>`;
               }).join('')}</ul>
-              ${earned ? '<img src="/icons/stamps/certified-by-kame.png?v=2" alt="Certified by Kame">'
+              ${earned ? '<img src="/icons/stamps/certified-by-kame.png" alt="Certified by Kame">'
                 : canResume ? `<button type="button" class="passport-eco-chip" data-resume-challenge="${entry.experienceId}">Resume</button>` : ''}
             </article>`;
           }).join('')}
@@ -392,7 +392,7 @@ export class PassportModalController {
               class="passport-tab-btn${this.activeTab === 'challenges' ? ' active' : ''}"
               data-passport-tab="challenges"
               aria-selected="${this.activeTab === 'challenges'}">
-              <img class="passport-challenge-tab-icon" src="/icons/stamps/kame-medallion.png?v=2" alt="">
+              <img class="passport-challenge-tab-icon" src="/icons/stamps/kame-medallion.png" alt="">
               Challenges (${challengeCount})
             </button>
           </div>

@@ -119,10 +119,10 @@ export class KameChallengeSession {
   private episodesStartedThisSession = 0;
   private challengeOfferedThisSession = false;
 
-  start(ctx: Omit<OfferContext, 'episodesStartedThisSession' | 'challengeOfferedThisSession'>): boolean {
+  start(ctx: Omit<OfferContext, 'episodesStartedThisSession' | 'challengeOfferedThisSession'>, resume = false): boolean {
     if (ctx.isHighlightsMode) return false;
     this.episodesStartedThisSession += 1;
-    if (!shouldOfferKameChallenge({
+    if (resume || !shouldOfferKameChallenge({
       ...ctx,
       episodesStartedThisSession: this.episodesStartedThisSession,
       challengeOfferedThisSession: this.challengeOfferedThisSession,

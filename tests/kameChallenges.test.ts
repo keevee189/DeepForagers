@@ -27,6 +27,7 @@ test('Kame invites only on the second eligible launch or later, once per session
     episodesStartedThisSession: 2,
     challengeOfferedThisSession: false,
   }), true);
+  assert.equal(session.start(eligible, true), false);
   assert.equal(session.start(eligible), true);
   assert.equal(session.start(eligible), false);
 });

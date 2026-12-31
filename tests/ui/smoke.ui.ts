@@ -640,11 +640,14 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
     });
   });
 
-  async function startKameDive(page: Page): Promise<void> {
-    await page.route('**/api/health', (route) => route.fulfill({ json: { ok: true, geminiEnabled: false } }));
-    await page.goto(`${baseUrl}/?diver=whale&audio=0&commentary=0`);
+  async function startKameDive(page: Page, flags: { online?: boolean; hudOff?: boolean } = {}): Promise<void> {
+    await page.route('**/api/health', (route) =>
+      route.fulfill({ json: { ok: true, geminiEnabled: flags.online === true } }));
+    const health = page.waitForResponse('**/api/health');
+    await page.goto(`${baseUrl}/?diver=whale&audio=0&commentary=0${flags.hudOff ? '&hud=0' : ''}`);
+    await health;
     await page.locator('#welcome-overlay').waitFor({ state: 'hidden' });
-    await page.locator('#btn-play-pause').waitFor({ state: 'visible' });
+    if (!flags.hudOff) await page.locator('#btn-play-pause').waitFor({ state: 'visible' });
   }
 
   async function inviteKame(page: Page): Promise<void> {
@@ -710,10 +713,15 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
         await assertPaused(ignored.page, false);
         await ignored.page.keyboard.press('r');
         assert.equal(await ignored.page.locator('#kame-challenge-coin').isVisible(), false);
-        await startKameDive(opened.page);
+        await startKameDive(opened.page, { online: true, hudOff: true });
+        await opened.page.keyboard.press('r');
+        assert.equal(await opened.page.locator('#kame-challenge-coin').isVisible(), false);
+        await opened.page.keyboard.press('h');
         await inviteKame(opened.page);
         await opened.page.locator('.kame-coin-button').click();
-        assert.equal(await opened.page.locator('#kame-challenge-card').isVisible(), true);
+        const card = opened.page.locator('#kame-challenge-card');
+        assert.equal(await card.isVisible(), true);
+        assert.match(await card.innerText(), /Ask Kame 1 question/);
         assert.equal(await opened.page.locator('#btn-play-pause').getAttribute('aria-label'), 'Play simulation');
         await opened.page.keyboard.press('Escape');
         await opened.page.locator('#kame-challenge-card').waitFor({ state: 'hidden' });
@@ -743,6 +751,9 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
         await page.getByRole('button', { name: 'Kame Challenges, 2 of 3 complete' }).click();
         const status = page.locator('#kame-challenge-status-card');
         assert.equal(await status.locator('li.is-done').count(), 2);
+        await status.getByRole('button', { name: 'Close' }).click();
+        await inviteKame(page);
+        await page.getByRole('button', { name: 'See Kame’s challenges' }).waitFor();
         session.assertClean('Kame Challenges partial progress');
       } finally {
         await session.context.close();
@@ -778,35 +789,41 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
         const { page } = session;
         await startKameDive(page);
         await inviteKame(page);
-        await page.locator('.kame-coin-button').click();
-        await page.getByRole('button', { name: 'Accept' }).click();
-        for (const [width, height] of [[1280, 720], [1280, 800], [834, 1194], [390, 844], [844, 390]]) {
-          await page.setViewportSize({ width, height });
-          await page.evaluate(() => new Promise<void>((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-          const result = await page.evaluate(() => {
-            const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
-            const coin = rect('.kame-coin-button');
-            const zone = rect('#zone-pill');
-            const telemetry = rect('#mobile-telemetry-bar');
-            const topBar = rect('.top-bar');
-            const overlaps = Array.from(document.querySelectorAll(
-              '.brand-cluster, #zone-pill, .controls, #mobile-telemetry-bar, .hud-left > *, .hud-right > *, .story-card, #fact-popup',
-            )).filter((el) => {
-              const other = el.getBoundingClientRect();
-              return other.width > 0 && other.height > 0 && other.top < coin.bottom && other.bottom > coin.top &&
-                other.left < coin.right && other.right > coin.left;
-            }).map((el) => el.id || el.className);
-            return {
-              overlaps, width: coin.width, height: coin.height,
-              centeredBelow: Math.abs((coin.left + coin.right) / 2 - innerWidth / 2) <= 1 &&
-                coin.top >= Math.max(telemetry.bottom, topBar.bottom),
-              phone: zone.height === 0,
-            };
-          });
-          assert.deepEqual(result.overlaps, [], `${width}×${height}`);
-          assert.ok(result.width >= 44 && result.height >= 44);
-          if (result.phone) assert.ok(result.centeredBelow, `${width}×${height} phone placement`);
+        for (const state of ['invite', 'accepted']) {
+          await page.locator('.kame-coin-dismiss').waitFor({ state: state === 'invite' ? 'visible' : 'hidden' });
+          for (const [width, height] of [[1280, 720], [1280, 800], [834, 1194], [390, 844], [844, 390]]) {
+            await page.setViewportSize({ width, height });
+            await page.evaluate(() => new Promise<void>((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+            const result = await page.evaluate(() => {
+              const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+              const coin = rect('#kame-challenge-coin');
+              const button = rect('.kame-coin-button');
+              const zone = rect('#zone-pill');
+              const telemetry = rect('#mobile-telemetry-bar');
+              const topBar = rect('.top-bar');
+              const overlaps = Array.from(document.querySelectorAll(
+                '.brand-cluster, #zone-pill, .controls, #mobile-telemetry-bar, .hud-left > *, .hud-right > *, .story-card, #fact-popup, #chapter-circle, #btn-story-archive',
+              )).filter((el) => {
+                const other = el.getBoundingClientRect();
+                return getComputedStyle(el).visibility !== 'hidden' && other.width > 0 && other.height > 0 && other.top < coin.bottom && other.bottom > coin.top &&
+                  other.left < coin.right && other.right > coin.left;
+              }).map((el) => el.id || el.className);
+              return {
+                overlaps, width: button.width, height: button.height,
+                centeredBelow: Math.abs((button.left + button.right) / 2 - innerWidth / 2) <= 1 &&
+                  coin.top >= Math.max(telemetry.bottom, topBar.bottom),
+                phone: zone.height === 0,
+              };
+            });
+            assert.deepEqual(result.overlaps, [], `${width}×${height}`);
+            assert.ok(result.width >= 44 && result.height >= 44);
+            if (result.phone) assert.ok(result.centeredBelow, `${width}×${height} phone placement`);
+          }
+          if (state === 'invite') {
+            await page.locator('.kame-coin-button').click();
+            await page.getByRole('button', { name: 'Accept' }).click();
+          }
         }
         session.assertClean('Kame Challenges coin layout');
       } finally {

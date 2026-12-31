@@ -23,9 +23,11 @@ export class KameChallengeHud {
   private readonly zone = document.querySelector<HTMLElement>('#zone-pill')!;
   private readonly telemetry = document.querySelector<HTMLElement>('#mobile-telemetry-bar')!;
   private readonly topBar = document.querySelector<HTMLElement>('.top-bar')!;
+  private readonly obstacles = document.querySelectorAll(
+    '.brand-cluster, .controls, .hud-left > *, .hud-right > *, #chapter-circle, #btn-story-archive, #fact-popup',
+  );
   private readonly session = new KameChallengeSession();
   private progress?: KameChallengeProgress;
-  private accepted = false;
   private pausedByIntro = false;
   private inviteTimer = 0;
   private feedbackTimer = 0;
@@ -45,21 +47,26 @@ export class KameChallengeHud {
     }
 
     const observer = new ResizeObserver(() => this.position());
-    for (const el of [this.topBar, this.zone, this.telemetry]) observer.observe(el);
+    for (const el of [this.topBar, this.zone, this.telemetry, ...this.obstacles]) observer.observe(el);
     window.addEventListener('resize', () => this.position());
     window.addEventListener('offline', () => this.syncAvailability());
   }
 
-  start(id: ExperienceId, flags: { isCinemaHudOverride: boolean; isTestMode: boolean; isHighlightsMode: boolean }): void {
+  start(id: ExperienceId, flags: { isCinemaHudOverride: boolean; isTestMode: boolean; isHighlightsMode: boolean }, resume = false): void {
     this.clear();
     const previous = kameChallengesStore.get(id);
-    if (!this.session.start({
+    const offer = this.session.start({
       ...flags,
       settingEnabled: this.host.isEnabled(),
       alreadyCompletedForEpisode: Boolean(previous?.stampAwardedAt),
-    })) return;
+    }, resume);
+    if (resume) {
+      this.resume(id);
+      return;
+    }
+    if (!offer) return;
 
-    this.progress = previous ?? {
+    this.progress = previous ? { ...previous, accepted: false } : {
       experienceId: id, accepted: false,
       challenges: generateKameChallenges(true, this.host.canAskKame()), completedIds: [],
     };
@@ -70,12 +77,12 @@ export class KameChallengeHud {
     }, 9700);
   }
 
-  resume(id: ExperienceId): void {
+  private resume(id: ExperienceId): void {
     const progress = kameChallengesStore.get(id);
     if (!this.host.isEnabled() || !progress || progress.stampAwardedAt) return;
     this.clear();
     this.progress = progress;
-    this.accepted = true;
+    this.syncAvailability();
     this.render();
   }
 
@@ -84,7 +91,6 @@ export class KameChallengeHud {
     window.clearTimeout(this.feedbackTimer);
     this.coin.classList.remove('is-tucking', 'is-celebrating');
     this.progress = undefined;
-    this.accepted = false;
     this.render();
     this.closeIntro();
     if (this.status.open) this.status.close();
@@ -95,13 +101,13 @@ export class KameChallengeHud {
     const updated = useLocalCuriosity(this.progress);
     if (updated === this.progress) return;
     this.progress = updated;
-    if (this.accepted) kameChallengesStore.save(updated);
+    if (this.progress.accepted) kameChallengesStore.save(updated);
     this.render();
   }
 
   complete(id: KameChallengeId): void {
-    if (!this.progress || !this.accepted) return;
-    // A question the player managed to send still counts if voice availability changed mid-turn.
+    if (!this.progress?.accepted) return;
+    // A question the player managed to send still counts if availability changed mid-turn.
     if (id !== 'question') this.syncAvailability();
     const updated = recordKameChallenge(this.progress, id);
     if (updated === this.progress) return;
@@ -124,7 +130,7 @@ export class KameChallengeHud {
     window.clearTimeout(this.inviteTimer);
     this.coin.classList.remove('is-tucking');
     this.syncAvailability();
-    if (this.accepted) {
+    if (this.progress.accepted) {
       this.renderList(this.status);
       this.status.showModal();
       return;
@@ -138,7 +144,6 @@ export class KameChallengeHud {
   private accept(): void {
     if (!this.progress) return;
     this.progress = { ...this.progress, accepted: true };
-    this.accepted = true;
     kameChallengesStore.save(this.progress);
     this.render();
     this.closeIntro();
@@ -152,11 +157,12 @@ export class KameChallengeHud {
 
   private render(): void {
     this.coin.classList.toggle('hidden', !this.progress);
-    this.coin.classList.toggle('is-invite', !!this.progress && !this.accepted);
-    this.dismiss.hidden = this.accepted;
-    this.badge.hidden = !this.accepted;
+    const accepted = this.progress?.accepted === true;
+    this.coin.classList.toggle('is-invite', !!this.progress && !accepted);
+    this.dismiss.hidden = accepted;
+    this.badge.hidden = !accepted;
     this.badge.textContent = `${this.progress?.completedIds.length ?? 0}/3`;
-    this.button.setAttribute('aria-label', this.accepted
+    this.button.setAttribute('aria-label', accepted
       ? `Kame Challenges, ${this.progress?.completedIds.length ?? 0} of 3 complete`
       : 'See Kame’s challenges');
     if (this.intro.open) this.renderList(this.intro);
@@ -169,7 +175,7 @@ export class KameChallengeHud {
       const item = document.createElement('li');
       const done = this.progress?.completedIds.includes(id);
       item.textContent = done ? `✓ ${label}` : label;
-      if (this.accepted) item.setAttribute('aria-label', `${done ? 'Complete' : 'Remaining'}: ${label}`);
+      if (this.progress?.accepted) item.setAttribute('aria-label', `${done ? 'Complete' : 'Remaining'}: ${label}`);
       item.classList.toggle('is-done', !!done);
       return item;
     });
@@ -181,15 +187,23 @@ export class KameChallengeHud {
     const zone = this.zone.getBoundingClientRect();
     const topBar = this.topBar.getBoundingClientRect();
     const telemetry = this.telemetry.getBoundingClientRect();
-    const phone = zone.height === 0;
     const width = this.coin.offsetWidth;
-    const controls = this.topBar.querySelector('.controls')?.getBoundingClientRect();
-    const fitsBeside = !phone && zone.right + width + 12 <= (controls?.left ?? topBar.right);
-    const left = fitsBeside ? zone.right + 6 : phone ? (topBar.left + topBar.right - this.button.offsetWidth) / 2
-      : (zone.left + zone.right - width) / 2;
-    const besideTop = zone.top + (zone.height - this.coin.offsetHeight) / 2;
-    const top = fitsBeside && zone.top < topBar.bottom ? besideTop
-      : Math.max(besideTop, topBar.bottom + 5, telemetry.bottom + 5);
+    const height = this.coin.offsetHeight;
+    const belowChrome = Math.max(topBar.bottom, telemetry.bottom) + 5;
+    let left = (topBar.left + topBar.right - this.button.offsetWidth) / 2;
+    let top = belowChrome;
+    if (zone.height > 0) {
+      const centeredTop = zone.top + (zone.height - height) / 2;
+      const besideTop = zone.top < topBar.bottom ? centeredTop : Math.max(centeredTop, belowChrome);
+      const obstacles = Array.from(this.obstacles, (el) => el.getBoundingClientRect())
+        .filter((rect) => rect.width > 0 && rect.height > 0);
+      const beside = [zone.right + 6, zone.left - width - 6].find((x) =>
+        x >= topBar.left && x + width <= topBar.right && obstacles.every((rect) =>
+          x + width <= rect.left || x >= rect.right || besideTop + height <= rect.top || besideTop >= rect.bottom,
+        ));
+      left = beside ?? (zone.left + zone.right - width) / 2;
+      top = beside !== undefined ? besideTop : Math.max(belowChrome, zone.bottom + 5);
+    }
     this.coin.style.left = `${left}px`;
     this.coin.style.top = `${top}px`;
   }

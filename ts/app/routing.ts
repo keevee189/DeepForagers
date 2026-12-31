@@ -99,7 +99,7 @@ export interface RoutingHost {
   dismissAutoplayUnlockPill(): void;
   seekExperienceStep(stepIndex: 0 | 1 | 2 | 3): void;
   spawnEpisodeWildlife?(episodeId: RareEpisodeId, anchorX: number): CreatureInstance[];
-  startNewTrip(mode?: DiveMode): void;
+  startNewTrip(mode?: DiveMode, resumeChallenge?: boolean): void;
   resetHudPanelsOnAtlas(): void;
   markDirty(hud?: boolean): void;
 }
@@ -457,7 +457,8 @@ export function launchExperience(
   host: RoutingHost,
   target:
     | { kind: 'diver'; diver: DiverSpecies; mode: HeroRouteMode }
-    | { kind: 'episode'; episode: RareEpisodeId }
+    | { kind: 'episode'; episode: RareEpisodeId },
+  resumeChallenge = false,
 ): void {
   host.audio.init();
   host.audio.setBedMuted(false);
@@ -467,9 +468,9 @@ export function launchExperience(
     host.selectedDiver = target.diver;
     host.selectedMode = target.mode;
     host.applyDiverUI(target.diver);
-    host.startNewTrip(target.mode);
+    host.startNewTrip(target.mode, resumeChallenge);
   } else {
-    host.startNewTrip(target.episode);
+    host.startNewTrip(target.episode, resumeChallenge);
   }
 }
 
