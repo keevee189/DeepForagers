@@ -28,6 +28,8 @@
 - `measure_chapters`: `4`
 - `measure_baseline_url`: `/`
 - `measure_default_duration`: `135`
+- `measure_duration_cmd`: `node -e "const fs=require('fs');const s=fs.readFileSync('ts/episodes/storyClock.ts','utf8');const m={};for(const x of s.matchAll(/(\w+):\s*\{\s*elapsedKnots:\s*\[([^\]]+)\]/g)){const k=x[2].split(',').map(Number).filter(Number.isFinite);if(k.length)m[x[1]]=k[k.length-1];}console.log(JSON.stringify(m));"`
+- `measure_min_clip_sec`: `1.0`
 - `measure_busy_stories`: `mantis_shrimp_strike`, `cuttlefish_hypnosis`, `electric_ray_battery`, `thresher_whip`
 - `measure_smooth_sec`: `8`
 - `measure_max_stories`: `8`
