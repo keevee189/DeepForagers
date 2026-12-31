@@ -20,6 +20,7 @@
   - `2026-12-19` · Ideation · **Ocean Passport integration:** Add a **3rd tab** inside **Kame's Ocean Field Passport** right beside `Expedition Stamps (X)` and `Species Stickers (Y)`: **`<Kame icon> Challenges (Z)`**, displaying earned Kame micro-stamps and partial/completed challenge tiles.
   - `2026-12-20` · Spec Patch · Make the Kame Challenge intro **non-blocking** (no episode-start pause or HUD hide; animated coin pops in beside top-center `#zone-pill` and quietly tucks/fades away after `~10 s` if ignored, pausing only if the user clicks it to open the 3-challenge card). Simplify Challenge #1 to **"Tap any swimming sea creature to discover a fun fact"** across all 32 experiences (always completable, easier discovery). Fix eligibility to skip **only** `?hud=0` (not `?hud=1`) plus `?test=true`. Keep HUD visible during an accepted challenge with `#kame-challenge-coin` docked beside `#zone-pill` (tucked just below on narrow mobile) and registered in `layoutXrayOrganPills()` obstacles. Also fix `#settings-popover` naming, add `ts/ui/passportModal.ts`, and add Section 4 Verification table. *(User: "1. we are aligned here / 2. Option B / 3. yes to your reco for hud = 0 / 4. good point... ideally in the center, if not somewhere nearby / 5. yes")*
   - `2026-12-30` · Spec Patch · **Phone position of the coin:** `#zone-pill` is hidden on phones (`max-width: 768px` or `max-height: 600px`), so the coin cannot sit beside or below it there. Where it is hidden, the coin sits **centered, just below the bar with O₂ and heart rate** (`#mobile-telemetry-bar`); where that bar is missing too (phones held sideways), just below `.top-bar`. It keeps clear of the small panels and labels, and its tap area is at least `44×44 px`. Tablets and desktop stay as approved. Also: `styles.css` is now ten files in `styles/`. *(User: `"1"`, to "Type 1 if you want to add the phone position of Kame's coin and the new style file names to the `kame-challenges` spec, and merge it into the day branch `20261231`.")*
+  - `2026-12-30` · Spec Patch · **Essential tests added:** the spec is older than the rule that a feature names them. *(User: "Yes 1 to the kame spec", to "Type 1 if you want to add these seven essential tests to the `kame-challenges` spec and merge it into the day branch `20261231`.")*
 
 ## 1. Problem & Goal
 - Most experiences (`8` Foraging Heroes + `24` Deep-Sea Stories) are watched passively until the end quiz.
@@ -88,6 +89,15 @@
 - `index.html`, `styles/*.css` (coin and cards: `02-top-bar-popovers.css`, phones: `06-field-guide-responsive.css` and `08-voice-landscape.css`, Passport tab: `09-passport-quiz.css`) — add `#kame-challenge-coin`, `#kame-challenge-card`, `#kame-challenge-status-card`, Settings toggle, Passport 3rd tab, top-center docked positioning, and 2-second silly animation (`@media (prefers-reduced-motion)` safe).
 - `tests/kameChallenges.test.ts` *(new unit test)* — verify pacing rules (never 1st dive, max 1×/session, OFF toggle, skips `?hud=0` but NOT `?hud=1`, skips `?test=true`, skips completed), always-3 generator with offline fallback swap, partial-progress persistence, and `3/3` micro-stamp awarding.
 - `REQUIREMENTS.md`, `README.md` — document Kame Challenges & Passport tab.
+
+## Essential tests
+- Kame never appears in the first episode of a session, and at most once per session (`unit`)
+- With the setting off, Kame never appears, also after a reload (`browser`)
+- Every episode gets exactly three challenges, and all three can be done without Gemini (`unit`)
+- Ignoring the coin never pauses the episode. Opening the card pauses it, and closing the card lets it go on (`browser`)
+- Progress such as 2 of 3 is still there after a reload (`browser`)
+- The third challenge puts the stamp into the new Passport tab (`browser`)
+- The coin covers nothing on desktop, tablet and phone, upright and sideways (`browser`)
 
 ## 3. Track Checklists
 
