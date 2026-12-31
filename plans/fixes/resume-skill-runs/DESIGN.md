@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec (phase 1) | Exploring | 2026-12-31 | *"Spec approved"* → `Implementation Ready` + commit `spec(resume-skill-runs): approved` |
+| Fix Spec (phase 1) | Implementation Ready | 2026-12-31 | `"1"`, to *"Type 1 if you want to approve the spec"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(resume-skill-runs): implemented`): |
 | Archived | Pending | | Archived after phase 1; phase 2 gets its own spec |
@@ -15,7 +15,7 @@
 ## Decision Log
 - 2026-12-31: Two phases. Phase 1 is `/check-code` and `/check-ui`, because their items are already numbered. Phase 2 is the other skills, `build`, `verify-build` and `check-daily` first. Vijay: *"write it as two phases, check-code and check-ui as they bullet points are well defined and then we can take it over to other tasks (priority there : build, verify-build, check-daily,...)"*.
 - 2026-12-31: A progress bar for each task. Vijay: *"we can even have a progress bar"*.
-- 2026-12-31 (proposed, approved with the spec): a script of its own, `progress.mjs`, not more options on `times.mjs`. The clock finds its run by folder, and puts the rows of one skill into another skill's run. Progress has to be found by feature and skill, also by another agent in another session.
+- 2026-12-31 (approved with the spec): a script of its own, `progress.mjs`, not more options on `times.mjs`. The clock finds its run by folder, and puts the rows of one skill into another skill's run. Progress has to be found by feature and skill, also by another agent in another session.
 - 2026-12-31 (rejected): an estimate of the time left. Items differ too much in size; the clock keeps the times, so it can be looked at again after phase 1.
 
 ## 1. Problem & Root Cause
