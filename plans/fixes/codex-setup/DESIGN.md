@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-30 | `"1"`, to *"Type 1 if you want to approve the spec."* |
 | 2a — Build & Polish | Complete | 2026-12-30 | `/build 15 codex-setup` |
-| 2b — Checkpoint & Review | Pending | 2026-12-30 | Commit (`fix(codex-setup): implemented`): `8d12a4f9`, `agents@e19e8ef` (built by Gemini Helium (Medium)) |
+| 2b — Checkpoint & Review | PASS | 2026-12-30 | Commit (`fix(codex-setup): implemented`): `8d12a4f9`, `agents@e19e8ef`; fixes: `d538b0c8`, `agents@17a5e52` (built by Gemini Helium (Medium)) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -93,8 +93,8 @@ N/A — tools only
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-30 | `agents@e19e8ef` (identical tree to trial WIP `c941345`). Throwaway clones in `$AGENT_HOME/scratch/antigravity/20261231-codex-setup-trial/` (cleaned up): (1) `codex sandbox -c 'sandbox_mode="workspace-write"' timeout 20 node .../show-ready.mjs` matched outside-sandbox output verbatim (`diff -u` empty, `< 5 s`); (2) `worktree.mjs add 20261231-trial --agent codex` created `.codex-worktrees/20261231-trial`; inside sandbox `WT_WRITABLE`, `.codex/` `Read-only file system`, `.git/` `Read-only file system`; (3) `live.mjs show` (`45853`) then `worktree.mjs remove` printed `stopped preview server on port 45853 ...`, folder & branch removed, port down; (4) with extra server on `41234`, `remove` refused naming port `41234` and `process 977`, both servers & worktree stayed; (5) `show` (`43735`), `rm -rf` worktree, `live.mjs hide --repo <old>` printed `Stopped: http://localhost:43735`, port down; (6) `GPT-6` in ignored `skills/.system/fake/SKILL.md`: `models.test.mjs` 11/11 pass, clean `git status`; (7) `agents` `tools/*.test.mjs`: 580/582 pass (2 sandbox-only failures in untouched `check-features.test.mjs:55` `EADDRINUSE` on `::` and `daily.test.mjs:205` `kill(pid,0)` after timeout); DeepForagers typecheck + build + local-tests 12/12 pass. |
-| Local checkpoint commit (`fix(codex-setup): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/codex-setup` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-30 | DeepForagers at `d538b0c8`: `npm test` 799/799 pass; `npm run test:exhaustive -- --unit-only` 158/158 pass; browser tests: none (Process / Tooling). `agents` at `17a5e52` (by Claude Opus 5.6): 70/70 + 488/488 + 25/25 = 583/583 pass. |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | PASS | 2026-12-30 | `agents@e19e8ef` (identical tree to trial WIP `c941345`). Throwaway clones: (1) `show-ready.mjs` in `codex sandbox` matched verbatim (`< 5 s`); (2) `.codex-worktrees/` writable, `.codex/` & `.git/` read-only; (3) `show` + `remove` stopped preview server and deleted folder/branch; (4) second manual server caused `remove` to refuse naming port & PID, both stayed up; (5) `hide --repo <old>` after `rm -rf` stopped server; (6) ignored `skills/.system/` model name passed `models.test.mjs` with clean `git status`. Repeated by Claude (Opus 5.6) at `agents@e19e8ef`, steps 1-6 in throwaway clones: all matched. Step 1 again at `agents@17a5e52`: matched. |
+| Local checkpoint commit (`fix(codex-setup): implemented`) | PASS | 2026-12-30 | `8d12a4f9`, `agents@e19e8ef`; fixes at `d538b0c8`, `agents@17a5e52`. Clean git tree before review. |
+| `/check-code 20261231 plans/fixes/codex-setup` | PASS | 2026-12-30 | By Claude (Opus 5.6), adversary. Reviewed `b09fe589`, `agents@e19e8ef`, fixes verified at `d538b0c8`, `agents@17a5e52`; standards read: 0 of 7, none touched (tools only); Must-Fix: 0; fixed: S1, S2, N1, N2, N4; listed: N3 |
 | `/check-ui` | N/A — nothing shipped changed | | Process / Tooling only |
