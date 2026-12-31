@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"yes please write one for yourself and let it help you observe the site better :)"* (`bug-run --qualify`) |
 | 2a — Build & Polish | Built | 2026-12-30 | User: `/build 6 shots-overview-wraps`. Tool worktree checkpoint `ae2301d`. |
-| 2b — Checkpoint & Review | Awaiting independent review | 2026-12-30 | User: `1` to “Type 1 if you want to run verify-build.” Checkpoints `fa958f8a`, `agents@ae2301d`. Built by GPT-6. |
+| 2b — Checkpoint & Review | PASS | 2026-12-30 | User: `1` to “Type 1 if you want to run verify-build.” Checkpoints `fa958f8a`, `agents@ae2301d`. Built by GPT-6. |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -53,12 +53,12 @@ N/A — tool only
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-30 | Tool checkpoint `ae2301d` (identical contents to tested `42f3059`). Expected 60 readable captions in wrapped rows. Actual: 60 phone captures at 390×844, 9 rows, 1661×4681 JPEG. Read 57 captions by OCR and checked 51–53 visually. All 25 tool tests passed, including the one-row four-capture case. |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-30 | DeepForagers `0fe856db`: all 60 essential unit test files and all 158 exhaustive unit tests passed. Agents `ae2301d`: all 656 tests across 21 files passed, including the 25 shots tests. No app browser tests were selected for this tool-only change. |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | N/A | 2026-12-30 | Tool-only change. See Trial. |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | PASS | 2026-12-30 | Builder and Antigravity both matched the approved trial at `agents@ae2301d`. Antigravity repeated Brinicle at 390×844 on port 34005: 60 captures, 1661×4681 JPEG, 9 rows, captions 1 s–60 s. The four-capture run produced a 956×600 JPEG with one row. Both JPEGs were checked visually, with no out-of-bounds captions or app errors. |
 | Local checkpoint commit (`fix(<id>): implemented`) | Recorded | 2026-12-30 | DeepForagers `fa958f8a`, agents `ae2301d`. |
-| `/check-code <base-branch> plans/fixes/<id>` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/<id> <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `/check-code 20261231 plans/fixes/shots-overview-wraps` | PASS | 2026-12-30 | By Antigravity (Gemini Helium (Medium)), adversary. Reviewed `0fe856db`, `agents@ae2301d`. Must-Fix: 0, Should-Fix: 0, Nice-to-have: 0. Episode standards were outside this tool review. |
+| `/check-ui plans/fixes/shots-overview-wraps 20261231` | N/A — nothing shipped changed | 2026-12-30 | See Trial. |
 
 
 ### Builder trial command
