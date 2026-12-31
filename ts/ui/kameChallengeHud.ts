@@ -24,7 +24,8 @@ export class KameChallengeHud {
   private readonly telemetry = document.querySelector<HTMLElement>('#mobile-telemetry-bar')!;
   private readonly topBar = document.querySelector<HTMLElement>('.top-bar')!;
   private readonly obstacles = document.querySelectorAll(
-    '.brand-cluster, .controls, .hud-left > *, .hud-right > *, #chapter-circle, #btn-story-archive, #fact-popup',
+    '.brand-cluster, .controls, .hud-left > *, .hud-right > *, #chapter-circle, #btn-story-archive, ' +
+    '#fact-popup, .scene-panel-btn, .scene-panel-region',
   );
   private readonly session = new KameChallengeSession();
   private progress?: KameChallengeProgress;
@@ -190,20 +191,35 @@ export class KameChallengeHud {
     const width = this.coin.offsetWidth;
     const height = this.coin.offsetHeight;
     const belowChrome = Math.max(topBar.bottom, telemetry.bottom) + 5;
-    let left = (topBar.left + topBar.right - this.button.offsetWidth) / 2;
+    const obstacles = Array.from(this.obstacles, (el) => el.getBoundingClientRect())
+      .filter((rect) => rect.width > 0 && rect.height > 0);
+    const fits = (x: number, y: number, w: number, h: number): boolean =>
+      x >= topBar.left && x + w <= topBar.right && obstacles.every((rect) =>
+        x + w <= rect.left || x >= rect.right || y + h <= rect.top || y >= rect.bottom,
+      );
+
+    const buttonWidth = this.button.offsetWidth;
+    let left = (topBar.left + topBar.right - buttonWidth) / 2;
     let top = belowChrome;
+    let dismissOnLeft = false;
     if (zone.height > 0) {
       const centeredTop = zone.top + (zone.height - height) / 2;
       const besideTop = zone.top < topBar.bottom ? centeredTop : Math.max(centeredTop, belowChrome);
-      const obstacles = Array.from(this.obstacles, (el) => el.getBoundingClientRect())
-        .filter((rect) => rect.width > 0 && rect.height > 0);
-      const beside = [zone.right + 6, zone.left - width - 6].find((x) =>
-        x >= topBar.left && x + width <= topBar.right && obstacles.every((rect) =>
-          x + width <= rect.left || x >= rect.right || besideTop + height <= rect.top || besideTop >= rect.bottom,
-        ));
+      const beside = [zone.right + 6, zone.left - width - 6].find((x) => fits(x, besideTop, width, height));
       left = beside ?? (zone.left + zone.right - width) / 2;
       top = beside !== undefined ? besideTop : Math.max(belowChrome, zone.bottom + 5);
+    } else if (!this.dismiss.hidden) {
+      const dismissWidth = this.dismiss.offsetWidth;
+      const dismissHeight = this.dismiss.offsetHeight;
+      const gap = width - buttonWidth - dismissWidth;
+      const leftSide = left - gap - dismissWidth;
+      if (!fits(left + buttonWidth + gap, top, dismissWidth, dismissHeight) &&
+          fits(leftSide, top, dismissWidth, dismissHeight)) {
+        left = leftSide;
+        dismissOnLeft = true;
+      }
     }
+    this.coin.classList.toggle('is-dismiss-left', dismissOnLeft);
     this.coin.style.left = `${left}px`;
     this.coin.style.top = `${top}px`;
   }

@@ -825,6 +825,31 @@ describe('DeepForagers Automated UI Smoke Guard', { concurrency: 3 }, () => {
             await page.getByRole('button', { name: 'Accept' }).click();
           }
         }
+        for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
+          const manta = await createTrackedSession(viewport);
+          try {
+            await manta.page.goto(`${baseUrl}/?episode=manta_ricochet&audio=0&commentary=0`);
+            await manta.page.locator('#btn-play-pause').waitFor();
+            await inviteKame(manta.page);
+            await manta.page.locator('#btn-scene-card').waitFor();
+            const dismiss = manta.page.locator('.kame-coin-dismiss');
+            const card = manta.page.locator('#btn-scene-card');
+            const coin = manta.page.locator('.kame-coin-button');
+            const [dismissBox, cardBox, coinBox] = await Promise.all([
+              dismiss.boundingBox(), card.boundingBox(), coin.boundingBox(),
+            ]);
+            assert.ok(dismissBox && cardBox && coinBox);
+            assert.ok(dismissBox.x + dismissBox.width <= cardBox.x);
+            assert.ok(dismissBox.x < coinBox.x);
+            assert.ok(Math.abs(coinBox.x + coinBox.width / 2 - viewport.width / 2) <= 1);
+            assert.ok(dismissBox.width >= 44 && dismissBox.height >= 44);
+            await dismiss.click();
+            await manta.page.locator('#kame-challenge-coin').waitFor({ state: 'hidden' });
+            manta.assertClean('Manta Ray phone invitation clearance');
+          } finally {
+            await manta.context.close();
+          }
+        }
         session.assertClean('Kame Challenges coin layout');
       } finally {
         await session.context.close();

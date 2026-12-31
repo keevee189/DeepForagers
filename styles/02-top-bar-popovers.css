@@ -1037,6 +1037,7 @@
   z-index: 31;
   display: flex;
   align-items: flex-start;
+  column-gap: 3px;
   opacity: 1;
   transition: opacity 300ms ease;
 }
@@ -1047,6 +1048,8 @@
 #app.gemini-open .kame-challenge-coin {
   display: none;
 }
+
+.kame-challenge-coin.is-dismiss-left { flex-direction: row-reverse; }
 
 .kame-challenge-coin.is-tucking {
   opacity: 0;
@@ -1091,7 +1094,6 @@
 .kame-coin-dismiss {
   width: 26px;
   height: 26px;
-  margin-left: 3px;
   padding: 0;
 }
 
