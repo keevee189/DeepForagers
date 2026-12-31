@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-19 | *"spec approved"* — ready for Phase 2a |
-| 2a — Build & Polish | In progress | 2026-12-30 | User: `/build 3 kame-challenges` |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(kame-challenges): implemented`): |
+| 2a — Build & Polish | Approved for review | 2026-12-30 | User: "1 — Start /verify-build" after the live preview handoff. Build started with `/build 3 kame-challenges`. |
+| 2b — Checkpoint & Review | Awaiting independent review | 2026-12-30 | Checkpoint commit `feat(kame-challenges): implemented`. |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / State / Local Persistence / Passport` *(Track B: `N/A — no simulation physics, creature rendering, or narration audio changes`)*
@@ -116,7 +116,7 @@
 | Phase 2a Chromium Kame Challenges cases | PASS | 2026-12-30 | 5 cases. Checked `1280×720`, `1280×800`, `834×1194`, `390×844` and `844×390` for HUD clearance. |
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check (`1280×800`, `834×1194`, `390×844`, & `844×390`; non-blocking intro, coin placement, X-Ray pill clearance, Passport tab) | | | |
-| Local checkpoint commit (`fix(kame-challenges): implemented`) | | | Clean git tree before review |
+| Local checkpoint commit (`feat(kame-challenges): implemented`) | Recorded | 2026-12-30 | Clean git tree before review. |
 | `/check-code <base-branch> plans/features/kame-challenges` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/features/kame-challenges <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
 
