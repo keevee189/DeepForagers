@@ -17,4 +17,5 @@ dist-server/
 .gemini/worktrees/
 plans/features/quick-tour/raw/
 .reports/
-.codex/worktrees/
+.codex-worktrees/
+/.codex-attachments/
