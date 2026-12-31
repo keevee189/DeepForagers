@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"yes please write one for yourself and let it help you observe the site better :)"* (`bug-run --qualify`) |
 | 2a — Build & Polish | Built | 2026-12-30 | User: `/build 6 shots-overview-wraps`. Tool worktree checkpoint `ae2301d`. |
-| 2b — Checkpoint & Review | PASS | 2026-12-30 | User: `1` to “Type 1 if you want to run verify-build.” Checkpoints `fa958f8a`, `agents@ae2301d`. Built by GPT-6. |
+| 2b — Checkpoint & Review | PASS | 2026-12-30 | User: `1` to “Type 1 if you want to run verify-build.” Checkpoints `fa958f8a`, `agents@ae2301d`. Built by gpt-6.2-sol (low). |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
