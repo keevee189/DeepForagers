@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-31 | *"ok. may be a good idea to make it also into a quck tool spec. that way, we can exactly update what the definiton is for each of the agents. So write tht spec, make the changes and commit it all."* |
 | 2a — Build & Polish | Implemented | 2026-12-31 | Antigravity clause added to `$AGENT_HOME/agents/AGENTS.md` line 22; Codex clause drafted in this spec on 2026-12-31 at the user’s request: *"Read plans/fixes/type1-button-per-agent/DESIGN.md and add the Codex clause."* Claude clause added 2026-12-31 (`agents` `79a0064`); user: *"can you read in type1-button-per-agent spec and do what is needed for the claude agent"*. |
-| Direct agents `main` commit | Approved | 2026-12-31 | *"it can go into the main. it is a quick change so we are directly doing it in the agents main branch"* (`6f6ecb3`). |
+| Direct agents `main` commit | Approved | 2026-12-31 | *"it can go into the main. it is a quick change so we are directly doing it in the agents main branch"* (`cf9b998`). |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(type1-button-per-agent): implemented`): |
 | Archived | Pending | | |
 
@@ -52,5 +52,5 @@ Keep the trigger global in `$AGENT_HOME/agents/AGENTS.md` Guardrail 5 (`Show but
 | Trial (`Process / Tooling` only) | N/A — wording only | 2026-12-31 | Verified `git diff AGENTS.md` matches the Antigravity row above |
 | Local checkpoint commit (`fix(type1-button-per-agent): implemented`) | Done | 2026-12-31 | Committed in `$AGENT_HOME/agents` (`main`) and spec in `DeepForagers` (`20261231-type1-button-per-agent`) |
 | Codex clause spec commit | Recorded | 2026-12-31 | `docs(type1-button-per-agent): record Codex clause`. User: *"can you commit and update the design doc"*. |
-| `/check-code <base-branch> plans/fixes/type1-button-per-agent` | Pending | | Codex clause committed to agents `main` in `6f6ecb3`; formal review pending |
+| `/check-code <base-branch> plans/fixes/type1-button-per-agent` | Pending | | Codex clause committed to agents `main` in `cf9b998`; formal review pending |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-31 | Global `AGENTS.md` wording only |
