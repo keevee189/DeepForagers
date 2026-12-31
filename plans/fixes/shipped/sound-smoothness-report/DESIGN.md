@@ -7,7 +7,7 @@
 | Spec change (§2.2, §4) | Agreed | 2026-12-31 | *"Write the spec change"*, after review round 3 and a live sound run |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | PASS (Vijay accepted M8, M12, M13, S4 open) | 2026-12-31 | Commit (`fix(sound-smoothness-report): implemented`): `27810aca`, `agents@1de256e`; final heads `eba6025e`, `agents@2c84b6e`; built by Gemini Helium (Medium). Full run at `a8775393`: DeepForagers 799/799 essential + 158/158 exhaustive unit tests; `agents` 610/611 (`daily.test.mjs:205` unrelated). |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-31 | Moved to `plans/fixes/shipped/sound-smoothness-report/`; listed: M8, M12, M13 (`plans/fixes/findings/20261231-sound-smoothness-report`); `agents` merged to `main` at `0494766`. |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-26: *"we should do smoothness test , in our nightly jobs. lets move that as a separate category of test. we can do that as part of our check-daily and spend a few mins at night to makie sure that we are smooth and even sound is ok on the episodes that had some changes."*
