@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-31 | *"ok. may be a good idea to make it also into a quck tool spec. that way, we can exactly update what the definiton is for each of the agents. So write tht spec, make the changes and commit it all."* |
-| 2a — Build & Polish | In Progress (Antigravity done; Claude & Codex pending) | 2026-12-31 | Antigravity clause added to `$AGENT_HOME/agents/AGENTS.md` line 22; Claude and Codex to add their own clauses. |
+| 2a — Build & Polish | In Progress (Antigravity and Claude done; Codex pending) | 2026-12-31 | Antigravity clause added to `$AGENT_HOME/agents/AGENTS.md` line 22; Codex to add its own clause. Claude clause added 2026-12-31 (`agents` `79a0064`); user: *"can you read in type1-button-per-agent spec and do what is needed for the claude agent"*. |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(type1-button-per-agent): implemented`): |
 | Archived | Pending | | |
 
@@ -23,7 +23,7 @@ Keep the trigger global in `$AGENT_HOME/agents/AGENTS.md` Guardrail 5 (`Show but
 | Agent | Status | Tool / Mechanism | Exact Definition in `AGENTS.md` |
 | :--- | :--- | :--- | :--- |
 | **Antigravity** | Done (2026-12-31) | `ask_question` | `**Antigravity:** pass the **Type 1** step as the first option in `ask_question` (prefixed with `(Recommended)`, unnumbered so the UI numbers it `1`) with a decline option such as `Not now`, so tapping `1` triggers that exact step.` |
-| **Claude** | Existing (to refine by Claude) | End-of-message buttons / `AskUserQuestion` | `**Claude:** use the buttons at the end of the message where the app has them. Use `AskUserQuestion` only when the work can't go on without an answer, and never in a run without the user, such as the nightly check.` |
+| **Claude** | Done (2026-12-31) | `wrap_up` buttons / `AskUserQuestion` | `**Claude:** in the desktop app, when a reply ends with a **Type 1** line, call `wrap_up` first (also after a short answer), with the question in `ask`, the step as the first button and a decline such as `Not now` as the second. These buttons have no numbers and send their own words back, so label the first with the step (such as `Approve the spec`); a click on it counts like `1`. With lettered choices, the two most likely get the buttons. Use `AskUserQuestion` only when the work can't go on without an answer, and never in a run without the user, such as the nightly check. Without `wrap_up` (such as in the terminal), the **Type 1** line is enough.` |
 | **Codex** | Pending (to add by Codex) | TBD by Codex | *(Codex to add its own clause in line 22 after checking its available choice controls.)* |
 | **opencode** | Optional / N/A | Plain text `1` | *(No button tool; plain text **Type 1** line applies.)* |
 
@@ -50,5 +50,5 @@ Keep the trigger global in `$AGENT_HOME/agents/AGENTS.md` Guardrail 5 (`Show but
 | `npm run typecheck && npm run build && npm test` | N/A | 2026-12-31 | Wording-only tooling spec (`AGENTS.md` + `DESIGN.md`) |
 | Trial (`Process / Tooling` only) | N/A — wording only | 2026-12-31 | Verified `git diff AGENTS.md` matches the Antigravity row above |
 | Local checkpoint commit (`fix(type1-button-per-agent): implemented`) | Done | 2026-12-31 | Committed in `$AGENT_HOME/agents` (`main`) and spec in `DeepForagers` (`20261231-type1-button-per-agent`) |
-| `/check-code <base-branch> plans/fixes/type1-button-per-agent` | Pending | | Pending Claude and Codex adding their clauses |
+| `/check-code <base-branch> plans/fixes/type1-button-per-agent` | Pending | | Pending Codex adding its clause |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-31 | Global `AGENTS.md` wording only |
