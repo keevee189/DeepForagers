@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"yes please write one for yourself and let it help you observe the site better :)"* (`bug-run --qualify`) |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Built | 2026-12-30 | User: `/build 6 shots-overview-wraps`. Tool worktree commit `42f3059`. |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(shots-overview-wraps): implemented`): |
 | Archived | Pending | | |
 
@@ -41,6 +41,10 @@ N/A — tool only
 - [ ] **Trial:** `node $AGENT_HOME/agents/tools/shots.mjs` with 60 moments of one story at `390×844` on the agent's own port; expected: readable rows, 60 pictures.
 - [ ] **Undo:** revert the commit in the `agents` repo.
 
+## Decision Log
+
+- 2026-12-30 — Vijay chose the separate Codex worktree in each repo: “Location decision: keep .codex/worktrees/20261231-shots-overview-wraps, in DeepForagers for the spec record and in $AGENT_HOME/agents for the code.”
+
 ## Also fixed
 *(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
 | Finding | New or old | Commit | How it was checked |
@@ -51,7 +55,18 @@ N/A — tool only
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-30 | Tool commit `42f3059`. Expected 60 readable captions in wrapped rows. Actual: 60 phone captures at 390×844, 9 rows, 1661×4681 JPEG. Read 57 captions by OCR and checked 51–53 visually. All 25 tool tests passed, including the one-row four-capture case. |
 | Local checkpoint commit (`fix(<id>): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/<id>` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/<id> <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+
+
+### Builder trial command
+
+Run from the built DeepForagers worktree with its own server on a free random port. Set `TOOL_TREE` to the agents worktree path, `PORT` to that port, and choose a fresh output directory for a repeat.
+
+```bash
+node "$TOOL_TREE/tools/shots.mjs" --repo "$PWD" \
+  --url "http://127.0.0.1:$PORT/?episode=brinicle&test=true" \
+  --size phone --at "$(seq -s, 1 60)" --out "$PWD/.reports/shots-overview-wraps-trial"
+```
