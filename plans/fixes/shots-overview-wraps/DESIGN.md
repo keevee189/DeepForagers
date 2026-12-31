@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2026-12-25 | *"yes please write one for yourself and let it help you observe the site better :)"* (`bug-run --qualify`) |
-| 2a — Build & Polish | Built | 2026-12-30 | User: `/build 6 shots-overview-wraps`. Tool worktree commit `42f3059`. |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(shots-overview-wraps): implemented`): |
+| 2a — Build & Polish | Built | 2026-12-30 | User: `/build 6 shots-overview-wraps`. Tool worktree checkpoint `ae2301d`. |
+| 2b — Checkpoint & Review | Awaiting independent review | 2026-12-30 | User: `1` to “Type 1 if you want to run verify-build.” Checkpoints `fa958f8a`, `agents@ae2301d`. Built by GPT-6. |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -55,8 +55,8 @@ N/A — tool only
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-30 | Tool commit `42f3059`. Expected 60 readable captions in wrapped rows. Actual: 60 phone captures at 390×844, 9 rows, 1661×4681 JPEG. Read 57 captions by OCR and checked 51–53 visually. All 25 tool tests passed, including the one-row four-capture case. |
-| Local checkpoint commit (`fix(<id>): implemented`) | | | Clean git tree before review |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2026-12-30 | Tool checkpoint `ae2301d` (identical contents to tested `42f3059`). Expected 60 readable captions in wrapped rows. Actual: 60 phone captures at 390×844, 9 rows, 1661×4681 JPEG. Read 57 captions by OCR and checked 51–53 visually. All 25 tool tests passed, including the one-row four-capture case. |
+| Local checkpoint commit (`fix(<id>): implemented`) | Recorded | 2026-12-30 | DeepForagers `fa958f8a`, agents `ae2301d`. |
 | `/check-code <base-branch> plans/fixes/<id>` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/<id> <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
 
