@@ -6,8 +6,8 @@
 | Fix Spec | Implementation Ready | 2026-12-31 | *"ok. may be a good idea to make it also into a quck tool spec. that way, we can exactly update what the definiton is for each of the agents. So write tht spec, make the changes and commit it all."* |
 | 2a — Build & Polish | Implemented | 2026-12-31 | Antigravity clause added to `$AGENT_HOME/agents/AGENTS.md` line 22; Codex clause drafted in this spec on 2026-12-31 at the user’s request: *"Read plans/fixes/type1-button-per-agent/DESIGN.md and add the Codex clause."* Claude clause added 2026-12-31 (`agents` `79a0064`); user: *"can you read in type1-button-per-agent spec and do what is needed for the claude agent"*. |
 | Direct agents `main` commit | Approved | 2026-12-31 | *"it can go into the main. it is a quick change so we are directly doing it in the agents main branch"* (`cf9b998`). |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(type1-button-per-agent): implemented`): |
-| Archived | Pending | | |
+| 2b — Checkpoint & Review | Skipped (per Vijay) | 2026-12-31 | Wording-only micro task; user archived directly (`"micro task done. archiving"`). Commits in `agents` `main`: `f80d6e1` (Antigravity), `79a0064` (Claude), `cf9b998` (Codex). |
+| Archived | Shipped | 2026-12-31 | *"micro task done. archiving"* — moved to `plans/fixes/shipped/type1-button-per-agent/`. |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay request (2026-12-31) — make the global **Type 1** button rule explicit per agent so each agent knows how to present option `1` as a tappable button.
