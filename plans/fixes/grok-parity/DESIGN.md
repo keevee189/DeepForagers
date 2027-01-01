@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | Selected *"Approve the spec"*, to *"Type 1 if you want to approve the spec."* Earlier: *"Write the spec"* after the recommended defaults. *"A — Allow a one-time manual worktree in scratch/grok for this spec only"* |
 | 2a — Build & Polish | In progress (ready for `/verify-build`) | 2027-01-01 | Antigravity (`Gemini Helium (Medium)`). Implemented in `agents` `44278af` and `DeepForagers` `fe13e41a`. Grok-session `.grok/worktrees/trial` access check still pending (must run inside a Grok session). |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(grok-parity): implemented`): |
+| 2b — Checkpoint & Review | Pending (awaiting adversarial review) | 2027-01-01 | Commit (`fix(grok-parity): implemented`): `27f51ca6`, `agents@1996cc2` (identical code tree to trial commits `fe13e41a`, `agents@44278af`). |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -139,7 +139,7 @@ Expect four distinct owned paths, Grok role line `model \`grok-4.7-medium\``, un
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check | N/A — nothing shipped in the app | | |
 | Trial (`Process / Tooling` only) | Builder: matched | 2027-01-01 | Spec Trial commands in fresh clones (`$AGENT_HOME/scratch/grok/20270101-parity-UqcImY`). Commits: `agents` `44278af`, `DeepForagers` `fe13e41a`. Expected: 4 distinct worktree paths, Grok role line ``model `grok-4.7-medium` ``, unique `C`/`G`/`X`/`K` IDs, clean removal, both suites pass, `live.mjs status --agent grok` names port `8131`. Actual: all matched (`agents` 605/606 pass, 1 skipped, 0 fail; `DeepForagers` 801/801 pass; IDs `C.270101003839`, `G.270101003840`, `X.270101003841`, `K.270101003842`; `grok, http://localhost:8131: nothing of ours runs`). Leave `PASS` to `/verify-build`. |
-| Local checkpoint commit (`fix(grok-parity): implemented`) | | | Clean git tree before review |
+| Local checkpoint commit (`fix(grok-parity): implemented`) | Done | 2027-01-01 | `27f51ca6`, `agents@1996cc2` — clean git tree in both worktrees. |
 | `/check-code <base-branch> plans/fixes/grok-parity` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui` | N/A — nothing shipped changed | | Tooling trial replaces UI review |
 
