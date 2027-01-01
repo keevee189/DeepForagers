@@ -19,6 +19,7 @@
 ## Decision Log
 - **2027-01-01 (`/ideate`):** Chose **Option A** (shared `$AGENT_HOME/ms-playwright` cache + clear skip diagnostics) over **B** (per-agent browser installs, rejected to avoid ~1 GB duplicate caches) and **C** (diagnostic-only first). Trade-off accepted: all agents share one browser cache directory (requires `g+rwX` and coordinating Playwright version upgrades); sandboxes must still mount `$AGENT_HOME/ms-playwright`.
 
+- **2027-01-01 (scope):** Grok Build first: done means it works there. Codex is not checked and not part of this fix (user: *"lets get grok build to fully integrate first"*). The id keeps `codex` in its name.
 - **2027-01-01 (rewrite):** Dropped the shared `$AGENT_HOME/ms-playwright` cache (Option A). It rested on "another user or home folder", which is wrong: Grok runs as `vijay` with `HOME=/home/vijay` and launches Chromium from `~/.cache`. It would also not have helped, because it only set `PLAYWRIGHT_BROWSERS_PATH` when unset, and in the failing shell it was set. Rejected: a 2 GB copy, launcher settings, and only telling reviewers to run `env -u PLAYWRIGHT_BROWSERS_PATH` (each would have to remember it).
 
 ## 1. Problem & Root Cause
@@ -30,7 +31,7 @@
 - Reproduced at `agents@c071094`: `PLAYWRIGHT_BROWSERS_PATH=/tmp/none node --test tools/shots.test.mjs tools/old-build.test.mjs` → `24 tests, 23 pass, 1 skipped`. Without the variable: `32 tests, 32 pass, 0 skipped`.
 - Playwright reads the variable when it is first loaded. Changing it after `require('playwright')` has no effect (checked).
 
-The skip message names neither the path nor the variable, so the cause stayed hidden. **Codex:** reported to behave the same, but nothing from a Codex shell has been seen yet.
+The skip message names neither the path nor the variable, so the cause stayed hidden. **Codex:** not checked, not part of this fix.
 
 ## 2. Proposed Fix & Files Touched
 All in `$AGENT_HOME/agents`.
@@ -56,7 +57,7 @@ All in `$AGENT_HOME/agents`.
   1. `node --test tools/*.test.mjs` → 0 fail, 0 skipped.
   2. `PLAYWRIGHT_BROWSERS_PATH=/tmp/none node --test tools/*.test.mjs` → the same counts as 1 (before the fix: 8 fewer tests and 1 skipped).
   3. `SHOTS_TEST_REPO=/nowhere node --test tools/shots.test.mjs tools/old-build.test.mjs` → skips, and the reason says Playwright was not found in `/nowhere`.
-  4. Grok, in a sandboxed review shell: the command of 1 → 0 skipped, or a reason that names the path. Codex the same. Needs the user to paste it there.
+  4. Grok, in a sandboxed review shell: the command of 1 → 0 skipped. The fix is done only when this passes. Needs the user to paste it there.
 - [x] **Undo:** `git -C $AGENT_HOME/agents revert <commit>`.
 
 ## Also fixed
@@ -68,7 +69,7 @@ All in `$AGENT_HOME/agents`.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `node --test tools/*.test.mjs` (in `$AGENT_HOME/agents`) | | | Verify 0 failures and exact skip count |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Empty folder ignored + clear skip reason + Grok/Codex check |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Empty folder ignored + clear skip reason + Grok check |
 | Local checkpoint commit (`fix(codex-grok-playwright-skip): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/codex-grok-playwright-skip` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/codex-grok-playwright-skip <base-branch> <url>` | `N/A — nothing shipped changed` | | Tool/test repo only |
