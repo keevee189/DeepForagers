@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2027-01-01 | "1", to *"Type 1 if you want to approve the agents-md-size spec"* |
 | 2a — Build & Polish | Ready for review | 2027-01-01 | Tool repo commit `05a6463` + round-1 fixes `2203ac0` (`agents@2203ac0`); `AGENTS.md` is 17,146 bytes (down from 25,619); tool tests 0 failures (`616/616` Antigravity; `607/608`, 1 Playwright skip Grok — logged as `G.270101024501`) |
 | 2b — Checkpoint & Review | PASS | 2027-01-01 | built by Antigravity (Gemini Helium (Medium)); `agents@05a6463`, fixes `agents@2203ac0`; Grok round-2/3 `PASS` (0 Must-Fix); `S3` split to `G.270101024501` & `N1` to `G.270101024502` |
-| Archived | Pending | | |
+| Archived | Implemented | 2027-01-01 | `agents` `main` fast-forwarded to `2203ac0` ("1", to *"Type 1 if you want to merge it into main of the agents repo. It goes live for every agent at once."*); archived to `plans/fixes/shipped/agents-md-size/` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay noticed `AGENTS.md` truncation during a 2027-01-01 Antigravity session (1,809 bytes silently dropped from the bottom of `/data/agent-home/agents/AGENTS.md`)
