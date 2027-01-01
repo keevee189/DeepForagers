@@ -21,11 +21,14 @@ Two gaps in `skills/review-and-report/SKILL.md` undermine that when an adversari
 1. **§2 (`The reviewer`, line 31)** tells the reviewer to run `/check-code … --review-only` (and `/check-ui … --review-only` if players see the change) without mentioning `progress.mjs`, leaving it unclear whether the reviewer must include the `progress` chat block in its report and reply.
 2. **§4 (`The block`, line 43)** says *"Then **one** code block, the last thing in the message"*, which directly conflicts with `check-code`/`check-ui` instructing the agent to paste the progress bar in a code block.
 
+A later check of that same round found `.reports/progress/bug-run-prepare-proof-check-check-code.json` still open: 0 of 14 items ticked, never closed. Asking only for the `progress done` block would not have finished that run, and a `PASS` was still given.
+
 ## 2. Proposed Fix & Files Touched
 In `$AGENT_HOME/agents`:
 - **`skills/review-and-report/SKILL.md`:**
-  1. In **§2 (`The reviewer`)** step 2: add that `/check-code` / `/check-ui` keeps its `progress.mjs` tracking and chat block — include the block from `progress done` in the report (if a report is written) and paste it into the reply **above** the trailing `/review-and-report` block.
+  1. In **§2 (`The reviewer`)** step 2: add that `/check-code` / `/check-ui` keeps its `progress.mjs` tracking and chat block — include the block from `progress done` in the report (if a report is written) and paste it into the reply **above** the trailing `/review-and-report` block. The reviewer gives no verdict until `progress done` says `Closed`, and puts that Closed block above the verdict. If `progress.mjs` itself fails, go on as `check-code` / `check-ui` already say.
   2. In **§4 (`The block`)**: clarify that *"one code block, the last thing in the message"* applies to the paste-ready `/review-and-report` block; the `progress` chat block from `/check-code` / `/check-ui` sits above it in the plain-words answer.
+  3. In **§3 (`The builder`)**: a reviewer `PASS` without that Closed `progress done` block does not count.
 
 ## 3. Track Checklists
 
@@ -39,11 +42,12 @@ N/A — Process / Tooling spec.
 - [x] **Where it lives:** Home repo `DeepForagers` (`plans/fixes/review-and-report-progress-bar/DESIGN.md`); tool repo `$AGENT_HOME/agents` (`skills/review-and-report/SKILL.md`, edited in a worktree from `main` and merged into `main` on a separate OK).
 - [x] **Who runs it:** All agents (`claude`, `antigravity`, `codex`, `grok`) when running `/review-and-report`.
 - [x] **What it can change:** Skill instructions only (`skills/review-and-report/SKILL.md`). Changes no code, files, branches, or tools.
-- [x] **Trial:** Read the updated `skills/review-and-report/SKILL.md` §2 and §4 from the worktree copy alongside `skills/check-code/SKILL.md:13-15`, confirming no contradiction remains about the code block count and that `progress done` placement is unambiguous; live behavior is confirmed on the next adversarial `/review-and-report` round.
+- [x] **Trial:** Read the updated `skills/review-and-report/SKILL.md` §2, §3 and §4 from the worktree copy alongside `skills/check-code/SKILL.md:13-15`, confirming no contradiction remains about the code block count, that `progress done` placement is unambiguous, and that a verdict waits for `Closed`; live behavior is confirmed on the next adversarial `/review-and-report` round.
 - [x] **Undo:** `git revert` of the fix commit in `$AGENT_HOME/agents`.
 
 ## Decision Log
 - **2027-01-01 (ideation):** Fix the conflict in `skills/review-and-report/SKILL.md` (§2 + §4) rather than duplicating `progress.mjs` rules from `check-code`/`check-ui` (the single-source-of-truth progress instructions already live in `check-code`/`check-ui` from `agents@52ebbf7`).
+- **2027-01-01 (build):** After Claude's spec review, the user approved only: *"§2: no verdict until progress done says Closed; Closed block above the verdict; PASS without it does not count"*. Tick-as-you-go wording and a live-trial rewrite were not approved.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
