@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the spec."* |
-| 2a — Build & Polish | In progress | 2027-01-01 | `/build 26 review-and-report-progress-bar`. Built `agents@da0e298` (`skills/review-and-report/SKILL.md` §2 + §3 + §4, including Closed-before-verdict). |
-| 2b — Checkpoint & Review | Pending | 2027-01-01 | `e574d78f`, `agents@da0e298` (after Closed-verdict change; earlier squash `c60f163a`, `agents@f6378cb`) |
+| 2a — Build & Polish | Done | 2027-01-01 | `"Run verify-build"`, to *"Type 1 if you want to run verify-build for review-and-report-progress-bar."* Built `agents@da0e298`. |
+| 2b — Checkpoint & Review | PASS | 2027-01-01 | `d4120fea`, `agents@da0e298`; built by Grok 4.7. Adversary PASS by Antigravity (Gemini Helium); listed N1 `K.270101142031`. Full run: DeepForagers 801/801 + 159/159 exhaustive unit at `d4120fea`; agents 648/648 at `da0e298`; browser 0/0. |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -52,11 +52,13 @@ N/A — Process / Tooling spec.
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| `/check-code` N1: §3 has no `progress.mjs` failure carve-out | New | listed `K.270101142031` | Nice-to-have; §2:30 already has the fallback |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Trial (`Process / Tooling` only; consistency walk of `review-and-report/SKILL.md` vs `check-code/SKILL.md`) | Builder: matched | 2027-01-01 | Throwaway clone of `agents@da0e298`. Read `skills/review-and-report/SKILL.md` §2, §3 and §4 alongside `skills/check-code/SKILL.md:13-15`. Expected: no contradiction about the code-block count; `progress done` placement unambiguous; no verdict until `Closed`. Actual: §2 keeps progress tracking, puts the `progress done` block in the report and above the trailing block, and forbids a verdict until `Closed`; §3 says a `PASS` without that Closed block does not count; §4 keeps the paste-ready block last and puts the Closed block above the verdict. `check-code` still requires copying every progress chat block and no `PASS` before close. Matched. Live behavior waits for the next adversarial `/review-and-report` round. |
-| Local checkpoint commit (`fix(review-and-report-progress-bar): implemented`) | `e574d78f`, `agents@da0e298` | 2027-01-01 | Clean trees. Home merge-base `aac97779`; agents merge-base `8b89d08`. |
-| `/check-code main plans/fixes/review-and-report-progress-bar` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
-| `/check-ui` | N/A — nothing shipped changed | | Skill markdown only |
+| Trial (`Process / Tooling` only; consistency walk of `review-and-report/SKILL.md` vs `check-code/SKILL.md`) | PASS | 2027-01-01 | Reviewer repeated the throwaway-clone read of `agents@da0e298`: §2/§3/§4 alongside `check-code/SKILL.md:13-15`, `check-ui/SKILL.md:13-15`, and `progress.mjs` Closed output. Builder trial had matched the same walk. |
+| Local checkpoint commit (`fix(review-and-report-progress-bar): implemented`) | `e574d78f`, `agents@da0e298` | 2027-01-01 | Clean trees. Home merge-base `aac97779`; agents merge-base `8b89d08`. Review at `d4120fea`, `agents@da0e298`. |
+| `/check-code 20270101 plans/fixes/review-and-report-progress-bar` | PASS | 2027-01-01 | By Antigravity (Gemini Helium), adversary. Reviewed `d4120fea`, `agents@da0e298`; standards read: 0 of 7; Must-Fix: 0; listed: N1 `K.270101142031` (`plans/fixes/findings/20270101-review-and-report-progress-bar`) |
+| `/check-ui` | N/A — nothing shipped changed | 2027-01-01 | Skill markdown only |
+| Full run | PASS | 2027-01-01 | `npm run typecheck && npm run build && npm test` 801/801 at `d4120fea`; `npm run test:exhaustive -- --unit-only` 159/159; agents `node --test tools/*.test.mjs skills/check-app-health/picks.test.mjs` 648/648 at `da0e298`. Browser: 0 of 0, nothing shipped changed. |
