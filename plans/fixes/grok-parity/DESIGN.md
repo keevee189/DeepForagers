@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | Selected *"Approve the spec"*, to *"Type 1 if you want to approve the spec."* Earlier: *"Write the spec"* after the recommended defaults. *"A — Allow a one-time manual worktree in scratch/grok for this spec only"* |
-| 2a — Build & Polish | Done | 2027-01-01 | Antigravity (`Gemini Helium (Medium)`). Implemented in `agents` `1996cc2` (+ round-1 fixes `81f963b`) and `DeepForagers` `27f51ca6`. Grok-session `.grok/worktrees/trial` sandbox check still pending (see Decision/Notes below). |
+| 2a — Build & Polish | Done | 2027-01-01 | Antigravity (`Gemini Helium (Medium)`). Implemented in `agents` `1996cc2` (+ round-1 fixes `81f963b`, `.worktrees/grok` at `00a65cb`) and `DeepForagers` `27f51ca6` (`.worktrees/grok` at `260cb27b`). Grok-session `.worktrees/grok/trial` sandbox check hit `.git` write restriction across all workspace folders; Vijay approved outside-sandbox `git worktree add` (see Decision Log). |
 | 2b — Checkpoint & Review | PASS | 2027-01-01 | built by Gemini Helium (Medium). Commit (`fix(grok-parity): implemented`): `27f51ca6`, `agents@1996cc2`; fixes verified at `agents@81f963b`. |
 | Archived | Pending | | |
 
@@ -89,7 +89,7 @@ N/A — no app UI, state, drawing, narration, timing or science changes.
 - [x] **Undo:** Stop new Grok writes. Keep `K` readers until live K findings are gone or still readable. Revert the agents commits on a separate OK, then the DeepForagers commits through the day workflow. Leave the other agents' ports and settings intact.
 
 ### Worktree access trial before adoption
-In a fresh Grok session rooted at each repo, without widening permissions, create a disposable checkout under `.worktrees/grok/trial`, write one file there, and remove it. A command that works only outside the sandbox does not count. If the path is not writable, stop and return for a location decision. No automatic fallback to another agent's folder.
+Tested in Grok round 3 (2027-01-01): inside Grok's sandbox, `mkdir` and `probe.txt` succeeded under `.worktrees/grok/trial`, while `git worktree add --detach` failed with `Operation not permitted` creating `.git` at `.worktrees/grok/trial`, `.grok/worktrees/trial`, `.claude/worktrees/`, and the workspace root alike. **Decision (2027-01-01, Vijay):** accept `.worktrees/grok/<branch>` as Grok's worktree path; Grok uses user-approved outside-sandbox execution for `git worktree add` (same as Antigravity/Codex when `.git` is read-only inside the sandbox). No automatic fallback to another agent's folder.
 
 ### Trial commands
 Run from the committed DeepForagers build worktree. `TOOLS_TREE` is the committed agents build worktree. No live data changes.
@@ -138,7 +138,7 @@ Expect four distinct owned paths, Grok role line `model \`grok-4.7-medium\``, un
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2027-01-01 | DeepForagers at `68358054`: 801/801 essential unit pass, 159/159 exhaustive unit pass; browser tests: N/A — nothing that players see was changed. `agents` at `81f963b`: 606/607 pass, 1 skipped, 0 fail. |
 | Live browser check | N/A — nothing shipped in the app | | |
-| Trial (`Process / Tooling` only) | PASS | 2027-01-01 | Repeated by Grok (Grok 4.7 Medium), adversary, in fresh clones at `agents@1996cc2` / `DeepForagers@68358054`: `agents` 605/606 pass (1 skipped), DeepForagers 801/801, Grok ``model `grok-4.7-medium` ``, IDs `C.270101004418` `G.270101004419` `X.270101004420` `K.270101004421`, `live.mjs status --agent grok` named port `8131`. Post-fix `agents` tests at `81f963b`: 606/607 pass (1 skipped). Note: fresh Grok-session `.grok/worktrees/trial` sandbox check hit `Operation not permitted` creating `.git` inside sandbox (location decision remains open with Vijay). |
+| Trial (`Process / Tooling` only) | PASS | 2027-01-01 | Repeated by Grok (Grok 4.7 Medium), adversary, in fresh clones at `agents@00a65cb` / `DeepForagers@260cb27b`: `agents` 606/607 pass (1 skipped), DeepForagers 801/801, Grok ``model `grok-4.7-medium` ``, IDs `C.270101010119` `G.270101010120` `X.270101010121` `K.270101010122`, `live.mjs status --agent grok` named port `8131`. Grok-session `.worktrees/grok/trial` sandbox check hit `Operation not permitted` creating `.git` across all workspace folders; resolved by Vijay accepting outside-sandbox `git worktree add` for Grok (see Decision Log). |
 | Local checkpoint commit (`fix(grok-parity): implemented`) | Done | 2027-01-01 | `27f51ca6`, `agents@1996cc2` (fixes at `agents@81f963b`) — clean git tree in both worktrees. |
 | `/check-code 20270101 plans/fixes/grok-parity` | PASS | 2027-01-01 | By Grok (Grok 4.7 Medium), adversary. Reviewed `68358054`, `agents@1996cc2`, fixes verified at `agents@81f963b`; standards read: 0 of 7, not touched: visual/audio standards; Must-Fix: 0; open: none. Reports: `.reports/fixes/grok-parity-grok-round-1.md`, `grok-parity-grok-round-2.md`. |
 | `/check-ui` | N/A — nothing shipped changed | | Tooling trial replaces UI review |
@@ -154,3 +154,4 @@ Expect four distinct owned paths, Grok role line `model \`grok-4.7-medium\``, un
 | 2027-01-01 | Spec approved | Selected *"Approve the spec"*, to *"Type 1 if you want to approve the spec."* | Spec approved. Ready to build. No implementation in this turn. |
 | 2027-01-01 | Spec review | Selected *"Apply the verified spec edits"* | Round 1 Antigravity findings applied in the spec only: remote day lookup, opencode `check-code.md` and `precheck.md`, Grok slug rule, `live.mjs status` in the trial, drop unused `bug-list.mjs` line, name ports `8130` and `8131` in `run-micro-batch`. No implementation. |
 | 2027-01-01 | Plan change | *"B) can we change the worktree location for grok to .worktrees/grok"*, then *"1"* | Changed Grok's worktree folder from `.grok/worktrees` to `.worktrees/grok` in both repos after Grok's round-2 sandbox note. Re-check needed on the updated commit. |
+| 2027-01-01 | Round-3 M3 | Selected *"(Recommended) A: Accept .worktrees/grok and allow outside-sandbox git worktree add for Grok (fix S4 too)"* | Grok's sandbox blocks creating `.git` across every workspace folder (not specific to `.worktrees/grok`). Keep `.worktrees/grok` and allow user-approved outside-sandbox `git worktree add` for Grok. |
