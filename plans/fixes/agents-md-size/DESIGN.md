@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | "1", to *"Type 1 if you want to approve the agents-md-size spec"* |
-| 2a — Build & Polish | Ready for review | 2027-01-01 | Tool repo commit `05a6463` (`agents@05a6463`) on `20270101-agents-md-size`; `AGENTS.md` is 16,009 bytes (down from 25,619); 616/616 tool tests pass |
-| 2b — Checkpoint & Review | Awaiting adversary (round 1) | 2027-01-01 | built by Antigravity (Gemini Helium (Medium)); `agents@05a6463` |
+| 2a — Build & Polish | Ready for review | 2027-01-01 | Tool repo commit `05a6463` + round-1 fixes `2203ac0` (`agents@2203ac0`); `AGENTS.md` is 17,146 bytes (down from 25,619); 616/616 tool tests pass |
+| 2b — Checkpoint & Review | Awaiting adversary (round 2) | 2027-01-01 | built by Antigravity (Gemini Helium (Medium)); `agents@05a6463`, fixes `agents@2203ac0` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -79,8 +79,8 @@ Exact changes in `$AGENT_HOME/agents` (tool repo):
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (in `$AGENT_HOME/agents`) | 616/616 pass (local) | 2027-01-01 | Includes new `tools/agents-md-size.test.mjs` (1/1 pass; `AGENTS.md` = 16,009 bytes ≤ 20,000) |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2027-01-01 | Commit `05a6463` (squashed from `0374fbd`, identical tree): `wc -c AGENTS.md` → `16009` (expected ≤ 20,000; down from 25,619, headroom 3,991 bytes under budget); `node --test tools/agents-md-size.test.mjs` → PASS (1/1); `docs/guardrails-detail.md` = 6,421 bytes preserves moved Guardrail 2/5 & rename details. Fresh Antigravity session check for zero `<truncated>` remains for reviewer/Vijay. |
+| `node --test tools/*.test.mjs` (in `$AGENT_HOME/agents`) | 616/616 pass (0 skipped) | 2027-01-01 | At `2203ac0`: `node --test .../tools/*.test.mjs` → 616 tests, 616 pass, 0 fail, 0 skipped (includes `tools/agents-md-size.test.mjs`, 1/1 pass). Grok round-1 throwaway clone at `05a6463` saw 608 tests, 607 pass, 1 skipped, 0 fail. |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched | 2027-01-01 | Commit `2203ac0`: `wc -c AGENTS.md` → `17146` (expected ≤ 20,000; down from 25,619, headroom 2,854 bytes under budget); `node --test tools/agents-md-size.test.mjs` → PASS (1/1); mode `100755` unchanged; `docs/guardrails-detail.md` = 6,485 bytes. Fresh Antigravity session check for zero `<truncated>` remains for live/post-merge. |
 | Local checkpoint commit (`fix(agents-md-size): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/agents-md-size` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/agents-md-size <base-branch> <url>` | `N/A — nothing shipped changed` | | Tool repo markdown + test only |
