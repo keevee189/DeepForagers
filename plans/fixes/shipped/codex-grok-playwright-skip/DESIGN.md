@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the spec"*. Rewritten after the cause was found; `"1"`, to *"Type 1 if you want to rewrite the spec around this cause"*. The earlier approval (`09b9eeec`, shared cache) no longer counts |
+| Fix Spec | Implemented | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the spec"*. Rewritten after the cause was found; `"1"`, to *"Type 1 if you want to rewrite the spec around this cause"*. The earlier approval (`09b9eeec`, shared cache) no longer counts |
 | 2a — Build & Polish | Complete | 2027-01-01 | `agents@7a810ca`; awaiting `/verify-build` adversarial review and Grok Trial 4 |
 | 2b — Checkpoint & Review | PASS | 2027-01-01 | `5d83acb8`, `agents@7a810ca` (S1/N1 test fix: `agents@8ec6f02`); built by Gemini Helium (Medium) |
-| Archived | Pending | | |
+| Archived | Implemented | 2027-01-01 | Merged `agents@8ec6f02` into `agents` `main`; archived on `2027-01-01` (`"1"` to *"Type 1 if you want to archive it and run ship-build."*, `"1"` to *"Type 1 if you want to merge it into main of the agents repo."*) |
 
 - **Track:** `Process / Tooling`
 - **Source:** `20270101-agents-md-size` `G.270101024501` (`agents-md-size` /check-code S3)
