@@ -27,7 +27,7 @@ While adding Grok's port, also put Codex `8130` on the opencode deny lists that 
 | Setting | Approved choice |
 | :--- | :--- |
 | Identity | CLI key `grok`, display name Grok, scratch under `$AGENT_HOME/scratch/grok/` |
-| Worktrees | `.worktrees/grok/<branch>`, after the access trial below |
+| Worktrees | `.worktrees/grok/<branch>` (user-approved outside-sandbox `git worktree add` while Grok's sandbox blocks `.git` writes) |
 | Preview | DeepForagers port `8131`. Reserve it in random-port selection. Never replace another listener. |
 | Bug ID | `K.<YYMMDDHHMMSS>`. Keep `C`, `G`, `X`, `O`, and legacy `B`. |
 | Attribution | `Co-Authored-By: Grok (<Model Name>) <noreply@x.ai>` using the active human-readable model name, or `Co-Authored-By: Grok <noreply@x.ai>` when unknown. Never guess. |
@@ -85,7 +85,7 @@ N/A — no app UI, state, drawing, narration, timing or science changes.
 - [x] **Where it lives:** This spec stays in DeepForagers on the day branch `20261231`. Shared code and skill text live in `$AGENT_HOME/agents` and merge into that repo's `main` only on a separate OK that names the repo. DeepForagers operational files go into the day branch. Until `worktree.mjs` accepts `grok`, this spec uses the one-time manual worktree `$AGENT_HOME/scratch/grok/20261231-grok-parity-spec`. The build uses a supported helper, or a later Grok worktree after the helper accepts `grok`.
 - [x] **Who runs it:** Vijay and the existing agents. Grok runs the same lifecycle commands with `--agent grok` once the lists accept it. Claude keeps the night timer. No new unattended Grok job.
 - [x] **What it can change:** Only the listed tooling, docs, tests and project settings during implementation. At runtime each command keeps its current authority. No home-config edits, no push, no rewrite of old records. The always-on server on `8131` starts only through `live.mjs`.
-- [x] **Trial:** Builder and independent reviewer each use fresh clones, as below. Also run the worktree access trial before adopting `.worktrees/grok/`.
+- [x] **Trial:** Builder and independent reviewer each use fresh clones, as below. Worktree sandbox check recorded (`.git` writes blocked across all workspace folders in Grok's sandbox; user-approved outside-sandbox `git worktree add`).
 - [x] **Undo:** Stop new Grok writes. Keep `K` readers until live K findings are gone or still readable. Revert the agents commits on a separate OK, then the DeepForagers commits through the day workflow. Leave the other agents' ports and settings intact.
 
 ### Worktree access trial before adoption
