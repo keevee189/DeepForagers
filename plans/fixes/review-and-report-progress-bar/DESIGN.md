@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the spec."* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | In progress | 2027-01-01 | `/build 26 review-and-report-progress-bar`. Built `agents@0c6fb3c` (`skills/review-and-report/SKILL.md` §2 + §4). |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(review-and-report-progress-bar): implemented`): |
 | Archived | Pending | | |
 
@@ -52,7 +52,7 @@ N/A — Process / Tooling spec.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Trial (`Process / Tooling` only; consistency walk of `review-and-report/SKILL.md` vs `check-code/SKILL.md`) | | | Command/steps, commit, expected vs. actual; repeated by the reviewer |
+| Trial (`Process / Tooling` only; consistency walk of `review-and-report/SKILL.md` vs `check-code/SKILL.md`) | Builder: matched | 2027-01-01 | Read worktree `skills/review-and-report/SKILL.md` §2 and §4 at `agents@0c6fb3c` alongside `skills/check-code/SKILL.md:13-15` (and `check-ui` the same). Expected: no contradiction about the code-block count; `progress done` placement unambiguous. Actual: §2 keeps `progress.mjs` tracking and puts the `progress done` block in the report and above the trailing `/review-and-report` block; §4 says the one last code block is the paste-ready `/review-and-report` block, and the `progress` chat block sits above it in the plain-words answer. `check-code`/`check-ui` still require copying every progress chat block. Matched. Live behavior waits for the next adversarial `/review-and-report` round. |
 | Local checkpoint commit (`fix(review-and-report-progress-bar): implemented`) | | | Clean git tree before review |
 | `/check-code main plans/fixes/review-and-report-progress-bar` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
 | `/check-ui` | N/A — nothing shipped changed | | Skill markdown only |
