@@ -1,0 +1,83 @@
+# Fix Spec: Progress bar and resume for the other long commands (`resume-skill-runs-phase2`)
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | 2027-01-01 | `"1"`, to *"Type 1 if you want to write the phase 2 spec"* |
+| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(resume-skill-runs-phase2): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Process / Tooling`
+- **Source:** phase 2 of [`resume-skill-runs`](../shipped/resume-skill-runs/DESIGN.md); Vijay, 2027-01-01: *"if that works, also trigger the phase 2 of it for all the commands"*
+- **Size:** `L` · one tool, three state scripts, seven skill texts
+
+## Decision Log
+- **2027-01-01:** All seven long commands: `build`, `verify-build`, `check-daily`, `bug-run`, `check-features`, `check-feature`, `check-app-health`. The first three keep the priority of 2026-12-31. `bug-run` and `check-features` were not in the outline and are placed by Claude.
+- **2027-01-01:** Where a script already keeps the state (`night.mjs`, `bug-run.mjs`), that script prints the block from it. Rejected: a second record in `.reports/progress/`, which could disagree.
+- **2027-01-01:** Build only after the bars of phase 1 have been seen in a real `/check-code` run.
+- **2026-12-31 (from phase 1):** No estimate of the time left.
+
+## 1. Problem & Root Cause
+`progress-bar-in-chat` shows a bar in the chat for `/check-code` and `/check-ui` only (`tools/progress.mjs`, `SKILLS`). The other long commands show none, and `build`, `verify-build`, `check-features`, `check-feature` and `check-app-health` keep no list of what is done, so a stopped run starts over.
+
+## 2. Proposed Fix & Files Touched
+All in `$AGENT_HOME/agents`.
+
+**The same rules as phase 1, for every command below:** the script prints the chat block at the start, at each stage change, at each quarter of the items and at the end; the agent copies it into its reply; a run does not close with an unticked item (`BLOCKED` or `N/A` with the reason); if the script fails, the command goes on.
+
+Built in this order, one commit for each step:
+
+**Step 1: `build` and `verify-build`** (`progress.mjs`, their two `SKILL.md`)
+
+| Command | Items | Stages |
+| :--- | :--- | :--- |
+| `build` | The files and parts in the spec's §2, its tests, and docs or Trial | `read`, `build`, `verify`, `polish` |
+| `verify-build` | Its own steps, named like its clock rows: tests, check-code, check-ui, agreed fixes, record | `tests`, `review`, `fix`, `record` |
+
+- A restarted `build` goes on at the first unticked item. Uncommitted files of that run are shown, not thrown away.
+- When `verify-build` hands over to the other agent, it shows its bar with the review steps open, and the run stays open until they come back.
+- The runs of `check-code` and `check-ui` stay their own, as now.
+
+**Step 2: the commands of the day**
+
+| Command | The bar counts | Printed by |
+| :--- | :--- | :--- |
+| `check-daily` | Waiting fixes, then finished features | `night.mjs` (`fixes-next`, `next`, `report`), from its own state |
+| `bug-run --fix` | Bugs of the run | `bug-run.mjs` (`do next`, `do result`, `do stop`), from its run state |
+| `bug-run --prepare` | Chosen bugs | `progress.mjs` |
+| `check-features` | One item for each feature | `progress.mjs`, ticked when its report counts |
+
+`chatBlock` in `progress.mjs` is shared, so all bars look the same. `--sweep` and `--qualify` are conversations and get no bar.
+
+**Step 3: `check-feature` and `check-app-health`** (`progress.mjs`, their two `SKILL.md`)
+- `check-feature`: the `R#` and `T#` of its two lists; stages are its phases. `--sign-off` counts the rows of the answer table.
+- `check-app-health`: the picked scenes, then each finding to fix; stages are its phases.
+
+**Tests:** in `progress.test.mjs`, `night.test.mjs` and `bug-run.test.mjs`, for each new command and each moment a block is printed.
+
+**Not covered:** `ship-build`, `wrap-daily`, `prepare-daily`, `ideate` and the micro-batch commands (short, mostly conversation, or with a status command of their own). While a sub-agent runs, its bar is seen only when it reports.
+
+## 3. Track Checklist (Process / Tooling)
+- [x] **Where it lives:** spec in `DeepForagers`, into `20270101`. Code in `$AGENT_HOME/agents` (`tools/progress.mjs`, `tools/night.mjs`, `tools/bug-run.mjs`, their tests, seven `SKILL.md` and their references where the step is written there), into its `main` on a separate OK.
+- [x] **Who runs it:** all four agents, inside these commands.
+- [x] **What it can change:** its own run files in `.reports/progress/`. What `night.mjs` and `bug-run.mjs` record or merge stays as it is; they only print more.
+- [x] **Trial** (throwaway clone of DeepForagers with the built tools):
+  1. `progress.mjs start build --for trial --agent claude --items <8 items>`, tick five, stop; `start` again as `antigravity` → it names the run, shows `5/8` and changes nothing.
+  2. The same `start`, quarter ticks and refused `done` for `verify-build`, `check-features`, `check-feature`, `check-app-health` and `bug-run --prepare`.
+  3. `night.mjs` and `bug-run.mjs` on the test fixtures with two items → a block with `0/2`, `1/2`, `2/2`; their state files are the same as without the block.
+  4. The next real `/build` and `/verify-build` show bars in their replies. Done only when the user has seen them.
+- [x] **Undo:** `git -C $AGENT_HOME/agents revert <the three commits>`.
+
+## Also fixed
+| Finding | New or old | Commit | How it was checked |
+| :--- | :--- | :--- | :--- |
+
+## 4. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `node --test tools/*.test.mjs` | | | |
+| Trial (replaces the browser check and `/check-ui`) | | | |
+| Local checkpoint commit | | | |
+| `/check-code 20270101 plans/fixes/resume-skill-runs-phase2` | | | |
+| `/check-ui` | `N/A — nothing shipped changed` | | Tool only |
