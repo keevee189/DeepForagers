@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the spec"*. Rewritten after the cause was found; `"1"`, to *"Type 1 if you want to rewrite the spec around this cause"*. The earlier approval (`09b9eeec`, shared cache) no longer counts |
 | 2a — Build & Polish | Complete | 2027-01-01 | `agents@7a810ca`; awaiting `/verify-build` adversarial review and Grok Trial 4 |
-| 2b — Checkpoint & Review | Pending (adversary round 1) | 2027-01-01 | `5d83acb8`, `agents@7a810ca`; built by Gemini Helium (Medium) |
+| 2b — Checkpoint & Review | PASS | 2027-01-01 | `5d83acb8`, `agents@7a810ca` (S1/N1 test fix: `agents@8ec6f02`); built by Gemini Helium (Medium) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -69,8 +69,8 @@ All in `$AGENT_HOME/agents`.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (in `$AGENT_HOME/agents`) | `625 tests, 623 pass, 2 fail, 0 skipped` | 2027-01-01 | `agents@7a810ca` (squashed from WIP `91fd4f7`, identical tree; +9 new tests in `tools/playwright.test.mjs`). 0 skipped. 2 unrelated pre-existing/sandbox failures: `check-features.test.mjs:55` (`EADDRINUSE`) and `daily.test.mjs:205` (child timeout), reproduced identically in isolation |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched (Trials 1–3); Trial 4 pending Grok | 2027-01-01 | `agents@7a810ca` (squashed from WIP `91fd4f7`, identical tree). (1) `node --test tools/*.test.mjs` → `625/623/2 fail/0 skipped`. (2) `PLAYWRIGHT_BROWSERS_PATH=/tmp/none node --test tools/*.test.mjs` → `625/623/2 fail/0 skipped`; logged `playwright: ignoring missing or empty PLAYWRIGHT_BROWSERS_PATH=/tmp/none; using Playwright's default browser folder` twice. (3) `SHOTS_TEST_REPO=/nowhere node --test tools/shots.test.mjs tools/old-build.test.mjs` → `24/23/0 fail/1 skipped # playwright not found in /nowhere: Cannot find module 'playwright'`. (4) Needs user to run in Grok's sandboxed review shell |
-| Local checkpoint commit (`fix(codex-grok-playwright-skip): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/codex-grok-playwright-skip` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `node --test tools/*.test.mjs` (in `$AGENT_HOME/agents`) | `625/625 passed, 0 skipped` (Grok) | 2027-01-01 | Grok clone `agents@7a810ca`: `625/625/0 fail/0 skipped`. Builder run had 2 unrelated failures (`check-features.test.mjs:55` `EADDRINUSE`, `daily.test.mjs:205` timeout) that did not reproduce in Grok's clone. Test-only fix `agents@8ec6f02` (`tools/playwright.test.mjs`): `10/10 passed, 0 skipped` |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | PASS | 2027-01-01 | By Grok (Composer). Clone `agents@7a810ca`. (1) `625/625/0 fail/0 skipped`. (2) same counts; logged drop of `/tmp/none` twice. (3) `24/23/0 fail/1 skipped`, reason `playwright not found in /nowhere: Cannot find module 'playwright'`. (4) Grok shell, Trial 1 command, `0 skipped`; `PLAYWRIGHT_BROWSERS_PATH` was unset here |
+| Local checkpoint commit (`fix(codex-grok-playwright-skip): implemented`) | PASS | 2027-01-01 | DeepForagers `5d83acb8` (head after docs/scope `d15cdd7f`), `agents@7a810ca` (test-only S1/N1 follow-up `agents@8ec6f02`). Clean trees |
+| `/check-code 20270101 plans/fixes/codex-grok-playwright-skip` | PASS | 2027-01-01 | By Grok (Composer), adversary. Reviewed `d81bc4de`, `agents@7a810ca`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; Must-Fix: 0; S1 & N1 fixed at `agents@8ec6f02` (test-only, `10/10`); N2 fixed (checkpoint row filled). Report: `.reports/fixes/codex-grok-playwright-skip-grok-round-1.md` |
 | `/check-ui plans/fixes/codex-grok-playwright-skip <base-branch> <url>` | `N/A — nothing shipped changed` | | Tool/test repo only |
