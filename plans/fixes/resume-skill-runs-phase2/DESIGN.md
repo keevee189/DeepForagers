@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the updated phase 2 spec"*. Reopened after `review-and-report-progress-bar`: `"1"`, to *"Type 1 if you want to add these three changes to the phase 2 spec"*. Needs approval again. Earlier: `"1"`, to *"Type 1 if you want to approve the phase 2 spec"*. Drafted on `"1"`, to *"Type 1 if you want to write the phase 2 spec"* |
 | 2a — Build & Polish | Ready for review | 2027-01-01 | Steps 1–3 committed in agents worktree (`188832e`, `f22bd49`, `2f75ade`); 638/638 tool tests pass; Trials 1–4 matched. |
-| 2b — Checkpoint & Review | In progress | 2027-01-01 | Commit (`fix(resume-skill-runs-phase2): implemented`): awaiting adversary review (`agents@188832e..2f75ade`) |
+| 2b — Checkpoint & Review | PASS | 2027-01-01 | built by Gemini Helium (Medium); Commit `66f17671`, `agents@0c8920d` (steps `188832e`, `f22bd49`, `2f75ade`, fixes `0c8920d`). Adversary Grok (`grok-4.7`) PASS. |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -83,8 +83,8 @@ Built in this order, one commit for each step:
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` | 638/638 pass | 2027-01-01 | In agents worktree at `2f75ade` (`188832e`, `f22bd49`, `2f75ade`) |
-| Trial (replaces the browser check and `/check-ui`) | Builder: matched | 2027-01-01 | Trials 1, 2, 4 ran in throwaway git repo at `2f75ade`: Trial 1 resumed `5/8` and showed `uncommitted items8.txt`; Trial 2 `start=true q2=true refused=true` for all 5 skills (`verify-build`, `check-features`, `check-feature`, `check-app-health`, `bug-run-prepare`); Trial 4 showed `note        all 4 ticks at once` for fast and omitted it for slow. Trial 3 verified in `night.test.mjs` and `bug-run.test.mjs` (`0/2`, `1/2`, `2/2`, state shape unchanged). Trial 5 waits for real agent runs. |
-| Local checkpoint commit | | | |
-| `/check-code 20270101 plans/fixes/resume-skill-runs-phase2` | | | |
+| `node --test tools/*.test.mjs` | 639/639 pass | 2027-01-01 | In agents worktree at `0c8920d` (by Grok round 2; earlier 638/638 at `2f75ade`) |
+| Trial (replaces the browser check and `/check-ui`) | PASS (Trials 1–4); Trial 5 pending | 2027-01-01 | Builder matched & Grok repeated Trials 1, 2, 4 at `0c8920d`; Trial 3 covered by `night.test.mjs` & `bug-run.test.mjs` CLI tests (state keys unchanged). Trial 5 waits for real agent runs for each step. |
+| Local checkpoint commit | `66f17671`, `agents@0c8920d` | 2027-01-01 | Step commits `188832e`, `f22bd49`, `2f75ade`; round 1 fix commit `0c8920d` |
+| `/check-code 20270101 plans/fixes/resume-skill-runs-phase2` | PASS | 2027-01-01 | By Grok (review-only). Reviewed 66f17671, agents@2f75ade, fixes verified at 66f17671, agents@0c8920d; Must-Fix: 0; open: none; listed: N1 |
 | `/check-ui` | `N/A — nothing shipped changed` | | Tool only |
