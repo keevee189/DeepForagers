@@ -52,5 +52,5 @@ Keep the trigger global in `$AGENT_HOME/agents/AGENTS.md` Guardrail 5 (`Show but
 | Trial (`Process / Tooling` only) | N/A — wording only | 2026-12-31 | Verified `git diff AGENTS.md` matches the Antigravity row above |
 | Local checkpoint commit (`fix(type1-button-per-agent): implemented`) | Done | 2026-12-31 | Committed in `$AGENT_HOME/agents` (`main`) and spec in `DeepForagers` (`20261231-type1-button-per-agent`) |
 | Codex clause spec commit | Recorded | 2026-12-31 | `docs(type1-button-per-agent): record Codex clause`. User: *"can you commit and update the design doc"*. |
-| `/check-code <base-branch> plans/fixes/type1-button-per-agent` | Pending | | Codex clause committed to agents `main` in `cf9b998`; formal review pending |
+| `/check-code <base-branch> plans/fixes/type1-button-per-agent` | PASS (Vijay accepted: wording-only) | 2026-12-31 | Skipped per Vijay ("micro task done. archiving"); commits in agents `main`: `f80d6e1` (Antigravity), `79a0064` (Claude), `cf9b998` (Codex) |
 | `/check-ui` | N/A — nothing shipped changed | 2026-12-31 | Global `AGENTS.md` wording only |
