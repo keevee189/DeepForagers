@@ -1330,7 +1330,7 @@ export function collectAtlasNavTargets(layout: AtlasLayoutResult): AtlasNavTarge
   ];
 }
 
-/** Picks the closest-to-center target whose focused footprint (+5px ring) clears all neighbors (ties: id); else largest min clearance. */
+/** Picks the closest-to-center target whose drawn ring (scaled disc + 5px) and resting box clear all neighbors (ties: id); else largest min clearance. */
 export function pickCenterAtlasTarget(targets: readonly AtlasNavTarget[], viewWidth: number, viewHeight: number): string | null {
   if (targets.length === 0) return null;
   if (targets.length === 1) return targets[0].id;
@@ -1343,10 +1343,11 @@ export function pickCenterAtlasTarget(targets: readonly AtlasNavTarget[], viewWi
       const lbl = isWide ? (t.label ?? '') : (t.narrowLabel ?? t.label ?? '');
       const fp = isWide ? atlasWideMarkerFootprint(kind, lbl) : atlasNarrowMarkerFootprint(kind, lbl);
       const s = kind === 'orb' ? ATLAS_ORB_FOCUS_SCALE : ATLAS_PIN_FOCUS_SCALE;
-      return { id: t.id, x: t.x, y: t.y, d2: (t.x - cx) ** 2 + (t.y - cy) ** 2, fp, s };
+      const discR = kind === 'orb' ? (isWide ? 32 : 22) : isWide ? 22 : 18;
+      const discY = t.y + fp.top + discR + (kind === 'orb' ? (isWide ? 4 : 3) : 0); // orb count badge overhang
+      return { id: t.id, x: t.x, y: t.y, d2: (t.x - cx) ** 2 + (t.y - cy) ** 2, fp, discY, ringR: (discR + ATLAS_FOCUS_RING_PAD_PX) * s };
     })
     .sort((a, b) => a.d2 - b.d2 || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const r = ATLAS_FOCUS_RING_PAD_PX;
   let best = items[0];
   let bestClear = Number.NEGATIVE_INFINITY;
   for (let i = 0; i < items.length; i++) {
@@ -1355,9 +1356,11 @@ export function pickCenterAtlasTarget(targets: readonly AtlasNavTarget[], viewWi
     for (let j = 0; j < items.length; j++) {
       if (i === j) continue;
       const b = items[j];
-      const gx = Math.max(b.x + b.fp.left - (a.x + a.fp.right * a.s + r), a.x + a.fp.left * a.s - r - (b.x + b.fp.right));
-      const gy = Math.max(b.y + b.fp.top - (a.y + a.fp.bottom * a.s + r), a.y + a.fp.top * a.s - r - (b.y + b.fp.bottom));
-      minClear = Math.min(minClear, Math.max(gx, gy));
+      const dx = Math.max(b.x + b.fp.left - a.x, a.x - (b.x + b.fp.right), 0);
+      const dy = Math.max(b.y + b.fp.top - a.discY, a.discY - (b.y + b.fp.bottom), 0);
+      const gx = Math.max(b.x + b.fp.left - (a.x + a.fp.right), a.x + a.fp.left - (b.x + b.fp.right));
+      const gy = Math.max(b.y + b.fp.top - (a.y + a.fp.bottom), a.y + a.fp.top - (b.y + b.fp.bottom));
+      minClear = Math.min(minClear, Math.hypot(dx, dy) - a.ringR, Math.max(gx, gy));
     }
     if (minClear >= -1e-9) return a.id;
     if (minClear > bestClear + 1e-9) { bestClear = minClear; best = a; }

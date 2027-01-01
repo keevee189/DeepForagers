@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | *"Approve 4630"* (`--prepare 4630`): the ring as it is drawn, section 2. Earlier: *"Simple fix — create ready card with unit test proof (scale ring pad by a.s)"* (`--qualify 4630`) |
-| 2a — Build & Polish | Pending | | Trigger: `bug-run --fix 4630` |
+| 2a — Build & Polish | Done | 2027-01-01 | `bug-run --fix 4630` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(atlas-focus-ring-pad-scale): implemented`): |
 | Archived | Pending | | |
 
@@ -103,8 +103,8 @@ N/A — app code fix.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2027-01-01 | 801 of 801; both must-run exhaustive files: 3 of 3 and 10 of 10 |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2027-01-01 | Builder, headless Playwright, own server: World View and 7 regions at `390×844`, `844×390`, `1280×800`. The ring touches no neighbor on load in all 24 (smallest gap 1.0 px, `844×390` California Current). Tap, arrow key, `Esc`, search: no errors |
 | Local checkpoint commit (`fix(atlas-focus-ring-pad-scale): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/atlas-focus-ring-pad-scale` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/atlas-focus-ring-pad-scale <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |

@@ -1,4 +1,3 @@
-tests/exhaustive/atlas-focus-ring-pad-scale.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
