@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | `(Recommended) Approve the ask-question-buttons spec` (button click); clarified action-framed wording replacing generic yes/no phrasing ("ok") |
 | 2a — Build & Polish | Ready for review | 2027-01-01 | `agents@c5be78f`; `AGENTS.md` 17,694 bytes (≤ 20,000), 616/616 tool tests pass |
-| 2b — Checkpoint & Review | Awaiting adversary review | 2027-01-01 | `13d05d6a`, `agents@c5be78f` (built by Antigravity (Gemini Helium (Medium))) |
+| 2b — Checkpoint & Review | PASS | 2027-01-01 | `13d05d6a`, `agents@c5be78f`; fixes `b79de871`..`80695120`, `agents@c071094` (built by Antigravity (Gemini Helium (Medium))); full runs: `agents` 616/616, `DeepForagers` 801/801 + 159/159 exhaustive unit, 0/0 browser (`N/A — nothing shipped changed`) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -64,12 +64,12 @@ Sequence after `agents-md-size` lands so `AGENTS.md` stays safely under the 20,0
 *(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| M1: `docs/guardrails-detail.md:32-37` still prohibited deletion buttons and used `yes/no` wording | old (companion file omitted from §2) | `agents@b97da0a` | Verified by Grok round 2 (`git diff c5be78f..b97da0a`, `grep yes/no` empty) |
+| M1: `docs/guardrails-detail.md:32-37` still prohibited deletion buttons and used `yes/no` wording | new (contradicted updated `AGENTS.md:16-17` after this change) | `agents@b97da0a` | Verified by Grok round 2 (`git diff c5be78f..b97da0a`, `grep yes/no` empty) |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched (part 1) / pending fresh session (part 2) | 2027-01-01 | `agents@c5be78f` — `node --test /data/agent-home/scratch/antigravity/20270101-ask-question-buttons/agents/tools/agents-md-size.test.mjs` → expected PASS (≤ 20,000 bytes), actual PASS (`AGENTS.md` = 17,694 bytes, 2,306 bytes headroom); full tool suite 616/616 pass. Part 2 (fresh Antigravity session checking Type 1, single-action, and deletion confirmation buttons) pending `/verify-build` / adversary review. |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | PASS (Vijay accepted: Trial #2 deferred to post-merge) | 2027-01-01 | By Grok (Grok 4.7). Throwaway clone `agents@c071094`: size test PASS, `AGENTS.md` 17,694 bytes; full tool suite 616/616 pass (`c071094`). Trial #2 (fresh Antigravity session exercising `Type 1`, single-action, and deletion confirmation buttons) deferred until after merge to `agents main` per user (`"(Recommended) Defer Trial #2 to post-merge check and finish verify-build"`). |
 | Local checkpoint commit (`fix(ask-question-buttons): implemented`) | Done | 2027-01-01 | `13d05d6a`, `agents@c5be78f` (record commit `b79de871`) |
-| `/check-code <base-branch> plans/fixes/ask-question-buttons` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-code 20270101 plans/fixes/ask-question-buttons` | PASS (Vijay accepted: C8 Trial #2 deferred) | 2027-01-01 | By Grok (Grok 4.7), adversary. Reviewed `1a95f87`, `agents@b97da0a`, re-check 2 at `8069512`, `agents@c071094`; standards read: 0 of 7 (not `x-ray-spec`, `canvas-callouts-spec`, `episode-pacing-and-continuity-spec`, `episode-platform-and-ux-spec`, `high-speed-replay-spec`, `dimensional-rendering-spec`, `episode-soundscape-spec`); Must-Fix: 0; open: none; C8 Trial #2 deferred per user (`"(Recommended) Defer Trial #2 to post-merge check and finish verify-build"`). |
 | `/check-ui plans/fixes/ask-question-buttons <base-branch> <url>` | `N/A — nothing shipped changed` | | Rule/skill markdown only |
