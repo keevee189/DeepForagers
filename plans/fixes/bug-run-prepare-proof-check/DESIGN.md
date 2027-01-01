@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | *"(Recommended) Approve the spec (Spec approved)"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Complete | 2027-01-01 | Worktree `agents@f8f8cff`; 65/65 unit tests passed; trial matched |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-prepare-proof-check): implemented`): |
 | Archived | Pending | | |
 
@@ -72,8 +72,8 @@ N/A — Process / Tooling spec.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/bug-run.test.mjs` in `$AGENT_HOME/agents` worktree | | | |
-| Trial (`Process / Tooling` only; throwaway repo fixture) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| `node --test tools/bug-run.test.mjs` in `$AGENT_HOME/agents` worktree | `PASS` (65/65) | 2027-01-01 | Commit `f8f8cff` (`16` suites, `0` failed), incl. 3 new proof-parity tests |
+| Trial (`Process / Tooling` only; throwaway repo fixture) | `Builder: matched` | 2027-01-01 | Commit `f8f8cff` (identical tree to WIP `f1b5ec9`); ran `node tools/bug-run.mjs --repo <tmp> --prepare 4630` and `--fix 4630` on a Ready card with backtick-wrapped `- **Proof:** \`unit, fails at init: fails\``. Expected: both report `no proof (Proof line must start with unit, browser, or picture (no backticks))`, `--fix` appends `: bug-run --prepare 4630`, `--prepare` does not. Actual: `--prepare` → `🟢 no proof (Proof line must start with unit, browser, or picture (no backticks))`; `--fix` → `Skipped: 🟢 **4630 · Backtick proof trial**: no proof (Proof line must start with unit, browser, or picture (no backticks)): bug-run --prepare 4630.` |
 | Local checkpoint commit (`fix(bug-run-prepare-proof-check): implemented`) | | | Clean git tree before review |
 | `/check-code main plans/fixes/bug-run-prepare-proof-check` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
 | `/check-ui` | N/A — nothing shipped changed | | Tool script only |
