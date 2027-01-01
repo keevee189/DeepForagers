@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2027-01-01 | *"can we also make a similar change: Claude -> .worktrees/claude, Antigravity -> .worktrees/gemini, Codex -> .worktrees/codex"* then *"ok. pls write a spec for that, we can take care of that immediately after."* |
+| Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the spec."* Earlier: *"can we also make a similar change: Claude -> .worktrees/claude, Antigravity -> .worktrees/gemini, Codex -> .worktrees/codex"* then *"ok. pls write a spec for that, we can take care of that immediately after."* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(unify-worktrees): implemented`): |
 | Archived | Pending | | |
@@ -122,3 +122,4 @@ Expect:
 | :--- | :--- | :--- | :--- |
 | 2027-01-01 | Ideation | *"can we also make a similar change: Claude -> .worktrees/claude, Antigravity -> .worktrees/gemini, Codex -> .worktrees/codex"* | Draft as a separate follow-up spec to `grok-parity`. Keep legacy paths ignored/scanned during transition and do not auto-move live worktrees. |
 | 2027-01-01 | Draft | *"ok. pls write a spec for that, we can take care of that immediately after."* | Write `plans/fixes/unify-worktrees/DESIGN.md` in `20270101-unify-worktrees-spec` worktree. No implementation yet. |
+| 2027-01-01 | Spec approved | `"1"`, to *"Type 1 if you want to approve the spec."* | Spec approved (`Implementation Ready`). Ready to build after `grok-parity` merges. |
