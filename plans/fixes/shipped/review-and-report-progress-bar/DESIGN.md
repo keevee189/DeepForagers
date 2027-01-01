@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the spec."* |
 | 2a — Build & Polish | Done | 2027-01-01 | `"Run verify-build"`, to *"Type 1 if you want to run verify-build for review-and-report-progress-bar."* Built `agents@da0e298`. |
 | 2b — Checkpoint & Review | PASS | 2027-01-01 | `d4120fea`, `agents@da0e298`; built by Grok 4.7. Adversary PASS by Antigravity (Gemini Helium); listed N1 `K.270101142031`. Full run: DeepForagers 801/801 + 159/159 exhaustive unit at `d4120fea`; agents 648/648 at `da0e298`; browser 0/0. |
-| Archived | Pending | | |
+| Archived | Implemented | 2027-01-01 | `"Archive it and run ship-build"`, then `"Merge it into main of the agents repo"`. `agents` merged into `main` at `da0e298` (648/648 live tests pass). |
 
 - **Track:** `Process / Tooling`
 - **Source:** Observed on `DeepForagers` tool review `bug-run-prepare-proof-check` round 1 (Grok 4.7, 2027-01-01): `/check-code … --review-only` ran inside `/review-and-report` without showing the `progress.mjs` chat block.
