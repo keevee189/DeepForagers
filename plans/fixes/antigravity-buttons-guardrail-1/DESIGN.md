@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | *"(Recommended) Approve the spec (Spec approved)"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(antigravity-buttons-guardrail-1): implemented`): |
+| 2a — Build & Polish | Complete | 2027-01-01 | Tool commit `agents@8b89d08` (`agents-md-size.test.mjs` pass) |
+| 2b — Checkpoint & Review | PASS | 2027-01-01 | Commit (`fix(antigravity-buttons-guardrail-1): implemented`): `agents@8b89d08`; built by Gemini Helium (Medium); wording-only tool exception |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -52,7 +52,7 @@ N/A — Process / Tooling spec.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Trial (`Process / Tooling` only) | `N/A — wording only` | | Existing rule wording tightened only |
-| Local checkpoint commit (`fix(antigravity-buttons-guardrail-1): implemented`) | | | Clean git tree before review |
-| `/check-code main plans/fixes/antigravity-buttons-guardrail-1` | `N/A — wording only` | | Approved wording-only tool spec exception |
-| `/check-ui` | N/A — nothing shipped changed | | Markdown rules only |
+| Trial (`Process / Tooling` only) | `N/A — wording only` | 2027-01-01 | `agents@8b89d08`; `agents-md-size.test.mjs` passed (17,945 ≤ 20,000 bytes) |
+| Local checkpoint commit (`fix(antigravity-buttons-guardrail-1): implemented`) | PASS | 2027-01-01 | `agents@8b89d08` (clean tree) |
+| `/check-code main plans/fixes/antigravity-buttons-guardrail-1` | `N/A — wording only` | 2027-01-01 | Approved wording-only tool spec exception (2-line rule tightening in `AGENTS.md`) |
+| `/check-ui` | N/A — nothing shipped changed | 2027-01-01 | Markdown rules only |
