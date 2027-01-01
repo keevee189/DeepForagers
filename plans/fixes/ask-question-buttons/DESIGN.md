@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | `(Recommended) Approve the ask-question-buttons spec` (button click); clarified action-framed wording replacing generic yes/no phrasing ("ok") |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Ready for review | 2027-01-01 | `agents@c5be78f`; `AGENTS.md` 17,694 bytes (≤ 20,000), 616/616 tool tests pass |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(ask-question-buttons): implemented`): |
 | Archived | Pending | | |
 
@@ -68,7 +68,7 @@ Sequence after `agents-md-size` lands so `AGENTS.md` stays safely under the 20,0
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | TBD after open questions are settled |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched (part 1) / pending fresh session (part 2) | 2027-01-01 | `agents@c5be78f` — `node --test /data/agent-home/scratch/antigravity/20270101-ask-question-buttons/agents/tools/agents-md-size.test.mjs` → expected PASS (≤ 20,000 bytes), actual PASS (`AGENTS.md` = 17,694 bytes, 2,306 bytes headroom); full tool suite 616/616 pass. Part 2 (fresh Antigravity session checking Type 1, single-action, and deletion confirmation buttons) pending `/verify-build` / adversary review. |
 | Local checkpoint commit (`fix(ask-question-buttons): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/ask-question-buttons` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/ask-question-buttons <base-branch> <url>` | `N/A — nothing shipped changed` | | Rule/skill markdown only |
