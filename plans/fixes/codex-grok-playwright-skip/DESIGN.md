@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the spec"*. Rewritten after the cause was found; `"1"`, to *"Type 1 if you want to rewrite the spec around this cause"*. The earlier approval (`09b9eeec`, shared cache) no longer counts |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Complete | 2027-01-01 | `agents@7a810ca`; awaiting `/verify-build` adversarial review and Grok Trial 4 |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(codex-grok-playwright-skip): implemented`): |
 | Archived | Pending | | |
 
@@ -68,8 +68,8 @@ All in `$AGENT_HOME/agents`.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (in `$AGENT_HOME/agents`) | | | Verify 0 failures and exact skip count |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Empty folder ignored + clear skip reason + Grok check |
+| `node --test tools/*.test.mjs` (in `$AGENT_HOME/agents`) | `625 tests, 623 pass, 2 fail, 0 skipped` | 2027-01-01 | `agents@7a810ca` (squashed from WIP `91fd4f7`, identical tree; +9 new tests in `tools/playwright.test.mjs`). 0 skipped. 2 unrelated pre-existing/sandbox failures: `check-features.test.mjs:55` (`EADDRINUSE`) and `daily.test.mjs:205` (child timeout), reproduced identically in isolation |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched (Trials 1–3); Trial 4 pending Grok | 2027-01-01 | `agents@7a810ca` (squashed from WIP `91fd4f7`, identical tree). (1) `node --test tools/*.test.mjs` → `625/623/2 fail/0 skipped`. (2) `PLAYWRIGHT_BROWSERS_PATH=/tmp/none node --test tools/*.test.mjs` → `625/623/2 fail/0 skipped`; logged `playwright: ignoring missing or empty PLAYWRIGHT_BROWSERS_PATH=/tmp/none; using Playwright's default browser folder` twice. (3) `SHOTS_TEST_REPO=/nowhere node --test tools/shots.test.mjs tools/old-build.test.mjs` → `24/23/0 fail/1 skipped # playwright not found in /nowhere: Cannot find module 'playwright'`. (4) Needs user to run in Grok's sandboxed review shell |
 | Local checkpoint commit (`fix(codex-grok-playwright-skip): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/codex-grok-playwright-skip` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/codex-grok-playwright-skip <base-branch> <url>` | `N/A — nothing shipped changed` | | Tool/test repo only |
