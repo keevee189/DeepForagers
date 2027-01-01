@@ -8,7 +8,7 @@
 | Fix Spec | Implementation Ready | 2027-01-01 | `(Recommended) Approve the ask-question-buttons spec` (button click); clarified action-framed wording replacing generic yes/no phrasing ("ok") |
 | 2a — Build & Polish | Ready for review | 2027-01-01 | `agents@c5be78f`; `AGENTS.md` 17,694 bytes (≤ 20,000), 616/616 tool tests pass |
 | 2b — Checkpoint & Review | PASS | 2027-01-01 | `13d05d6a`, `agents@c5be78f`; fixes `b79de871`..`80695120`, `agents@c071094` (built by Antigravity (Gemini Helium (Medium))); full runs: `agents` 616/616, `DeepForagers` 801/801 + 159/159 exhaustive unit, 0/0 browser (`N/A — nothing shipped changed`) |
-| Archived | Pending | | |
+| Archived | Implemented | 2027-01-01 | Archived to `plans/fixes/shipped/ask-question-buttons/`; `agents@c071094` merged into `main` |
 
 - **Track:** `Process / Tooling`
 - **Source:** 2027-01-01 Antigravity session — agent repeatedly omitted `ask_question` buttons on `Type 1` lines, single-action confirmations, and deletion confirmations despite `AGENTS.md` lines 22 and 93
