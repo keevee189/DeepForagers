@@ -1,11 +1,11 @@
-# Fix Spec: Shared Playwright Browser Cache & Clear Skip Diagnostics (`codex-grok-playwright-skip`)
+# Fix Spec: Ignore an Empty Sandbox Browser Folder & Say Why a Browser Test Skips (`codex-grok-playwright-skip`)
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. *"Spec approved"* moves `Fix Spec` to `Implementation Ready` and commits the spec locally (`spec(<id>): approved`), then stops. Do not modify production code until *"Start implementation"* (Phase 2a). Keep in the active folder after implementation until it is archived on *"Verified, archive it"* (move to `plans/fixes/shipped/<id>/`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2027-01-01 | "1", to *"Type 1 if you want to approve the spec"* (Option A chosen during `/ideate` from `G.270101024501`) |
+| Fix Spec | Exploring | 2027-01-01 | Rewritten after the cause was found; `"1"`, to *"Type 1 if you want to rewrite the spec around this cause"*. The earlier approval (`09b9eeec`, shared cache) no longer counts |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(codex-grok-playwright-skip): implemented`): |
 | Archived | Pending | | |
@@ -14,64 +14,50 @@
 - **Source:** `20270101-agents-md-size` `G.270101024501` (`agents-md-size` /check-code S3)
 - **Bug ID:** `G.270101024501`
 - **Player impact:** `not a bug`
-- **Size:** `M` · 2 tool test files + shared `$AGENT_HOME/ms-playwright` cache setup + env/doc note
+- **Size:** `S` · one small helper, its test, and the four places that load or check Playwright
 
 ## Decision Log
 - **2027-01-01 (`/ideate`):** Chose **Option A** (shared `$AGENT_HOME/ms-playwright` cache + clear skip diagnostics) over **B** (per-agent browser installs, rejected to avoid ~1 GB duplicate caches) and **C** (diagnostic-only first). Trade-off accepted: all agents share one browser cache directory (requires `g+rwX` and coordinating Playwright version upgrades); sandboxes must still mount `$AGENT_HOME/ms-playwright`.
 
+- **2027-01-01 (rewrite):** Dropped the shared `$AGENT_HOME/ms-playwright` cache (Option A). It rested on "another user or home folder", which is wrong: Grok runs as `vijay` with `HOME=/home/vijay` and launches Chromium from `~/.cache`. It would also not have helped, because it only set `PLAYWRIGHT_BROWSERS_PATH` when unset, and in the failing shell it was set. Rejected: a 2 GB copy, launcher settings, and only telling reviewers to run `env -u PLAYWRIGHT_BROWSERS_PATH` (each would have to remember it).
+
 ## 1. Problem & Root Cause
-Running `node --test $AGENT_HOME/agents/tools/*.test.mjs` produces different test counts across agents (with **0 failures** in all cases):
-- **Antigravity (and Claude):** `616 tests, 616 pass, 0 fail, 0 skipped`
-- **Grok (and reportedly Codex):** `608 tests, 607 pass, 0 fail, 1 skipped ('no project with Playwright')`
+`node --test $AGENT_HOME/agents/tools/*.test.mjs` gave `616/616, 0 skipped` for the builder and `608 tests, 607 pass, 1 skipped ('no project with Playwright')` for Grok's review of `agents-md-size`, over three rounds. The reviewer could not confirm the builder's count (`S3`).
 
-Measured on 2027-01-01 (Antigravity, `vijay_oci`):
-- `PLAYWRIGHT_BROWSERS_PATH`: `undefined` (unset)
-- `chromium.executablePath()`: `/home/vijay_oci/.cache/ms-playwright/chromium-1260/chrome-linux64/chrome`
-- Zero references to `PLAYWRIGHT_BROWSERS_PATH` or `ms-playwright` anywhere in `$AGENT_HOME/agents/`
+**Cause:** in that review shell, `PLAYWRIGHT_BROWSERS_PATH` pointed at a sandbox cache folder with no Chromium in it. Playwright then looks only there, not in `~/.cache/ms-playwright`.
 
-Both tool test files share the same guard:
-- `agents/tools/shots.test.mjs:126-129,157` (`describe('with a browser', { skip: ... })`)
-- `agents/tools/old-build.test.mjs:149-151` (`it('puts the same moment of both versions side by side, and counts the round', { skip: ... })`)
+- Grok's later review (`ask-question-buttons`) recorded it: *"Round-1 608/607/1 skip was PLAYWRIGHT_BROWSERS_PATH pointing at a missing sandbox Chromium."*
+- Reproduced at `agents@c071094`: `PLAYWRIGHT_BROWSERS_PATH=/tmp/none node --test tools/shots.test.mjs tools/old-build.test.mjs` → `24 tests, 23 pass, 1 skipped`. Without the variable: `32 tests, 32 pass, 0 skipped`.
+- Playwright reads the variable when it is first loaded. Changing it after `require('playwright')` has no effect (checked).
 
-```js
-const REPO = process.env.SHOTS_TEST_REPO ?? path.join(process.env.AGENT_HOME ?? '/nowhere', 'DeepForagers');
-const hasBrowser = (() => {
-  try { return fs.existsSync(createRequire(path.join(REPO, 'package.json'))('playwright').chromium.executablePath()); } catch { return false; }
-})();
-```
-
-Because Playwright defaults to `$HOME/.cache/ms-playwright` when `PLAYWRIGHT_BROWSERS_PATH` is unset, any agent running under a different OS user, `$HOME`, or sandbox that doesn't mount `/home/vijay_oci/.cache/ms-playwright` sees `hasBrowser === false` and prints the misleading generic reason `'no project with Playwright'` — hiding whether `AGENT_HOME` was unset, `playwright` couldn't be resolved, or the Chromium binary path was inaccessible.
+The skip message names neither the path nor the variable, so the cause stayed hidden. **Codex:** reported to behave the same, but nothing from a Codex shell has been seen yet.
 
 ## 2. Proposed Fix & Files Touched
-1. **Shared browser cache (`$AGENT_HOME/ms-playwright`):**
-   - Set up `/data/agent-home/ms-playwright` with `chmod -R g+rwX` (copy/install Chromium there; do **not** delete `/home/vijay_oci/.cache/ms-playwright`).
-   - Do not modify any user shell dotfiles automatically; document `PLAYWRIGHT_BROWSERS_PATH=$AGENT_HOME/ms-playwright` for Codex/Grok launcher configs.
-2. **`$AGENT_HOME/agents/tools/shots.test.mjs` & `$AGENT_HOME/agents/tools/old-build.test.mjs`:**
-   - Replace the bare boolean `hasBrowser` check with a clear `browserSkipReason()` check (shared tiny helper or identical 6-line function in both files — prefer one minimal helper in `tools/shots.mjs` only if it keeps the diff cleaner, otherwise inline):
-     - If neither `SHOTS_TEST_REPO` nor `AGENT_HOME` is set → skip with `'SHOTS_TEST_REPO and AGENT_HOME are unset'`.
-     - If `process.env.PLAYWRIGHT_BROWSERS_PATH` is unset and `fs.existsSync(path.join(process.env.AGENT_HOME, 'ms-playwright'))` is `true`, set `process.env.PLAYWRIGHT_BROWSERS_PATH` before resolving `chromium.executablePath()` so agents see the shared cache even without manually exporting the variable.
-     - If `require('playwright')` throws → skip with `'playwright not found in <REPO>: <short error>'`.
-     - If `!fs.existsSync(exe)` → skip with `'playwright browser missing: <exe>'`.
-   - Keep graceful skipping when Playwright or Chromium truly isn't installed (e.g. non-browser CI or isolated sandbox without `$AGENT_HOME/ms-playwright`).
-3. **Unit test coverage:**
-   - Add a focused unit test verifying the skip-reason helper distinguishes unset repo/env, missing `playwright`, and missing Chromium binary path (never returning the misleading `'no project with Playwright'` string when a more specific reason applies).
-4. **Docs note (optional one-liner, keeping `AGENTS.md` ≤ 20,000 bytes):**
-   - Do **not** bloat `AGENTS.md` (currently 17,146 bytes); add any short setup note in `$AGENT_HOME/agents/docs/guardrails-detail.md` or `$AGENT_HOME/agents/tools/` if helpful.
+All in `$AGENT_HOME/agents`.
+1. **New `tools/playwright.mjs`,** used before Playwright is loaded:
+   - If `PLAYWRIGHT_BROWSERS_PATH` is set, is not `0`, and that folder is missing or holds no `chromium*` entry: remove the variable for this process and print one line saying so, with the path. Playwright then uses its normal folder.
+   - Otherwise leave it alone. A folder that holds a Chromium is a deliberate choice.
+   - A skip reason for the tests: `neither SHOTS_TEST_REPO nor AGENT_HOME is set`, `playwright not found in <folder>: <short error>`, or `browser missing: <path>`.
+2. **`tools/shots.mjs` and `tools/measure.mjs`:** call it before loading Playwright (`old-build.mjs` goes through `shots.mjs`).
+3. **`tools/shots.test.mjs` and `tools/old-build.test.mjs`:** use it for the skip check and its reason, instead of `hasBrowser` and `'no project with Playwright'`.
+4. **New `tools/playwright.test.mjs`:** empty or missing folder is dropped; folder with a Chromium, `0` and unset stay; each skip reason names its path. It needs no browser.
+
+**Not covered:** the app's own `npm run test:ui` and scripts a reviewer writes themselves load Playwright without this helper. There the reviewer runs the command with `env -u PLAYWRIGHT_BROWSERS_PATH`. A sandbox that cannot read `~/.cache` or cannot start Chromium still skips, now with the reason.
 
 ## 3. Track Checklists
 
 ### Track C — Process / Tooling (replaces A and B)
 - [x] **Where it lives:**
   - Home repo (this spec): `DeepForagers`, `plans/fixes/codex-grok-playwright-skip/DESIGN.md`, merges into `20270101` on *"Spec approved"*.
-  - Tool repo: `$AGENT_HOME/agents`, files `tools/shots.test.mjs`, `tools/old-build.test.mjs` (and optional small helper / unit test). Merges into `$AGENT_HOME/agents` `main` via `/ship-build` **Tool Repos** on a separate OK naming the repo.
-  - Shared host dir (created during build, not committed): `$AGENT_HOME/ms-playwright` (`g+rwX`).
-- [x] **Who runs it:** All 4 agents (Antigravity, Claude Code, Codex, Grok) when running `node --test $AGENT_HOME/agents/tools/*.test.mjs` or `shots.mjs`.
-- [x] **What it can change:** Only the two tool test files (plus small helper/test if split out) in `$AGENT_HOME/agents`, and creates the shared `$AGENT_HOME/ms-playwright` cache directory (`g+rwX`). Does not delete `/home/vijay_oci/.cache/ms-playwright`, touch app code, or alter branches.
-- [x] **Trial:**
-  1. Run `node --test $AGENT_HOME/agents/tools/*.test.mjs` in a throwaway copy of the tool repo branch — expected: `616+` tests, `0` fail, `0` skipped when `$AGENT_HOME/ms-playwright` is accessible.
-  2. Run with `PLAYWRIGHT_BROWSERS_PATH=/nonexistent` and `SHOTS_TEST_REPO=/nowhere` — expected: skip reason explicitly names the missing path / unset env (not generic `'no project with Playwright'`).
-  3. Confirm on Grok and Codex (after merge/live): verify `node --test $AGENT_HOME/agents/tools/*.test.mjs` runs the browser tests (or prints the exact sandbox/path reason if their sandbox doesn't mount `$AGENT_HOME/ms-playwright`).
-- [x] **Undo:** `git -C $AGENT_HOME/agents revert <commit>` restores the previous test guards; `$AGENT_HOME/ms-playwright` can be removed manually if no longer wanted.
+  - Tool repo: `$AGENT_HOME/agents`, files `tools/playwright.mjs`, `tools/playwright.test.mjs`, `tools/shots.mjs`, `tools/measure.mjs`, `tools/shots.test.mjs`, `tools/old-build.test.mjs`. Merges into `$AGENT_HOME/agents` `main` via `/ship-build` **Tool Repos** on a separate OK naming the repo.
+- [x] **Who runs it:** All 4 agents (Antigravity, Claude Code, Codex, Grok) when running the tool tests, `shots.mjs`, `old-build.mjs` or `measure.mjs`.
+- [x] **What it can change:** Only the six files above. One environment variable inside the running process. It installs, copies and deletes no browser files.
+- [x] **Trial** (in a throwaway clone of the built branch):
+  1. `node --test tools/*.test.mjs` → 0 fail, 0 skipped.
+  2. `PLAYWRIGHT_BROWSERS_PATH=/tmp/none node --test tools/*.test.mjs` → the same counts as 1 (before the fix: 8 fewer tests and 1 skipped).
+  3. `SHOTS_TEST_REPO=/nowhere node --test tools/shots.test.mjs tools/old-build.test.mjs` → skips, and the reason says Playwright was not found in `/nowhere`.
+  4. Grok, in a sandboxed review shell: the command of 1 → 0 skipped, or a reason that names the path. Codex the same. Needs the user to paste it there.
+- [x] **Undo:** `git -C $AGENT_HOME/agents revert <commit>`.
 
 ## Also fixed
 *(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
@@ -82,7 +68,7 @@ Because Playwright defaults to `$HOME/.cache/ms-playwright` when `PLAYWRIGHT_BRO
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `node --test tools/*.test.mjs` (in `$AGENT_HOME/agents`) | | | Verify 0 failures and exact skip count |
-| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Shared cache + explicit skip reason + Grok/Codex check |
+| Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | | | Empty folder ignored + clear skip reason + Grok/Codex check |
 | Local checkpoint commit (`fix(codex-grok-playwright-skip): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/codex-grok-playwright-skip` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/codex-grok-playwright-skip <base-branch> <url>` | `N/A — nothing shipped changed` | | Tool/test repo only |
