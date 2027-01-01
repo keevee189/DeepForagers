@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the spec"*. Rewritten after the cause was found; `"1"`, to *"Type 1 if you want to rewrite the spec around this cause"*. The earlier approval (`09b9eeec`, shared cache) no longer counts |
 | 2a — Build & Polish | Complete | 2027-01-01 | `agents@7a810ca`; awaiting `/verify-build` adversarial review and Grok Trial 4 |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(codex-grok-playwright-skip): implemented`): |
+| 2b — Checkpoint & Review | Pending (adversary round 1) | 2027-01-01 | `5d83acb8`, `agents@7a810ca`; built by Gemini Helium (Medium) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
