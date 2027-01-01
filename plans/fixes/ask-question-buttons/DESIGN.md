@@ -69,6 +69,6 @@ Sequence after `agents-md-size` lands so `AGENTS.md` stays safely under the 20,0
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | Builder: matched (part 1) / pending fresh session (part 2) | 2027-01-01 | `agents@c5be78f` — `node --test /data/agent-home/scratch/antigravity/20270101-ask-question-buttons/agents/tools/agents-md-size.test.mjs` → expected PASS (≤ 20,000 bytes), actual PASS (`AGENTS.md` = 17,694 bytes, 2,306 bytes headroom); full tool suite 616/616 pass. Part 2 (fresh Antigravity session checking Type 1, single-action, and deletion confirmation buttons) pending `/verify-build` / adversary review. |
-| Local checkpoint commit (`fix(ask-question-buttons): implemented`) | | | Clean git tree before review |
+| Local checkpoint commit (`fix(ask-question-buttons): implemented`) | Done | 2027-01-01 | `13d05d6a`, `agents@c5be78f` (record commit `b79de871`) |
 | `/check-code <base-branch> plans/fixes/ask-question-buttons` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/ask-question-buttons <base-branch> <url>` | `N/A — nothing shipped changed` | | Rule/skill markdown only |
