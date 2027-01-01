@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | `(Recommended) Approve the ask-question-buttons spec` (button click); clarified action-framed wording replacing generic yes/no phrasing ("ok") |
 | 2a — Build & Polish | Ready for review | 2027-01-01 | `agents@c5be78f`; `AGENTS.md` 17,694 bytes (≤ 20,000), 616/616 tool tests pass |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(ask-question-buttons): implemented`): |
+| 2b — Checkpoint & Review | Awaiting adversary review | 2027-01-01 | `13d05d6a`, `agents@c5be78f` (built by Antigravity (Gemini Helium (Medium))) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
