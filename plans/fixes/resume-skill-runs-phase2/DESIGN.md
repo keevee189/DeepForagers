@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the phase 2 spec"*. Drafted on `"1"`, to *"Type 1 if you want to write the phase 2 spec"* |
+| Fix Spec | Exploring | 2027-01-01 | Reopened after `review-and-report-progress-bar`: `"1"`, to *"Type 1 if you want to add these three changes to the phase 2 spec"*. Needs approval again. Earlier: `"1"`, to *"Type 1 if you want to approve the phase 2 spec"*. Drafted on `"1"`, to *"Type 1 if you want to write the phase 2 spec"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(resume-skill-runs-phase2): implemented`): |
 | Archived | Pending | | |
@@ -16,6 +16,7 @@
 - **2027-01-01:** All seven long commands: `build`, `verify-build`, `check-daily`, `bug-run`, `check-features`, `check-feature`, `check-app-health`. The first three keep the priority of 2026-12-31. `bug-run` and `check-features` were not in the outline and are placed by Claude.
 - **2027-01-01:** Where a script already keeps the state (`night.mjs`, `bug-run.mjs`), that script prints the block from it. Rejected: a second record in `.reports/progress/`, which could disagree.
 - **2027-01-01:** Build only after the bars of phase 1 have been seen in a real `/check-code` run.
+- **2027-01-01 (after `review-and-report-progress-bar`):** No result without a closed bar, and commands that run other commands pass the bar up. The script also reports ticks that all landed at once; it blocks nothing (an instruction to tick as you go was not approved for `review-and-report`).
 - **2026-12-31 (from phase 1):** No estimate of the time left.
 
 ## 1. Problem & Root Cause
@@ -25,6 +26,11 @@
 All in `$AGENT_HOME/agents`.
 
 **The same rules as phase 1, for every command below:** the script prints the chat block at the start, at each stage change, at each quarter of the items and at the end; the agent copies it into its reply; a run does not close with an unticked item (`BLOCKED` or `N/A` with the reason); if the script fails, the command goes on.
+
+**Three more rules,** from the runs of 2027-01-01:
+1. **No result without a closed bar.** A command that gives a verdict or a report shows the block from `done` above it. Whoever receives the result (a parent, the other agent, `--sign-off`) does not accept it without that block. If the script itself fails, go on and say so.
+2. **Nested runs pass the bar up.** `verify-build`, `check-daily`, `check-features` and `bug-run` copy the inner command's block into their own reply. Their fixed endings ("end with this block") say that the bar sits above it.
+3. **Ticks all at once are reported.** When every item was ticked within 10 seconds and there are more than three, the block from `done` adds the line `note        all <n> ticks at once`. The run still closes. This covers `check-code` and `check-ui` too.
 
 Built in this order, one commit for each step:
 
@@ -66,7 +72,8 @@ Built in this order, one commit for each step:
   1. `progress.mjs start build --for trial --agent claude --items <8 items>`, tick five, stop; `start` again as `antigravity` → it names the run, shows `5/8` and changes nothing.
   2. The same `start`, quarter ticks and refused `done` for `verify-build`, `check-features`, `check-feature`, `check-app-health` and `bug-run --prepare`.
   3. `night.mjs` and `bug-run.mjs` on the test fixtures with two items → a block with `0/2`, `1/2`, `2/2`; their state files are the same as without the block.
-  4. The next real `/build` and `/verify-build` show bars in their replies. Done only when the user has seen them.
+  4. A run whose items are all ticked at once → the block from `done` has the `note` line; ticks spread over more than 10 seconds → no line.
+  5. One real agent run for each build step shows bars in its replies: step 1 `/build` and `/verify-build`, step 2 one of the daily commands or `bug-run` (when the user next runs one), step 3 `check-feature`. Done only when the user has seen them.
 - [x] **Undo:** `git -C $AGENT_HOME/agents revert <the three commits>`.
 
 ## Also fixed
