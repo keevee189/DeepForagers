@@ -18,5 +18,6 @@ dist-server/
 plans/features/quick-tour/raw/
 .reports/
 .codex-worktrees/
+.worktrees/
 .worktrees/grok/
 /.codex-attachments/

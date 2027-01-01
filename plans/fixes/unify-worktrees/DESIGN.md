@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the spec."* Earlier: *"can we also make a similar change: Claude -> .worktrees/claude, Antigravity -> .worktrees/gemini, Codex -> .worktrees/codex"* then *"ok. pls write a spec for that, we can take care of that immediately after."* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
+| 2a — Build & Polish | Done | 2027-01-01 | Grok (`Grok 4.7`). Implemented in `agents` `7a02a10` and DeepForagers `c79ac4ab`. New worktrees go to `.worktrees/<agent>/`; legacy folders stay ignored and scanned. |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(unify-worktrees): implemented`): |
 | Archived | Pending | | |
 
@@ -110,9 +110,9 @@ Expect:
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | | | Builder 2a: typecheck, build, and local tests (6 of 61 files, 41/41) at DeepForagers `c79ac4ab`; agents `node --test tools/*.test.mjs` 606/607 pass, 1 skipped, at `7a02a10`. Full `npm test` waits for `/verify-build`. |
 | Live browser check | N/A — nothing shipped in the app | | |
-| Trial (`Process / Tooling` only) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial (`Process / Tooling` only) | Builder: matched | 2027-01-01 | Spec trial commands from DeepForagers `c79ac4ab` with `TOOLS_TREE` at agents `7a02a10`. Clone trial `$AGENT_HOME/scratch/antigravity/20270101-unify-4kgCW4`. Expected: four agents create `.worktrees/claude/20270101-unify-claude`, `.worktrees/gemini/20270101-unify-antigravity`, `.worktrees/codex/20270101-unify-codex`, `.worktrees/grok/20270101-unify-grok`; all ignored; all removed; agents tests pass; `git status --short` empty. Actual: matched, plus `git check-ignore` hit `.gitignore:21:.worktrees/` for each path. Agents clone tests 606/607 pass, 1 skipped. Reviewer repeats for `PASS`. |
 | Local checkpoint commit (`fix(unify-worktrees): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/unify-worktrees` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui` | N/A — nothing shipped changed | | Tooling trial replaces UI review |
