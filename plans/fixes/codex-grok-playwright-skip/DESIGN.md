@@ -21,6 +21,7 @@
 
 - **2027-01-01 (scope):** Grok Build first: done means it works there. Codex is not checked and not part of this fix (user: *"lets get grok build to fully integrate first"*). The id keeps `codex` in its name.
 - **2027-01-01 (rewrite):** Dropped the shared `$AGENT_HOME/ms-playwright` cache (Option A). It rested on "another user or home folder", which is wrong: Grok runs as `vijay` with `HOME=/home/vijay` and launches Chromium from `~/.cache`. It would also not have helped, because it only set `PLAYWRIGHT_BROWSERS_PATH` when unset, and in the failing shell it was set. Rejected: a 2 GB copy, launcher settings, and only telling reviewers to run `env -u PLAYWRIGHT_BROWSERS_PATH` (each would have to remember it).
+- **2027-01-01 (scope):** This fix is for Grok Build only. Codex will be investigated later if needed. (user: *"the current fix is only being done for 'grok build'. we will conduct an investigation later for codex if needed"*).
 
 ## 1. Problem & Root Cause
 `node --test $AGENT_HOME/agents/tools/*.test.mjs` gave `616/616, 0 skipped` for the builder and `608 tests, 607 pass, 1 skipped ('no project with Playwright')` for Grok's review of `agents-md-size`, over three rounds. The reviewer could not confirm the builder's count (`S3`).
