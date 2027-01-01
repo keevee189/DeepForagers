@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | "1", to *"Type 1 if you want to approve the agents-md-size spec"* |
-| 2a — Build & Polish | Ready for review | 2027-01-01 | Tool repo commit `05a6463` + round-1 fixes `2203ac0` (`agents@2203ac0`); `AGENTS.md` is 17,146 bytes (down from 25,619); 616/616 tool tests pass |
-| 2b — Checkpoint & Review | Awaiting adversary (round 2) | 2027-01-01 | built by Antigravity (Gemini Helium (Medium)); `agents@05a6463`, fixes `agents@2203ac0` |
+| 2a — Build & Polish | Ready for review | 2027-01-01 | Tool repo commit `05a6463` + round-1 fixes `2203ac0` (`agents@2203ac0`); `AGENTS.md` is 17,146 bytes (down from 25,619); tool tests 0 failures (`616/616` Antigravity; `607/608`, 1 Playwright skip Grok — logged as `G.270101024501`) |
+| 2b — Checkpoint & Review | PASS | 2027-01-01 | built by Antigravity (Gemini Helium (Medium)); `agents@05a6463`, fixes `agents@2203ac0`; Grok round-2/3 `PASS` (0 Must-Fix); `S3` split to `G.270101024501` & `N1` to `G.270101024502` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -79,7 +79,7 @@ Exact changes in `$AGENT_HOME/agents` (tool repo):
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` (in `$AGENT_HOME/agents`) | PASS (env-dependent count) | 2027-01-01 | At `2203ac0`: Antigravity (node `v26.13.1`, cwd `/home/agent-home/DeepForagers`) ran `node --test /data/agent-home/scratch/antigravity/20270101-agents-md-size/agents/tools/*.test.mjs` → 616 tests, 616 pass, 0 fail, 0 skipped (3/3 runs identical). Grok (round 2, throwaway clone and builder worktree) ran `node --test tools/*.test.mjs` → 608 tests, 607 pass, 1 skipped (`no project with Playwright`), 0 fail. Difference is environment-dependent, 0 failures in both. |
+| `node --test tools/*.test.mjs` (in `$AGENT_HOME/agents`) | PASS (0 fail; `S3` logged) | 2027-01-01 | At `2203ac0`: Antigravity (`v26.13.1`, cwd `/home/agent-home/DeepForagers`) → `616/616 pass, 0 fail, 0 skipped` (3/3 runs). Grok (rounds 1–3) → `608 tests, 607 pass, 1 skipped (no project with Playwright), 0 fail`. Root cause: `shots.test.mjs:126-129,157` + `old-build.test.mjs:149-151` `hasBrowser` check. Logged separately as `G.270101024501`. |
 | Trial (`Process / Tooling` only; replaces the browser check and `/check-ui`) | PASS | 2027-01-01 | By Grok. Throwaway clone of `agents@2203ac0`: size test PASS (1/1); `wc -c AGENTS.md` 17146 (2,854 bytes headroom under 20,000); mode `100755`; M1–M3 and S1–S2 restored. Fresh Antigravity `<truncated>` check not run (deferred to live/post-merge). |
 | Local checkpoint commit (`fix(agents-md-size): implemented`) | | | Clean git tree before review |
 | `/check-code 20270101 plans/fixes/agents-md-size` | PASS | 2027-01-01 | By Grok (second review). Reviewed `8fc3238f`, `agents@05a6463`, fixes verified at `f33c16b9`, `agents@2203ac0`; standards read: 0 of 7, not x-ray-spec, canvas-callouts-spec, episode-pacing-and-continuity-spec, episode-platform-and-ux-spec, high-speed-replay-spec, dimensional-rendering-spec, episode-soundscape-spec; Must-Fix: 0; S3 answered in `DESIGN.md`; listed: N1 (size test prints `0 bytes headroom` instead of negative delta when over budget) |
