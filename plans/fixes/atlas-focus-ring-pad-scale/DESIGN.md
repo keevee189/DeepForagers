@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2027-01-01 | *"Simple fix — create ready card with unit test proof (scale ring pad by a.s)"* (`--qualify 4630`) |
+| Fix Spec | Exploring | 2027-01-01 | *"Simple fix — create ready card with unit test proof (scale ring pad by a.s)"* (`--qualify 4630`) |
 | 2a — Build & Polish | Pending | | Trigger: `bug-run --fix 4630` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(atlas-focus-ring-pad-scale): implemented`): |
 | Archived | Pending | | |
@@ -12,10 +12,10 @@
 - **Source:** `atlas-clear-initial-focus` /check-feature S1 (`plans/code_reviews/20261230_atlas-clear-initial-focus_feature_check/report.md`, `987e792c`), finding `G.261230104630`
 - **Bug ID:** `G.261230104630`
 - **Player impact:** `looks wrong · on opening · stays · everyone`
+- **Stuck:** 2027-01-01, proof wrong: 20270101-bugs-1: fix · stuck · proof wrong: after the approved scale-by-a.s fix the narrow-pin case picks below, but the proof still requires clear_west (.reports/bug-run/20270101-bugs-1/atlas-focus-ring-pad-scale-fix.md)
 - **Size:** `S · one line in ts/atlasMap.ts plus unit test`
 - **Branch:** `daily_feature`
 - **Proof:** unit, fails at b20ad74e: pickCenterAtlasTarget picks center pin when neighbor sits 5.52 px outside its 1.22x scaled box (grazed by 6.1 px CSS-scaled ring)
-- **Prepared:** `b20ad74e`
 
 ![Marine Iguana gold focus ring grazes Gulf & FL pill border on phone](shots/atlas-focus-ring-pad-scale-phone.jpg)
 *390×844 · `/?atlas=americas_hawaii` · initial Atlas load · `b20ad74e` · 2027-01-01*
