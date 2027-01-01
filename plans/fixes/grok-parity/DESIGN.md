@@ -27,7 +27,7 @@ While adding Grok's port, also put Codex `8130` on the opencode deny lists that 
 | Setting | Approved choice |
 | :--- | :--- |
 | Identity | CLI key `grok`, display name Grok, scratch under `$AGENT_HOME/scratch/grok/` |
-| Worktrees | `.grok/worktrees/<branch>`, after the access trial below |
+| Worktrees | `.worktrees/grok/<branch>`, after the access trial below |
 | Preview | DeepForagers port `8131`. Reserve it in random-port selection. Never replace another listener. |
 | Bug ID | `K.<YYMMDDHHMMSS>`. Keep `C`, `G`, `X`, `O`, and legacy `B`. |
 | Attribution | `Co-Authored-By: Grok (<Model Name>) <noreply@x.ai>` using the active human-readable model name, or `Co-Authored-By: Grok <noreply@x.ai>` when unknown. Never guess. |
@@ -36,7 +36,7 @@ While adding Grok's port, also put Codex `8130` on the opencode deny lists that 
 | Sub-agents | A new sub-agent, model named in the call. `models.mjs` prints `model \`grok-4.7-medium\`` for Medium. The Grok slug is `modelKey` lowercased, spaces turned into `-`, then `-${effortKey}`. Read the shared `bug-builder.md` / `bug-checker.md`. Never Claude's named agents, never another agent's identity. If that model cannot be started, stop. |
 
 ### Behavior by component
-1. **Identity and workspace.** Extend the global rules, model configuration, worktree map, timing labels and command help. Use explicit `--agent grok`. Fail clearly on unsupported identities. Ignore `.grok/worktrees/` in both repos. Keep one worktree per branch, day guards, shared permissions and safe removal.
+1. **Identity and workspace.** Extend the global rules, model configuration, worktree map, timing labels and command help. Use explicit `--agent grok`. Fail clearly on unsupported identities. Ignore `.worktrees/grok/` in both repos. Keep one worktree per branch, day guards, shared permissions and safe removal.
 2. **Roles and delegation.** Read worker and thinker through `models.mjs`. Add a `grok` branch in `formatCallLine` that prints `model \`<slug>\``. Build `<slug>` from the parsed spec: take `modelKey`, replace each space with `-`, then append `-${effortKey}`. `Grok 4.7 (Medium)` therefore prints `model \`grok-4.7-medium\``. Do not fall through to Antigravity's `self` line. Preserve Claude frontmatter, Codex `reasoning_effort`, and Antigravity `self`. Verify the model is available before delegation. Never silently substitute a model.
 3. **Findings.** Add `K` to generation, attribution, parsing, lookup, card linking, summary, abandonment and cleanup together. A folder with only a K finding must survive cleanup. Update both templates, the micro guide, and DeepForagers ID tests.
 4. **Reviews.** Recognize Grok from the spec row, the trailer, and `Grok 4.7`. Exclude every known builder from an independent review. Ask on ambiguous authorship. `night checker` counts Grok and stops saying "three agents".
@@ -85,11 +85,11 @@ N/A — no app UI, state, drawing, narration, timing or science changes.
 - [x] **Where it lives:** This spec stays in DeepForagers on the day branch `20261231`. Shared code and skill text live in `$AGENT_HOME/agents` and merge into that repo's `main` only on a separate OK that names the repo. DeepForagers operational files go into the day branch. Until `worktree.mjs` accepts `grok`, this spec uses the one-time manual worktree `$AGENT_HOME/scratch/grok/20261231-grok-parity-spec`. The build uses a supported helper, or a later Grok worktree after the helper accepts `grok`.
 - [x] **Who runs it:** Vijay and the existing agents. Grok runs the same lifecycle commands with `--agent grok` once the lists accept it. Claude keeps the night timer. No new unattended Grok job.
 - [x] **What it can change:** Only the listed tooling, docs, tests and project settings during implementation. At runtime each command keeps its current authority. No home-config edits, no push, no rewrite of old records. The always-on server on `8131` starts only through `live.mjs`.
-- [x] **Trial:** Builder and independent reviewer each use fresh clones, as below. Also run the worktree access trial before adopting `.grok/worktrees/`.
+- [x] **Trial:** Builder and independent reviewer each use fresh clones, as below. Also run the worktree access trial before adopting `.worktrees/grok/`.
 - [x] **Undo:** Stop new Grok writes. Keep `K` readers until live K findings are gone or still readable. Revert the agents commits on a separate OK, then the DeepForagers commits through the day workflow. Leave the other agents' ports and settings intact.
 
 ### Worktree access trial before adoption
-In a fresh Grok session rooted at each repo, without widening permissions, create a disposable checkout under `.grok/worktrees/trial`, write one file there, and remove it. A command that works only outside the sandbox does not count. If the path is not writable, stop and return for a location decision. No automatic fallback to another agent's folder.
+In a fresh Grok session rooted at each repo, without widening permissions, create a disposable checkout under `.worktrees/grok/trial`, write one file there, and remove it. A command that works only outside the sandbox does not count. If the path is not writable, stop and return for a location decision. No automatic fallback to another agent's folder.
 
 ### Trial commands
 Run from the committed DeepForagers build worktree. `TOOLS_TREE` is the committed agents build worktree. No live data changes.
@@ -153,3 +153,4 @@ Expect four distinct owned paths, Grok role line `model \`grok-4.7-medium\``, un
 | 2027-01-01 | Worktree | Selected *"A — Allow a one-time manual worktree in scratch/grok for this spec only"* | **Overrides global §6 worktree creation for this spec only:** the helper rejects `grok`. Use `$AGENT_HOME/scratch/grok/20261231-grok-parity-spec`. |
 | 2027-01-01 | Spec approved | Selected *"Approve the spec"*, to *"Type 1 if you want to approve the spec."* | Spec approved. Ready to build. No implementation in this turn. |
 | 2027-01-01 | Spec review | Selected *"Apply the verified spec edits"* | Round 1 Antigravity findings applied in the spec only: remote day lookup, opencode `check-code.md` and `precheck.md`, Grok slug rule, `live.mjs status` in the trial, drop unused `bug-list.mjs` line, name ports `8130` and `8131` in `run-micro-batch`. No implementation. |
+| 2027-01-01 | Plan change | *"B) can we change the worktree location for grok to .worktrees/grok"*, then *"1"* | Changed Grok's worktree folder from `.grok/worktrees` to `.worktrees/grok` in both repos after Grok's round-2 sandbox note. Re-check needed on the updated commit. |
