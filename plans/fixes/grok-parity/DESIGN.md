@@ -33,11 +33,11 @@ While adding Grok's port, also put Codex `8130` on the opencode deny lists that 
 | Attribution | `Co-Authored-By: Grok (<Model Name>) <noreply@x.ai>` using the active human-readable model name, or `Co-Authored-By: Grok <noreply@x.ai>` when unknown. Never guess. |
 | Worker / thinker | `Grok 4.7 (Medium)` for both. Keep model values only in `models.json` at runtime. |
 | Type 1 buttons | Call `AskQuestion` when a reply ends with a Type 1 line. First option is the step, second is `Not now`. Keep the Type 1 line in the message. A click on the step counts like `1`. Same control for yes/no and 1–3 choices. If `AskQuestion` is unavailable, the Type 1 line is enough. |
-| Sub-agents | A new sub-agent, model named in the call. `models.mjs` prints `model \`grok-4.7-medium\`` for Medium. Read the shared `bug-builder.md` / `bug-checker.md`. Never Claude's named agents, never another agent's identity. If that model cannot be started, stop. |
+| Sub-agents | A new sub-agent, model named in the call. `models.mjs` prints `model \`grok-4.7-medium\`` for Medium. The Grok slug is `modelKey` lowercased, spaces turned into `-`, then `-${effortKey}`. Read the shared `bug-builder.md` / `bug-checker.md`. Never Claude's named agents, never another agent's identity. If that model cannot be started, stop. |
 
 ### Behavior by component
 1. **Identity and workspace.** Extend the global rules, model configuration, worktree map, timing labels and command help. Use explicit `--agent grok`. Fail clearly on unsupported identities. Ignore `.grok/worktrees/` in both repos. Keep one worktree per branch, day guards, shared permissions and safe removal.
-2. **Roles and delegation.** Read worker and thinker through `models.mjs`. Format Grok calls with the printed model slug. Preserve Claude frontmatter, Codex `reasoning_effort`, and Antigravity `self`. Verify the model is available before delegation. Never silently substitute a model.
+2. **Roles and delegation.** Read worker and thinker through `models.mjs`. Add a `grok` branch in `formatCallLine` that prints `model \`<slug>\``. Build `<slug>` from the parsed spec: take `modelKey`, replace each space with `-`, then append `-${effortKey}`. `Grok 4.7 (Medium)` therefore prints `model \`grok-4.7-medium\``. Do not fall through to Antigravity's `self` line. Preserve Claude frontmatter, Codex `reasoning_effort`, and Antigravity `self`. Verify the model is available before delegation. Never silently substitute a model.
 3. **Findings.** Add `K` to generation, attribution, parsing, lookup, card linking, summary, abandonment and cleanup together. A folder with only a K finding must survive cleanup. Update both templates, the micro guide, and DeepForagers ID tests.
 4. **Reviews.** Recognize Grok from the spec row, the trailer, and `Grok 4.7`. Exclude every known builder from an independent review. Ask on ambiguous authorship. `night checker` counts Grok and stops saying "three agents".
 5. **Daily operations and servers.** Accept `--agent grok` at existing entry points. Read `live_ports` from the project. Keep `8123` untouched. Keep the night timer on Claude. No new schedules.
@@ -52,7 +52,6 @@ Shared repo `$AGENT_HOME/agents`. Test files gain equivalent Grok cases where th
 - `tools/worktree.mjs`, `tools/worktree.test.mjs`
 - `tools/bug-run.mjs`, `tools/bug-run.test.mjs` — accept `grok`; dispatch a new sub-agent that reads the shared builder file
 - `tools/bug-id.mjs`, `tools/bug-id.test.mjs` — letter `K` and trailer match
-- `tools/bug-list.mjs` if it still hard-codes the letter class
 - `tools/project-summary.mjs`, `tools/project-summary.test.mjs` — accept `K` ids
 - `tools/night.mjs`, `tools/night.test.mjs`
 - `tools/daily.mjs`, `tools/daily.test.mjs`
@@ -63,7 +62,9 @@ Shared repo `$AGENT_HOME/agents`. Test files gain equivalent Grok cases where th
 - `tools/old-build.mjs`, `tools/old-build.test.mjs`
 - `tools/check-features.mjs`, `tools/check-features.test.mjs` — names, builder patterns, `FIXED` ports including `8131`
 - Skills whose text still says `--agent <claude|antigravity|codex>` or names only the three worktree folders: `bug-run` (`SKILL.md`, `references/*`, shared `bug-builder.md` and `bug-checker.md`), `build`, `check-app-health`, `check-code` and `references/fix-and-list.md`, `check-daily`, `check-feature`, `check-features`, `check-micro-fixes`, `check-ui`, `ideate` and `references/fix-feature-spec.md`, `prepare-daily`, `query-daily`, `review-and-report`, `run-micro-batch`, `scaffold-project/templates/plans/fixes/FIX_TEMPLATE.md`, `ship-build`, `verify-build`, `wrap-daily`
-- `opencode/opencode.json`, `opencode/opencode-local.json`, `opencode/commands/check-ui.md` — deny or avoid `8130` and `8131`
+- `run-micro-batch/SKILL.md` currently names `8123`, `8124` and `8129` and omits Codex `8130`. Add both `8130` and `8131` there.
+- `opencode/opencode.json`, `opencode/opencode-local.json` — deny `8130` and `8131`
+- `opencode/commands/check-ui.md`, `opencode/commands/check-code.md`, `opencode/commands/precheck.md` — add Grok to the review-of-record sentences, and add `8130` and `8131` to any port deny list that still omits them
 - `.gitignore`
 
 DeepForagers. Preserve shipped plans and historical review rows.
@@ -107,7 +108,7 @@ git rev-parse HEAD
 node --test tools/*.test.mjs
 cd "$trial/DeepForagers"
 git rev-parse HEAD
-day=$(git branch --format='%(refname:short)' | sed -nE 's|^([0-9]{8})$|\1|p' | sort | tail -1)
+day=$(git branch -r --format='%(refname:short)' | sed -nE 's|^origin/([0-9]{8})$|\1|p' | sort | tail -1)
 test -n "$day"
 git switch -c "$day" HEAD
 npm ci
@@ -123,9 +124,10 @@ done
 node "$tools/worktree.mjs" list
 git status --short
 npm test
+node "$tools/live.mjs" status --agent grok
 ```
 
-Expect four distinct owned paths, Grok role line `model \`grok-4.7-medium\``, unique `C`/`G`/`X`/`K` ids, and clean removal of the trial branches only. Both suites must pass. Also expect `live.mjs status --agent grok` to name port `8131` once `live_ports` includes it, without starting a server. Do not invoke real daily operations as a trial.
+Expect four distinct owned paths, Grok role line `model \`grok-4.7-medium\``, unique `C`/`G`/`X`/`K` ids, and clean removal of the trial branches only. Both suites must pass. `live.mjs status --agent grok` must name port `8131` once `live_ports` includes it, without starting a server. The other tools' `--agent grok` paths (`times`, `progress`, `night`, `daily`, `permit`, `old-build`, `check-features`) are covered by `node --test tools/*.test.mjs`. Do not invoke real daily operations as a trial.
 
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
@@ -150,3 +152,4 @@ Expect four distinct owned paths, Grok role line `model \`grok-4.7-medium\``, un
 | 2027-01-01 | Draft | Selected *"Write the spec"* | Write `DESIGN.md` only. No implementation. |
 | 2027-01-01 | Worktree | Selected *"A — Allow a one-time manual worktree in scratch/grok for this spec only"* | **Overrides global §6 worktree creation for this spec only:** the helper rejects `grok`. Use `$AGENT_HOME/scratch/grok/20261231-grok-parity-spec`. |
 | 2027-01-01 | Spec approved | Selected *"Approve the spec"*, to *"Type 1 if you want to approve the spec."* | Spec approved. Ready to build. No implementation in this turn. |
+| 2027-01-01 | Spec review | Selected *"Apply the verified spec edits"* | Round 1 Antigravity findings applied in the spec only: remote day lookup, opencode `check-code.md` and `precheck.md`, Grok slug rule, `live.mjs status` in the trial, drop unused `bug-list.mjs` line, name ports `8130` and `8131` in `run-micro-batch`. No implementation. |
