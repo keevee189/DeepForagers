@@ -1,0 +1,37 @@
+tests/exhaustive/atlas-focus-ring-pad-scale.test.ts
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { pickCenterAtlasTarget, type AtlasNavTarget } from '../../ts/atlasMap.js';
+
+test('pickCenterAtlasTarget scales the 5 px outer focus-ring padding by the CSS focus scale', () => {
+  // Wide empty pin: rest bottom = 34; 1.22x scaled = 41.48.
+  // With unscaled +5 px ring = 46.48; with CSS-scaled +6.1 px ring = 47.58.
+  // Neighbor pin at y = 381 has rest top = 347 (5.52 px clear of scaled box, grazed by 6.1 px ring).
+  const widePin: readonly AtlasNavTarget[] = [
+    { id: 'center', x: 500, y: 300, kind: 'pin', label: '' },
+    { id: 'below', x: 500, y: 381, kind: 'pin', label: '' },
+    { id: 'clear_west', x: 200, y: 300, kind: 'pin', label: '' },
+  ];
+  assert.equal(pickCenterAtlasTarget(widePin, 1000, 600), 'clear_west');
+
+  // Narrow (< 700 px) empty pin: rest bottom = 42, rest top = -18; 1.22x scaled bottom = 51.24.
+  // With unscaled +5 px ring = 56.24; with CSS-scaled +6.1 px ring = 57.34.
+  // Neighbor pin at y = 375 has rest top = 357 (5.76 px clear of scaled box, grazed by 6.1 px ring).
+  const narrowPin: readonly AtlasNavTarget[] = [
+    { id: 'center', x: 200, y: 300, kind: 'pin', label: '' },
+    { id: 'below', x: 200, y: 375, kind: 'pin', label: '' },
+    { id: 'clear_west', x: 40, y: 300, kind: 'pin', label: '' },
+  ];
+  assert.equal(pickCenterAtlasTarget(narrowPin, 400, 600), 'clear_west');
+
+  // Wide empty cluster orb: rest bottom = 46; 1.14x scaled = 52.44.
+  // With unscaled +5 px ring = 57.44; with CSS-scaled +5.7 px ring = 58.14.
+  // Neighbor pin at y = 392 has rest top = 358 (5.56 px clear of scaled box, grazed by 5.7 px ring).
+  const wideOrb: readonly AtlasNavTarget[] = [
+    { id: 'center_orb', x: 500, y: 300, kind: 'orb', label: '' },
+    { id: 'below_pin', x: 500, y: 392, kind: 'pin', label: '' },
+    { id: 'clear_west', x: 200, y: 300, kind: 'pin', label: '' },
+  ];
+  assert.equal(pickCenterAtlasTarget(wideOrb, 1000, 600), 'clear_west');
+});
