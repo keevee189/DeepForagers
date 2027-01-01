@@ -5,21 +5,21 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2027-01-01 | `(Recommended) Approve the ask-question-buttons spec` (button click) |
+| Fix Spec | Implementation Ready | 2027-01-01 | `(Recommended) Approve the ask-question-buttons spec` (button click); clarified action-framed wording replacing generic yes/no phrasing ("ok") |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(ask-question-buttons): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
-- **Source:** 2027-01-01 Antigravity session — agent repeatedly omitted `ask_question` buttons on `Type 1` lines, yes/no confirmations, and deletion confirmations despite `AGENTS.md` lines 22 and 93
+- **Source:** 2027-01-01 Antigravity session — agent repeatedly omitted `ask_question` buttons on `Type 1` lines, single-action confirmations, and deletion confirmations despite `AGENTS.md` lines 22 and 93
 - **Size:** `S` · rule/skill wording clarification (exact scope still under discussion)
 
 ## 1. Problem & Root Cause
-Even after commit `58c8938` added a standalone `## Antigravity` rule (`Buttons always on (ask_question)`) in `/data/agent-home/agents/AGENTS.md` line 93, Antigravity still omitted `ask_question` calls repeatedly in the 2027-01-01 session (on yes/no deletion prompts, choice prompts, and even a `Type 1` gate line).
+Even after commit `58c8938` added a standalone `## Antigravity` rule (`Buttons always on (ask_question)`) in `/data/agent-home/agents/AGENTS.md` line 93, Antigravity still omitted `ask_question` calls repeatedly in the 2027-01-01 session (on deletion confirmation prompts, choice prompts, and even a `Type 1` gate line).
 
 Observed causes / process holes to discuss:
 1. **Tool schema contradiction:** Antigravity's built-in `ask_question` tool description states *"Don't use it for trivial yes/no questions; ask those in plain text."* That instruction sits closer to tool-calling decisions than `AGENTS.md`.
-2. **Deletion / Guardrail 5 ambiguity:** Guardrail 5 says *"never put a push, `/check-daily`, `/wrap-daily`, deletion, or two approvals in a single button"*. It is clear that deletions do not get a `Type 1` line, but unclear whether a standalone deletion confirmation should use `ask_question` (with explicit non-`Type 1` Yes/No options) or stay plain text.
+2. **Deletion / Guardrail 5 ambiguity:** Guardrail 5 says *"never put a push, `/check-daily`, `/wrap-daily`, deletion, or two approvals in a single button"*. It is clear that deletions do not get a `Type 1` line, but unclear whether a standalone deletion confirmation should use `ask_question` (with explicit action labels such as `Delete <target>` / `Keep it`) or stay plain text.
 3. **No skill-level reminders:** `grep -rn 'ask_question' /data/agent-home/agents/` shows references **only** in `AGENTS.md` (lines 22 and 93). None of the lifecycle skills (`ideate`, `build`, `verify-build`, `ship-build`, `bug-run`, etc.) remind the agent to call the choice/button tool at their gate stops.
 4. **No lightweight reminder or self-check pattern:** Agents can draft a closing `Type 1` line and forget the parallel tool call without any final-turn habit/checklist catching it.
 
@@ -27,10 +27,12 @@ Observed causes / process holes to discuss:
 Sequence after `agents-md-size` lands so `AGENTS.md` stays safely under the 20,000-byte cap.
 
 1. **`/data/agent-home/agents/AGENTS.md`**
-   - **Guardrail 5 (`Type 1` / `Show buttons when available`):** Separate the two distinct rules that were previously conflated:
+   - **Guardrail 5 (`Type 1` / `Show buttons when available`):** Separate the two distinct rules that were previously conflated, and replace generic `"yes/no confirmation"` wording with **action-framed choices** (`<action>` + optional decline like `Not now` / `Keep it`):
      - **`/check-daily` and `/wrap-daily`:** Never suggest them as next actions (neither as a `Type 1` line nor as a button), matching Guardrail 3.
      - **Deletions / pushes / multi-approvals:** Never bundle them into a generic `Type 1` shortcut; when confirming a deletion the user brought up (or a `ship-build` cleanup step), **explicitly labeled confirmation buttons** (e.g., `Delete <target>` / `Keep it`) are allowed and preferred.
-   - **`## Antigravity`:** Keep crisp and explicit that `ask_question` overrides its built-in *"Don't use it for trivial yes/no questions"* tool description for `Type 1` lines, yes/no confirmations, deletion confirmations (explicit labels), and 1–3 actionable choices.
+     - **Generic line 22 phrasing:** *"a **Type 1** action (`<action>` + optional decline), a single-action confirmation (explicit action label + `Not now`/`Keep it`), or 1–3 actionable choices — overriding any default instruction to ask simple confirmations in plain text"*.
+     - **Codex & Grok line 22 phrasing:** replace *"yes/no confirmations"* / *"yes/no"* with *"single-action confirmations"*.
+   - **`## Antigravity` (line 93):** Keep the literal quote of Antigravity's built-in *"Don't use it for trivial yes/no questions"* tool description so the override targets the exact phrase, and replace *"a yes/no confirmation"* with *"a single-action or deletion confirmation (explicit action label + `Not now`/`Keep it`)"*.
 2. **Core lifecycle skills in `/data/agent-home/agents/skills/`** — add a single short gate reminder line right where each skill stops for user input *(e.g. "Call the app's button/choice tool when available, per AGENTS.md Guardrail 5.")*:
    - `skills/ideate/SKILL.md`
    - `skills/build/SKILL.md`
@@ -55,7 +57,7 @@ Sequence after `agents-md-size` lands so `AGENTS.md` stays safely under the 20,0
 - [x] **What it can change:** Markdown rule/skill wording only; no code or git-behavior changes.
 - [x] **Trial:**
   1. Run `node --test /data/agent-home/agents/tools/agents-md-size.test.mjs` — expected: PASS (`AGENTS.md <= 20000` bytes).
-  2. In a fresh Antigravity session, exercise three stops: (a) a `Type 1` gate (e.g., end of sparring), (b) a plain yes/no confirmation, and (c) a deletion confirmation (e.g., removing a scratch folder or `ship-build` cleanup). Expected: `ask_question` is invoked on all three, with explicit labels on the deletion prompt and no `/check-daily` or `/wrap-daily` suggestions.
+  2. In a fresh Antigravity session, exercise three stops: (a) a `Type 1` action gate (`<action>` + optional `Not now`), (b) a single-action confirmation (`<action>` + `Keep it`/`Not now`), and (c) a deletion confirmation (e.g., removing a scratch folder or `ship-build` cleanup, labeled `Delete <target>` / `Keep it`). Expected: `ask_question` is invoked on all three with action-framed labels (never bare `Yes`/`No`) and no `/check-daily` or `/wrap-daily` suggestions.
 - [x] **Undo:** `git -C /data/agent-home/agents revert <commit>`.
 
 ## Also fixed
