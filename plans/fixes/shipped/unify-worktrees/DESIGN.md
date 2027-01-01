@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the spec."* Earlier: *"can we also make a similar change: Claude -> .worktrees/claude, Antigravity -> .worktrees/gemini, Codex -> .worktrees/codex"* then *"ok. pls write a spec for that, we can take care of that immediately after."* |
+| Fix Spec | Implemented | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the spec."* Earlier: *"can we also make a similar change: Claude -> .worktrees/claude, Antigravity -> .worktrees/gemini, Codex -> .worktrees/codex"* then *"ok. pls write a spec for that, we can take care of that immediately after."* |
 | 2a — Build & Polish | Done | 2027-01-01 | Grok (`Grok 4.7`). Implemented in `agents` `d53577a` and DeepForagers `da73fcbf`. New worktrees go to `.worktrees/<agent>/`; legacy folders stay ignored and scanned. |
 | 2b — Checkpoint & Review | PASS | 2027-01-01 | Built by Grok 4.7. Commit (`fix(unify-worktrees): implemented`): `da73fcbf`, `agents@d53577a`. Reviewed by Antigravity (Gemini Helium (Medium)), adversary. |
-| Archived | Pending | | |
+| Archived | Implemented | 2027-01-01 | Selected *"Archive it and run ship-build"*, then *"Merge it into main of the agents repo"*. `agents` merged into `main` at `d53577a` (606/607 live tests pass, 1 skipped). DeepForagers archived into `plans/fixes/shipped/unify-worktrees/`. |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2027-01-01, follow-up to `grok-parity` (which moved Grok to `.worktrees/grok`).
@@ -123,3 +123,5 @@ Expect:
 | 2027-01-01 | Ideation | *"can we also make a similar change: Claude -> .worktrees/claude, Antigravity -> .worktrees/gemini, Codex -> .worktrees/codex"* | Draft as a separate follow-up spec to `grok-parity`. Keep legacy paths ignored/scanned during transition and do not auto-move live worktrees. |
 | 2027-01-01 | Draft | *"ok. pls write a spec for that, we can take care of that immediately after."* | Write `plans/fixes/unify-worktrees/DESIGN.md` in `20270101-unify-worktrees-spec` worktree. No implementation yet. |
 | 2027-01-01 | Spec approved | `"1"`, to *"Type 1 if you want to approve the spec."* | Spec approved (`Implementation Ready`). Ready to build after `grok-parity` merges. |
+| 2027-01-01 | Archive | Selected *"Archive it and run ship-build"* | Archive the verified tool in the home repo. |
+| 2027-01-01 | Agents main | Selected *"Merge it into main of the agents repo"* | Separate OK to fast-forward `agents` `main` to `d53577a`. |
