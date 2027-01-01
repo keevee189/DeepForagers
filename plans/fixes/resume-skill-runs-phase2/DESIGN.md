@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2027-01-01 | Reopened after `review-and-report-progress-bar`: `"1"`, to *"Type 1 if you want to add these three changes to the phase 2 spec"*. Needs approval again. Earlier: `"1"`, to *"Type 1 if you want to approve the phase 2 spec"*. Drafted on `"1"`, to *"Type 1 if you want to write the phase 2 spec"* |
+| Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the updated phase 2 spec"*. Reopened after `review-and-report-progress-bar`: `"1"`, to *"Type 1 if you want to add these three changes to the phase 2 spec"*. Needs approval again. Earlier: `"1"`, to *"Type 1 if you want to approve the phase 2 spec"*. Drafted on `"1"`, to *"Type 1 if you want to write the phase 2 spec"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(resume-skill-runs-phase2): implemented`): |
 | Archived | Pending | | |
