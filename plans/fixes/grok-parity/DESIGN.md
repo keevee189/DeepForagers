@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | Selected *"Approve the spec"*, to *"Type 1 if you want to approve the spec."* Earlier: *"Write the spec"* after the recommended defaults. *"A — Allow a one-time manual worktree in scratch/grok for this spec only"* |
 | 2a — Build & Polish | Done | 2027-01-01 | Antigravity (`Gemini Helium (Medium)`). Implemented in `agents` `1996cc2` (+ round-1 fixes `81f963b`, `.worktrees/grok` at `00a65cb`) and `DeepForagers` `27f51ca6` (`.worktrees/grok` at `260cb27b`). Grok-session `.worktrees/grok/trial` sandbox check hit `.git` write restriction across all workspace folders; Vijay approved outside-sandbox `git worktree add` (see Decision Log). |
-| 2b — Checkpoint & Review | PASS | 2027-01-01 | built by Gemini Helium (Medium). Commit (`fix(grok-parity): implemented`): `27f51ca6`, `agents@1996cc2`; fixes verified at `agents@81f963b`. |
+| 2b — Checkpoint & Review | PASS | 2027-01-01 | built by Gemini Helium (Medium). Commit (`fix(grok-parity): implemented`): `27f51ca6`, `agents@1996cc2`; fixes verified at `agents@00a65cb`, `DeepForagers@3054e74d`. |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -138,9 +138,9 @@ Expect four distinct owned paths, Grok role line `model \`grok-4.7-medium\``, un
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2027-01-01 | DeepForagers at `68358054`: 801/801 essential unit pass, 159/159 exhaustive unit pass; browser tests: N/A — nothing that players see was changed. `agents` at `81f963b`: 606/607 pass, 1 skipped, 0 fail. |
 | Live browser check | N/A — nothing shipped in the app | | |
-| Trial (`Process / Tooling` only) | PASS | 2027-01-01 | Repeated by Grok (Grok 4.7 Medium), adversary, in fresh clones at `agents@00a65cb` / `DeepForagers@260cb27b`: `agents` 606/607 pass (1 skipped), DeepForagers 801/801, Grok ``model `grok-4.7-medium` ``, IDs `C.270101010119` `G.270101010120` `X.270101010121` `K.270101010122`, `live.mjs status --agent grok` named port `8131`. Grok-session `.worktrees/grok/trial` sandbox check hit `Operation not permitted` creating `.git` across all workspace folders; resolved by Vijay accepting outside-sandbox `git worktree add` for Grok (see Decision Log). |
-| Local checkpoint commit (`fix(grok-parity): implemented`) | Done | 2027-01-01 | `27f51ca6`, `agents@1996cc2` (fixes at `agents@81f963b`) — clean git tree in both worktrees. |
-| `/check-code 20270101 plans/fixes/grok-parity` | PASS | 2027-01-01 | By Grok (Grok 4.7 Medium), adversary. Reviewed `68358054`, `agents@1996cc2`, fixes verified at `agents@81f963b`; standards read: 0 of 7, not touched: visual/audio standards; Must-Fix: 0; open: none. Reports: `.reports/fixes/grok-parity-grok-round-1.md`, `grok-parity-grok-round-2.md`. |
+| Trial (`Process / Tooling` only) | PASS (user accepted: M3) | 2027-01-01 | Round 3 clone trial at `agents@00a65cb` / `DeepForagers@260cb27b`: `agents` 606/607 pass (1 skipped), DeepForagers 801/801, Grok worktree under `.worktrees/grok`, ``model `grok-4.7-medium` ``, IDs `C.270101010119` `G.270101010120` `X.270101010121` `K.270101010122`, `live.mjs status --agent grok` named `8131`. Sandbox checkout still cannot write `.git`; user accepted outside-sandbox `git worktree add`. |
+| Local checkpoint commit (`fix(grok-parity): implemented`) | Done | 2027-01-01 | `27f51ca6`, `agents@1996cc2` (later commits: `agents@81f963b`, `00a65cb`; `DeepForagers@260cb27b`, `4cc85cea`, `3054e74d`) — clean git tree in both worktrees. |
+| `/check-code 20270101 plans/fixes/grok-parity` | PASS | 2027-01-01 | By Grok (Grok 4.7 Medium), adversary. Reviewed `3054e74d`, `agents@00a65cb`; standards read: 0 of 7, not touched: visual/audio standards; Must-Fix: 0; open: none; M3 verified after user confirmation; S4, S5 verified; S6 withdrawn; listed: N1 (optional: add exact reviewer-chat confirmation wording to Decision Log). Report: `.reports/fixes/grok-parity-grok-round-7.md`. |
 | `/check-ui` | N/A — nothing shipped changed | | Tooling trial replaces UI review |
 
 ## Decision Log
