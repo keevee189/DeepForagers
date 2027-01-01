@@ -14,7 +14,7 @@
 - **Player impact:** `looks wrong · on opening · stays · everyone`
 - **Size:** `S · one line in ts/atlasMap.ts plus unit test`
 - **Branch:** `daily_feature`
-- **Proof:** `unit, fails at b20ad74e: pickCenterAtlasTarget picks center pin when neighbor sits 5.52 px outside its 1.22x scaled box (grazed by 6.1 px CSS-scaled ring)`
+- **Proof:** unit, fails at b20ad74e: pickCenterAtlasTarget picks center pin when neighbor sits 5.52 px outside its 1.22x scaled box (grazed by 6.1 px CSS-scaled ring)
 - **Prepared:** `b20ad74e`
 
 ![Marine Iguana gold focus ring grazes Gulf & FL pill border on phone](shots/atlas-focus-ring-pad-scale-phone.jpg)
