@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the spec."* |
-| 2a — Build & Polish | In progress | 2027-01-01 | `/build 26 review-and-report-progress-bar`. Built `agents@0c6fb3c` (`skills/review-and-report/SKILL.md` §2 + §4). |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(review-and-report-progress-bar): implemented`): |
+| 2a — Build & Polish | In progress | 2027-01-01 | `/build 26 review-and-report-progress-bar`. Built `agents@da0e298` (`skills/review-and-report/SKILL.md` §2 + §3 + §4, including Closed-before-verdict). |
+| 2b — Checkpoint & Review | Pending | 2027-01-01 | `e574d78f`, `agents@da0e298` (after Closed-verdict change; earlier squash `c60f163a`, `agents@f6378cb`) |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -56,7 +56,7 @@ N/A — Process / Tooling spec.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Trial (`Process / Tooling` only; consistency walk of `review-and-report/SKILL.md` vs `check-code/SKILL.md`) | Builder: matched | 2027-01-01 | Read worktree `skills/review-and-report/SKILL.md` §2 and §4 at `agents@0c6fb3c` alongside `skills/check-code/SKILL.md:13-15` (and `check-ui` the same). Expected: no contradiction about the code-block count; `progress done` placement unambiguous. Actual: §2 keeps `progress.mjs` tracking and puts the `progress done` block in the report and above the trailing `/review-and-report` block; §4 says the one last code block is the paste-ready `/review-and-report` block, and the `progress` chat block sits above it in the plain-words answer. `check-code`/`check-ui` still require copying every progress chat block. Matched. Live behavior waits for the next adversarial `/review-and-report` round. |
-| Local checkpoint commit (`fix(review-and-report-progress-bar): implemented`) | | | Clean git tree before review |
+| Trial (`Process / Tooling` only; consistency walk of `review-and-report/SKILL.md` vs `check-code/SKILL.md`) | Builder: matched | 2027-01-01 | Throwaway clone of `agents@da0e298`. Read `skills/review-and-report/SKILL.md` §2, §3 and §4 alongside `skills/check-code/SKILL.md:13-15`. Expected: no contradiction about the code-block count; `progress done` placement unambiguous; no verdict until `Closed`. Actual: §2 keeps progress tracking, puts the `progress done` block in the report and above the trailing block, and forbids a verdict until `Closed`; §3 says a `PASS` without that Closed block does not count; §4 keeps the paste-ready block last and puts the Closed block above the verdict. `check-code` still requires copying every progress chat block and no `PASS` before close. Matched. Live behavior waits for the next adversarial `/review-and-report` round. |
+| Local checkpoint commit (`fix(review-and-report-progress-bar): implemented`) | `e574d78f`, `agents@da0e298` | 2027-01-01 | Clean trees. Home merge-base `aac97779`; agents merge-base `8b89d08`. |
 | `/check-code main plans/fixes/review-and-report-progress-bar` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
 | `/check-ui` | N/A — nothing shipped changed | | Skill markdown only |
