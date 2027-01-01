@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2027-01-01 | *"Write the spec"* after the recommended defaults. *"A — Allow a one-time manual worktree in scratch/grok for this spec only"* |
+| Fix Spec | Implementation Ready | 2027-01-01 | Selected *"Approve the spec"*, to *"Type 1 if you want to approve the spec."* Earlier: *"Write the spec"* after the recommended defaults. *"A — Allow a one-time manual worktree in scratch/grok for this spec only"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(grok-parity): implemented`): |
 | Archived | Pending | | |
@@ -81,11 +81,11 @@ Out of this pass: `skills/side/SKILL.md`, `skills/bug-run/agents/claude/*`, home
 N/A — no app UI, state, drawing, narration, timing or science changes.
 
 ### Track C — Process / Tooling
-- [ ] **Where it lives:** This spec stays in DeepForagers on the day branch `20261231`. Shared code and skill text live in `$AGENT_HOME/agents` and merge into that repo's `main` only on a separate OK that names the repo. DeepForagers operational files go into the day branch. Until `worktree.mjs` accepts `grok`, this spec uses the one-time manual worktree `$AGENT_HOME/scratch/grok/20261231-grok-parity-spec`. The build uses a supported helper, or a later Grok worktree after the helper accepts `grok`.
-- [ ] **Who runs it:** Vijay and the existing agents. Grok runs the same lifecycle commands with `--agent grok` once the lists accept it. Claude keeps the night timer. No new unattended Grok job.
-- [ ] **What it can change:** Only the listed tooling, docs, tests and project settings during implementation. At runtime each command keeps its current authority. No home-config edits, no push, no rewrite of old records. The always-on server on `8131` starts only through `live.mjs`.
-- [ ] **Trial:** Builder and independent reviewer each use fresh clones, as below. Also run the worktree access trial before adopting `.grok/worktrees/`.
-- [ ] **Undo:** Stop new Grok writes. Keep `K` readers until live K findings are gone or still readable. Revert the agents commits on a separate OK, then the DeepForagers commits through the day workflow. Leave the other agents' ports and settings intact.
+- [x] **Where it lives:** This spec stays in DeepForagers on the day branch `20261231`. Shared code and skill text live in `$AGENT_HOME/agents` and merge into that repo's `main` only on a separate OK that names the repo. DeepForagers operational files go into the day branch. Until `worktree.mjs` accepts `grok`, this spec uses the one-time manual worktree `$AGENT_HOME/scratch/grok/20261231-grok-parity-spec`. The build uses a supported helper, or a later Grok worktree after the helper accepts `grok`.
+- [x] **Who runs it:** Vijay and the existing agents. Grok runs the same lifecycle commands with `--agent grok` once the lists accept it. Claude keeps the night timer. No new unattended Grok job.
+- [x] **What it can change:** Only the listed tooling, docs, tests and project settings during implementation. At runtime each command keeps its current authority. No home-config edits, no push, no rewrite of old records. The always-on server on `8131` starts only through `live.mjs`.
+- [x] **Trial:** Builder and independent reviewer each use fresh clones, as below. Also run the worktree access trial before adopting `.grok/worktrees/`.
+- [x] **Undo:** Stop new Grok writes. Keep `K` readers until live K findings are gone or still readable. Revert the agents commits on a separate OK, then the DeepForagers commits through the day workflow. Leave the other agents' ports and settings intact.
 
 ### Worktree access trial before adoption
 In a fresh Grok session rooted at each repo, without widening permissions, create a disposable checkout under `.grok/worktrees/trial`, write one file there, and remove it. A command that works only outside the sandbox does not count. If the path is not writable, stop and return for a location decision. No automatic fallback to another agent's folder.
@@ -149,3 +149,4 @@ Expect four distinct owned paths, Grok role line `model \`grok-4.7-medium\``, un
 | 2027-01-01 | Defaults | Selected the recommended package | `grok`, letter `K`, port `8131`, `.grok/worktrees`, `Grok 4.7 (Medium)` for both roles, trailer with the model name. |
 | 2027-01-01 | Draft | Selected *"Write the spec"* | Write `DESIGN.md` only. No implementation. |
 | 2027-01-01 | Worktree | Selected *"A — Allow a one-time manual worktree in scratch/grok for this spec only"* | **Overrides global §6 worktree creation for this spec only:** the helper rejects `grok`. Use `$AGENT_HOME/scratch/grok/20261231-grok-parity-spec`. |
+| 2027-01-01 | Spec approved | Selected *"Approve the spec"*, to *"Type 1 if you want to approve the spec."* | Spec approved. Ready to build. No implementation in this turn. |
