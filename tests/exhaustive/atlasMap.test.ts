@@ -48,23 +48,23 @@ test('pickCenterAtlasTarget skips crowded center target for next outward clear t
 });
 
 test('pickCenterAtlasTarget uses cluster orb (1.14x) vs pin (1.22x) focus scale footprints', () => {
-  // Wide empty label: orb rest top=-50, bottom=46 (1.14x -> -57, +52.44);
-  // pin rest left=-22, right=22, top=-34, bottom=34 (1.22x -> ±26.84, ±41.48).
+  // Wide empty label: orb rest top=-50, bottom=46, disc middle 14 above y, drawn ring (32 + 5) * 1.14 = 42.18;
+  // pin rest left=-22, right=22, top=-34, bottom=34, disc middle 12 above y, drawn ring (22 + 5) * 1.22 = 32.94.
   const orbCenter: readonly AtlasNavTarget[] = [
     { id: 'orb_mid', x: 500, y: 300, kind: 'orb', label: '' },
-    { id: 'below_neighbor', x: 500, y: 382, kind: 'pin', label: '' }, // restTop = 348 < 352.44 -> orb overlaps
+    { id: 'above_neighbor', x: 500, y: 213, kind: 'pin', label: '' }, // restBottom = 247 > 243.82 -> orb ring overlaps
     { id: 'clear_west', x: 200, y: 300, kind: 'pin', label: '' },
   ];
-  assert.equal(pickCenterAtlasTarget(orbCenter, 1000, 600), 'clear_west');
+  assert.equal(pickCenterAtlasTarget(orbCenter, 1000, 600), 'above_neighbor');
 
   const pinCenter: readonly AtlasNavTarget[] = [
     { id: 'pin_mid', x: 500, y: 300, kind: 'pin', label: '' },
-    { id: 'below_neighbor', x: 500, y: 382, kind: 'pin', label: '' }, // restTop = 348 >= 341.48 -> pin clears
+    { id: 'above_neighbor', x: 500, y: 213, kind: 'pin', label: '' }, // restBottom = 247 <= 255.06 -> pin ring clears
     { id: 'clear_west', x: 200, y: 300, kind: 'pin', label: '' },
   ];
   assert.equal(pickCenterAtlasTarget(pinCenter, 1000, 600), 'pin_mid');
 
-  // Pin 1.22x-only overlap: dx = 46 clears at 1.0x (44 < 46, gap +2) but overlaps at 1.22x (48.84 > 46, gap -2.84).
+  // Pin ring-only overlap: dx = 46 leaves the resting boxes 2 px apart, but the neighbor starts 24 px from the disc middle (ring 32.94).
   const pinFocusOnlyOverlap: readonly AtlasNavTarget[] = [
     { id: 'pin_center', x: 500, y: 300, kind: 'pin', label: '' },
     { id: 'pin_neighbor', x: 546, y: 300, kind: 'pin', label: '' },
@@ -74,25 +74,25 @@ test('pickCenterAtlasTarget uses cluster orb (1.14x) vs pin (1.22x) focus scale 
 });
 
 test('pickCenterAtlasTarget uses narrow (< 700 px) footprints, narrowLabel, and 5 px ring padding', () => {
-  // Empty narrow pin: rest top=-18, bottom=42 (1.22x + 5px ring -> top=-26.96, bottom=56.24).
-  // Empty wide pin: rest top=-34, bottom=34 (1.22x + 5px ring -> top=-46.48, bottom=46.48).
-  // With neighbor at y=375 (narrow restTop=357 >= 356.24 clears; wide restTop=341 < 346.48 overlaps).
+  // Empty narrow pin: rest top=-18, bottom=42, disc middle at y, drawn ring (18 + 5) * 1.22 = 28.06.
+  // Empty wide pin: rest top=-34, bottom=34, disc middle 12 above y, drawn ring (22 + 5) * 1.22 = 32.94.
+  // With neighbor at y=364 (narrow restTop=346 >= 342 clears; wide restTop=330 < 334 overlaps).
   const targets: readonly AtlasNavTarget[] = [
     { id: 'center', x: 200, y: 300, kind: 'pin', label: '' },
-    { id: 'below', x: 200, y: 375, kind: 'pin', label: '' },
+    { id: 'below', x: 200, y: 364, kind: 'pin', label: '' },
     { id: 'clear_west', x: 40, y: 300, kind: 'pin', label: '' },
   ];
   assert.equal(pickCenterAtlasTarget(targets, 400, 600), 'center');
   assert.equal(pickCenterAtlasTarget(targets, 1000, 600), 'clear_west');
 
-  // 5 px focus ring pad (S3): at y=370 narrow scaled box alone clears (352 >= 351.24)
-  // but with the +5 px outer ring (356.24 > 352) center skips to below_graze (focusedTop=343.04 >= 342).
+  // 5 px focus ring pad (S3): at y=233 the neighbor ends at 275, clear of the scaled disc alone (starts at 278.04)
+  // but not of the ring around it (starts at 271.94), so center skips to above_graze (its box ends at 275, center starts at 282).
   const ringGraze: readonly AtlasNavTarget[] = [
     { id: 'center', x: 200, y: 300, kind: 'pin', label: '' },
-    { id: 'below_graze', x: 200, y: 370, kind: 'pin', label: '' },
+    { id: 'above_graze', x: 200, y: 233, kind: 'pin', label: '' },
     { id: 'clear_west', x: 40, y: 300, kind: 'pin', label: '' },
   ];
-  assert.equal(pickCenterAtlasTarget(ringGraze, 400, 600), 'below_graze');
+  assert.equal(pickCenterAtlasTarget(ringGraze, 400, 600), 'above_graze');
 
   // S1: narrow orb uses narrowLabel below 700 px instead of wider shortLabel.
   const narrowOrbTargets: readonly AtlasNavTarget[] = [
@@ -104,7 +104,7 @@ test('pickCenterAtlasTarget uses narrow (< 700 px) footprints, narrowLabel, and 
       label: 'Antarctic Peninsula & Scotia',
       narrowLabel: 'Scotia Sea',
     },
-    // Positioned right outside "Scotia Sea" focused+ring box, inside "Antarctic Peninsula & Scotia".
+    // Positioned right outside the resting "Scotia Sea" box and its ring, inside "Antarctic Peninsula & Scotia".
     { id: 'side_pin', x: 280, y: 300, kind: 'pin', label: '' },
     { id: 'far_west', x: 40, y: 300, kind: 'pin', label: '' },
   ];
@@ -113,15 +113,15 @@ test('pickCenterAtlasTarget uses narrow (< 700 px) footprints, narrowLabel, and 
 
 test('pickCenterAtlasTarget falls back to largest minimum clearance when all targets overlap', () => {
   // Pair a+b sit very close (5px apart); target c is slightly further from pair (10px overlap)
-  // Using empty wide pins: rest width=44 (-22..22), focused width=53.68 (-26.84..26.84)
-  // Distance 40 -> gapX = -8.84; Distance 20 -> gapX = -28.84
+  // Using empty wide pins in a row: the neighbor's box starts (distance - 22) from the disc middle, the ring reaches 32.94
+  // Distance 40 -> ring gap = -14.94; Distance 20 -> ring gap = -32.94 (disc middle inside the neighbor's box)
   const allOverlap: readonly AtlasNavTarget[] = [
     { id: 'a_center', x: 500, y: 300, kind: 'pin', label: '' },
     { id: 'b_tight', x: 505, y: 300, kind: 'pin', label: '' },
     { id: 'c_least_bad', x: 545, y: 300, kind: 'pin', label: '' },
   ];
-  // a_center overlaps b_tight heavily (dx=5 -> -43.84); b_tight overlaps both;
-  // c_least_bad is 40px from b_tight (dx=40 -> -8.84) -> largest min clearance
+  // a_center overlaps b_tight heavily (dx=5 -> boxes -39); b_tight overlaps both;
+  // c_least_bad is 40px from b_tight (dx=40 -> ring -14.94) -> largest min clearance
   assert.equal(pickCenterAtlasTarget(allOverlap, 1000, 600), 'c_least_bad');
 
   // Same minClearance, different center distances: closer-to-center wins even with larger id.

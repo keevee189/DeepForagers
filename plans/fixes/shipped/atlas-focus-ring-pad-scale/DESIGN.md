@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2027-01-01 | *"Approve 4630"* (`--prepare 4630`): the ring as it is drawn, section 2. Earlier: *"Simple fix — create ready card with unit test proof (scale ring pad by a.s)"* (`--qualify 4630`) |
-| 2a — Build & Polish | Pending | | Trigger: `bug-run --fix 4630` |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(atlas-focus-ring-pad-scale): implemented`): |
-| Archived | Pending | | |
+| Fix Spec | Implemented | 2027-01-01 | *"Approve 4630"* (`--prepare 4630`): the ring as it is drawn, section 2. Earlier: *"Simple fix — create ready card with unit test proof (scale ring pad by a.s)"* (`--qualify 4630`) |
+| 2a — Build & Polish | Done | 2027-01-01 | `bug-run --fix 4630` |
+| 2b — Checkpoint & Review | waits for /check-daily | 2027-01-01 | Commit (`fix(atlas-focus-ring-pad-scale): implemented`): `71b7c200` |
+| Archived | Implemented | 2027-01-01 | By `bug-run --fix 4630` (run `20270101-bugs-2`), merged into `20270101-feature` |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Source:** `atlas-clear-initial-focus` /check-feature S1 (`plans/code_reviews/20261230_atlas-clear-initial-focus_feature_check/report.md`, `987e792c`), finding `G.261230104630`
@@ -103,8 +103,8 @@ N/A — app code fix.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
-| Local checkpoint commit (`fix(atlas-focus-ring-pad-scale): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/atlas-focus-ring-pad-scale` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/atlas-focus-ring-pad-scale <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2027-01-01 | 801 of 801; both must-run exhaustive files: 3 of 3 and 10 of 10 |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2027-01-01 | Builder, headless Playwright, own server: World View and 7 regions at `390×844`, `844×390`, `1280×800`. The ring touches no neighbor on load in all 24 (smallest gap 1.0 px, `844×390` California Current). Tap, arrow key, `Esc`, search: no errors |
+| Local checkpoint commit (`fix(atlas-focus-ring-pad-scale): implemented`) | Done | 2027-01-01 | `71b7c200`, clean git tree |
+| `/check-code 20270101-feature plans/fixes/shipped/atlas-focus-ring-pad-scale` | waits for /check-daily | | |
+| `/check-ui plans/fixes/shipped/atlas-focus-ring-pad-scale 20270101-feature <url>` | waits for /check-daily | | |
