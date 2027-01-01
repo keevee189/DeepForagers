@@ -64,8 +64,8 @@ All in `$AGENT_HOME/agents`.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` | Builder: 628/628 pass | 2027-01-01 | Worktree `$AGENT_HOME/scratch/grok/20270101-progress-bar-in-chat/agents` at `a6ddf34` (same tree as checkpoint `52ebbf7`). Full review is `/verify-build`. |
-| Trial (replaces the browser check and `/check-ui`) | Builder: matched | 2027-01-01 | Throwaway clone `$AGENT_HOME/scratch/grok/20270101-progress-bar-in-chat/trial-clone`. Command: `node $AGENT_HOME/scratch/grok/20270101-progress-bar-in-chat/agents/tools/progress.mjs --repo <clone> …`. Code identical after squash to `agents@52ebbf7`. Expected: start `0/8` block; tick `C1` no block; tick `C2` block `2/8`; `done` `Not closed` naming `C3`–`C8`; rest ticked then `done` block `8/8` and `Closed`. Actual: same. Also dropped old `ask-question-buttons` `check-code` run. Step 5 waits until agents `main` has this change and the user has seen the bars. |
+| `node --test tools/*.test.mjs` | Builder: 628/628 pass | 2027-01-01 | Worktree `$AGENT_HOME/scratch/grok/20270101-progress-bar-in-chat/agents` at checkpoint `52ebbf7`. Full review is `/verify-build`. |
+| Trial (replaces the browser check and `/check-ui`) | Builder: matched | 2027-01-01 | Throwaway clone `$AGENT_HOME/scratch/grok/20270101-progress-bar-in-chat/trial-clone-checkpoint`. Command: `node $AGENT_HOME/scratch/grok/20270101-progress-bar-in-chat/agents/tools/progress.mjs --repo <clone> …` at `agents@52ebbf7`. Expected: start `0/8` block; tick `C1` no block; tick `C2` block `2/8`; `done` `Not closed` naming `C3`–`C8`; rest ticked then `done` block `8/8` and `Closed`. Actual: same. Also dropped old `ask-question-buttons` `check-code` run. Step 5 waits until agents `main` has this change and the user has seen the bars. |
 | Local checkpoint commit | `7d797dea`, `agents@52ebbf7` | 2027-01-01 | Squashed WIP on unpushed `20270101-progress-bar-in-chat` in both repos. |
 | `/check-code 20270101 plans/fixes/progress-bar-in-chat` | | | |
 | `/check-ui` | `N/A — nothing shipped changed` | | Tool only |
