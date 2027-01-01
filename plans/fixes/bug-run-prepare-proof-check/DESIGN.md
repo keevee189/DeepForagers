@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | *"(Recommended) Approve the spec (Spec approved)"* |
 | 2a — Build & Polish | Complete | 2027-01-01 | Worktree `agents@f8f8cff`; 65/65 unit tests passed; trial matched |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(bug-run-prepare-proof-check): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2027-01-01 | Built by Antigravity (Gemini Helium (Medium)); reviewed by Grok 4.7 (`PASS`). Checkpoints `f09cbabf`, `agents@f8f8cff`; `N1` unit test added at `agents@b0c0723` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -68,12 +68,14 @@ N/A — Process / Tooling spec.
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| N1 (missing unit test for `missing Proof line`) | New | `agents@b0c0723` | `node --test tools/bug-run.test.mjs tools/bug-run-merge-each-bug.test.mjs` (`86/86`) |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/bug-run.test.mjs` in `$AGENT_HOME/agents` worktree | `PASS` (65/65) | 2027-01-01 | Commit `f8f8cff` (`16` suites, `0` failed), incl. 3 new proof-parity tests |
-| Trial (`Process / Tooling` only; throwaway repo fixture) | `Builder: matched` | 2027-01-01 | Commit `f8f8cff` (identical tree to WIP `f1b5ec9`); ran `node tools/bug-run.mjs --repo <tmp> --prepare 4630` and `--fix 4630` on a Ready card with backtick-wrapped `- **Proof:** \`unit, fails at init: fails\``. Expected: both report `no proof (Proof line must start with unit, browser, or picture (no backticks))`, `--fix` appends `: bug-run --prepare 4630`, `--prepare` does not. Actual: `--prepare` → `🟢 no proof (Proof line must start with unit, browser, or picture (no backticks))`; `--fix` → `Skipped: 🟢 **4630 · Backtick proof trial**: no proof (Proof line must start with unit, browser, or picture (no backticks)): bug-run --prepare 4630.` |
-| Local checkpoint commit (`fix(bug-run-prepare-proof-check): implemented`) | | | Clean git tree before review |
-| `/check-code main plans/fixes/bug-run-prepare-proof-check` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
-| `/check-ui` | N/A — nothing shipped changed | | Tool script only |
+| `node --test tools/bug-run.test.mjs` in `$AGENT_HOME/agents` worktree | `PASS` (86/86) | 2027-01-01 | Commit `agents@b0c0723` (code identical to reviewed `f8f8cff`; `N1` test added): `tools/bug-run.test.mjs` + `tools/bug-run-merge-each-bug.test.mjs`, `19` suites, `0` failed |
+| DeepForagers full unit suite (`npm run typecheck && npm run build && npm test` + `npm run test:exhaustive -- --unit-only`) | `PASS` | 2027-01-01 | Commit `f09cbabf`: essential `801/801` (`127` suites), exhaustive unit `159/159` (`27` suites), browser tests `N/A — nothing shipped changed` |
+| Trial (`Process / Tooling` only; throwaway repo fixture) | `PASS` | 2027-01-01 | By Grok 4.7, adversary, at `agents@f8f8cff` (`Builder: matched` confirmed). Worktree tool matched expected strings on `--prepare 4630` and `--fix 4630`; unfixed `main` control still showed `ready already` / `no proof yet`. Report: `.reports/fixes/bug-run-prepare-proof-check-grok-round-1.md` |
+| Local checkpoint commit (`fix(bug-run-prepare-proof-check): implemented`) | `PASS` | 2027-01-01 | `f09cbabf`, `agents@f8f8cff` (`N1` test-only follow-up `agents@b0c0723`) |
+| `/check-code main plans/fixes/bug-run-prepare-proof-check` | `PASS` | 2027-01-01 | By Grok 4.7, adversary. Reviewed `f09cbabf`, `agents@f8f8cff`; standards read: 0 of 7 (not `x-ray-spec`, `canvas-callouts-spec`, `episode-pacing-and-continuity-spec`, `episode-platform-and-ux-spec`, `high-speed-replay-spec`, `dimensional-rendering-spec`, `episode-soundscape-spec`); Must-Fix: 0; Should-Fix: 0; `N1` fixed at `agents@b0c0723` |
+| `/check-ui` | N/A — nothing shipped changed | 2027-01-01 | Tool script only |
