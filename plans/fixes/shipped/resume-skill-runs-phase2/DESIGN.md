@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the updated phase 2 spec"*. Reopened after `review-and-report-progress-bar`: `"1"`, to *"Type 1 if you want to add these three changes to the phase 2 spec"*. Needs approval again. Earlier: `"1"`, to *"Type 1 if you want to approve the phase 2 spec"*. Drafted on `"1"`, to *"Type 1 if you want to write the phase 2 spec"* |
 | 2a — Build & Polish | Ready for review | 2027-01-01 | Steps 1–3 committed in agents worktree (`188832e`, `f22bd49`, `2f75ade`); 638/638 tool tests pass; Trials 1–4 matched. |
 | 2b — Checkpoint & Review | PASS | 2027-01-01 | built by Gemini Helium (Medium); Commit `66f17671`, `agents@0c8920d` (steps `188832e`, `f22bd49`, `2f75ade`, fixes `0c8920d`). Adversary Grok (`grok-4.7`) PASS. |
-| Archived | Pending | | |
+| Archived | Implemented | 2027-01-01 | Archived to `plans/fixes/shipped/resume-skill-runs-phase2/`; `agents` merged to `main` at `0c8920d`. |
 
 - **Track:** `Process / Tooling`
 - **Source:** phase 2 of [`resume-skill-runs`](../shipped/resume-skill-runs/DESIGN.md); Vijay, 2027-01-01: *"if that works, also trigger the phase 2 of it for all the commands"*
