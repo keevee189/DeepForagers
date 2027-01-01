@@ -10,11 +10,11 @@
 - **Nothing is taken out by itself:** a critical problem holds `<YYYYMMDD>-feature` (features included) with a new card on the day branch; a leftover goes in with its own new card. Only Vijay decides `night accept` or `night revert-fix`.
 - **One browser test alone,** after it has failed: the line `browser_own` in [`verify-build.md`](verify-build.md), with its name.
 - **Ports and browsers of the reviewers:** the exceptions in `AGENTS.md`, *Local Servers* and *Browser Testing Rules*.
-- **To try out everything finished today:** `http://localhost:8124` (Claude's) or `http://localhost:8129` (Antigravity's) or `http://localhost:8130` (Codex's). The last report of a merge names the one that is up to date.
+- **To try out everything finished today:** `http://localhost:8124` (Claude's) or `http://localhost:8129` (Antigravity's) or `http://localhost:8130` (Codex's) or `http://localhost:8131` (Grok's). The last report of a merge names the one that is up to date.
 
 ## The always-on servers
 `$AGENT_HOME/agents/tools/live.mjs` reads these lines, so keep their form. Without them there are no such servers.
-- `live_ports`: `claude 8124`, `antigravity 8129`, `codex 8130`
+- `live_ports`: `claude 8124`, `antigravity 8129`, `codex 8130`, `grok 8131`
 - `live_build`: `npm run build`
 - `live_serve`: `node --env-file-if-exists=.env dist-server/server.js` (it must not build: the port is away until it answers)
 - `night_timer`: `off`

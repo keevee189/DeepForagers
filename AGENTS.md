@@ -32,10 +32,11 @@ Before designing, implementing, or modifying any **Hero Diver**, **Rare Ocean Ep
 | `8124` | the newest `<YYYYMMDD>-feature`, always: every finished feature | Claude, only with `live.mjs` |
 | `8129` | the same | Antigravity, only with `live.mjs` |
 | `8130` | the same | Codex, only with `live.mjs` |
+| `8131` | the same | Grok, only with `live.mjs` |
 | `8125` | opencode | opencode |
-| a free random port | every other run of Claude, Antigravity or Codex: builds, reviews, bug runs, `/wrap-daily` | the run that started it, by its process id |
+| a free random port | every other run of Claude, Antigravity, Codex or Grok: builds, reviews, bug runs, `/wrap-daily` | the run that started it, by its process id |
 
-- **The always-on servers:** `node $AGENT_HOME/agents/tools/live.mjs up --agent <claude|antigravity|codex>`, after everything that moves `<YYYYMMDD>-feature` (the skills say when). Each agent looks after its own port and never touches another's. After a merge by the other agent, yours is behind until your next run. The ports and commands for the script are in [`rules/skills/check-daily.md`](rules/skills/check-daily.md): another agent joins with one more entry there and in this table.
+- **The always-on servers:** `node $AGENT_HOME/agents/tools/live.mjs up --agent <claude|antigravity|codex|grok>`, after everything that moves `<YYYYMMDD>-feature` (the skills say when). Each agent looks after its own port and never touches another's. After a merge by the other agent, yours is behind until your next run. The ports and commands for the script are in [`rules/skills/check-daily.md`](rules/skills/check-daily.md): another agent joins with one more entry there and in this table.
 - **"Your own port"** in any skill means a free random port: `node $AGENT_HOME/agents/tools/check-features.mjs desk` names one. Never one of the fixed ports above, also while nothing runs there. Start the server from the folder under test, `PORT=<port> node --env-file-if-exists=.env dist-server/server.js`, and stop it at the end.
 - **Review rows** record whose server was used; `tests/review-rows.test.ts` enforces this for active specs (`per Vijay` is the only exception).
 - **To try out a build before the merge,** agents run `node $AGENT_HOME/agents/tools/live.mjs show --repo <worktree>` (free random port, same link until archived) and print **Try it here: `http://localhost:<port>`**; `hide` stops it when archiving.

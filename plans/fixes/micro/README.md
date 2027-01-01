@@ -28,7 +28,7 @@ Local-ok cards are built overnight (about 8–10 pm to 8 am) and reviewed in Vij
 - **Suitability:** local-ok | needs bigger model — <one-line reason>
 - **Track:** A (UI / Routing / State) | B (Visual / Simulation) | Test-only
 - **Source:** where the finding came from (report path + item, e.g. `Should-Fix S1`)
-- **Bug ID:** `<L>.<YYMMDDHHMMSS>` *(from `node $AGENT_HOME/agents/tools/bug-id.mjs new --agent <claude|antigravity|codex|opencode>`; takes over the finding's ID if made from one)*
+- **Bug ID:** `<L>.<YYMMDDHHMMSS>` *(from `node $AGENT_HOME/agents/tools/bug-id.mjs new --agent <claude|antigravity|codex|grok|opencode>`; takes over the finding's ID if made from one)*
 - **Player impact:** blocked | looks wrong | no visible effect · on opening | using a feature | unusual steps · stays | clears itself · everyone | some players
 - **Size:** S | M | L | XL · <few-word reason>
 

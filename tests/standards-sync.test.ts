@@ -94,7 +94,7 @@ function impactProblems(fixesDir: string): { problems: string[]; cards: number }
   return { problems, cards };
 }
 
-const BUG_ID_RE = /^[CGOBX]\.\d{12}$/;
+const BUG_ID_RE = /^[CGOBXK]\.\d{12}$/;
 
 /** Checks permanent Bug IDs on open bug cards and all standard findings lists (format and duplicates). */
 function bugIdProblems(fixesDir: string): { problems: string[]; cards: number; rows: number } {
@@ -120,7 +120,7 @@ function bugIdProblems(fixesDir: string): { problems: string[]; cards: number; r
       if (!bugId) {
         problems.push(`${id}: no "Bug ID:" line`);
       } else if (!BUG_ID_RE.test(bugId)) {
-        problems.push(`${id}: invalid Bug ID "${bugId}" (expected [CGOBX].<12 digits>)`);
+        problems.push(`${id}: invalid Bug ID "${bugId}" (expected [CGOBXK].<12 digits>)`);
       } else {
         const list = cardByBugId.get(bugId) ?? [];
         list.push(id);
@@ -155,7 +155,7 @@ function bugIdProblems(fixesDir: string): { problems: string[]; cards: number; r
       const text = fs.readFileSync(file, 'utf8');
       const lines = text.split('\n');
       const srcAnswers = new Map<string, string>();
-      for (const m of text.matchAll(/^- \*\*((?:[CGOBX]\.\d{12}|F\d+)):\*\*[ \t]*(.+)$/gm)) {
+      for (const m of text.matchAll(/^- \*\*((?:[CGOBXK]\.\d{12}|F\d+)):\*\*[ \t]*(.+)$/gm)) {
         const ans = plain(m[2]).match(ANSWER)?.[1] ?? '';
         srcAnswers.set(m[1], ans);
       }
@@ -187,7 +187,7 @@ function bugIdProblems(fixesDir: string): { problems: string[]; cards: number; r
         const isOpenOrLater = !answer || /^later\b/i.test(answer);
         rows += 1;
         if (isOpenOrLater && !BUG_ID_RE.test(rowId)) {
-          problems.push(`${dir} ${rowId}: open finding row must have a permanent Bug ID ([CGOBX].<12 digits>)`);
+          problems.push(`${dir} ${rowId}: open finding row must have a permanent Bug ID ([CGOBXK].<12 digits>)`);
         }
         if (BUG_ID_RE.test(rowId)) {
           if (!srcAnswers.has(rowId)) {
@@ -624,13 +624,13 @@ describe('Process & technical standards stay in sync', () => {
       const res = bugIdProblems(dir);
       assert.deepEqual(res.problems.sort(), [
         '20261228-test C.261228100002: missing "- **C.261228100002:**" source line',
-        '20261228-test F1: open finding row must have a permanent Bug ID ([CGOBX].<12 digits>)',
-        '20261228-test F2: open finding row must have a permanent Bug ID ([CGOBX].<12 digits>)',
+        '20261228-test F1: open finding row must have a permanent Bug ID ([CGOBXK].<12 digits>)',
+        '20261228-test F2: open finding row must have a permanent Bug ID ([CGOBXK].<12 digits>)',
         '20261228-test: finding row has an empty "#" cell',
         '20261228-test: picture "missing-pic.webp" shown in findings.md is missing',
         'Bug ID C.261228100099 on open card card-reuses-shipped duplicates closed card shipped/old-shipped',
         'Bug ID G.261228201342 shared by card card-a, card-b and finding row 20261228-test G.261228201342 (row must end with "→ <that card>")',
-        'card-bad: invalid Bug ID "1342" (expected [CGOBX].<12 digits>)',
+        'card-bad: invalid Bug ID "1342" (expected [CGOBXK].<12 digits>)',
         'card-missing: no "Bug ID:" line',
         'duplicate Bug ID C.261228100001 on finding rows: 20261228-test C.261228100001, 20261228-test C.261228100001',
         'duplicate Bug ID G.261228201342 on cards: card-a, card-b',
