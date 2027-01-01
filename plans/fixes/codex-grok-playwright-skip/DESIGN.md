@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2027-01-01 | Rewritten after the cause was found; `"1"`, to *"Type 1 if you want to rewrite the spec around this cause"*. The earlier approval (`09b9eeec`, shared cache) no longer counts |
+| Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the spec"*. Rewritten after the cause was found; `"1"`, to *"Type 1 if you want to rewrite the spec around this cause"*. The earlier approval (`09b9eeec`, shared cache) no longer counts |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(codex-grok-playwright-skip): implemented`): |
 | Archived | Pending | | |
