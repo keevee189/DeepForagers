@@ -52,7 +52,7 @@ N/A — Process / Tooling spec.
 ## Also fixed
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
-| `/check-code` N1: §3 has no `progress.mjs` failure carve-out | New | listed `K.270101142031` | Nice-to-have; §2:30 already has the fallback |
+| check-code N1: §3 has no `progress.mjs` failure carve-out | New | listed `K.270101142031` | Nice-to-have; §2:30 already has the fallback |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
@@ -60,5 +60,5 @@ N/A — Process / Tooling spec.
 | Trial (`Process / Tooling` only; consistency walk of `review-and-report/SKILL.md` vs `check-code/SKILL.md`) | PASS | 2027-01-01 | Reviewer repeated the throwaway-clone read of `agents@da0e298`: §2/§3/§4 alongside `check-code/SKILL.md:13-15`, `check-ui/SKILL.md:13-15`, and `progress.mjs` Closed output. Builder trial had matched the same walk. |
 | Local checkpoint commit (`fix(review-and-report-progress-bar): implemented`) | `e574d78f`, `agents@da0e298` | 2027-01-01 | Clean trees. Home merge-base `aac97779`; agents merge-base `8b89d08`. Review at `d4120fea`, `agents@da0e298`. |
 | `/check-code 20270101 plans/fixes/review-and-report-progress-bar` | PASS | 2027-01-01 | By Antigravity (Gemini Helium), adversary. Reviewed `d4120fea`, `agents@da0e298`; standards read: 0 of 7; Must-Fix: 0; listed: N1 `K.270101142031` (`plans/fixes/findings/20270101-review-and-report-progress-bar`) |
-| `/check-ui` | N/A — nothing shipped changed | 2027-01-01 | Skill markdown only |
+| `/check-ui` | `N/A — nothing shipped changed` | 2027-01-01 | Skill markdown only |
 | Full run | PASS | 2027-01-01 | `npm run typecheck && npm run build && npm test` 801/801 at `d4120fea`; `npm run test:exhaustive -- --unit-only` 159/159; agents `node --test tools/*.test.mjs skills/check-app-health/picks.test.mjs` 648/648 at `da0e298`. Browser: 0 of 0, nothing shipped changed. |
