@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the spec."* Earlier: *"can we also make a similar change: Claude -> .worktrees/claude, Antigravity -> .worktrees/gemini, Codex -> .worktrees/codex"* then *"ok. pls write a spec for that, we can take care of that immediately after."* |
 | 2a — Build & Polish | Done | 2027-01-01 | Grok (`Grok 4.7`). Implemented in `agents` `d53577a` and DeepForagers `da73fcbf`. New worktrees go to `.worktrees/<agent>/`; legacy folders stay ignored and scanned. |
-| 2b — Checkpoint & Review | In progress | 2027-01-01 | Commit (`fix(unify-worktrees): implemented`): `da73fcbf`, `agents@d53577a`. Built by Grok 4.7. |
+| 2b — Checkpoint & Review | PASS | 2027-01-01 | Built by Grok 4.7. Commit (`fix(unify-worktrees): implemented`): `da73fcbf`, `agents@d53577a`. Reviewed by Antigravity (Gemini Helium (Medium)), adversary. |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -110,11 +110,11 @@ Expect:
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | Builder 2a/2b: typecheck, build, and local tests (6 of 61 files, 41/41) at DeepForagers `8312cc26` before squash (same tree as `da73fcbf`); agents `node --test tools/*.test.mjs` 606/607 pass, 1 skipped, at `7a02a10` (same tree as `d53577a`). Full `npm test` waits for `/verify-build`. |
+| `npm run typecheck && npm run build && npm test` | PASS | 2027-01-01 | DeepForagers at `e5fb8738`: typecheck, build, 801/801 essential unit pass, 159/159 exhaustive unit pass; browser tests: none, nothing that players see was changed. `agents` at `d53577a`: 606/607 pass, 1 skipped, 0 fail. |
 | Live browser check | N/A — nothing shipped in the app | | |
-| Trial (`Process / Tooling` only) | Builder: matched | 2027-01-01 | Spec trial commands from DeepForagers `c79ac4ab` with `TOOLS_TREE` at agents `7a02a10` (same trees as checkpoints `da73fcbf` / `d53577a`). Clone trial `$AGENT_HOME/scratch/antigravity/20270101-unify-4kgCW4`. Expected: four agents create `.worktrees/claude/20270101-unify-claude`, `.worktrees/gemini/20270101-unify-antigravity`, `.worktrees/codex/20270101-unify-codex`, `.worktrees/grok/20270101-unify-grok`; all ignored; all removed; agents tests pass; `git status --short` empty. Actual: matched, plus `git check-ignore` hit `.gitignore:21:.worktrees/` for each path. Agents clone tests 606/607 pass, 1 skipped. Reviewer repeats for `PASS`. |
+| Trial (`Process / Tooling` only) | PASS | 2027-01-01 | By Antigravity (Gemini Helium (Medium)), adversary. Cloned DeepForagers `e5fb8738` and `agents@d53577a` (branch `20270101-unify-worktrees` from `/data/agent-home/agents`; scratch worktree was not mounted) into `/tmp/20270101-unify-0hcb1R`. All 4 agents created `.worktrees/{claude,gemini,codex,grok}/20270101-unify-<agent>`, all hit `.gitignore:21:.worktrees/`, all removed cleanly, `git status --short` empty. Reviewer `agents` tests: 604/607 pass, 1 skipped; 2 sandbox failures (`check-features.test.mjs:55` EADDRINUSE, `daily.test.mjs:205`). Builder full run at `d53577a`: 606/607 pass, 1 skipped, 0 fail. |
 | Local checkpoint commit (`fix(unify-worktrees): implemented`) | Done | 2027-01-01 | `da73fcbf`, `agents@d53577a`. Clean git tree. |
-| `/check-code <base-branch> plans/fixes/unify-worktrees` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-code 20270101 plans/fixes/unify-worktrees` | PASS | 2027-01-01 | By Antigravity (Gemini Helium (Medium)), adversary. Reviewed `e5fb8738`, `agents@d53577a`; standards read: 0 of 7, not touched (tooling only); Must-Fix: 0; open: none |
 | `/check-ui` | N/A — nothing shipped changed | | Tooling trial replaces UI review |
 
 ## Decision Log
