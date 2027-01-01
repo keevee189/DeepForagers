@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2027-01-01 | Selected *"Approve the spec"*, to *"Type 1 if you want to approve the spec."* Earlier: *"Write the spec"* after the recommended defaults. *"A — Allow a one-time manual worktree in scratch/grok for this spec only"* |
 | 2a — Build & Polish | Done | 2027-01-01 | Antigravity (`Gemini Helium (Medium)`). Implemented in `agents` `1996cc2` (+ round-1 fixes `81f963b`, `.worktrees/grok` at `00a65cb`) and `DeepForagers` `27f51ca6` (`.worktrees/grok` at `260cb27b`). Grok-session `.worktrees/grok/trial` sandbox check hit `.git` write restriction across all workspace folders; Vijay approved outside-sandbox `git worktree add` (see Decision Log). |
 | 2b — Checkpoint & Review | PASS | 2027-01-01 | built by Gemini Helium (Medium). Commit (`fix(grok-parity): implemented`): `27f51ca6`, `agents@1996cc2`; fixes verified at `agents@00a65cb`, `DeepForagers@3054e74d`. |
-| Archived | Pending | | |
+| Archived | Implemented | 2027-01-01 | `agents` merged into `main` at `00a65cb` (615/615 live tests pass). DeepForagers archived into `plans/fixes/shipped/grok-parity/`. |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2026-12-31, cross-agent setup for Grok Build. Inventory from this session and from Antigravity.
