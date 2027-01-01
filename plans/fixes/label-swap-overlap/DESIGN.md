@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(label-swap-overlap): approved` |
+| Fix Spec | Implementation Ready | 2027-01-01 | *"Approve 1007"*: the generic rule in section 2, with its proof and must-run tests |
 | 2a — Build & Polish | Pending | | Trigger: `bug-run --fix 1007` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(label-swap-overlap): implemented`): |
 | Archived | Pending | | |
