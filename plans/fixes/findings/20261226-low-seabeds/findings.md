@@ -11,7 +11,7 @@
 
 ![C.261226171006: only the whale's back is left in the picture](C.261226171006-landscape.webp) *844×390 · chapter 1, while it sinks*
 
-- **C.261226171007:** `low-seabeds` /check-ui N1, was there before → later: "we can leave 27 for later."
+- **C.261226171007:** `low-seabeds` /check-ui N1, was there before (first answer, later: "we can leave 27 for later.") → label-swap-overlap
 
 ![C.261226171007: the two labels on the same place](C.261226171007-desktop.webp) *1280×800 · 4 s into chapter 4*
 

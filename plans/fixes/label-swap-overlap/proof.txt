@@ -1,0 +1,46 @@
+tests/exhaustive/label-swap-overlap.test.ts
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { MAX_SCENE_LABELS, SceneLabelManager, type SceneLabelRequest } from '../../ts/render/sceneLabels.js';
+
+const focal = { x: 640, y: 400 };
+const hud = { topInset: 60, bottomInset: 100, obstacles: [], viewportW: 1280, viewportH: 800 };
+
+function label(id: string, text: string, x: number, y: number, extra: Partial<SceneLabelRequest> = {}): SceneLabelRequest {
+  return { id, text, color: '#38e8ff', kind: 'xray', anchor: { x, y }, bw: 140, bh: 22, ...extra };
+}
+
+const organs = [
+  label('eyes', '16-Ch Eyes', 680, 360),
+  label('gills', 'Pleopod Gills', 600, 360),
+  label('saddle', 'Meral Saddle Spring', 680, 440),
+  label('club', 'Bouligand Armor Club', 600, 440),
+];
+
+describe('a badge that takes the place of an older label (label-swap-overlap)', () => {
+  it('never draws the old label and the new badge over each other', () => {
+    const mgr = new SceneLabelManager();
+    assert.equal(mgr.update(0, 'ch4', focal, organs, 1280, 800, { hud }).length, MAX_SCENE_LABELS);
+    const badge = label('badge', 'Spiral Armor: Zero Fractures!', 690, 350, { kind: 'spotlight', ttlSec: 4 });
+
+    for (const sec of [3.5, 3.6, 3.75, 3.9]) {
+      const drawn = mgr.update(sec, 'ch4', focal, [...organs, badge], 1280, 800, { hud });
+      const now = drawn.find((p) => p.id === 'badge');
+      assert.ok(now, `the badge is shown at ${sec} s`);
+      const over = drawn.filter(
+        (p) => p !== now && Math.abs(p.lx - now.lx) < (p.bw + now.bw) / 2 && Math.abs(p.ly - now.ly) < (p.bh + now.bh) / 2
+      );
+      assert.deepEqual(over.map((p) => p.text), [], `labels drawn over the badge at ${sec} s`);
+    }
+  });
+
+  it('still fades the old label out when the new badge finds no room', () => {
+    const mgr = new SceneLabelManager();
+    mgr.update(0, 'ch4', focal, organs, 1280, 800, { hud });
+    const tooWide = label('badge', 'No room for this one', 690, 350, { kind: 'spotlight', ttlSec: 4, bw: 1250, bh: 700 });
+    const drawn = mgr.update(3.5, 'ch4', focal, [...organs, tooWide], 1280, 800, { hud });
+    assert.ok(!drawn.some((p) => p.id === 'badge'), 'the badge has no room');
+    assert.equal(drawn.filter((p) => p.fadingOut).length, 1, 'the old label fades instead of blinking away');
+  });
+});
