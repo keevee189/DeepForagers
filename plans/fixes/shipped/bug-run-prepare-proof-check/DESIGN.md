@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2027-01-01 | *"(Recommended) Approve the spec (Spec approved)"* |
 | 2a — Build & Polish | Complete | 2027-01-01 | Worktree `agents@f8f8cff`; 65/65 unit tests passed; trial matched |
 | 2b — Checkpoint & Review | PASS | 2027-01-01 | Built by Antigravity (Gemini Helium (Medium)); reviewed by Grok 4.7 (`PASS`). Checkpoints `f09cbabf`, `agents@f8f8cff`; `N1` unit test added at `agents@b0c0723` |
-| Archived | Pending | | |
+| Archived | Implemented | 2027-01-01 | `agents` `main` fast-forwarded to `b0c0723` (`(Recommended) Merge into main of agents repo`); archived to `plans/fixes/shipped/bug-run-prepare-proof-check/` |
 
 - **Track:** `Process / Tooling`
 - **Source:** Observed on `DeepForagers` bug `4630` (`atlas-focus-ring-pad-scale`, 2027-01-01) when `- **Proof:**` had surrounding backticks: `--fix 4630` reported `no proof yet: bug-run --prepare 4630`, while `--prepare 4630` reported `ready already`.
@@ -77,5 +77,5 @@ N/A — Process / Tooling spec.
 | DeepForagers full unit suite (`npm run typecheck && npm run build && npm test` + `npm run test:exhaustive -- --unit-only`) | `PASS` | 2027-01-01 | Commit `f09cbabf`: essential `801/801` (`127` suites), exhaustive unit `159/159` (`27` suites), browser tests `N/A — nothing shipped changed` |
 | Trial (`Process / Tooling` only; throwaway repo fixture) | `PASS` | 2027-01-01 | By Grok 4.7, adversary, at `agents@f8f8cff` (`Builder: matched` confirmed). Worktree tool matched expected strings on `--prepare 4630` and `--fix 4630`; unfixed `main` control still showed `ready already` / `no proof yet`. Report: `.reports/fixes/bug-run-prepare-proof-check-grok-round-1.md` |
 | Local checkpoint commit (`fix(bug-run-prepare-proof-check): implemented`) | `PASS` | 2027-01-01 | `f09cbabf`, `agents@f8f8cff` (`N1` test-only follow-up `agents@b0c0723`) |
-| `/check-code main plans/fixes/bug-run-prepare-proof-check` | `PASS` | 2027-01-01 | By Grok 4.7, adversary. Reviewed `f09cbabf`, `agents@f8f8cff`; standards read: 0 of 7 (not `x-ray-spec`, `canvas-callouts-spec`, `episode-pacing-and-continuity-spec`, `episode-platform-and-ux-spec`, `high-speed-replay-spec`, `dimensional-rendering-spec`, `episode-soundscape-spec`); Must-Fix: 0; Should-Fix: 0; `N1` fixed at `agents@b0c0723` |
+| `/check-code main plans/fixes/bug-run-prepare-proof-check` | PASS | 2027-01-01 | By Grok 4.7, adversary. Reviewed `f09cbabf`, `agents@f8f8cff`; standards read: 0 of 7 (not `x-ray-spec`, `canvas-callouts-spec`, `episode-pacing-and-continuity-spec`, `episode-platform-and-ux-spec`, `high-speed-replay-spec`, `dimensional-rendering-spec`, `episode-soundscape-spec`); Must-Fix: 0; Should-Fix: 0; `N1` fixed at `agents@b0c0723` |
 | `/check-ui` | N/A — nothing shipped changed | 2027-01-01 | Tool script only |
