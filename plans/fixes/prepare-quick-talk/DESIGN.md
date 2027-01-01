@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | | *"Spec approved"* → `Implementation Ready` + commit `spec(prepare-quick-talk): approved` |
+| Fix Spec | Implementation Ready | 2027-01-01 | Vijay: *"Approve the spec"* |
 | 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(prepare-quick-talk): implemented`): |
 | Archived | Pending | | |
