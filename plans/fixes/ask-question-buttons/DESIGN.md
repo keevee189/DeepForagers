@@ -64,6 +64,7 @@ Sequence after `agents-md-size` lands so `AGENTS.md` stays safely under the 20,0
 *(Leave empty. The reviews add what they fixed beyond this spec, and the next reviewer checks every row.)*
 | Finding | New or old | Commit | How it was checked |
 | :--- | :--- | :--- | :--- |
+| M1: `docs/guardrails-detail.md:32-37` still prohibited deletion buttons and used `yes/no` wording | old (companion file omitted from §2) | `agents@b97da0a` | Verified by Grok round 2 (`git diff c5be78f..b97da0a`, `grep yes/no` empty) |
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
