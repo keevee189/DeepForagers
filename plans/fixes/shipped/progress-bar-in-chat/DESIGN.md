@@ -6,7 +6,7 @@
 | Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the progress-bar spec"*. Drafted on `"1"`, to *"Type 1 if you want to write that spec"* |
 | 2a — Build & Polish | Done | 2027-01-01 | `"1"`, to *"Type 1 if you want to run verify-build."* Built `tools/progress.mjs`, `tools/progress.test.mjs`, and the two skill texts in `$AGENT_HOME/agents`. |
 | 2b — Checkpoint & Review | PASS | 2027-01-01 | `7d797dea`, `agents@52ebbf7` (built by Composer); adversary PASS by Antigravity (Gemini Helium (Medium)); listed N1 `K.270101123535`, N2 `K.270101123536`. Full run at `553840f2` / `agents@52ebbf7`: DeepForagers 801/801 essential + 159/159 exhaustive unit; agents 628/628; browser 0/0 (`N/A — nothing shipped changed`). |
-| Archived | Pending | | |
+| Archived | Implemented | 2027-01-01 | Selected *"Archive it and run ship-build"*, then *"Merge it into main of the agents repo"*. `agents` merged into `main` at `52ebbf7` (628/628 live tests pass). DeepForagers archived into `plans/fixes/shipped/progress-bar-in-chat/`. |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2027-01-01: the bar of `resume-skill-runs` *"never showed up in verify-build when those tasks were run"*
