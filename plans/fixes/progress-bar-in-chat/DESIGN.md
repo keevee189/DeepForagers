@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | `"1"`, to *"Type 1 if you want to approve the progress-bar spec"*. Drafted on `"1"`, to *"Type 1 if you want to write that spec"* |
 | 2a — Build & Polish | Done | 2027-01-01 | `"1"`, to *"Type 1 if you want to run verify-build."* Built `tools/progress.mjs`, `tools/progress.test.mjs`, and the two skill texts in `$AGENT_HOME/agents`. |
-| 2b — Checkpoint & Review | In progress | 2027-01-01 | Commit (`fix(progress-bar-in-chat): implemented`): `7d797dea`, `agents@52ebbf7`. Built by Composer. |
+| 2b — Checkpoint & Review | PASS | 2027-01-01 | `7d797dea`, `agents@52ebbf7` (built by Composer); adversary PASS by Antigravity (Gemini Helium (Medium)); listed N1 `K.270101123535`, N2 `K.270101123536`. Full run at `553840f2` / `agents@52ebbf7`: DeepForagers 801/801 essential + 159/159 exhaustive unit; agents 628/628; browser 0/0 (`N/A — nothing shipped changed`). |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -64,8 +64,8 @@ All in `$AGENT_HOME/agents`.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `node --test tools/*.test.mjs` | Builder: 628/628 pass | 2027-01-01 | Worktree `$AGENT_HOME/scratch/grok/20270101-progress-bar-in-chat/agents` at checkpoint `52ebbf7`. Full review is `/verify-build`. |
-| Trial (replaces the browser check and `/check-ui`) | Builder: matched | 2027-01-01 | Throwaway clone `$AGENT_HOME/scratch/grok/20270101-progress-bar-in-chat/trial-clone-checkpoint`. Command: `node $AGENT_HOME/scratch/grok/20270101-progress-bar-in-chat/agents/tools/progress.mjs --repo <clone> …` at `agents@52ebbf7`. Expected: start `0/8` block; tick `C1` no block; tick `C2` block `2/8`; `done` `Not closed` naming `C3`–`C8`; rest ticked then `done` block `8/8` and `Closed`. Actual: same. Also dropped old `ask-question-buttons` `check-code` run. Step 5 waits until agents `main` has this change and the user has seen the bars. |
+| `node --test tools/*.test.mjs` | 628/628 pass | 2027-01-01 | Full run in `$AGENT_HOME/scratch/grok/20270101-progress-bar-in-chat/agents` at `52ebbf7`. DeepForagers `npm test` 801/801 + 159/159 exhaustive unit at `553840f2`. Browser: 0/0, nothing shipped changed. |
+| Trial (replaces the browser check and `/check-ui`) | PASS | 2027-01-01 | Reviewer repeated steps 1–4 in a throwaway clone from `agents@52ebbf7`: start `0/8` block; `C1` no block; `C2` `2/8` block; `done` Not closed `C3`–`C8`; rest ticked; final `done` Closed `8/8` block. Step 5 waits until agents `main` has this change and the user has seen the bars. |
 | Local checkpoint commit | `7d797dea`, `agents@52ebbf7` | 2027-01-01 | Squashed WIP on unpushed `20270101-progress-bar-in-chat` in both repos. |
-| `/check-code 20270101 plans/fixes/progress-bar-in-chat` | | | |
+| `/check-code 20270101 plans/fixes/progress-bar-in-chat` | PASS | 2027-01-01 | By Antigravity (Gemini Helium (Medium)), adversary. Reviewed `553840f2`, `agents@52ebbf7`; standards read: 0 of 7, not canvas-callouts-spec.md, dimensional-rendering-spec.md, episode-pacing-and-continuity-spec.md, episode-platform-and-ux-spec.md, episode-soundscape-spec.md, high-speed-replay-spec.md, x-ray-spec.md; Must-Fix: 0; listed: N1 `K.270101123535`, N2 `K.270101123536` |
 | `/check-ui` | `N/A — nothing shipped changed` | | Tool only |
