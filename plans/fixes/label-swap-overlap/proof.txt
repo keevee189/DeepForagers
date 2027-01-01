@@ -18,29 +18,52 @@ const organs = [
   label('club', 'Bouligand Armor Club', 600, 440),
 ];
 
-describe('a badge that takes the place of an older label (label-swap-overlap)', () => {
-  it('never draws the old label and the new badge over each other', () => {
+const badge = label('badge', 'Spiral Armor: Zero Fractures!', 690, 350, { kind: 'spotlight', ttlSec: 4 });
+
+/** Texts that are drawn over another label. */
+function overlaps(mgr: SceneLabelManager, sec: number, requests: readonly SceneLabelRequest[]): string[] {
+  const drawn = mgr.update(sec, 'ch4', focal, requests, 1280, 800, { hud });
+  return drawn
+    .filter((a) => drawn.some((b) => b !== a && Math.abs(a.lx - b.lx) < (a.bw + b.bw) / 2 && Math.abs(a.ly - b.ly) < (a.bh + b.bh) / 2))
+    .map((p) => p.text);
+}
+
+describe('a label fades out only while nothing else takes its place (label-swap-overlap)', () => {
+  it('is gone at once when a new badge pushes it out', () => {
     const mgr = new SceneLabelManager();
     assert.equal(mgr.update(0, 'ch4', focal, organs, 1280, 800, { hud }).length, MAX_SCENE_LABELS);
-    const badge = label('badge', 'Spiral Armor: Zero Fractures!', 690, 350, { kind: 'spotlight', ttlSec: 4 });
+    for (const sec of [3.5, 3.6, 3.75, 3.9]) assert.deepEqual(overlaps(mgr, sec, [...organs, badge]), [], `over each other at ${sec} s`);
+    assert.ok(mgr.update(3.95, 'ch4', focal, [...organs, badge], 1280, 800, { hud }).some((p) => p.id === 'badge'), 'the badge is shown');
+  });
 
+  it('is gone at once when it leaves by itself and another label takes the place', () => {
+    const mgr = new SceneLabelManager();
+    mgr.update(0, 'ch4', focal, organs, 1280, 800, { hud });
+    const next = [...organs.slice(1), label('eyes2', 'Single-Eye 3-Pupil Lock', 680, 360)];
+    for (const sec of [3.5, 3.6, 3.75, 3.9]) assert.deepEqual(overlaps(mgr, sec, next), [], `over each other at ${sec} s`);
+  });
+
+  it('shows only the new words when a label changes its own text', () => {
+    const mgr = new SceneLabelManager();
+    mgr.update(0, 'ch4', focal, [label('gills', 'Gills: OPEN', 600, 360)], 1280, 800, { hud });
     for (const sec of [3.5, 3.6, 3.75, 3.9]) {
-      const drawn = mgr.update(sec, 'ch4', focal, [...organs, badge], 1280, 800, { hud });
-      const now = drawn.find((p) => p.id === 'badge');
-      assert.ok(now, `the badge is shown at ${sec} s`);
-      const over = drawn.filter(
-        (p) => p !== now && Math.abs(p.lx - now.lx) < (p.bw + now.bw) / 2 && Math.abs(p.ly - now.ly) < (p.bh + now.bh) / 2
-      );
-      assert.deepEqual(over.map((p) => p.text), [], `labels drawn over the badge at ${sec} s`);
+      assert.deepEqual(overlaps(mgr, sec, [label('gills', 'Gills: SEALED', 600, 360)]), [], `over each other at ${sec} s`);
     }
   });
 
-  it('still fades the old label out when the new badge finds no room', () => {
+  it('still fades out softly when nothing takes its place', () => {
     const mgr = new SceneLabelManager();
     mgr.update(0, 'ch4', focal, organs, 1280, 800, { hud });
-    const tooWide = label('badge', 'No room for this one', 690, 350, { kind: 'spotlight', ttlSec: 4, bw: 1250, bh: 700 });
-    const drawn = mgr.update(3.5, 'ch4', focal, [...organs, tooWide], 1280, 800, { hud });
+    mgr.update(3.5, 'ch4', focal, organs.slice(1), 1280, 800, { hud });
+    const eyes = mgr.update(3.75, 'ch4', focal, organs.slice(1), 1280, 800, { hud }).find((p) => p.id === 'eyes');
+    assert.ok(eyes?.fadingOut && eyes.alpha > 0.4 && eyes.alpha < 0.6, 'half faded after a quarter of a second');
+  });
+
+  it('still fades out softly when the new badge finds no room', () => {
+    const mgr = new SceneLabelManager();
+    mgr.update(0, 'ch4', focal, organs, 1280, 800, { hud });
+    const drawn = mgr.update(3.5, 'ch4', focal, [...organs, { ...badge, bw: 1250, bh: 700 }], 1280, 800, { hud });
     assert.ok(!drawn.some((p) => p.id === 'badge'), 'the badge has no room');
-    assert.equal(drawn.filter((p) => p.fadingOut).length, 1, 'the old label fades instead of blinking away');
+    assert.equal(drawn.filter((p) => p.fadingOut).length, 1);
   });
 });
