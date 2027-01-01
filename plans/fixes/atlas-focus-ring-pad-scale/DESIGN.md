@@ -3,7 +3,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2027-01-01 | *"Simple fix — create ready card with unit test proof (scale ring pad by a.s)"* (`--qualify 4630`) |
+| Fix Spec | Implementation Ready | 2027-01-01 | *"Approve 4630"* (`--prepare 4630`): the ring as it is drawn, section 2. Earlier: *"Simple fix — create ready card with unit test proof (scale ring pad by a.s)"* (`--qualify 4630`) |
 | 2a — Build & Polish | Pending | | Trigger: `bug-run --fix 4630` |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(atlas-focus-ring-pad-scale): implemented`): |
 | Archived | Pending | | |
@@ -32,7 +32,7 @@ On load, the Atlas gives one marker a highlight. `pickCenterAtlasTarget` (`ts/at
 **Why the earlier fix (`r = 5 * a.s`) is not enough:** it takes about the same 1 px off every marker, all of which already fail. Tried in the app on 8 views × 3 screen sizes: **not one pick changed**, and both overlaps stayed. Its proof was also wrong (run `20270101-bugs-1`): in the narrow-pin case `below` is a correct pick, not `clear_west`.
 
 ## 2. Proposed Fix & Files Touched
-Replaces the decision of 2027-01-01 (*scale the padding by `a.s`*), which is contained in it (`(discR + 5) * s`). Needs a new approval.
+**Decision (2027-01-01):** *"Approve 4630"*. Replaces the decision of 2027-01-01 (*scale the padding by `a.s`*), which is contained in it (`(discR + 5) * s`).
 
 **One fix:** test the two things that are really drawn against each neighbor's whole resting box (`b.fp`), and use the smaller clearance:
 1. the **ring**, a circle around the disc's middle with radius `(disc radius + ATLAS_FOCUS_RING_PAD_PX) * s`;
