@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | Vijay: *"Approve the spec"* |
 | 2a — Build & Polish | Done | 2027-01-01 | Antigravity (`Gemini Helium (Medium)`): `skills/bug-run/references/prepare.md`, `skills/bug-run/agents/bug-builder.md` |
-| 2b — Checkpoint & Review | In progress | 2027-01-01 | Commit (`fix(prepare-quick-talk): implemented`), `agents@46938e4`; awaiting adversary round 1 |
+| 2b — Checkpoint & Review | PASS | 2027-01-01 | built by Gemini Helium (Medium); DeepForagers `a54aa046`, `agents@cb7f5ef`; full run `npm test` 801/801 at `a54aa046`, `agents` `tools/*.test.mjs` 639/639 at `cb7f5ef` |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -121,7 +121,7 @@ N/A — tool only
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Trial (`Process / Tooling`; replaces the browser check and `/check-ui`) | 1, 2, 4, 6, 7 held; 3 without Time line (S1); 5 only through 0710 | 2027-01-01 | By Claude (Claude Opus 5.6), throwaway clone, `agents@46938e4`; reviewer played agent and tester, three `bug-builder` sub-agents. Round 1 fixes applied for M1, S1, S2, N1, N2 (awaiting round 2). |
-| Local checkpoint commit (`fix(prepare-quick-talk): implemented`) | Done | 2027-01-01 | DeepForagers `d20b15d9`, `agents@46938e4` |
-| `/check-code 20270101 plans/fixes/prepare-quick-talk` | PASS AFTER FIXES | 2027-01-01 | By Claude (Claude Opus 5.6). Reviewed `d20b15d9`, `agents@46938e4`; standards read: 0 of 7, none touched; Must-Fix: 1; open: M1, S1, S2, N1, N2 |
+| Trial (`Process / Tooling`; replaces the browser check and `/check-ui`) | Held: 3 (talk not repeated), 5 (literal run), 7 | 2027-01-01 | By Claude (Claude Opus 5.6), throwaway clone, `agents@cb7f5ef`, two `bug-builder` sub-agents |
+| Local checkpoint commit (`fix(prepare-quick-talk): implemented`) | Done | 2027-01-01 | DeepForagers `d20b15d9`, `agents@46938e4`; round-1 fixes at `a54aa046`, `agents@cb7f5ef` |
+| `/check-code 20270101 plans/fixes/prepare-quick-talk` | PASS | 2027-01-01 | By Claude (Claude Opus 5.6). Reviewed `d20b15d9`, `agents@46938e4`, fixes verified at `a54aa046`, `agents@cb7f5ef`; fixed: M1, S1, S2, N1, N2; open (listed): N3 (summary Fix line names further same-story cases & count), N4 (name the commit for *later*/*leave it* card writes), N5 (`prepare.md:49` verb after time note). Full run: `npm test` 801/801 at `a54aa046`; `tools/*.test.mjs` 639/639 at `cb7f5ef`. |
 | `/check-ui` | N/A — nothing shipped changed | | |
