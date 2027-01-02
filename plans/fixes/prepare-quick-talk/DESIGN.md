@@ -4,8 +4,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Implementation Ready | 2027-01-01 | Vijay: *"Approve the spec"* |
-| 2a — Build & Polish | Pending | | Trigger: *"Start implementation"* |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(prepare-quick-talk): implemented`): |
+| 2a — Build & Polish | Done | 2027-01-01 | Antigravity (`Gemini Helium (Medium)`): `skills/bug-run/references/prepare.md`, `skills/bug-run/agents/bug-builder.md` |
+| 2b — Checkpoint & Review | In progress | 2027-01-01 | Commit (`fix(prepare-quick-talk): implemented`), `agents@46938e4`; awaiting adversary round 1 |
 | Archived | Pending | | |
 
 - **Track:** `Process / Tooling`
@@ -119,7 +119,7 @@ N/A — tool only
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Trial (`Process / Tooling`; replaces the browser check and `/check-ui`) | | | Command, commit, expected vs. actual; repeated by the reviewer |
+| Trial (`Process / Tooling`; replaces the browser check and `/check-ui`) | Builder: wording walkthrough matched (interactive clone role-play not run) | 2027-01-01 | `agents` worktree commit `46938e4` (`skills/bug-run/references/prepare.md`, `skills/bug-run/agents/bug-builder.md`). Checked all 7 Trial points against written steps plus real findings `C.261224105626` (visible, earlier `→ later:`) and `C.261224200710` (screen reader / not visible, earlier `→ later:`). Opening block matches spec verbatim; `bug-builder.md` updated to reference `section 3` and enforce `**Decided**` + stop-after-one-try. Interactive role-play in a throwaway clone with tester answering as Vijay remains for `/verify-build`. |
 | Local checkpoint commit (`fix(prepare-quick-talk): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/prepare-quick-talk` | | | |
 | `/check-ui` | N/A — nothing shipped changed | | |
