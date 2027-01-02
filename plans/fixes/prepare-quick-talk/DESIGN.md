@@ -123,5 +123,5 @@ N/A — tool only
 | :--- | :--- | :--- | :--- |
 | Trial (`Process / Tooling`; replaces the browser check and `/check-ui`) | Held: 3 (talk not repeated), 5 (literal run), 7 | 2027-01-01 | By Claude (Claude Opus 5.6), throwaway clone, `agents@cb7f5ef`, two `bug-builder` sub-agents |
 | Local checkpoint commit (`fix(prepare-quick-talk): implemented`) | Done | 2027-01-01 | DeepForagers `d20b15d9`, `agents@46938e4`; round-1 fixes at `a54aa046`, `agents@cb7f5ef` |
-| `/check-code 20270101 plans/fixes/prepare-quick-talk` | PASS | 2027-01-01 | By Claude (Claude Opus 5.6). Reviewed `d20b15d9`, `agents@46938e4`, fixes verified at `a54aa046`, `agents@cb7f5ef`; fixed: M1, S1, S2, N1, N2; open (listed): N3 (summary Fix line names further same-story cases & count), N4 (name the commit for *later*/*leave it* card writes), N5 (`prepare.md:49` verb after time note). Full run: `npm test` 801/801 at `a54aa046`; `tools/*.test.mjs` 639/639 at `cb7f5ef`. |
+| `/check-code 20270101 plans/fixes/prepare-quick-talk` | PASS | 2027-01-01 | By Claude (Claude Opus 5.6). Reviewed `d20b15d9`, `agents@46938e4`, fixes verified at `a54aa046`, `agents@cb7f5ef`; fixed: M1, S1, S2, N1, N2; listed: N3, N4, N5 (`20270101-prepare-quick-talk`). Full run: `npm test` 801/801 at `a54aa046`; `tools/*.test.mjs` 639/639 at `cb7f5ef`. |
 | `/check-ui` | N/A — nothing shipped changed | | |
