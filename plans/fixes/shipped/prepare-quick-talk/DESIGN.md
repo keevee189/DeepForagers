@@ -3,10 +3,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Implementation Ready | 2027-01-01 | Vijay: *"Approve the spec"* |
+| Fix Spec | Implemented | 2027-01-01 | Vijay: *"Approve the spec"* |
 | 2a — Build & Polish | Done | 2027-01-01 | Antigravity (`Gemini Helium (Medium)`): `skills/bug-run/references/prepare.md`, `skills/bug-run/agents/bug-builder.md` |
 | 2b — Checkpoint & Review | PASS | 2027-01-01 | built by Gemini Helium (Medium); DeepForagers `a54aa046`, `agents@cb7f5ef`; full run `npm test` 801/801 at `a54aa046`, `agents` `tools/*.test.mjs` 639/639 at `cb7f5ef` |
-| Archived | Pending | | |
+| Archived | Done | 2027-01-01 | `plans/fixes/shipped/prepare-quick-talk/`; `agents` `main` fast-forwarded to `e9aeb63` (`cb7f5ef` merged) |
 
 - **Track:** `Process / Tooling`
 - **Source:** Vijay, 2027-01-01, in a talk about where the usage goes
