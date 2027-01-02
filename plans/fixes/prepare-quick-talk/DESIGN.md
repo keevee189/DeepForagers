@@ -56,10 +56,10 @@ One bug each, so this is a sign and no proof.
    - **Question 2 has two halves:** where is it seen (Vijay), and is the code shared (the agent)? If it is everywhere: about three samples of the hardest cases, such as the longest text, the fullest screen and iPhone SE (`375x667t`), never all stories.
    - An idea may be tried once in a scratch copy, if that takes a minute or two.
    - **About five questions.** Stop earlier when the answer is clear. Still open after that: it is bigger than a quirk, so suggest parking it or `/ideate`, and go to the next bug.
-5. **Vijay makes the calls:** the fix, the rule, *later*, *never* or *leave it*. The agent repeats them in one or two lines, and the next bug begins. The first line of the card's section 2 records them at once: `**Decided** (<YYYY-MM-DD>, --prepare): <what>`, with his words, then the screens that matter. *Later*, *never* and *leave it* are recorded as in `--qualify`.
+5. **Vijay makes the calls:** the fix, the rule, *later*, *never* or *leave it*. The agent repeats them in one or two lines, and the next bug begins. For a fix, the first line of the card's section 2 records them at once: `**Decided** (<YYYY-MM-DD>, --prepare): <what>`, with his words, then the screens that matter. *Later* and *leave it* go on the card (dated, with his words; the findings row keeps `→ <card id>` so `tests/standards-sync.test.ts` stays green); *never* closes the card by `abandon.md`. None of those three gets a sub-agent.
 6. **Then the work, without him:** one sub-agent for each bug, as today, but bound to the decision:
    - only the decided fix, and only the named screens;
-   - one failing test, and one for each further case that the rule covers;
+   - one failing test, and one for each further case that the rule covers in the same story (other stories become findings rows);
    - **the fix is tried once in a scratch copy on those screens,** and the unit tests run with it, so that the card names every old test that has to change;
    - **if it does not work, or the cause is another one, it stops there,** tries no other fix, and writes down what it saw. The bug comes back to Vijay in the summary, with a picture and one question.
 7. **The summary and the approval,** as today. The decision in the talk does not approve the bug: the card and its test are approved here. Each block gets one more line, `**Time:** talk <n> min, prepared in <n> min`, which also goes into the bug's report file.
@@ -78,6 +78,8 @@ In the `agents` repo (merging there needs a separate OK that names it):
 | 2027-01-01 | Explore first: *"I will start it as an exploration exercise with you and then after 4/5 questions, make some calls"* | a fix in the first message | the first idea is often too narrow |
 | 2027-01-01 | The questions open every prepare: *"you can even present this blob as we start the prepare. So i am contextualized"* | questions only one after another | Vijay knows what is coming |
 | 2027-01-01 | One bug at a time, pictures taken beforehand | all bugs in one message | five questions for five bugs are too many at once |
+| 2027-01-01 | Round-1 review M1: *later*/*leave it* go on the card (findings row keeps `→ <card id>`), *never* closes by `abandon.md`, no sub-agent for any of the three | recording them on the findings row "as in `--qualify`" | Vijay: *"Card for later/leave it, abandon.md for never, no sub-agent for any of the three"* — `tests/standards-sync.test.ts` requires carded rows to end in `→ <card id>` |
+| 2027-01-01 | Round-1 review S2: same-story cases covered by the rule get tests & fix; other stories become findings rows | leaving scope vs. rule ambiguous | Vijay: *"Same-story cases covered by the rule get tests & fix; other stories become findings rows"* |
 
 ### Out of scope
 - **A lower model for small bugs** (Sonnet, Hydrogen): after about five visible bugs, when their `Time` lines show what the talk saves by itself.
@@ -119,7 +121,7 @@ N/A — tool only
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Trial (`Process / Tooling`; replaces the browser check and `/check-ui`) | Builder: wording walkthrough matched (interactive clone role-play not run) | 2027-01-01 | `agents` worktree commit `46938e4` (`skills/bug-run/references/prepare.md`, `skills/bug-run/agents/bug-builder.md`). Checked all 7 Trial points against written steps plus real findings `C.261224105626` (visible, earlier `→ later:`) and `C.261224200710` (screen reader / not visible, earlier `→ later:`). Opening block matches spec verbatim; `bug-builder.md` updated to reference `section 3` and enforce `**Decided**` + stop-after-one-try. Interactive role-play in a throwaway clone with tester answering as Vijay remains for `/verify-build`. |
-| Local checkpoint commit (`fix(prepare-quick-talk): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/prepare-quick-talk` | | | |
+| Trial (`Process / Tooling`; replaces the browser check and `/check-ui`) | 1, 2, 4, 6, 7 held; 3 without Time line (S1); 5 only through 0710 | 2027-01-01 | By Claude (Claude Opus 5.6), throwaway clone, `agents@46938e4`; reviewer played agent and tester, three `bug-builder` sub-agents. Round 1 fixes applied for M1, S1, S2, N1, N2 (awaiting round 2). |
+| Local checkpoint commit (`fix(prepare-quick-talk): implemented`) | Done | 2027-01-01 | DeepForagers `d20b15d9`, `agents@46938e4` |
+| `/check-code 20270101 plans/fixes/prepare-quick-talk` | PASS AFTER FIXES | 2027-01-01 | By Claude (Claude Opus 5.6). Reviewed `d20b15d9`, `agents@46938e4`; standards read: 0 of 7, none touched; Must-Fix: 1; open: M1, S1, S2, N1, N2 |
 | `/check-ui` | N/A — nothing shipped changed | | |
