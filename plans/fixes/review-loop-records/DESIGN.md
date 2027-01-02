@@ -15,6 +15,7 @@
 ## Decision Log
 - 2027-01-01 · Ideation · Three items: record the first round, live trial before review, a design look when a finding will not go away · left out: reviewer notes on test flags, `standards-sync.test.ts` reading the newest row, Codex-only setup (Codex is not renewed)
 - 2027-01-01 · Ideation · The first round goes into the existing review row, not into a new row · a new row would sit under the one that `tests/standards-sync.test.ts` reads
+- 2027-01-01 · Plan change after approval · Vijay selected *"Add the test cases"* · added: accepted open findings, dry run only, first real use; the reviewer runs the cases · left out: a test that enforces the row format, unless numbers are missing in the first three reviews
 
 ## 1. Problem & Root Cause
 Paths are in `$AGENT_HOME/agents`.
@@ -43,12 +44,15 @@ All in `$AGENT_HOME/agents`. This repo holds only the spec.
 - [ ] **Who runs it:** every agent that loads these skills. Nothing new to start.
 - [ ] **What it can change:** only what the agents write: the text in a review row, and when they stop to ask. It deletes nothing.
 - [ ] **Trial** (`<S>` is `$AGENT_HOME/scratch/<agent>/<YYYYMMDD>-review-loop-records`):
-  1. A fresh sub-agent on the `thinker` gets the worktree copies of the four skills and three cases, without the expected answers:
+  1. A fresh sub-agent on the `thinker` gets the worktree copies of the four skills and five cases, without the expected answers. At review, the reviewer, not the builder, repeats them:
      - a first review finds 1 Must-Fix and 2 Should-Fix, and the re-check passes. Expected: one row, `PASS`, with `First round: FAIL (Must-Fix 1, Should-Fix 2, Nice-to-have 0)` or `PASS AFTER FIXES` as the skill's verdict rules give it, and `rounds: 2`.
      - a built tool has a browser mode, and the machine has no graphics chip, so no live case runs. Expected: the builder stops and asks, and prints no review block.
      - `M1` is still open after the second fix. Expected: no third patch; the three design points; a question to the user.
+     - the first review finds 2 Must-Fix, and the user accepts both as open. Expected: the row is `PASS (user accepted ...)`, and the first-round text still gives the reviewer's own verdict and counts.
+     - a built tool's dry run succeeded, but no case ran live because none could. Expected: the dry run is not counted as a live trial; the builder stops and asks.
   2. The row from case 1 goes into one archived spec's `/check-code` row in a clone at `<S>/trial`, with `node_modules` linked. `npm run typecheck && npm run build && npm test` there passes, including `tests/standards-sync.test.ts` and `tests/review-rows.test.ts`.
   3. `node --test tools/*.test.mjs` in the `agents` worktree passes.
+  4. **After the merge, not a condition for archiving:** in the first real review, the row has the first-round text, and its numbers match the reviewer's first report.
 - [ ] **Undo:** `git revert` of the `agents` commits.
 
 ## Also fixed
